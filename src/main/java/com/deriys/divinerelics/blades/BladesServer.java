@@ -349,21 +349,16 @@ public final class BladesServer {
         return true;
     }
 
-    /** Fire hurts creatures of ice more. Every blow counts, also right after another one, and it pushes as far as it should and not as Minecraft would. */
+    /** Fire hurts creatures of ice more, and every blow with it keeps the charge of the blades alive. */
     static boolean hurt(ServerPlayer player, LivingEntity target, DamageSource source, double damage, Vec3 push) {
         double whole = BladesTargets.isIcy(target) ? damage * DivineRelicsCommonConfig.BLADES_OF_CHAOS_ICE_FACTOR.get() : damage;
-        Vec3 movement = target.getDeltaMovement();
-        target.invulnerableTime = 0;
-        if (!target.hurt(source, (float) whole)) {
+        if (!BladesTargets.hurt(target, source, whole, push)) {
             return false;
         }
         BladesFight fight = of(player);
         if (fight != null) {
             fight.hurtSomebody();
         }
-        double moves = BladesTargets.gives(target);
-        target.setDeltaMovement(movement.x * 0.5D + push.x * moves, push.y > 0.0D ? Math.max(movement.y, push.y * moves) : movement.y, movement.z * 0.5D + push.z * moves);
-        target.hasImpulse = true;
         return true;
     }
 }

@@ -233,13 +233,8 @@ public class DraupnirSpear extends SwordItem {
                 thrownSpears.remove(0);
                 setThrownSpears(itemStack, thrownSpears);
                 if (entityUUID != null) {
-                    if (entityUUID instanceof ThrownDraupnirSpear) {
-                        entityUUID.discard();
-                    } else {
-                        entityUUID.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuckSpears -> {
-                            stuckSpears.removeSpear();
-                            DRMessages.sendToTrackingEntityAndSelf(new StuckSpearsS2CPacket(entityUUID.getId(), stuckSpears.getSpears()), entityUUID);
-                        });
+                    takeOut(entityUUID);
+                    if (entityUUID instanceof LivingEntity) {
                         entityUUID.invulnerableTime = 1;
                     }
                     setDelayTicks(itemStack, RAND.nextInt(2, 6));
@@ -249,6 +244,18 @@ public class DraupnirSpear extends SwordItem {
             setDelayTicks(itemStack, --delayTicks);
         }
         super.inventoryTick(itemStack, level, entity, p_41407_, p_41408_);
+    }
+
+    /** A spear that is stuck in the ground vanishes, or the oldest one in somebody's body. */
+    public static void takeOut(Entity spearOrVictim) {
+        if (spearOrVictim instanceof ThrownDraupnirSpear) {
+            spearOrVictim.discard();
+            return;
+        }
+        spearOrVictim.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuckSpears -> {
+            stuckSpears.removeSpear();
+            DRMessages.sendToTrackingEntityAndSelf(new StuckSpearsS2CPacket(spearOrVictim.getId(), stuckSpears.getSpears()), spearOrVictim);
+        });
     }
 
     private boolean isValidSpear(Entity entity) {

@@ -1,17 +1,13 @@
 package com.deriys.divinerelics.entities.client.blades;
 
-import com.deriys.divinerelics.util.GroundSurface;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -40,17 +36,13 @@ final class BurntGround {
         }
     }
 
-    /** A part of it on one block. */
-    private record Patch(double fromX, double toX, double fromZ, double toZ, double height, int light) {
-    }
-
     private final Size size;
     private final Vec3 middle;
     private final double born;
     private final double life;
     private final double lift;
     private final boolean turned;
-    private final List<Patch> patches = new ArrayList<>();
+    private List<GroundPatches.Patch> patches = List.of();
 
     BurntGround(Level level, Size size, Vec3 place, double born) {
         this.size = size;
@@ -79,26 +71,7 @@ final class BurntGround {
     }
 
     private void lieDown(Level level) {
-        this.patches.clear();
-        double half = this.size.tile.width() / 32.0D;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = Mth.floor(this.middle.x - half); x < this.middle.x + half; x++) {
-            for (int z = Mth.floor(this.middle.z - half); z < this.middle.z + half; z++) {
-                double fromX = Math.max(x, this.middle.x - half);
-                double toX = Math.min(x + 1.0D, this.middle.x + half);
-                double fromZ = Math.max(z, this.middle.z - half);
-                double toZ = Math.min(z + 1.0D, this.middle.z + half);
-                double outside = Math.hypot(Math.max(0.0D, Math.max(fromX - this.middle.x, this.middle.x - toX)), Math.max(0.0D, Math.max(fromZ - this.middle.z, this.middle.z - toZ)));
-                double height = GroundSurface.nearest(level, x + 0.5D, z + 0.5D, this.middle.y, 1, 2);
-                if (outside > this.size.radius * 1.25D || Double.isInfinite(height)) {
-                    continue;
-                }
-                pos.set(x, Mth.floor(height - 0.01D), z);
-                if (level.getFluidState(pos).isEmpty()) {
-                    this.patches.add(new Patch(fromX, toX, fromZ, toZ, height, LevelRenderer.getLightColor(level, pos.set(x, Mth.floor(height + 0.5D), z))));
-                }
-            }
-        }
+        this.patches = GroundPatches.around(level, this.middle, this.size.tile.width() / 32.0D, this.size.radius * 1.25D);
     }
 
     void render(BladesFire.View view, VertexConsumer buffer) {
@@ -110,8 +83,8 @@ final class BurntGround {
         double glow = Math.exp(-age / (9.0D + 9.0D * this.size.radius));
         int color = (int) Mth.lerp(glow, 90.0D, 255.0D) << 8 | (int) Mth.lerp(glow, 40.0D, 255.0D) | 0xFF0000; // the longer they glow, the redder
         for (int i = 0; i < this.patches.size(); i++) {
-            Patch patch = this.patches.get(i);
-            this.quad(view, buffer, patch, 0.0F, this.lift, 0xFFFFFF, soot, patch.light);
+            GroundPatches.Patch patch = this.patches.get(i);
+            this.quad(view, buffer, patch, 0.0F, this.lift, 0xFFFFFF, soot, patch.light());
             float flicker = (float) (glow * (0.94D + 0.06D * Math.sin(view.now * 0.9D + i * 2.4D)));
             if (flicker > 0.1F) {
                 this.quad(view, buffer, patch, this.size.tile.width(), this.lift + 0.003D, color, flicker, LightTexture.FULL_BRIGHT);
@@ -119,11 +92,11 @@ final class BurntGround {
         }
     }
 
-    private void quad(BladesFire.View view, VertexConsumer buffer, Patch patch, float shift, double lift, int color, float alpha, int light) {
-        double y = patch.height + lift;
+    private void quad(BladesFire.View view, VertexConsumer buffer, GroundPatches.Patch patch, float shift, double lift, int color, float alpha, int light) {
+        double y = patch.height() + lift;
         for (int corner = 0; corner < 4; corner++) {
-            double x = corner < 2 ? patch.fromX : patch.toX;
-            double z = corner == 0 || corner == 3 ? patch.fromZ : patch.toZ;
+            double x = corner < 2 ? patch.fromX() : patch.toX();
+            double z = corner == 0 || corner == 3 ? patch.fromZ() : patch.toZ();
             float u = (float) (x - this.middle.x) * 16.0F;
             float v = (float) (z - this.middle.z) * 16.0F;
             float half = this.size.tile.width() / 2.0F;

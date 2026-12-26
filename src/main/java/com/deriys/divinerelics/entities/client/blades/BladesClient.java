@@ -8,19 +8,15 @@ import com.deriys.divinerelics.blades.BladesFlight;
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.BladesActionC2SPacket;
+import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.NonNullList;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +28,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
-import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
@@ -61,10 +56,6 @@ public final class BladesClient {
     private static int clicks;
     private static boolean holdsRight;
     private static double fov = HAND_FOV;
-    /** While a player is drawn a second time, with their arms in the right place. */
-    private static boolean drawing;
-    /** Whether the game has got so far that it poses the model next. Before that others may ask for buffers as well. */
-    private static boolean posing;
 
     private BladesClient() {
     }
@@ -217,75 +208,29 @@ public final class BladesClient {
 
     // ---------------------------------------------------------------- how others see a player
 
-    /**
-     * Minecraft has no way in between posing the model of a player and drawing it. But it asks for a buffer at exactly that moment, so the player is drawn with buffers that
-     * finish the pose first. Everything on the player, such as their armor, follows by itself.
-     */
-    private record PosingBuffers(MultiBufferSource buffers, Runnable pose) implements MultiBufferSource {
-        @Override
-        public VertexConsumer getBuffer(RenderType type) {
-            this.pose.run();
-            return this.buffers.getBuffer(type);
-        }
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
-        if (drawing || !(event.getEntity() instanceof AbstractClientPlayer player) || !BladesOfChaos.isHeldBy(player) || player.isSpectator()) {
+        if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || !BladesOfChaos.isHeldBy(player) || player.isSpectator()) {
             return;
         }
-        event.setCanceled(true); // it is drawn right here instead
-        drawing = true;
-        posing = false;
         BladesView view = viewOf(player);
-        PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
-        PoseStack poseStack = event.getPoseStack();
         float partialTick = event.getPartialTick();
         boolean slim = "slim".equals(player.getModelName());
         boolean bothHands = BladesOfChaos.isReadyIn(player);
-        boolean withShield = BladesOfChaos.isWithShield(player); // has to be asked before the hands are emptied
-        PoseStack[] inModel = {null};
-        NonNullList<ItemStack> items = player.getInventory().items;
-        NonNullList<ItemStack> offhand = player.getInventory().offhand;
-        int selected = player.getInventory().selected;
-        ItemStack blades = items.get(selected);
-        ItemStack other = offhand.get(0);
-        try {
-            // The blades are drawn by the view, and the second one is where the other item would be. Nobody else looks into the hands in the meantime.
-            items.set(selected, ItemStack.EMPTY);
-            if (bothHands && !withShield) {
-                offhand.set(0, ItemStack.EMPTY); // the Guardian Shield lies on the forearm, everything else would be where the second blade is
-            } else if (!bothHands && withShield && view.shieldWaits(partialTick) > 0.15D) {
-                offhand.set(0, other.copy()); // a copy is not the shield that is being raised, so it stays folded until the second blade is out of its way
-            }
-            event.getRenderer().render(player, player.getYRot(), partialTick, poseStack, new PosingBuffers(event.getMultiBufferSource(), () -> {
-                if (inModel[0] == null && posing) {
-                    inModel[0] = new PoseStack();
-                    inModel[0].last().pose().load(poseStack.last().pose());
-                    inModel[0].last().normal().load(poseStack.last().normal());
-                    view.pose(model, player, partialTick, slim);
-                }
-            }), event.getPackedLight());
-        } finally {
-            items.set(selected, blades);
-            offhand.set(0, other);
-            BladesView.restore(model);
-            drawing = false;
+        boolean withShield = BladesOfChaos.isWithShield(player);
+        ItemStack other = player.getOffhandItem();
+        // The blades are drawn by the view, and the second one is where the other item would be.
+        if (bothHands && !withShield) {
+            other = ItemStack.EMPTY; // the Guardian Shield lies on the forearm, everything else would be where the second blade is
+        } else if (!bothHands && withShield && view.shieldWaits(partialTick) > 0.15D) {
+            other = other.copy(); // a copy is not the shield that is being raised, so it stays folded until the second blade is out of its way
         }
-        if (inModel[0] == null) { // nothing of the player can be seen, but their weapon can
+        PoseStack feet = PosedPlayer.draw(event, player, other, model -> view.pose(model, player, partialTick, slim));
+        if (feet == null) { // nothing of the player can be seen, but their weapon can
             return;
         }
-        PoseStack feet = inModel[0]; // from the model, which stands on its head, to somebody who looks along +z
-        feet.translate(0.0D, 1.501D, 0.0D);
-        feet.scale(1.0F / 0.9375F, 1.0F / 0.9375F, 1.0F / 0.9375F);
-        feet.mulPose(Vector3f.XP.rotationDegrees(180.0F));
         boolean inMenu = Minecraft.getInstance().screen != null && partialTick == 1.0F && event.getPackedLight() == LightTexture.FULL_BRIGHT;
         view.drawBlades(feet, event.getMultiBufferSource(), player, partialTick, event.getPackedLight(), slim, !inMenu);
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void beforeModel(RenderLivingEvent.Pre<?, ?> event) {
-        posing = drawing;
     }
 
     /** Everything that is in the world and not on somebody: the fire behind the blades, and one's own blade on its chain. */

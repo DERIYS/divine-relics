@@ -3,6 +3,7 @@ package com.deriys.divinerelics.blades;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DRTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.HumanoidArm;
@@ -85,6 +86,19 @@ public final class BladesTargets {
     public static Vec3 kick(Player player, Entity target) {
         Vec3 away = target.position().subtract(player.position()).multiply(1.0D, 0.0D, 1.0D);
         return (away.lengthSqr() < 0.01D ? Vec3.directionFromRotation(0.0F, player.getYRot()) : away.normalize()).scale(KICK).add(0.0D, KICK_UP, 0.0D);
+    }
+
+    /** Every blow counts, also right after another one, and it pushes as far as it should and not as Minecraft would. */
+    public static boolean hurt(LivingEntity target, DamageSource source, double damage, Vec3 push) {
+        Vec3 movement = target.getDeltaMovement();
+        target.invulnerableTime = 0;
+        if (!target.hurt(source, (float) damage)) {
+            return false;
+        }
+        double moves = gives(target);
+        target.setDeltaMovement(movement.x * 0.5D + push.x * moves, push.y > 0.0D ? Math.max(movement.y, push.y * moves) : movement.y, movement.z * 0.5D + push.z * moves);
+        target.hasImpulse = true;
+        return true;
     }
 
     /** How much of a push somebody takes: 1 all of it, 0 nothing. */

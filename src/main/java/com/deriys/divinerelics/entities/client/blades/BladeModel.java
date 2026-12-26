@@ -3,6 +3,7 @@ package com.deriys.divinerelics.entities.client.blades;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -162,7 +163,7 @@ public final class BladeModel {
         Vec3 face = edge.cross(tip);
         poseStack.pushPose();
         poseStack.translate(grip.x, grip.y, grip.z);
-        turn(poseStack, new Turn(edge.x, tip.x, face.x, edge.y, tip.y, face.y, edge.z, tip.z, face.z));
+        PlayerPose.turn(poseStack, new Turn(edge.x, tip.x, face.x, edge.y, tip.y, face.y, edge.z, tip.z, face.z));
         poseStack.scale(SIZE, SIZE, SIZE);
         poseStack.translate(-GRIP_X, -GRIP_Y, -0.5D);
         Place place = Place.of(poseStack.last());
@@ -194,13 +195,6 @@ public final class BladeModel {
             }
             place.draw(glowing, part, color, LightTexture.FULL_BRIGHT);
         }
-    }
-
-    static void turn(PoseStack poseStack, Turn turn) {
-        Matrix4f pose = new Matrix4f(new float[]{(float) turn.a(), (float) turn.b(), (float) turn.c(), 0.0F, (float) turn.d(), (float) turn.e(), (float) turn.f(), 0.0F,
-                (float) turn.g(), (float) turn.h(), (float) turn.i(), 0.0F, 0.0F, 0.0F, 0.0F, 1.0F});
-        poseStack.last().pose().multiply(pose);
-        poseStack.last().normal().mul(new Matrix3f(pose));
     }
 
     // ---------------------------------------------------------------- the chain

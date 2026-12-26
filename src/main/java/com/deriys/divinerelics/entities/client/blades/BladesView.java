@@ -10,11 +10,11 @@ import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -23,10 +23,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -67,10 +63,6 @@ final class BladesView {
     private static final int KICK_LASTS = 10;
     private static final int FLAMES = 6;
     private static final double PIXEL = Motion.PIXEL;
-    /** How high Minecraft puts the feet of a model above the ground, in pixels from the neck. */
-    private static final double GROUND = 24.016D;
-    /** How large one's own arms are, compared with those of others. */
-    private static final double OWN_ARM = 0.74D;
 
     final BladesFight fight = new BladesFight(false);
     private Motion motion = Motions.calm();
@@ -519,25 +511,6 @@ final class BladesView {
     private Vec3 neck = Vec3.ZERO;
     private Turn chest = Turn.NONE;
 
-    private static Turn turn(ModelPart part) {
-        return Turn.z(part.zRot * Mth.RAD_TO_DEG).times(Turn.y(part.yRot * Mth.RAD_TO_DEG)).times(Turn.x(part.xRot * Mth.RAD_TO_DEG)).mirrored(); // the model stands on its head
-    }
-
-    private static Vec3 place(ModelPart part) {
-        return new Vec3(part.x * PIXEL, (GROUND - part.y) * PIXEL, -part.z * PIXEL);
-    }
-
-    private static void set(ModelPart part, Vec3 place, Turn turn) {
-        part.setPos((float) (place.x / PIXEL), (float) (GROUND - place.y / PIXEL), (float) (-place.z / PIXEL));
-        part.yRot = (float) Math.asin(Mth.clamp(turn.g(), -1.0D, 1.0D));
-        part.xRot = (float) Math.atan2(turn.h(), turn.i());
-        part.zRot = (float) Math.atan2(-turn.d(), turn.a());
-    }
-
-    private static void towards(ModelPart part, Vec3 place, Turn turn, double share) {
-        set(part, place(part).lerp(place, share), turn(part).towards(turn, share));
-    }
-
     /** Poses the model, right after the game has done it in its own way. */
     void pose(PlayerModel<?> model, Player player, float partialTick, boolean slim) {
         boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
@@ -556,21 +529,21 @@ final class BladesView {
             double air = this.motion.air(tick);
             double sink = this.shownFeet.sink();
             double stands = part * (1.0D - Mth.lerp(partialTick, this.oldWalks, this.walks));
-            Turn head = turn(model.head);
-            towards(model.head, this.mirrored(player, body.neck()), (leftHanded ? body.head().mirrored() : body.head()).towards(head, 0.45D), part);
-            towards(model.body, this.mirrored(player, body.neck()), leftHanded ? body.chest().mirrored() : body.chest(), part);
+            Turn head = PlayerPose.turn(model.head);
+            PlayerPose.towards(model.head, this.mirrored(player, body.neck()), (leftHanded ? body.head().mirrored() : body.head()).towards(head, 0.45D), part);
+            PlayerPose.towards(model.body, this.mirrored(player, body.neck()), leftHanded ? body.chest().mirrored() : body.chest(), part);
             for (boolean right : new boolean[]{true, false}) {
                 Feet.Foot foot = right ? this.shownFeet.right : this.shownFeet.left;
                 Turn leg = foot.turn().towards(this.motion.legInAir(right, tick), air);
                 Vec3 hip = body.hip().add((right ? -1.98D : 1.98D) * PIXEL, this.shownFeet.raise(foot, sink) * (1.0D - air), 0.0D);
-                towards(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, stands);
+                PlayerPose.towards(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, stands);
             }
         }
         for (boolean right : new boolean[]{true, false}) {
             boolean rightArm = right != leftHanded;
             ModelPart arm = rightArm ? model.rightArm : model.leftArm;
             Vec3 middle = new Vec3((rightArm ? -1.0D : 1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
-            Vec3 shoulder = this.mirrored(player, place(arm).add(middle));
+            Vec3 shoulder = this.mirrored(player, PlayerPose.place(arm).add(middle));
             if (body != null) {
                 shoulder = shoulder.lerp(body.shoulder(right), part);
             }
@@ -583,26 +556,11 @@ final class BladesView {
             pointing = Turn.x(right ? swing : -swing).apply(pointing);
             Turn turn = Turn.between(new Vec3(0.0D, 1.0D, 0.0D), this.mirrored(player, pointing).scale(-1.0D));
             double ours = right ? 1.0D : 1.0D - this.away(partialTick); // the other arm belongs to a raised shield
-            towards(arm, this.mirrored(player, shoulder).subtract(turn.apply(middle)), turn, ours);
+            PlayerPose.towards(arm, this.mirrored(player, shoulder).subtract(turn.apply(middle)), turn, ours);
         }
-        this.neck = this.mirrored(player, place(model.body));
-        this.chest = leftHanded ? turn(model.body).mirrored() : turn(model.body);
-        model.hat.copyFrom(model.head);
-        model.jacket.copyFrom(model.body);
-        model.rightSleeve.copyFrom(model.rightArm);
-        model.leftSleeve.copyFrom(model.leftArm);
-        model.rightPants.copyFrom(model.rightLeg);
-        model.leftPants.copyFrom(model.leftLeg);
-    }
-
-    /** Other players use the same model, and the game does not set everything anew. */
-    static void restore(PlayerModel<?> model) {
-        for (ModelPart part : new ModelPart[]{model.head, model.hat, model.body, model.jacket}) {
-            part.setPos(0.0F, 0.0F, 0.0F);
-            part.zRot = 0.0F;
-        }
-        model.rightLeg.x = model.rightPants.x = -1.9F;
-        model.leftLeg.x = model.leftPants.x = 1.9F;
+        this.neck = this.mirrored(player, PlayerPose.place(model.body));
+        this.chest = leftHanded ? PlayerPose.turn(model.body).mirrored() : PlayerPose.turn(model.body);
+        PlayerPose.dress(model);
     }
 
     private double away(float partialTick) {
@@ -752,11 +710,11 @@ final class BladesView {
                 continue;
             }
             OwnSide own = this.own(player, right, partialTick);
-            Vec3 shoulder = own.fist.subtract(own.arm.scale(Motion.HAND * OWN_ARM));
+            Vec3 shoulder = own.fist.subtract(own.arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
             boolean covered = !right && shield;
-            this.drawArm(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), slim, covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
+            PlayerPose.drawOwnArm(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), slim, covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
             if (!covered) {
-                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, OWN_ARM, slim, light);
+                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, PlayerPose.OWN_ARM, slim, light);
             }
             if (own.out <= 0.0D) {
                 Vec3 wrist = own.fist.subtract(own.arm.scale((covered ? 0.5D : 2.6D) * PIXEL));
@@ -795,72 +753,6 @@ final class BladesView {
         if (path.stream().anyMatch(mark -> mark.power() > 0.02D)) {
             BurningPath.draw(buffers.getBuffer(FireRenderType.FIRE), poseStack.last().pose(), path, Vec3.ZERO, tick, BURNS_IN_OWN_VIEW, right ? 1 : 2);
         }
-    }
-
-    private void drawArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, Vec3 shoulder, Vec3 arm, boolean rightArm, boolean slim, ItemStack shield, int light) {
-        PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(player)).getModel();
-        ModelPart part = rightArm ? model.rightArm : model.leftArm;
-        ModelPart sleeve = rightArm ? model.rightSleeve : model.leftSleeve;
-        float scale = (float) (0.9375D * OWN_ARM);
-        poseStack.pushPose();
-        poseStack.translate(shoulder.x, shoulder.y, shoulder.z);
-        BladeModel.turn(poseStack, Turn.between(new Vec3(0.0D, 1.0D, 0.0D), arm.scale(-1.0D)));
-        poseStack.scale(scale, scale, scale);
-        poseStack.mulPose(Vector3f.XP.rotationDegrees(180.0F));
-        poseStack.translate((rightArm ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) / 16.0D, 0.0D, 0.0D);
-        boolean shown = player.isModelPartShown(rightArm ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
-        for (ModelPart each : new ModelPart[]{part, sleeve}) {
-            each.setPos(0.0F, 0.0F, 0.0F);
-            each.setRotation(0.0F, 0.0F, 0.0F);
-        }
-        part.visible = true;
-        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
-        part.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
-        this.lengthen(poseStack, skin, rightArm, slim, 0.0F, rightArm ? 40 : 32, rightArm ? 16 : 48, light);
-        if (shown) {
-            sleeve.visible = true;
-            sleeve.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
-            this.lengthen(poseStack, skin, rightArm, slim, 0.25F, rightArm ? 40 : 48, rightArm ? 32 : 48, light);
-        }
-        if (!shield.isEmpty()) { // exactly where everybody else sees it on the arm
-            float side = rightArm ? 1.0F : -1.0F;
-            poseStack.translate(slim ? 0.5D * side / 16.0D : 0.0D, 0.0D, 0.0D);
-            poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
-            poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-            poseStack.translate(side / 16.0D, 0.125D, -0.625D);
-            Minecraft.getInstance().getItemRenderer().renderStatic(player, shield, rightArm ? TransformType.THIRD_PERSON_RIGHT_HAND : TransformType.THIRD_PERSON_LEFT_HAND, !rightArm, poseStack, buffers, player.level, light,
-                    OverlayTexture.NO_OVERLAY, player.getId());
-        }
-        poseStack.popPose();
-    }
-
-    /** One's own arm comes into the picture from below, so it has to be longer than the arm of the model: the upper end of the sleeve once more, three times. */
-    private void lengthen(PoseStack poseStack, VertexConsumer buffer, boolean rightArm, boolean slim, float grow, int textureX, int textureY, int light) {
-        PoseStack.Pose pose = poseStack.last();
-        float width = slim ? 3.0F : 4.0F;
-        float x0 = (rightArm ? slim ? -2.0F : -3.0F : -1.0F) - grow;
-        float x1 = x0 + width + 2.0F * grow;
-        float z0 = -2.0F - grow;
-        float z1 = 2.0F + grow;
-        float[][] sides = {{x0, z1, x0, z0, 0.0F, 4.0F, -1.0F, 0.0F}, {x0, z0, x1, z0, 4.0F, width, 0.0F, -1.0F}, {x1, z0, x1, z1, 4.0F + width, 4.0F, 1.0F, 0.0F}, {x1, z1, x0, z1, 8.0F + width, width, 0.0F, 1.0F}};
-        for (int i = 0; i < 3; i++) {
-            float y1 = -2.0F - 4.0F * i;
-            float y0 = y1 - 4.0F;
-            for (float[] side : sides) {
-                float u0 = (textureX + side[4]) / 64.0F;
-                float u1 = (textureX + side[4] + side[5]) / 64.0F;
-                float v0 = (textureY + 4.0F) / 64.0F;
-                float v1 = (textureY + 8.0F) / 64.0F;
-                corner(buffer, pose, side[2], y0, side[3], u1, v0, side, light);
-                corner(buffer, pose, side[0], y0, side[1], u0, v0, side, light);
-                corner(buffer, pose, side[0], y1, side[1], u0, v1, side, light);
-                corner(buffer, pose, side[2], y1, side[3], u1, v1, side, light);
-            }
-        }
-    }
-
-    private static void corner(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v, float[] side, int light) {
-        buffer.vertex(pose.pose(), x / 16.0F, y / 16.0F, z / 16.0F).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), side[6], 0.0F, side[7]).endVertex();
     }
 
     /**
