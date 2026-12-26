@@ -285,7 +285,7 @@ public class DraupnirSpear extends SwordItem {
         }
         Vec3 body = spear.position().add(0.0D, spear.getBbHeight() * 0.6D, 0.0D);
         return spear.getCapability(StuckSpearsProvider.STUCK_SPEARS).filter(stuck -> !stuck.getSpears().isEmpty() && spear instanceof LivingEntity)
-                .map(stuck -> StuckSpear.bodyToWorld(stuck.getSpears().get(0).pointFromTip(StuckSpear.LENGTH * 0.6D), spear.position(), ((LivingEntity) spear).yBodyRot))
+                .map(stuck -> StuckSpear.bodyToWorld(StuckSpear.whenFallen(stuck.getSpears().get(0).pointFromTip(StuckSpear.LENGTH * 0.6D), StuckSpear.fallen((LivingEntity) spear, 1.0F)), spear.position(), ((LivingEntity) spear).yBodyRot))
                 .orElse(body);
     }
 

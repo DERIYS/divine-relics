@@ -67,7 +67,7 @@ public final class StuckSpearRenderer {
             poseStack.pushPose();
             // Spears are recorded in the entity's body frame, so they turn along with the body.
             poseStack.mulPose(Vector3f.YP.rotationDegrees(-bodyYaw));
-            poseStack.mulPose(Vector3f.ZP.rotationDegrees(-fallen(entity, partialTick)));
+            poseStack.mulPose(Vector3f.ZP.rotationDegrees(-StuckSpear.fallen(entity, partialTick)));
             // The model sits where the spear went in, along its flight direction, with the tip buried in the entity.
             Vec3 origin = stuckSpear.modelOrigin();
             poseStack.translate(origin.x, origin.y, origin.z);
@@ -126,11 +126,6 @@ public final class StuckSpearRenderer {
             ThrownSpearDrawing.draw(poseStack, buffer, packedLight, secondsSinceHit(stuckSpear));
             poseStack.popPose();
         }
-    }
-
-    /** How far a dying body has fallen over, in degrees, as the game's own renderer turns it. */
-    private static float fallen(LivingEntity entity, float partialTick) {
-        return entity.deathTime <= 0 ? 0.0F : 90.0F * Math.min(1.0F, Mth.sqrt((entity.deathTime + partialTick - 1.0F) / 20.0F * 1.6F));
     }
 
     /** In ticks. */

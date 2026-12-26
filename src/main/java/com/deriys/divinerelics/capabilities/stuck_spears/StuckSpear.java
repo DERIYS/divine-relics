@@ -3,6 +3,10 @@ package com.deriys.divinerelics.capabilities.stuck_spears;
 import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Endermite;
+import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.entity.monster.Spider;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
@@ -95,6 +99,17 @@ public class StuckSpear {
     /** Converts a point of an entity's body frame (see this class) to world coordinates. */
     public static Vec3 bodyToWorld(Vec3 bodyPoint, Vec3 entityPosition, float bodyYawDegrees) {
         return bodyPoint.yRot(-bodyYawDegrees * ((float) Math.PI / 180.0F)).add(entityPosition);
+    }
+
+    /** How far a dying body has fallen over, in degrees, as the game's own renderers turn it. */
+    public static float fallen(LivingEntity entity, float partialTick) {
+        float whole = entity instanceof Spider || entity instanceof Silverfish || entity instanceof Endermite ? 180.0F : 90.0F;
+        return entity.deathTime <= 0 ? 0.0F : whole * Math.min(1.0F, Mth.sqrt((entity.deathTime + partialTick - 1.0F) / 20.0F * 1.6F));
+    }
+
+    /** Where a point of a standing body is when it has fallen over that far. Both in the body frame. */
+    public static Vec3 whenFallen(Vec3 bodyPoint, float fallen) {
+        return bodyPoint.zRot(fallen * Mth.DEG_TO_RAD);
     }
 
     /** Turns the model (tip up) to point along the flight direction, after twisting it around its own axis. */
