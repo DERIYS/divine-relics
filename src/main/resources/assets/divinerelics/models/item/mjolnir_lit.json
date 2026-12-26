@@ -1,0 +1,161 @@
+{
+ "loader": "forge:composite",
+ "gui_light": "front",
+ "textures": {
+  "particle": "divinerelics:item/mjolnir"
+ },
+ "children": {
+  "hammer": {
+   "parent": "divinerelics:item/mjolnir/hammer"
+  },
+  "runes": {
+   "parent": "divinerelics:item/mjolnir/runes"
+  },
+  "lightning": {
+   "parent": "divinerelics:item/mjolnir/lightning"
+  }
+ },
+ "item_render_order": [
+  "hammer",
+  "runes",
+  "lightning"
+ ],
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    2
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    2
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    -12.5,
+    90,
+    0
+   ],
+   "translation": [
+    6,
+    -6,
+    -8.5
+   ],
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    -12.5,
+    90,
+    0
+   ],
+   "translation": [
+    7.5,
+    -5.75,
+    -9
+   ],
+   "scale": [
+    1.3,
+    1.3,
+    1.3
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    22.5
+   ],
+   "translation": [
+    0,
+    6,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "gui": {
+   "rotation": [
+    0,
+    -180,
+    45
+   ],
+   "translation": [
+    -2.25,
+    -2,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "head": {
+   "rotation": [
+    90,
+    90,
+    180
+   ],
+   "translation": [
+    0,
+    -8,
+    0
+   ],
+   "scale": [
+    1.5,
+    1.5,
+    1.5
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    45
+   ],
+   "translation": [
+    1.75,
+    -1.75,
+    -1.5
+   ],
+   "scale": [
+    0.75,
+    0.75,
+    0.75
+   ]
+  }
+ }
+}

@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.core.networking.packets;
 
+import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import net.minecraft.network.FriendlyByteBuf;
@@ -13,16 +14,23 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public class MjolnirBindingC2SPacket {
-    public MjolnirBindingC2SPacket() {
+    /** Whether the player wants to go to the hammer, instead of the hammer coming to the player. */
+    private final boolean pull;
 
+    public MjolnirBindingC2SPacket() {
+        this(false);
+    }
+
+    public MjolnirBindingC2SPacket(boolean pull) {
+        this.pull = pull;
     }
 
     public MjolnirBindingC2SPacket(FriendlyByteBuf buf) {
-
+        this(buf.readBoolean());
     }
 
     public void toBytes(FriendlyByteBuf buf) {
-
+        buf.writeBoolean(this.pull);
     }
 
     public boolean handle(Supplier<NetworkEvent.Context> supplier) {
@@ -30,6 +38,9 @@ public class MjolnirBindingC2SPacket {
         context.enqueueWork(() -> {
             ServerPlayer player = context.getSender();
             ServerLevel serverLevel = player.getLevel();
+            if (this.pull ? HammerFlight.pullToHammer(player) : HammerFlight.hasJustBeenPulled(player)) {
+                return;
+            }
 
             player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> {
                 List<String> thrownMjolnirList = binding.getMjolnirList();

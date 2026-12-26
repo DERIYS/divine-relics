@@ -76,6 +76,7 @@
   "entity.divinerelics.thrown_leviathan_axe": "Thrown Leviathan Axe",
   "entity.divinerelics.thrown_draupnir_spear": "Thrown Draupnir Spear",
   "entity.divinerelics.thrown_mjolnir": "Thrown Mjolnir",
+  "entity.divinerelics.relic_lightning": "Relic Lightning",
 
   "effect.divinerelics.bifrost_protection": "Bifrost Protection",
 
@@ -95,6 +96,7 @@
   "sounds.divinerelics.mjolnir_return": "Mjölnir returns to its master",
   "sounds.divinerelics.mjolnir_riptide": "Mjölnir launches its master",
   "sounds.divinerelics.mjolnir_throw": "Mjölnir is thrown",
+  "sounds.divinerelics.mjolnir_thunder": "Mjölnir strikes with thunder",
 
   "sounds.divinerelics.guardian_shield_open": "Guardian Shield is opened",
   "sounds.divinerelics.guardian_shield_parry": "Guardian Shield parry",
@@ -135,6 +137,7 @@
 
   "sounds.divinerelics.harmony": "Jagex - Harmony",
   "sounds.divinerelics.scape_theme": "Jagex - Scape Theme",
+
 
   "itemGroup.drmaintab": "Divine Relics"
 }

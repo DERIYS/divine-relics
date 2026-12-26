@@ -22,7 +22,6 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.ConfigValue<Integer> MJOLNIR_THROW_THRESHOLD;
     public static final ForgeConfigSpec.DoubleValue MJOLNIR_SHOOT_POWER;
     public static final ForgeConfigSpec.ConfigValue<Integer> MJOLNIR_THROW_COOLDOWN;
-    public static final ForgeConfigSpec.ConfigValue<Integer> MJOLNIR_RIPTIDE_COOLDOWN;
 
     public static final ForgeConfigSpec.DoubleValue THROWN_MJOLNIR_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue THROWN_MJOLNIR_STRIKE_DAMAGE;
@@ -147,12 +146,10 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Mjölnir Shoot Power", 3.8f, 0f, 5f);
         MJOLNIR_THROW_COOLDOWN = BUILDER.comment("Cooldown period before Mjölnir can be thrown again (in ticks).")
                 .define("Mjölnir Throw Cooldown", 141);
-        MJOLNIR_RIPTIDE_COOLDOWN = BUILDER.comment("Cooldown period for Mjölnir's Riptide ability (in ticks).")
-                .define("Mjölnir Riptide Cooldown", 30);
 
         THROWN_MJOLNIR_DAMAGE = BUILDER.comment("Damage dealt by a thrown Mjölnir.")
                 .defineInRange("Thrown Mjölnir Damage", 25.0f, 0f, 1000f);
-        THROWN_MJOLNIR_STRIKE_DAMAGE = BUILDER.comment("Damage dealt by the strike effect of a thrown Mjölnir.")
+        THROWN_MJOLNIR_STRIKE_DAMAGE = BUILDER.comment("Damage dealt by the strike effect of a thrown Mjölnir right at the impact. It gets weaker with distance: about three quarters of it four blocks away.")
                 .defineInRange("Thrown Mjölnir Strike Damage", 10.0f, 0f, 100f);
         THROWN_MJOLNIR_STRIKE_RADIUS = BUILDER.comment("Radius of the strike effect caused by a thrown Mjölnir (in ticks).")
                 .defineInRange("Thrown Mjölnir Strike Radius", 5f, 0f, 50f);

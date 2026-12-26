@@ -1,5 +1,10 @@
 package com.deriys.divinerelics.items;
 
+import com.deriys.divinerelics.entities.client.render.HammerFlightView;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
@@ -13,13 +18,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -28,10 +31,10 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import static com.deriys.divinerelics.event.DREvents.ForgeEvents.bindItemToEntity;
 import static com.deriys.divinerelics.event.DREvents.ForgeEvents.getOwner;
@@ -41,7 +44,6 @@ public class Mjolnir extends AxeItem {
     public static final double BASE_DAMAGE = DivineRelicsCommonConfig.MJOLNIR_DAMAGE.get();
     public static final double BASE_ATTACK_SPEED = DivineRelicsCommonConfig.MJOLNIR_ATTACK_SPEED.get();
     public static final double SHOOT_POWER = DivineRelicsCommonConfig.MJOLNIR_SHOOT_POWER.get();
-    private static final int RIPTIDE_COOLDOWN = DivineRelicsCommonConfig.MJOLNIR_RIPTIDE_COOLDOWN.get();
     private final Multimap<Attribute, AttributeModifier> defaultModifiers;
 
     public Mjolnir(Tier p_40521_, float p_40522_, float p_40523_, Properties p_40524_) {
@@ -68,7 +70,7 @@ public class Mjolnir extends AxeItem {
         if (livingEntity instanceof Player player) {
             int ticks = this.getUseDuration(itemStack) - use_ticks;
             if (ticks >= THROW_THRESHOLD_TIME) {
-                if (!player.isShiftKeyDown() && !level.isClientSide) {
+                if (!level.isClientSide) {
                     // Adding thrown Mjölnir
                     ThrownMjolnir thrownMjolnir = new ThrownMjolnir(level, player, itemStack);
                     thrownMjolnir.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, (float) SHOOT_POWER, 1.0F);
@@ -88,30 +90,6 @@ public class Mjolnir extends AxeItem {
                     if (!player.getAbilities().instabuild) {
                         player.getInventory().removeItem(itemStack);
                     }
-
-                } else if (player.isShiftKeyDown() && !player.isFallFlying()) { // riptide
-                    player.getCooldowns().addCooldown(itemStack.getItem(), RIPTIDE_COOLDOWN);
-                    if (!isRiptideFlying(itemStack)) {
-                        setRiptideFlying(itemStack, true);
-                    }
-                    float f7 = player.getYRot();
-                    float f = player.getXRot();
-                    float f1 = -Mth.sin(f7 * ((float) Math.PI / 180F)) * Mth.cos(f * ((float) Math.PI / 180F));
-                    float f2 = -Mth.sin(f * ((float) Math.PI / 180F));
-                    float f3 = Mth.cos(f7 * ((float) Math.PI / 180F)) * Mth.cos(f * ((float) Math.PI / 180F));
-                    float f4 = Mth.sqrt(f1 * f1 + f2 * f2 + f3 * f3);
-                    float f5 = 6.0F;
-                    f1 *= f5 / f4;
-                    f2 *= f5 / f4;
-                    f3 *= f5 / f4;
-                    player.push(f1, f2, f3);
-                    player.startAutoSpinAttack(30);
-                    if (player.isOnGround()) {
-                        float f6 = 1.1999999F;
-                        player.move(MoverType.SELF, new Vec3(0.0D, f6, 0.0D));
-                    }
-
-                    level.playSound((Player) null, player, DRSounds.MJOLNIR_RIPTIDE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
                 }
                 player.awardStat(Stats.ITEM_USED.get(this));
             }
@@ -158,6 +136,16 @@ public class Mjolnir extends AxeItem {
 
     public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot p_43383_) {
         return p_43383_ == EquipmentSlot.MAINHAND ? this.defaultModifiers : super.getDefaultAttributeModifiers(p_43383_);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public boolean applyForgeHandTransform(PoseStack poseStack, LocalPlayer player, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
+                return HammerFlightView.turnsHammerInFirstPerson(player, arm);
+            }
+        });
     }
 
     public int getEnchantmentValue() {

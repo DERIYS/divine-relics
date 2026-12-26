@@ -12,8 +12,8 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class DRMessages {
-    /** Bump whenever packet layouts or registrations change (1.3: forced shield release). */
-    private static final String PROTOCOL_VERSION = "1.3";
+    /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir). */
+    private static final String PROTOCOL_VERSION = "1.4";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -105,6 +105,12 @@ public class DRMessages {
                 .encoder(StopShieldUseS2CPacket::toBytes)
                 .consumerMainThread(StopShieldUseS2CPacket::handle)
                 .add();
+        net.messageBuilder(HammerFlightS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(HammerFlightS2CPacket::new)
+                .encoder(HammerFlightS2CPacket::toBytes)
+                .consumerMainThread(HammerFlightS2CPacket::handle)
+                .add();
+
     }
 
     public static <MSG> void sendToServer(MSG message) {

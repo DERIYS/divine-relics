@@ -225,6 +225,7 @@ public class FrostParticle extends TextureSheetParticle {
             event.register(DRParticles.FROST_MIST.get(), provider(Kind.MIST));
             event.register(DRParticles.FROST_FLAKE.get(), provider(Kind.FLAKE));
             event.register(DRParticles.FROST_SHARD.get(), provider(Kind.SHARD));
+            event.register(DRParticles.THUNDER_SMOKE.get(), provider(Kind.SMOKE));
             event.register(DRParticles.FROST_BURST.get(), (options, level, x, y, z, xSpeed, ySpeed, zSpeed) -> {
                 burst(level, new Vec3(x, y, z), new Vec3(xSpeed, ySpeed, zSpeed).normalize());
                 return null; // it only sets off the others

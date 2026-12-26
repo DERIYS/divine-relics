@@ -4,6 +4,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -54,6 +55,7 @@ public class DREntitiyTypes {
             ENTITY_TYPES.register("thrown_mjolnir",
                     () -> EntityType.Builder.of(ThrownMjolnir::create, MobCategory.MISC)
                             .sized(0.5F, 0.5F)
+                            .clientTrackingRange(10) // in chunks: it pulls its owner from up to 100 blocks away, who has to see it
                             .build(new ResourceLocation(DivineRelics.MODID, "thrown_mjolnir").toString()));
 
     public static final RegistryObject<EntityType<ThrownLeviathanAxe>> THROWN_LEVIATHAN =
@@ -61,6 +63,16 @@ public class DREntitiyTypes {
                     () -> EntityType.Builder.of(ThrownLeviathanAxe::create, MobCategory.MISC)
                             .sized(0.5F, 0.5F)
                             .build(new ResourceLocation(DivineRelics.MODID, "thrown_leviathan").toString()));
+
+    /** Lightning called down by a relic or by Thor. */
+    public static final RegistryObject<EntityType<LightningBolt>> RELIC_LIGHTNING =
+            ENTITY_TYPES.register("relic_lightning",
+                    () -> EntityType.Builder.<LightningBolt>of(RelicLightning::new, MobCategory.MISC)
+                            .noSave()
+                            .sized(0.0F, 0.0F)
+                            .clientTrackingRange(16)
+                            .updateInterval(Integer.MAX_VALUE)
+                            .build(new ResourceLocation(DivineRelics.MODID, "relic_lightning").toString()));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

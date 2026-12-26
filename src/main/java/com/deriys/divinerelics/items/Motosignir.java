@@ -166,7 +166,10 @@ public class Motosignir extends Item {
                 ItemStack weapon = owner.getMainHandItem();
                 adjustedDamage += EnchantmentHelper.getDamageBonus(weapon, livingEntity.getMobType());
 
-                float distanceToEnemy = (float) livingEntity.getEyePosition().subtract(attacker.position()).length();
+                // Mjölnir's strike starts exactly where the hammer hits, often at the victims' feet. Measured to their eyes, nobody
+                // would be close enough for the full damage.
+                Vec3 middle = attacker instanceof ThrownMjolnir ? livingEntity.getBoundingBox().getCenter() : livingEntity.getEyePosition();
+                float distanceToEnemy = (float) middle.subtract(attacker.position()).length();
 
                 float distanceFactor = (1f - (distanceToEnemy -1.5f) / (distanceToEnemy + 6.5f));
 

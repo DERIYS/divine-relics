@@ -13,6 +13,7 @@ public class DRItemProperties {
         makeShield(DRItems.GUARDIAN_SHIELD.get());
         makeUsing(DRItems.DRAUPNIR_SPEAR.get());
         makeUsing(DRItems.MJOLNIR.get());
+        makeLit(DRItems.MJOLNIR.get(), WeaponRunes.MJOLNIR);
         makeUsing(DRItems.LEVIATHAN_AXE.get());
         makeLit(DRItems.LEVIATHAN_AXE.get(), WeaponRunes.LEVIATHAN_AXE);
         makeDwarvenCompassAngle((DwarvenCompass) DRItems.DWARVEN_COMPASS.get());

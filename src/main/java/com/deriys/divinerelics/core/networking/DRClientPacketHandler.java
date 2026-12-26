@@ -4,6 +4,7 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
+import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.items.DraupnirSpear;
 import com.deriys.divinerelics.items.HeimdallGauntlet;
 import com.deriys.divinerelics.items.Motosignir;
@@ -16,6 +17,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -37,6 +39,13 @@ public final class DRClientPacketHandler {
 
     public static void handleStopShieldUse() {
         DRClientEvents.ForgeClientEvents.interruptShieldUse();
+    }
+
+    public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace);
+        }
     }
 
     public static void handleThorKnockback(Vec3 motion) {

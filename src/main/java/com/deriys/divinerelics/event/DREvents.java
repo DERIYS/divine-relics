@@ -7,6 +7,7 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.thor.FightsThorProvider;
 import com.deriys.divinerelics.entities.entity.*;
+import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.*;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.items.DraupnirSpear;
@@ -25,11 +26,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.VillagerProfession;
@@ -97,20 +100,6 @@ public class DREvents {
                 if (attacker instanceof Player attackerPlayer && isDRWeapon(directAttacker) && hasTeammate(attackerPlayer, livingEntityHurt)) {
                     event.setCanceled(true);
                     return;
-                }
-            }
-
-            if (hurtEntity != null && attacker instanceof Player player) {
-                ItemStack itemStack = player.getMainHandItem();
-                if (itemStack.getItem() instanceof Mjolnir mjolnir && !player.getLevel().isClientSide) {
-                    if (mjolnir.isRiptideFlying(itemStack)) {
-                        if (!hasTeammate(player, ((LivingEntity) hurtEntity))) {
-                            player.getCooldowns().addCooldown(mjolnir, 40);
-                        } else {
-                            event.setCanceled(true);
-                            return;
-                        }
-                    }
                 }
             }
 
@@ -218,27 +207,31 @@ public class DREvents {
         public static void onPlayerFall(LivingFallEvent event) {
             if (event.getEntity() instanceof Player player) {
                 ItemStack itemStack = player.getMainHandItem();
-                Level level = player.getLevel();
-                if (!level.isClientSide) {
-                    if (itemStack.getItem() instanceof Mjolnir mjolnir) {
-                        if (mjolnir.isRiptideFlying(itemStack)) {
-                            handleMjolnirAction(player, mjolnir, itemStack, event);
-                        }
+                if (player instanceof ServerPlayer serverPlayer) {
+                    boolean landedWithMjolnir = itemStack.getItem() instanceof Mjolnir hammer && hammer.isRiptideFlying(itemStack);
+                    boolean smashed = HammerFlight.land(serverPlayer, true); // before the dive strikes: that asks how long the hammer has to rest
+                    if (landedWithMjolnir && itemStack.getItem() instanceof Mjolnir mjolnir) {
+                        handleMjolnirAction(player, mjolnir, itemStack, event, smashed);
                         mjolnir.setRiptideFlying(itemStack, false);
-                    } else if (player.getUseItem().is(DRItems.GUARDIAN_SHIELD.get()) && player.getLookAngle().y < -0.85D) {
+                    }
+                    // Also with Mjölnir in the other hand, as long as this was an ordinary fall.
+                    if (!landedWithMjolnir && player.getUseItem().is(DRItems.GUARDIAN_SHIELD.get()) && player.getLookAngle().y < -0.85D) {
                         handleGuardianShieldAction(player, event);
                     }
                 }
             }
         }
 
+        /** From this height on a dive does its full damage, in blocks. */
+        private static final float DEEP_FALL = 20.0F;
+
         private static void handleGuardianShieldAction(Player player, LivingFallEvent event) {
             if (player.isAutoSpinAttack()) player.startAutoSpinAttack(1);
             event.setCanceled(true);
         }
 
-        private static void handleMjolnirAction(Player player, Mjolnir mjolnir, ItemStack itemStack, LivingFallEvent event) {
-            if (event.getDistance() > 20) {
+        private static void handleMjolnirAction(Player player, Mjolnir mjolnir, ItemStack itemStack, LivingFallEvent event, boolean smashed) {
+            if (smashed || event.getDistance() > DEEP_FALL) {
                 applyMjolnirEffects(player, mjolnir, itemStack, event);
             }
             if (player.isAutoSpinAttack()) player.startAutoSpinAttack(1);
@@ -247,14 +240,17 @@ public class DREvents {
 
         private static void applyMjolnirEffects(Player player, Mjolnir mjolnir, ItemStack itemStack, LivingFallEvent event) {
             double velocity = getVelocity(player);
-            float damage = ((float) Math.min(Math.max(10f, 5f * velocity), 40f));
+            // From low down it strikes as well, but only as hard as the player really came down.
+            float damage = (float) Mth.clamp(5.0D * velocity, event.getDistance() > DEEP_FALL ? 10.0D : 0.0D, 40.0D);
             float force = (float) (1 + velocity / (velocity + 0.5));
             DamageSource damageSource = DamageSource.trident(new ThrownMjolnir(player.getLevel(), player, itemStack), player);
 
             player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 80, 2));
             ThrownMjolnir.onHitLighnting(event.getEntity().getLevel(), player, player.getOnPos(), player, damageSource, damage, force, 5);
 
-            player.getCooldowns().addCooldown(mjolnir, 70);
+            if (!HammerFlight.isResting(player)) { // that pause is longer
+                player.getCooldowns().addCooldown(mjolnir, 70);
+            }
         }
 
         @SubscribeEvent
@@ -265,11 +261,28 @@ public class DREvents {
                 if (cause != null && (cause == hitEntity || hasTeammate(cause, hitEntity)) || entity instanceof ThorEntity || hitEntity.isBlocking()) {
                     event.setCanceled(true);
                 }
+                // Lightning has no attacker, so the gauntlet did not know it for an attack: the wearer dodged Mjölnir, and its lightning still hit
+                // when the dodge was a short one. Who has already jumped aside does not have to do it again.
+                if (cause != null && canBifrostDodge(hitEntity, cause, event.getLightning())) {
+                    event.setCanceled(true);
+                }
+            }
+            if (entity instanceof ExperienceOrb && event.getLightning().getTags().contains(ThrownMjolnir.RELIC_LIGHTNING_TAG)) {
+                // The lightning that Mjölnir calls down on its victim destroyed the experience the victim had just dropped, with Thor
+                // all 2000 points. Neither the lightning nor the fire it leaves may hurt it.
+                entity.setInvulnerable(true);
+                event.setCanceled(true);
             }
             if (entity instanceof ItemEntity itemEntity) {
                 if (itemEntity.getItem().is(DRTags.Items.CANT_BE_DESTROYED_BY_LIGHTNING)) {
                     event.setCanceled(true);
                 }
+            }
+            if (!event.isCanceled() && event.getLightning() instanceof RelicLightning && entity instanceof LivingEntity victim
+                    && !(victim instanceof Player player && player.getAbilities().invulnerable)) {
+                // By itself lightning only sets creatures on fire that happen to move, and players hardly ever. The burning ground did the
+                // rest, but this lightning does not light it.
+                victim.setSecondsOnFire(RelicLightning.SECONDS_ON_FIRE);
             }
         }
 
@@ -453,11 +466,35 @@ public class DREvents {
             return nbt == null ? "" : nbt.getString("OwnerUUID");
         }
 
+        /** Where players flying with Mjölnir were at the start of the last few ticks, newest last. Only touched on the server thread. */
+        private static final Map<Player, Deque<Vec3>> FLIGHT_PATHS = new WeakHashMap<>();
+        private static final int FLIGHT_PATH_LENGTH = 4;
+
+        @SubscribeEvent
+        public static void trackFlight(TickEvent.PlayerTickEvent event) {
+            if (event.phase != TickEvent.Phase.START || event.player.level.isClientSide) {
+                return;
+            }
+            Player player = event.player;
+            ItemStack weapon = player.getMainHandItem();
+            if (weapon.getItem() instanceof Mjolnir mjolnir && mjolnir.isRiptideFlying(weapon)) {
+                Deque<Vec3> path = FLIGHT_PATHS.computeIfAbsent(player, key -> new ArrayDeque<>());
+                path.addLast(player.position());
+                if (path.size() > FLIGHT_PATH_LENGTH) {
+                    path.removeFirst();
+                }
+            } else if (!FLIGHT_PATHS.isEmpty()) {
+                FLIGHT_PATHS.remove(player);
+            }
+        }
+
+        /**
+         * How fast the player came down with Mjölnir, in blocks per tick: the average of the last few whole ticks. The way covered in the
+         * landing tick itself says nothing, it is just what was left to the ground.
+         */
         public static double getVelocity(Player player) {
-            double deltaX = player.getX() - player.xOld;
-            double deltaY = player.getY() - player.yOld;
-            double deltaZ = player.getZ() - player.zOld;
-            return Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
+            Deque<Vec3> path = FLIGHT_PATHS.get(player);
+            return path == null || path.size() < 2 ? 0.0D : path.getFirst().distanceTo(path.getLast()) / (path.size() - 1);
         }
 
         private static boolean isValidAttacker(Entity attacker, Entity directAttacker) {

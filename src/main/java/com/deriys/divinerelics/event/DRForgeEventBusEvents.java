@@ -27,7 +27,7 @@ public class DRForgeEventBusEvents {
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty event) {
         Player player = event.getEntity();
         if (player.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            MjolnirBindingC2SPacket mjolnirPacket = new MjolnirBindingC2SPacket();
+            MjolnirBindingC2SPacket mjolnirPacket = new MjolnirBindingC2SPacket(player.isShiftKeyDown());
             DRMessages.sendToServer(mjolnirPacket);
             LeviathanBindingC2SPacket leviathanPacket = new LeviathanBindingC2SPacket();
             DRMessages.sendToServer(leviathanPacket);
@@ -38,7 +38,7 @@ public class DRForgeEventBusEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         if (player.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            MjolnirBindingC2SPacket packet = new MjolnirBindingC2SPacket();
+            MjolnirBindingC2SPacket packet = new MjolnirBindingC2SPacket(player.isShiftKeyDown());
             DRMessages.sendToServer(packet);
 
             LeviathanBindingC2SPacket leviathanPacket = new LeviathanBindingC2SPacket();
