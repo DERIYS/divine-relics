@@ -1,9 +1,9 @@
 package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.entities.client.render.ReturnPose;
-import com.deriys.divinerelics.entities.entity.AxePose;
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
-import com.deriys.divinerelics.entities.entity.ThrownLeviathanAxe;
+import com.deriys.divinerelics.leviathan.AxePose;
+import com.deriys.divinerelics.recall.ReturnFlight;
+import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;

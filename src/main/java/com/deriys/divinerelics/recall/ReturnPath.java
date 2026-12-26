@@ -1,4 +1,4 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.recall;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
@@ -209,12 +209,12 @@ public final class ReturnPath {
         return new ReturnPath(start, get(tag, "Bow"), get(tag, "Momentum"), tag.getDouble("Distance"), tag.getInt("Duration"));
     }
 
-    static Vec3 get(CompoundTag tag, String name) {
+    public static Vec3 get(CompoundTag tag, String name) {
         Vec3 vec = new Vec3(tag.getDouble(name + "X"), tag.getDouble(name + "Y"), tag.getDouble(name + "Z"));
         return vec.lengthSqr() == 0.0D ? Vec3.ZERO : vec;
     }
 
-    static void put(CompoundTag tag, String name, Vec3 vec) {
+    public static void put(CompoundTag tag, String name, Vec3 vec) {
         tag.putDouble(name + "X", vec.x);
         tag.putDouble(name + "Y", vec.y);
         tag.putDouble(name + "Z", vec.z);

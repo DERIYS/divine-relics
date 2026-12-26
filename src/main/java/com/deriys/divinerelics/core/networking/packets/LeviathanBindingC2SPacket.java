@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.core.networking.packets;
 
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
-import com.deriys.divinerelics.entities.entity.ThrownLeviathanAxe;
+import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

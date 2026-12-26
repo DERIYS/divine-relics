@@ -1,9 +1,9 @@
 package com.deriys.divinerelics.entities.client.render;
 
-import com.deriys.divinerelics.entities.entity.AxePose;
-import com.deriys.divinerelics.entities.entity.BounceFlight;
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
-import com.deriys.divinerelics.entities.entity.ThrownLeviathanAxe;
+import com.deriys.divinerelics.leviathan.AxePose;
+import com.deriys.divinerelics.leviathan.BounceFlight;
+import com.deriys.divinerelics.recall.ReturnFlight;
+import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.init.DRItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;

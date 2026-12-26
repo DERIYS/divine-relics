@@ -5,7 +5,7 @@ import com.deriys.divinerelics.entities.entity.DraugrEntity;
 import com.deriys.divinerelics.entities.entity.HelWalkerEntity;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
-import com.deriys.divinerelics.entities.entity.ThrownLeviathanAxe;
+import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;

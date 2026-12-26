@@ -1,11 +1,10 @@
 package com.deriys.divinerelics.gametest.support;
 
 import com.deriys.divinerelics.entities.client.render.ReturnPose;
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
-import com.deriys.divinerelics.entities.entity.ReturningWeapon;
+import com.deriys.divinerelics.recall.ReturnFlight;
+import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -13,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** Writes down how a called weapon flies back on the screen of its owner, and says what was wrong with it. */
-public final class WayBack<E extends AbstractArrow & ReturningWeapon> {
+public final class WayBack<E extends ReturningWeapon> {
     private final Arena arena;
     private final TestPlayer owner;
     private final E weapon;
@@ -50,7 +49,7 @@ public final class WayBack<E extends AbstractArrow & ReturningWeapon> {
     }
 
     /** Start this when the weapon has come to rest, right before it is called. */
-    public static <E extends AbstractArrow & ReturningWeapon> WayBack<E> watch(Arena arena, TestPlayer owner, E weapon) {
+    public static <E extends ReturningWeapon> WayBack<E> watch(Arena arena, TestPlayer owner, E weapon) {
         WayBack<E> way = new WayBack<>(arena, owner, weapon);
         arena.everyTick(way::tick);
         return way;

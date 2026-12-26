@@ -1,5 +1,6 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.recall;
 
+import com.deriys.divinerelics.entities.entity.ThorEntity;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -81,7 +82,7 @@ public final class ReturnFlight {
     }
 
     /** Whether the way back can begin. The server chooses the path when it does; a client has to wait until it has heard of it. */
-    boolean isReady() {
+    public boolean isReady() {
         return !this.weapon.level.isClientSide || this.path != null || this.joinIn();
     }
 
@@ -108,7 +109,7 @@ public final class ReturnFlight {
     }
 
     /** Leaves a few particles behind on the client, as soon as the weapon is on its way. */
-    void shed(ParticleOptions particle) {
+    public void shed(ParticleOptions particle) {
         if (this.path == null || this.path.time(this.age) < 0.15D) {
             return;
         }
@@ -247,7 +248,7 @@ public final class ReturnFlight {
     }
 
     /** How the weapon is turned before it is called: its way back begins like that. */
-    void rest(float yaw, float angle) {
+    public void rest(float yaw, float angle) {
         this.restYaw = yaw;
         this.restAngle = angle;
     }
@@ -289,7 +290,7 @@ public final class ReturnFlight {
      * Breaks every block the weapon flies straight into between {@code from} and {@code to}. Blocks it may not break
      * (unbreakable ones, chests, shulker boxes, protected areas) are left untouched and simply flown through.
      */
-    static void smashBlocks(Entity weapon, LivingEntity owner, Vec3 from, Vec3 to) {
+    public static void smashBlocks(Entity weapon, LivingEntity owner, Vec3 from, Vec3 to) {
         Level level = weapon.level;
         if (owner instanceof Player player ? !player.mayBuild() : !ForgeEventFactory.getMobGriefingEvent(level, owner)) {
             return;

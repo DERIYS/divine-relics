@@ -1,6 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
-import com.deriys.divinerelics.entities.entity.ReturnPath;
+import com.deriys.divinerelics.recall.ReturnPath;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;

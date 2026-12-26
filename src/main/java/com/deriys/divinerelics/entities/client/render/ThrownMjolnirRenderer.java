@@ -1,6 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
+import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.flight.HammerFlight;

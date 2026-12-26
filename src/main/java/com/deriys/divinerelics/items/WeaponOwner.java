@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
-import com.deriys.divinerelics.entities.entity.ThrownLeviathanAxe;
+import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;

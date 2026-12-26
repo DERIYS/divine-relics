@@ -1,10 +1,11 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.recall.ReturningWeapon;
+import com.deriys.divinerelics.recall.ReturnPath;
 import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
-import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.init.DREntitiyTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.flight.FlightPath;
@@ -17,9 +18,6 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -52,20 +50,7 @@ import java.util.List;
 import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
 import static com.deriys.divinerelics.items.HeimdallGauntlet.RAND;
 
-public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
-    private static final EntityDataAccessor<Boolean> ID_FOIL;
-    private static final EntityDataAccessor<Boolean> SHOULD_RETURN;
-    /**
-     * Whether the hammer is stuck in a block. Only the server decides that, see {@link #onHitBlock}: a client cannot know
-     * whether the hammer smashes a block and flies on. Clients used to never let it land at all; there it kept falling and was
-     * put back by the server several times a second.
-     */
-    private static final EntityDataAccessor<Boolean> STUCK;
-    private static final EntityDataAccessor<CompoundTag> RETURN_PATH;
-    /** The way back into the owner's hand. */
-    private final ReturnFlight flight = new ReturnFlight(this, RETURN_PATH);
-    private ItemStack mjolnirItem;
-    private boolean dealtDamage;
+public class ThrownMjolnir extends ReturningWeapon {
     private boolean hit;
     /** Its owner, pulled along behind it, has got hold of it. */
     private boolean caught;
@@ -76,11 +61,6 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
     public static double STRIKE_RADIUS = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_RADIUS.get();
     public static double STRIKE_FORCE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_FORCE.get();
     public static double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_MJOLNIR_RETURNING_SPEED.get();
-    public int clientSideReturnTridentTickCount;
-    public boolean shouldReturn = false;
-    public boolean relaxed = false;
-    /** Farther away from its owner than this, it comes back by itself, in blocks. Until then it can also pull them to itself. */
-    public static final double FARTHEST = 100.0D;
     /** How far around the impact of a thrown hammer the random bolts come down, in blocks. */
     public static final double THROWN_BOLT_RADIUS = 12.5D;
     /** The same for every other strike, for example when somebody dives down with the hammer. */
@@ -95,8 +75,6 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
     private boolean thrownByThor = false;
     /** Grace period before a Thor hammer without a resolvable owner is removed (the owner may load a bit later). */
     private static final int ORPHAN_GRACE_TICKS = 100;
-    /** Entities already hit directly during the current return flight, so each one is hit at most once per return. */
-    private final IntOpenHashSet returnHitEntityIds = new IntOpenHashSet();
     /**
      * Entities that already took the area strike (lightning, area damage, knockback) in the current flight direction;
      * each one takes it at most once per direction. Before, every hit struck all mobs in range again, so flying through
@@ -106,35 +84,12 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
     private final IntOpenHashSet areaStruckEntityIds = new IntOpenHashSet();
 
     public ThrownMjolnir(EntityType<? extends ThrownMjolnir> entityType, Level level) {
-        super(entityType, level);
-        this.mjolnirItem = new ItemStack(DRItems.MJOLNIR.get());
+        super(entityType, level, new ItemStack(DRItems.MJOLNIR.get()));
     }
 
     public ThrownMjolnir(Level p_37569_, LivingEntity p_37570_, ItemStack p_37571_) {
-        super(DREntitiyTypes.THROWN_MJOLNIR.get(), p_37570_, p_37569_);
-        this.mjolnirItem = new ItemStack(DRItems.MJOLNIR.get());
-        this.mjolnirItem = p_37571_.copy();
-        this.entityData.set(ID_FOIL, p_37571_.hasFoil());
-        this.entityData.set(SHOULD_RETURN, this.shouldReturn);
+        super(DREntitiyTypes.THROWN_MJOLNIR.get(), p_37569_, p_37570_, p_37571_);
         this.thrownByThor = p_37570_ instanceof ThorEntity;
-    }
-
-    /**
-     * Built on demand instead of once in a field initializer: entities loaded from disk (chunk reload, restart) have no
-     * owner yet while their fields are initialised, so the cached source attributed all later damage to the hammer
-     * itself (no kill credit/XP, wrong death messages, teammate protection bypassed).
-     */
-    public DamageSource getDamageSource() {
-        Entity owner = this.getOwner();
-        return DamageSource.trident(this, owner == null ? this : owner);
-    }
-
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(ID_FOIL, false);
-        this.entityData.define(SHOULD_RETURN, false);
-        this.entityData.define(STUCK, false);
-        this.entityData.define(RETURN_PATH, new CompoundTag());
     }
 
     public void tick() {
@@ -149,11 +104,9 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
         }
 
         if (this.level.isClientSide) {
-            this.inGround = this.entityData.get(STUCK);
+            this.inGround = this.isStuck();
         }
-        // The clients hear of the call one tick before they know the path. Until then the weapon has to stay as it is: it used to be drawn
-        // as if it were still spinning through the air, for a moment.
-        boolean flyingBack = this.isReturning() && this.getOwner() instanceof LivingEntity && this.flight.isReady();
+        boolean flyingBack = this.isFlyingBack();
         if (!flyingBack) {
             this.flight.rest(this.getYRot(), this.restingAngle(1.0F));
         }
@@ -162,62 +115,24 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
             this.dealtDamage = true;
         }
 
-        if (!this.level.isClientSide) {
-            if (this.isAcceptibleReturnOwner() && !this.isReturning() && !HammerFlight.isTowing(this)) {
-                if (this.position().distanceToSqr(this.getOwner().position()) > FARTHEST * FARTHEST) {
-                    this.setReturning(true);
-                    this.relaxed = false;
-                }
-            }
-        }
-
-        if (this.getOwner() instanceof LivingEntity owner) {
-            if (!this.isAcceptibleReturnOwner() && !this.level.isClientSide && !this.relaxed && this.pickup == Pickup.ALLOWED) {
-                this.pickup = Pickup.DISALLOWED;
-                this.relax();
-            } else if (!this.level.isClientSide && owner.isAlive() && this.pickup == Pickup.DISALLOWED) {
-                this.pickup = Pickup.ALLOWED;
-            } else if (flyingBack) {
-                this.relaxed = false;
-                this.setNoPhysics(true);
-                Vec3 pathStart = this.position();
-                this.setDeltaMovement(this.flight.step(owner, RETURNING_SPEED));
-                if (!this.level.isClientSide) {
-                    // super.tick() moves the hammer by exactly this delta, so this is the path it covers this tick.
-                    Vec3 pathEnd = this.position().add(this.getDeltaMovement());
-                    ReturnFlight.smashBlocks(this, owner, pathStart, pathEnd);
-                    ReturnFlight.hitEntities(this, owner, pathStart, pathEnd, this.returnHitEntityIds, this::canHitEntity, this::onHitEntity);
-                }
-                if (this.level.isClientSide) {
-                    this.shedLightningOnTheWayBack();
-                }
-                if (this.clientSideReturnTridentTickCount == 0) {
-                    this.playSound(DRSounds.MJOLNIR_RETURN.get(), 15.0F, 1.0F);
-                }
-
-                ++this.clientSideReturnTridentTickCount;
-            }
-        } else if (!this.level.isClientSide && this.isReturning()) {
-            this.drop(); // the owner has left the game; without a hand to fly to it would go on straight ahead, through everything
-        }
-        if (!flyingBack && !this.entityData.get(STUCK) && HammerFlight.isTowing(this)) {
+        this.tickWayBack(flyingBack);
+        if (!flyingBack && !this.isStuck() && HammerFlight.isTowing(this)) {
             this.setDeltaMovement(FlightPath.towing(this.getDeltaMovement())); // whoever it pulls along slows it down
         }
         Vec3 start = this.position();
         super.tick();
 
-        if (!this.level.isClientSide && this.flight.hasArrived() && this.getOwner() instanceof Player player) {
-            this.arrive(player);
+        if (this.hasReachedOwner()) {
             return;
         }
 
         if (!this.level.isClientSide) {
             this.stopAtBlocksInTheWay(start);
-            this.entityData.set(STUCK, this.inGround && !this.isNoPhysics());
+            this.syncStuck();
         } else if (!flyingBack && this.isCrackling()) {
             this.shedLightning();
         }
-        if (this.entityData.get(STUCK)) {
+        if (this.isStuck()) {
             // It has come to rest in a block. AbstractArrow keeps the last flight movement around, and a recall would
             // otherwise carry that on in the throw direction (through the terrain) before turning back to the owner.
             this.setDeltaMovement(Vec3.ZERO);
@@ -270,46 +185,74 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
         return this.thrownByThor && this.tickCount > ORPHAN_GRACE_TICKS;
     }
 
-    public boolean isReturning() {
-        return this.entityData.get(SHOULD_RETURN);
-    }
-
-    public void setReturning(boolean returning) {
-        if (returning && !this.isReturning()) {
-            // The return is a new flight direction: everything may be hit and struck once more.
-            this.returnHitEntityIds.clear();
-            this.areaStruckEntityIds.clear();
-        }
-        if (returning != this.isReturning()) {
-            this.flight.stop();
-        }
-        this.entityData.set(SHOULD_RETURN, returning);
-    }
-
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
-        super.onSyncedDataUpdated(data);
-        if (RETURN_PATH.equals(data) && this.flight != null) { // null while the super constructor runs
-            this.flight.onSyncedPathChanged();
-        }
-    }
-
-    @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        // On its way back every client flies the weapon by itself; the server's positions, three ticks apart, would only make it jerk.
-        if (this.flight.path() == null) {
-            super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
-        }
-    }
-
-    @Override
-    public ReturnFlight returnFlight() {
-        return this.flight;
-    }
-
     @Override
     public float restingAngle(float partialTick) {
         return Mth.lerp(partialTick, this.xRotO, this.getXRot()) + 90.0F;
+    }
+
+    @Override
+    protected String savedAs() {
+        return "Mjolnir";
+    }
+
+    @Override
+    protected double returningSpeed() {
+        return RETURNING_SPEED;
+    }
+
+    @Override
+    protected SoundEvent returningSound() {
+        return DRSounds.MJOLNIR_RETURN.get();
+    }
+
+    @Override
+    public void setReturning(boolean returning) {
+        if (returning && !this.isReturning()) {
+            this.areaStruckEntityIds.clear(); // the return is a new flight direction: everything may be struck once more
+        }
+        super.setReturning(returning);
+    }
+
+    /** Not while it pulls its owner along. */
+    @Override
+    protected boolean staysOut() {
+        return HammerFlight.isTowing(this);
+    }
+
+    @Override
+    protected boolean goesIntoTheHand() {
+        return super.goesIntoTheHand() || this.caught;
+    }
+
+    /** Thor's hammer is never up for grabs, even while Thor is not loaded. */
+    @Override
+    protected boolean isFree() {
+        return !this.thrownByThor && super.isFree();
+    }
+
+    @Override
+    protected void forgetThrow(Player owner) {
+        owner.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> binding.removeMjolnir(this.getUUID().toString()));
+    }
+
+    @Override
+    protected void onCaught(Player owner) {
+        if (owner instanceof ServerPlayer flyer) {
+            HammerFlight.caughtOnTheWay(flyer);
+        }
+        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 1.0F, 0.8F);
+    }
+
+    @Override
+    protected void drop() {
+        super.drop();
+        this.hit = true; // it only falls down, it does not strike
+    }
+
+    @Override
+    protected void relax() {
+        super.relax();
+        this.hit = true; // so that it won't spawn lightnings
     }
 
     /** Bolts that stay in the air behind the flying hammer: one along its way, and a small one to the side. */
@@ -324,7 +267,8 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
     }
 
     /** On its way back only a small bolt now and then. Not while it breaks loose, and not right in front of its owner's eyes. */
-    private void shedLightningOnTheWayBack() {
+    @Override
+    protected void shedOnTheWayBack() {
         ReturnPath path = this.flight.path();
         if (path != null && this.flight.age() % 2 == 0 && path.time(this.flight.age()) > 0.2D && path.time(this.flight.age()) < 0.85D) {
             this.shedBolt(this.position().add(this.getDeltaMovement().scale(this.random.nextDouble())), 0.3D + 0.4D * this.random.nextDouble());
@@ -338,20 +282,7 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
 
     /** Whether it is on its way out, on the client: then bolts play around its head. Not right in front of the thrower's eyes. */
     public boolean isCrackling() {
-        return this.tickCount >= 2 && !this.isReturning() && !this.entityData.get(STUCK) && !this.relaxed && this.getDeltaMovement().lengthSqr() > 0.25D;
-    }
-
-    /** It is in the owner's hand. Without room in the inventory it drops to their feet and can be picked up there. */
-    private void arrive(Player owner) {
-        if (this.tryPickup(owner)) {
-            if (owner instanceof ServerPlayer flyer) {
-                HammerFlight.caughtOnTheWay(flyer);
-            }
-            this.level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 1.0F, 0.8F);
-            this.discard();
-        } else {
-            this.drop();
-        }
+        return this.tickCount >= 2 && !this.isReturning() && !this.isStuck() && !this.relaxed && this.getDeltaMovement().lengthSqr() > 0.25D;
     }
 
     /**
@@ -366,61 +297,13 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
         return this.isRemoved();
     }
 
-    /** Whether it has come to rest in a block, on both sides. */
-    public boolean isStuck() {
-        return this.entityData.get(STUCK);
-    }
-
-    /** Ends the way back where it is now. */
-    private void drop() {
-        this.setReturning(false);
-        this.setNoPhysics(false);
-        this.setNoGravity(false);
-        this.setDeltaMovement(Vec3.ZERO);
-        this.inGround = false;
-        this.hit = true; // it only falls down, it does not strike
-        this.clientSideReturnTridentTickCount = 0;
-    }
-
-    private boolean isAcceptibleReturnOwner() {
-        Entity owner = this.getOwner();
-        // A player who went through a portal is still known as the owner, but their coordinates now belong to another
-        // dimension. The hammer used to fly off towards those and got lost; it drops and waits for its owner instead.
-        return owner != null && owner.isAlive() && owner.level == this.level
-                && !(owner instanceof ServerPlayer && owner.isSpectator());
-    }
-
-    private void relax() {
-        this.setNoGravity(false);
-        this.setNoPhysics(false);
-        this.setDeltaMovement(this.getDeltaMovement().multiply(0.001, 0.01, 0.001));
-        this.setReturning(false);
-        this.hit = true; // so that it won't spawn lightnings
-        this.relaxed = true;
-        this.clientSideReturnTridentTickCount = 0;
-        this.pickup = Pickup.DISALLOWED;
-    }
-
-    protected ItemStack getPickupItem() {
-        return this.mjolnirItem.copy();
-    }
-
-    public boolean isFoil() {
-        return false;
-    }
-
-    @Nullable
-    protected EntityHitResult findHitEntity(Vec3 p_37575_, Vec3 p_37576_) {
-        return super.findHitEntity(p_37575_, p_37576_);
-    }
-
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity entity = hitResult.getEntity();
         Vec3 movement = this.getDeltaMovement();
         ImpactBurst.send(this.level, DRParticles.THUNDER_BURST.get(), entity.getBoundingBox().clip(this.position(), this.position().add(movement)).orElse(this.position()), movement.reverse());
         double damage = DivineRelicsCommonConfig.THROWN_MJOLNIR_DAMAGE.get();
         if (entity instanceof LivingEntity hitEntity) {
-            damage += EnchantmentHelper.getDamageBonus(this.mjolnirItem, hitEntity.getMobType());
+            damage += EnchantmentHelper.getDamageBonus(this.weapon, hitEntity.getMobType());
         }
 
         Entity owner = this.getOwner();
@@ -671,24 +554,8 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
                 this.areaStruckEntityIds, owner instanceof ThorEntity ? ThorAttackState.MJOLNIR_THROW : null, false, struckAlready ? 1 : 0);
         this.setPos(beforeThisStep);
         if (owner instanceof Player player) {
-            player.getCooldowns().addCooldown(this.mjolnirItem.getItem(), COOLDOWN);
+            player.getCooldowns().addCooldown(this.weapon.getItem(), COOLDOWN);
         }
-    }
-
-    @Override
-    public boolean isOnFire() {
-        return false;
-    }
-
-    protected boolean tryPickup(Player player) {
-        if ((this.isReturning() || this.caught) && this.pickup != Pickup.CREATIVE_ONLY ? ReturnFlight.putIntoHand(player, this.getPickupItem())
-                : super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem())) {
-            player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> {
-                binding.removeMjolnir(this.getUUID().toString());
-            });
-            return true;
-        }
-        return false;
     }
 
     public void shootMjolnirAt(LivingEntity shooter, Vec3 targetPos) {
@@ -704,25 +571,9 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
         return DRSounds.MJOLNIR_IMPACT.get();
     }
 
-    public void playerTouch(Player p_37580_) {
-        if (this.isReturning()) {
-            return; // it flies all the way into the hand
-        }
-        // An owner who is offline or in another dimension cannot be found, so "no owner" does not mean that the hammer is free: the
-        // item itself remembers whom it is loyal to. Thor's hammer is never up for grabs either, even while Thor is not loaded.
-        if (this.ownedBy(p_37580_) || this.getOwner() == null && !this.thrownByThor && WeaponOwner.of(this.mjolnirItem).isEmpty()) {
-            super.playerTouch(p_37580_);
-        }
-    }
-
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Mjolnir", 10)) {
-            this.mjolnirItem = ItemStack.of(tag.getCompound("Mjolnir"));
-        }
-
-        this.entityData.set(STUCK, this.inGround && !this.isNoPhysics());
-        this.dealtDamage = tag.getBoolean("DealtDamage");
+        this.syncStuck();
         this.hit = tag.getBoolean("thisHit");
         this.setReturning(tag.getBoolean("Returning"));
         this.thrownByThor = tag.getBoolean("ThrownByThor");
@@ -730,36 +581,9 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
 
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.put("Mjolnir", this.mjolnirItem.save(new CompoundTag()));
-        tag.putBoolean("DealtDamage", this.dealtDamage);
         tag.putBoolean("thisHit", this.hit);
         tag.putBoolean("Returning", this.isReturning());
         tag.putBoolean("ThrownByThor", this.thrownByThor);
-    }
-
-    /**
-     * Only hammers thrown in creative mode disappear after a while. DISALLOWED just means that the owner is dead right now
-     * (see {@link #relax}); those used to count down as well, so a minute on the death screen deleted the hammer for good.
-     */
-    public void tickDespawn() {
-        if (this.pickup == Pickup.CREATIVE_ONLY) {
-            super.tickDespawn();
-        }
-    }
-
-    protected float getWaterInertia() {
-        return 0.99F;
-    }
-
-    public boolean shouldRender(double p_37588_, double p_37589_, double p_37590_) {
-        return true;
-    }
-
-    static {
-        ID_FOIL = SynchedEntityData.defineId(ThrownMjolnir.class, EntityDataSerializers.BOOLEAN);
-        SHOULD_RETURN = SynchedEntityData.defineId(ThrownMjolnir.class, EntityDataSerializers.BOOLEAN);
-        STUCK = SynchedEntityData.defineId(ThrownMjolnir.class, EntityDataSerializers.BOOLEAN);
-        RETURN_PATH = SynchedEntityData.defineId(ThrownMjolnir.class, EntityDataSerializers.COMPOUND_TAG);
     }
 
     public static ThrownMjolnir create(EntityType<? extends ThrownMjolnir> type, Level level) {

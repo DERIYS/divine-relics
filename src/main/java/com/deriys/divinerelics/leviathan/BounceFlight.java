@@ -1,5 +1,6 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.leviathan;
 
+import com.deriys.divinerelics.recall.ReturnPath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;

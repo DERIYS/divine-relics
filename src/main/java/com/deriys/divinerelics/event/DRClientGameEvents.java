@@ -3,7 +3,7 @@ package com.deriys.divinerelics.event;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.client.render.WeaponRunes;
-import com.deriys.divinerelics.entities.entity.ReturningWeapon;
+import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRKeyBindings;
 import net.minecraft.client.Minecraft;

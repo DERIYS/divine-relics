@@ -1,15 +1,16 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.leviathan;
 
+import com.deriys.divinerelics.recall.ReturningWeapon;
+import com.deriys.divinerelics.recall.ReturnFlight;
+import com.deriys.divinerelics.entities.entity.ImpactBurst;
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
-import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntitiyTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.LeviathanAxe;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -17,12 +18,10 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,17 +42,10 @@ import javax.annotation.Nullable;
 
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
-public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon {
-    private static final EntityDataAccessor<Boolean> ID_FOIL;
-    private static final EntityDataAccessor<Boolean> SHOULD_RETURN;
-    private static final EntityDataAccessor<CompoundTag> RETURN_PATH;
-    private static final EntityDataAccessor<CompoundTag> BOUNCE_PATH;
-    /** Whether the axe is stuck in a block. Clients that did not see it land (they came later) used to show it spinning on the spot. */
-    private static final EntityDataAccessor<Boolean> STUCK;
+public class ThrownLeviathanAxe extends ReturningWeapon {
+    private static final EntityDataAccessor<CompoundTag> BOUNCE_PATH = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.COMPOUND_TAG);
     /** Was a fixed 3 in {@link #tick}, so changing "Thrown Leviathan Returning Speed" in the config had no effect. */
     private static final double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_LEVIATHAN_RETURNING_SPEED.get();
-    /** The way back into the owner's hand. */
-    private final ReturnFlight flight = new ReturnFlight(this, RETURN_PATH);
     /** The way off somebody it has hit, into the ground. */
     private final BounceFlight bounce = new BounceFlight(this, BOUNCE_PATH);
     /** How far ahead a client looks for somebody in the way of the axe, in ticks. */
@@ -61,8 +53,6 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
     /** Degrees per tick on the way out, and when it falls down after a hit without anything to bounce to. */
     private static final float THROWN_SPIN = -75.0F;
     private static final float FALLING_SPIN = -30.0F;
-    private ItemStack leviathanItem;
-    public boolean dealtDamage;
     public boolean isOnGround = false;
     /** How far it has turned in the air, now and one tick ago, in degrees. */
     private float spin;
@@ -74,48 +64,23 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
     /** The block its head was stuck in when it was called back, if there was one. */
     @Nullable
     private BlockPos headIn;
-    public int clientSideReturnTridentTickCount;
-    public boolean shouldReturn = false;
-    public boolean relaxed = false;
     public final int COOLDOWN = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_COOLDOWN.get();
-    /** Entities already hit during the current return flight, so each one is hit at most once per return. */
-    private final IntOpenHashSet returnHitEntityIds = new IntOpenHashSet();
 
     public ThrownLeviathanAxe(EntityType<? extends ThrownLeviathanAxe> entityType, Level level) {
-        super(entityType, level);
-        this.leviathanItem = new ItemStack(DRItems.LEVIATHAN_AXE.get());
+        super(entityType, level, new ItemStack(DRItems.LEVIATHAN_AXE.get()));
     }
 
     public ThrownLeviathanAxe(Level p_37569_, LivingEntity p_37570_, ItemStack p_37571_) {
-        super(DREntitiyTypes.THROWN_LEVIATHAN.get(), p_37570_, p_37569_);
-        this.leviathanItem = new ItemStack(DRItems.LEVIATHAN_AXE.get());
-        this.leviathanItem = p_37571_.copy();
-        this.entityData.set(ID_FOIL, p_37571_.hasFoil());
-        this.entityData.set(SHOULD_RETURN, this.shouldReturn);
-    }
-
-    /**
-     * Built on demand: a source cached in a field initializer has no owner for axes loaded from disk, so their hits
-     * were attributed to the axe itself (no kill credit/XP, teammate protection bypassed).
-     */
-    public DamageSource getDamageSource() {
-        Entity owner = this.getOwner();
-        return DamageSource.trident(this, owner == null ? this : owner);
+        super(DREntitiyTypes.THROWN_LEVIATHAN.get(), p_37569_, p_37570_, p_37571_);
     }
 
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(ID_FOIL, false);
-        this.entityData.define(SHOULD_RETURN, false);
-        this.entityData.define(RETURN_PATH, new CompoundTag());
         this.entityData.define(BOUNCE_PATH, new CompoundTag());
-        this.entityData.define(STUCK, false);
     }
 
     public void tick() {
-        // The clients hear of the call one tick before they know the path. Until then the weapon has to stay as it is: it used to be drawn
-        // as if it were still spinning through the air, for a moment.
-        boolean flyingBack = this.isReturning() && this.getOwner() instanceof Player && this.flight.isReady();
+        boolean flyingBack = this.isFlyingBack();
         if (flyingBack) {
             this.bounce.stop();
         } else if (!this.bounce.isFlying()) {
@@ -124,7 +89,7 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
             this.restLean = 0.0F;
             this.restTwist = 0.0F;
         }
-        if (this.level.isClientSide && this.entityData.get(STUCK)) {
+        if (this.level.isClientSide && this.isStuck()) {
             this.inGround = true;
         }
         if (this.inGroundTime > 0) {
@@ -132,50 +97,7 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
             this.dealtDamage = true;
         }
 
-        if (!this.level.isClientSide) {
-            boolean properReturnOwner = this.isAcceptibleReturnOwner();
-            if (properReturnOwner && !this.isReturning()) {
-                if (this.position().distanceToSqr(this.getOwner().position()) > 10000) {
-                    this.setReturning(true);
-                    this.relaxed = false;
-                    this.isOnGround = false;
-                }
-            }
-        }
-
-        if (this.getOwner() instanceof Player player) {
-            if (!this.isAcceptibleReturnOwner() && !this.level.isClientSide && !this.relaxed && this.pickup == Pickup.ALLOWED) {
-                this.pickup = Pickup.DISALLOWED;
-                this.relax();
-            } else if (!this.level.isClientSide && player.isAlive() && this.pickup == Pickup.DISALLOWED) {
-                this.pickup = Pickup.ALLOWED;
-            } else if (flyingBack) {
-                this.relaxed = false;
-                this.isOnGround = false;
-                this.setNoPhysics(true);
-                Vec3 pathStart = this.position();
-                if (this.flight.path() == null) {
-                    this.headIn = this.blockAround(pathStart);
-                }
-                this.setDeltaMovement(this.flight.step(player, RETURNING_SPEED));
-                if (!this.level.isClientSide) {
-                    // super.tick() moves the axe by exactly this delta, so this is the path it covers this tick.
-                    Vec3 pathEnd = this.position().add(this.getDeltaMovement());
-                    this.smashBlocks(player, pathStart, pathEnd);
-                    ReturnFlight.hitEntities(this, player, pathStart, pathEnd, this.returnHitEntityIds, this::canHitEntity, this::onHitEntity);
-                }
-                if (this.level.isClientSide) {
-                    this.flight.shed(ParticleTypes.SNOWFLAKE);
-                }
-                if (this.clientSideReturnTridentTickCount == 0) {
-                    this.playSound(DRSounds.LEVIATHAN_AXE_RETURN.get(), 15.0F, 1.0F);
-                }
-
-                ++this.clientSideReturnTridentTickCount;
-            }
-        } else if (!this.level.isClientSide && this.isReturning()) {
-            this.drop(); // the owner has left the game; without a hand to fly to it would go on straight ahead, through everything
-        }
+        this.tickWayBack(flyingBack);
         boolean bouncing = !flyingBack && this.bounce.isFlying();
         if (bouncing) {
             this.setNoPhysics(true);
@@ -198,13 +120,12 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
             }
         }
 
-        if (!this.level.isClientSide && this.flight.hasArrived() && this.getOwner() instanceof Player player) {
-            this.arrive(player);
+        if (this.hasReachedOwner()) {
             return;
         }
 
         if (!this.level.isClientSide) {
-            this.entityData.set(STUCK, this.inGround && !this.isNoPhysics());
+            this.syncStuck();
         } else if (!flyingBack && !this.bounce.isShown() && !this.inGround) {
             this.shedFrost();
         }
@@ -215,18 +136,77 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
         }
     }
 
-    public boolean isReturning() {
-        return this.entityData.get(SHOULD_RETURN);
+    @Override
+    protected String savedAs() {
+        return "Leviathan";
     }
 
-    public void setReturning(boolean returning) {
-        if (returning && !this.isReturning()) {
-            this.returnHitEntityIds.clear(); // a new return flight may hit everything again
+    @Override
+    protected double returningSpeed() {
+        return RETURNING_SPEED;
+    }
+
+    @Override
+    protected SoundEvent returningSound() {
+        return DRSounds.LEVIATHAN_AXE_RETURN.get();
+    }
+
+    @Override
+    protected boolean fliesBackTo(@Nullable Entity owner) {
+        return owner instanceof Player;
+    }
+
+    @Override
+    protected void comeBackByItself() {
+        super.comeBackByItself();
+        this.isOnGround = false;
+    }
+
+    @Override
+    protected void flyBack(LivingEntity owner) {
+        this.isOnGround = false;
+        if (this.flight.path() == null) {
+            this.headIn = this.blockAround(this.position());
         }
-        if (returning != this.isReturning()) {
-            this.flight.stop();
+        super.flyBack(owner);
+    }
+
+    @Override
+    protected void shedOnTheWayBack() {
+        this.flight.shed(ParticleTypes.SNOWFLAKE);
+    }
+
+    @Override
+    protected void forgetThrow(Player owner) {
+        owner.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).ifPresent(binding -> binding.removeLeviathan(this.getUUID().toString()));
+    }
+
+    @Override
+    protected void onCaught(Player owner) {
+        // The sound of the catch is switched off until there is the right one for it (leviathan_catch.ogg).
+        // this.level.playSound(null, this.getX(), this.getY(), this.getZ(), DRSounds.LEVIATHAN_AXE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 0.95F + RAND.nextFloat() * 0.1F);
+        ((ServerLevel) this.level).sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY() + 0.3D, this.getZ(), 10, 0.15D, 0.25D, 0.15D, 0.06D);
+    }
+
+    @Override
+    protected void relax() {
+        this.bounce.cancel();
+        super.relax();
+    }
+
+    /** Nor while it bounces off somebody: then it flies all the way into the ground. */
+    @Override
+    public void playerTouch(Player player) {
+        if (!this.bounce.isFlying()) {
+            super.playerTouch(player);
         }
-        this.entityData.set(SHOULD_RETURN, returning);
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        if (!this.bounce.isShown() && !this.isOnlyAheadOnTheServer(x, y, z)) {
+            super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
+        }
     }
 
     @Override
@@ -307,7 +287,8 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
      * On its way back it smashes what is in its way, but not the ground it is pulled out of: neither the block its head was stuck in nor
      * the ones beside it, which it may graze when its owner is far away.
      */
-    private void smashBlocks(Player owner, Vec3 from, Vec3 to) {
+    @Override
+    protected void smashBlocksOnTheWayBack(LivingEntity owner, Vec3 from, Vec3 to) {
         int steps = 16;
         for (int i = 0; this.headIn != null && i <= steps; i++) {
             Vec3 place = from.lerp(to, (double) i / steps);
@@ -348,19 +329,8 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
-        if (RETURN_PATH.equals(data) && this.flight != null) { // null while the super constructor runs
-            this.flight.onSyncedPathChanged();
-        }
-        if (BOUNCE_PATH.equals(data) && this.bounce != null) {
+        if (BOUNCE_PATH.equals(data) && this.bounce != null) { // null while the super constructor runs
             this.bounce.onSyncedPathChanged();
-        }
-    }
-
-    @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        // On its way back every client flies the weapon by itself; the server's positions, three ticks apart, would only make it jerk.
-        if (this.flight.path() == null && !this.bounce.isShown() && !this.isOnlyAheadOnTheServer(x, y, z)) {
-            super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
         }
     }
 
@@ -370,11 +340,6 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
      */
     private boolean isOnlyAheadOnTheServer(double x, double y, double z) {
         return !this.dealtDamage && !this.inGround && !this.isNoPhysics() && this.position().distanceTo(new Vec3(x, y, z)) < 1.5D * this.position().distanceTo(new Vec3(this.xo, this.yo, this.zo));
-    }
-
-    @Override
-    public ReturnFlight returnFlight() {
-        return this.flight;
     }
 
     public BounceFlight bounce() {
@@ -417,65 +382,11 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
         return new Vec3(ahead * Mth.sin(yaw), 0.72D * Mth.sin(turn) + 0.2D * Mth.cos(turn), ahead * Mth.cos(yaw));
     }
 
-    /** It is in the owner's hand. Without room in the inventory it drops to their feet and can be picked up there. */
-    private void arrive(Player owner) {
-        if (this.tryPickup(owner)) {
-            // The sound of the catch is switched off until there is the right one for it (leviathan_catch.ogg).
-            // this.level.playSound(null, this.getX(), this.getY(), this.getZ(), DRSounds.LEVIATHAN_AXE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 0.95F + RAND.nextFloat() * 0.1F);
-            ((ServerLevel) this.level).sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY() + 0.3D, this.getZ(), 10, 0.15D, 0.25D, 0.15D, 0.06D);
-            this.discard();
-        } else {
-            this.drop();
-        }
-    }
-
-    /** Ends the way back where it is now. */
-    private void drop() {
-        this.setReturning(false);
-        this.setNoPhysics(false);
-        this.setNoGravity(false);
-        this.setDeltaMovement(Vec3.ZERO);
-        this.inGround = false;
-        this.clientSideReturnTridentTickCount = 0;
-    }
-
-    private boolean isAcceptibleReturnOwner() {
-        Entity owner = this.getOwner();
-        // A player who went through a portal is still known as the owner, but their coordinates now belong to another
-        // dimension. The axe used to fly off towards those and got lost; it drops and waits for its owner instead.
-        return owner != null && owner.isAlive() && owner.level == this.level
-                && !(owner instanceof ServerPlayer && owner.isSpectator());
-    }
-
-    private void relax() {
-        this.bounce.cancel();
-        this.setNoGravity(false);
-        this.setNoPhysics(false);
-        this.setDeltaMovement(this.getDeltaMovement().multiply(0.001, 0.01, 0.001));
-        this.setReturning(false);
-        this.relaxed = true;
-        this.clientSideReturnTridentTickCount = 0;
-        this.pickup = AbstractArrow.Pickup.DISALLOWED;
-    }
-
-    protected ItemStack getPickupItem() {
-        return this.leviathanItem.copy();
-    }
-
-    public boolean isFoil() {
-        return false;
-    }
-
-    @Nullable
-    protected EntityHitResult findHitEntity(Vec3 p_37575_, Vec3 p_37576_) {
-        return super.findHitEntity(p_37575_, p_37576_);
-    }
-
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity entity = hitResult.getEntity();
         double damage = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get();
         if (entity instanceof LivingEntity hitEntity) {
-            damage += EnchantmentHelper.getDamageBonus(this.leviathanItem, hitEntity.getMobType());
+            damage += EnchantmentHelper.getDamageBonus(this.weapon, hitEntity.getMobType());
         }
 
         Entity owner = this.getOwner();
@@ -488,7 +399,7 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
         SoundEvent soundEvent = DRSounds.LEVIATHAN_AXE_IMPACT.get();
         if (entity.hurt(this.getDamageSource(), (float) damage)) {
             if (owner instanceof Player player) {
-                player.getCooldowns().addCooldown(this.leviathanItem.getItem(), this.COOLDOWN);
+                player.getCooldowns().addCooldown(this.weapon.getItem(), this.COOLDOWN);
             }
             if (entity instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 livingEntity.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
@@ -523,60 +434,8 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
         this.setSoundEvent(DRSounds.LEVIATHAN_AXE_IMPACT.get());
     }
 
-    @Override
-    public boolean isOnFire() {
-        return false;
-    }
-
-    protected boolean tryPickup(Player player) {
-        if (this.isReturning() && this.pickup != Pickup.CREATIVE_ONLY ? ReturnFlight.putIntoHand(player, this.getPickupItem())
-                : super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem())) {
-            player.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).ifPresent(binding -> {
-                binding.removeLeviathan(this.getUUID().toString());
-            });
-            return true;
-        }
-        return false;
-    }
-
     protected SoundEvent getDefaultHitGroundSoundEvent() {
         return DRSounds.LEVIATHAN_AXE_IMPACT.get();
-    }
-
-    public void playerTouch(Player p_37580_) {
-        if (this.isReturning() || this.bounce.isFlying()) {
-            return; // it flies all the way into the hand, or into the ground
-        }
-        // An owner who is offline or in another dimension cannot be found, so "no owner" does not mean that the axe is free: the
-        // item itself remembers whom it is loyal to.
-        if (this.ownedBy(p_37580_) || this.getOwner() == null && WeaponOwner.of(this.leviathanItem).isEmpty()) {
-            super.playerTouch(p_37580_);
-        }
-    }
-
-    public void readAdditionalSaveData(CompoundTag p_37578_) {
-        super.readAdditionalSaveData(p_37578_);
-        if (p_37578_.contains("Leviathan", 10)) {
-            this.leviathanItem = ItemStack.of(p_37578_.getCompound("Leviathan"));
-        }
-
-        this.dealtDamage = p_37578_.getBoolean("DealtDamage");
-    }
-
-    public void addAdditionalSaveData(CompoundTag p_37582_) {
-        super.addAdditionalSaveData(p_37582_);
-        p_37582_.put("Leviathan", this.leviathanItem.save(new CompoundTag()));
-        p_37582_.putBoolean("DealtDamage", this.dealtDamage);
-    }
-
-    /**
-     * Only axes thrown in creative mode disappear after a while. DISALLOWED just means that the owner is dead right now
-     * (see {@link #relax}); those used to count down as well, so a minute on the death screen deleted the axe for good.
-     */
-    public void tickDespawn() {
-        if (this.pickup == AbstractArrow.Pickup.CREATIVE_ONLY) {
-            super.tickDespawn();
-        }
     }
 
     /** Once the axe has bounced off, its head sticks in the ground, where it is dark: the light comes from above that. */
@@ -585,22 +444,6 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
         Vec3 place = super.getLightProbePosition(partialTick);
         BlockPos pos = new BlockPos(place);
         return this.level.getBlockState(pos).isSolidRender(this.level, pos) ? place.add(0.0D, 0.4D, 0.0D) : place;
-    }
-
-    protected float getWaterInertia() {
-        return 0.99F;
-    }
-
-    public boolean shouldRender(double p_37588_, double p_37589_, double p_37590_) {
-        return true;
-    }
-
-    static {
-        ID_FOIL = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.BOOLEAN);
-        SHOULD_RETURN = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.BOOLEAN);
-        RETURN_PATH = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.COMPOUND_TAG);
-        BOUNCE_PATH = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.COMPOUND_TAG);
-        STUCK = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.BOOLEAN);
     }
 
     public static ThrownLeviathanAxe create(EntityType<? extends ThrownLeviathanAxe> type, Level level) {

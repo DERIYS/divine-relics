@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.entities.client.render;
 
-import com.deriys.divinerelics.entities.entity.AxePose;
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
+import com.deriys.divinerelics.leviathan.AxePose;
+import com.deriys.divinerelics.recall.ReturnFlight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix4f;

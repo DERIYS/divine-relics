@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.init;
 
+import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
 import net.minecraft.resources.ResourceLocation;

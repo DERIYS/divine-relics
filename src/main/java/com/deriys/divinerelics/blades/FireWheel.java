@@ -4,7 +4,7 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.FireWheelS2CPacket;
 import com.deriys.divinerelics.entities.entity.GroundSurface;
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
+import com.deriys.divinerelics.recall.ReturnFlight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

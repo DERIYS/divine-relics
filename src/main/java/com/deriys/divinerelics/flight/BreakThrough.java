@@ -1,6 +1,6 @@
 package com.deriys.divinerelics.flight;
 
-import com.deriys.divinerelics.entities.entity.ReturnFlight;
+import com.deriys.divinerelics.recall.ReturnFlight;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
