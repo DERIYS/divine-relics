@@ -12,8 +12,8 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class DRMessages {
-    /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir). */
-    private static final String PROTOCOL_VERSION = "1.5";
+    /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos). */
+    private static final String PROTOCOL_VERSION = "1.6";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -105,12 +105,36 @@ public class DRMessages {
                 .encoder(StopShieldUseS2CPacket::toBytes)
                 .consumerMainThread(StopShieldUseS2CPacket::handle)
                 .add();
+
         net.messageBuilder(HammerFlightS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(HammerFlightS2CPacket::new)
                 .encoder(HammerFlightS2CPacket::toBytes)
                 .consumerMainThread(HammerFlightS2CPacket::handle)
                 .add();
 
+        net.messageBuilder(BladesActionC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(BladesActionC2SPacket::new)
+                .encoder(BladesActionC2SPacket::toBytes)
+                .consumerMainThread(BladesActionC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(BladesActionS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(BladesActionS2CPacket::new)
+                .encoder(BladesActionS2CPacket::toBytes)
+                .consumerMainThread(BladesActionS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(BladesChargeS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(BladesChargeS2CPacket::new)
+                .encoder(BladesChargeS2CPacket::toBytes)
+                .consumerMainThread(BladesChargeS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(FireWheelS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(FireWheelS2CPacket::new)
+                .encoder(FireWheelS2CPacket::toBytes)
+                .consumerMainThread(FireWheelS2CPacket::handle)
+                .add();
     }
 
     public static <MSG> void sendToServer(MSG message) {

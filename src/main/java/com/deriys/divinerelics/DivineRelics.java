@@ -1,5 +1,6 @@
 package com.deriys.divinerelics;
 
+import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.entities.client.render.*;
@@ -100,6 +101,7 @@ public class DivineRelics
                 EntityRenderers.register(DREntitiyTypes.THROWN_LEVIATHAN.get(), ThrownLeviathanRenderer::new);
                 DRItemProperties.addCustomItemProperties();
             });
+            Motions.prepare(); // takes a few thousandths of a second here, on another thread, and not in the middle of the first fight
         }
     }
 }

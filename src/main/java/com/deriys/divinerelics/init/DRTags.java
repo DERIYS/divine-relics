@@ -1,10 +1,12 @@
 package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.DivineRelics;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -22,12 +24,24 @@ public class DRTags {
          */
         public static final TagKey<Block> NEEDS_RELIC_WEAPON
                 = tag("needs_relic_weapon");
+
         private static TagKey<Block> tag(String name) {
             return BlockTags.create(new ResourceLocation(DivineRelics.MODID, name));
         }
 
         private static TagKey<Block> forgeTag(String name) {
             return BlockTags.create(new ResourceLocation("forge", name));
+        }
+    }
+
+    public static class EntityTypes {
+        /** Fire hurts them more: the Blades of Chaos do more damage to them. */
+        public static final TagKey<EntityType<?>> CREATURES_OF_ICE = tag("creatures_of_ice");
+        /** The chain of the Blades of Chaos pulls the player to them, however small they are. What is large and heavy counts anyway. */
+        public static final TagKey<EntityType<?>> TOO_HEAVY_TO_PULL = tag("too_heavy_to_pull");
+
+        private static TagKey<EntityType<?>> tag(String name) {
+            return TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(DivineRelics.MODID, name));
         }
     }
 

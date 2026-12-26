@@ -37,6 +37,8 @@ public class DRCreativeTab {
             items.add(new ItemStack(DRItems.MJOLNIR_HEAD.get()));
             items.add(new ItemStack(DRItems.MJOLNIR.get()));
 
+            items.add(new ItemStack(DRItems.BLADES_OF_CHAOS.get()));
+
             items.add(new ItemStack(DRItems.DIVINE_MEAD.get()));
 
             items.add(new ItemStack(DRItems.HACKSILVER.get()));

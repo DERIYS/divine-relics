@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    "RCR",
+    "C C"
+  ],
+  "key": {
+    "P": {
+      "item": "divinerelics:perfect_asgardian_steel_ingot"
+    },
+    "R": {
+      "item": "minecraft:blaze_rod"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    }
+  },
+  "result": {
+    "item": "divinerelics:blades_of_chaos"
+  }
+}

@@ -4,6 +4,8 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import com.deriys.divinerelics.entities.client.render.HammerInHandModel;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.DRModelLayers;
+import com.deriys.divinerelics.entities.client.blades.BladeModel;
+import com.deriys.divinerelics.entities.client.blades.BladesHud;
 import com.deriys.divinerelics.entities.client.model.ThrownDraupnirSpearModel;
 import com.deriys.divinerelics.entities.client.model.ThrownLeviathanModel;
 import com.deriys.divinerelics.entities.client.model.ThrownMjolnirModel;
@@ -16,8 +18,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterNamedRenderTypesEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -34,11 +38,23 @@ public class DREventBusClientEvents {
     public static void onItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(WeaponRunes.MJOLNIR::color, DRItems.MJOLNIR.get());
         event.register(WeaponRunes.LEVIATHAN_AXE::color, DRItems.LEVIATHAN_AXE.get());
+        event.register(BladeModel::colorInMenus, DRItems.BLADES_OF_CHAOS.get());
     }
 
     @SubscribeEvent
     public static void onNamedRenderTypes(RegisterNamedRenderTypesEvent event) {
         event.register("unshaded", RenderType.cutout(), UnshadedRenderType.ITEM);
+    }
+
+    /** One blade alone, which is never an item: {@link BladeModel} draws it into both hands. */
+    @SubscribeEvent
+    public static void onAdditionalModels(ModelEvent.RegisterAdditional event) {
+        event.register(BladeModel.LOCATION);
+    }
+
+    @SubscribeEvent
+    public static void onGuiOverlays(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "blades_of_chaos", BladesHud::render);
     }
 
     /** Lets the hammer be held in another way during a flight; the model itself stays the same. */

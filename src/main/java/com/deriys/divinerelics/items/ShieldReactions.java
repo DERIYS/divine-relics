@@ -25,7 +25,8 @@ public final class ShieldReactions {
     public static boolean canUseOffhandShield(Player player) {
         Item weapon = player.getMainHandItem().getItem();
         return isShield(player.getOffhandItem())
-                && (weapon instanceof LeviathanAxe || weapon instanceof DraupnirSpear || weapon instanceof Mjolnir)
+                && (weapon instanceof LeviathanAxe || weapon instanceof DraupnirSpear || weapon instanceof Mjolnir || weapon instanceof BladesOfChaos)
+                && BladesOfChaos.allows(player, player.getOffhandItem())
                 && !player.getCooldowns().isOnCooldown(player.getOffhandItem().getItem());
     }
 

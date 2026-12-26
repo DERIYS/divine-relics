@@ -48,6 +48,21 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.DoubleValue DRAUPNIR_SPEAR_EXPLOSION_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue DRAUPNIR_SPEAR_EXPLOSION_RADIUS;
 
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_LAST_CUT;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_CUT_REACH;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_HOOK_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_SECOND_BLADE_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_WHEEL_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_WHEEL_SMALL_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_CHARGED_WHEEL_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_CHARGED_WHEEL_SMALL_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_CHARGED_FACTOR;
+    public static final ForgeConfigSpec.ConfigValue<Integer> BLADES_OF_CHAOS_CHARGE_TIME;
+    public static final ForgeConfigSpec.DoubleValue BLADES_OF_CHAOS_ICE_FACTOR;
+    public static final ForgeConfigSpec.ConfigValue<Integer> BLADES_OF_CHAOS_HOOK_COOLDOWN;
+    public static final ForgeConfigSpec.ConfigValue<Integer> BLADES_OF_CHAOS_WHEEL_COOLDOWN;
+
     public static final ForgeConfigSpec.DoubleValue DRAUGR_HP;
     public static final ForgeConfigSpec.DoubleValue DRAUGR_ARMOR;
     public static final ForgeConfigSpec.DoubleValue DRAUGR_DAMAGE;
@@ -205,6 +220,35 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Draupnir Spear Explosion Damage", 9.0f, 0f, 1000f);
         DRAUPNIR_SPEAR_EXPLOSION_RADIUS = BUILDER.comment("Radius of the explosion caused by the Draupnir Spear.")
                 .defineInRange("Draupnir Spear Explosion Radius", 4.0f, 0f, 30f);
+
+        BLADES_OF_CHAOS_DAMAGE = BUILDER.comment("Damage of each of the first four cuts with the Blades of Chaos, on top of the 1 of the bare hand.")
+                .defineInRange("Blades of Chaos Damage", 6.0D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_LAST_CUT = BUILDER.comment("How many times as much the fifth cut with both blades does.")
+                .defineInRange("Blades of Chaos Last Cut Factor", 2.0D, 0.0D, 100.0D);
+        BLADES_OF_CHAOS_CUT_REACH = BUILDER.comment("How far the five cuts reach, in blocks, measured like Minecraft's own hits, which reach 3. Every cut also takes the player about a quarter of a block ahead.")
+                .defineInRange("Blades of Chaos Cut Reach", 2.5D, 1.0D, 6.0D);
+        BLADES_OF_CHAOS_HOOK_DAMAGE = BUILDER.comment("Damage of the blade that flies out and holds on.")
+                .defineInRange("Blades of Chaos Hook Damage", 6.0D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_SECOND_BLADE_DAMAGE = BUILDER.comment("Damage of the second blade, after the target was pulled to the player or the player to the target.")
+                .defineInRange("Blades of Chaos Second Blade Damage", 17.0D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_WHEEL_DAMAGE = BUILDER.comment("Damage of the big explosion of the fire wheel. One wheel hurts everybody only once.")
+                .defineInRange("Blades of Chaos Fire Wheel Damage", 23.0D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_WHEEL_SMALL_DAMAGE = BUILDER.comment("Damage of the smaller explosions that run on from there.")
+                .defineInRange("Blades of Chaos Fire Wheel Small Damage", 17.0D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_CHARGED_WHEEL_DAMAGE = BUILDER.comment("The same with fully charged blades: the big explosion.")
+                .defineInRange("Blades of Chaos Charged Fire Wheel Damage", 37.5D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_CHARGED_WHEEL_SMALL_DAMAGE = BUILDER.comment("The same with fully charged blades: the smaller explosions.")
+                .defineInRange("Blades of Chaos Charged Fire Wheel Small Damage", 31.25D, 0.0D, 1000.0D);
+        BLADES_OF_CHAOS_CHARGED_FACTOR = BUILDER.comment("How many times as much cuts and hook do with fully charged blades.")
+                .defineInRange("Blades of Chaos Charged Factor", 1.5D, 0.0D, 100.0D);
+        BLADES_OF_CHAOS_CHARGE_TIME = BUILDER.comment("How long the blades keep their fire after they last hurt somebody (in ticks). Then it goes out within five more seconds. At 0 it never does.")
+                .define("Blades of Chaos Charge Time", 100);
+        BLADES_OF_CHAOS_ICE_FACTOR = BUILDER.comment("How many times as much creatures of ice suffer, such as Hel Walkers.")
+                .defineInRange("Blades of Chaos Ice Factor", 1.5D, 0.0D, 100.0D);
+        BLADES_OF_CHAOS_HOOK_COOLDOWN = BUILDER.comment("Cooldown period for the hook alone, from the moment the blades are ready again (in ticks).")
+                .define("Blades of Chaos Hook Cooldown", 40);
+        BLADES_OF_CHAOS_WHEEL_COOLDOWN = BUILDER.comment("Cooldown period for the fire wheel alone, from the moment the blades are ready again (in ticks).")
+                .define("Blades of Chaos Fire Wheel Cooldown", 60);
 
         DRAUGR_HP = BUILDER.comment("Draugr HP")
                 .defineInRange("Draugr Health", 25.0f, 0.1f, 100f);

@@ -38,4 +38,8 @@ public class DRTiers {
                     DRTags.Blocks.NEEDS_RELIC_WEAPON, () -> Ingredient.of(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get())),
             new ResourceLocation(DivineRelics.MODID, "leviathan"), List.of(DRTiers.SVARTALFHEIM_STEEL_TIER), List.of());
 
+    public static final Tier CHAOS = TierSortingRegistry.registerTier(
+            new ForgeTier(5, 0, 9f, 4f, 35,
+                    DRTags.Blocks.NEEDS_RELIC_WEAPON, () -> Ingredient.of(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get())),
+            new ResourceLocation(DivineRelics.MODID, "chaos"), List.of(DRTiers.SVARTALFHEIM_STEEL_TIER), List.of());
 }

@@ -52,6 +52,9 @@ public class DRItems {
     public static final RegistryObject<Item> LEVIATHAN_AXE = ITEMS.register("leviathan_axe",
             () -> new LeviathanAxe(DRTiers.LEVIATHAN, 0, 0, new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
+    public static final RegistryObject<Item> BLADES_OF_CHAOS = ITEMS.register("blades_of_chaos",
+            () -> new BladesOfChaos(DRTiers.CHAOS, 0, 0, new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
+
     public static final RegistryObject<Item> DIVINE_MEAD = ITEMS.register("divine_mead",
             () -> new DivineMead(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1).rarity(Rarity.EPIC)));
 

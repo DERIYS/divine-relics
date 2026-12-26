@@ -1,0 +1,22 @@
+{
+  "name": "§c§lBlades of Chaos",
+  "icon": "divinerelics:blades_of_chaos",
+  "category": "divinerelics:relics",
+  "advancement": "divinerelics:god_killer",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The $(l)Blades of Chaos$() are two blades on long chains, forged in the depths of Hades. Whoever holds one of them holds both. $(br2)$(l)Five Cuts:$() Every click is one cut, the fifth one comes from both blades. Whoever stops begins anew with the first.$(br2)$(l)Hook and Pull:$() Hold right-click. A blade flies out, holds on and pulls the enemy to you, right into the second blade. Whoever is as large and heavy as $(l:entities/thor)Thor$() pulls you to them instead. Let go early, and there is no second cut."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Fire Wheel:$() Sneak and hold right-click, then let go. The blade hits the ground two blocks ahead, or whoever stands closer, and it explodes. Smaller explosions run on from there. They break nothing, but ice and snow melt. $(br2)$(l)Burning Blades:$() The fire climbs up the blades with every hit. Two whole streaks, or one and a pull, set them ablaze: every blow is stronger, and the next fire wheel is far greater and uses the fire up. But a single hit against you puts it out, and without new victims it dies down. $(br2)$(l)Fire and Ice:$() $(l:entities/hel_walkers)Hel Walkers$() and other creatures of ice suffer most."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "divinerelics:blades_of_chaos",
+      "border": true,
+      "text": "Perfect steel for the blades, blaze rods for their fire, and chains that never let go of their master."
+    }
+  ]
+}

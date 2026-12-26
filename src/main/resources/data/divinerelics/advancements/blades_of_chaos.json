@@ -1,0 +1,27 @@
+{
+  "display": {
+    "icon": {
+      "item": "divinerelics:blades_of_chaos"
+    },
+    "title": "Embers of the Past",
+    "description": "Acquire Blades of Chaos",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "divinerelics:god_killer",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "divinerelics:blades_of_chaos"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

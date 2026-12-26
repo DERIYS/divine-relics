@@ -1,7 +1,10 @@
 package com.deriys.divinerelics.core.networking;
 
+import com.deriys.divinerelics.blades.BladesAction;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
+import com.deriys.divinerelics.entities.client.blades.BladesClient;
+import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
@@ -47,6 +50,27 @@ public final class DRClientPacketHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(playerId) instanceof Player player) {
             HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace);
+        }
+    }
+
+    public static void handleBladesAction(int playerId, BladesAction action) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            BladesClient.hear(player, action);
+        }
+    }
+
+    public static void handleBladesCharge(int playerId, float charge, boolean full) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            BladesClient.hearCharge(player, charge, full);
+        }
+    }
+
+    public static void handleFireWheel(int playerId, boolean charged, Vec3 direction, List<Vec3> places) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null) {
+            FireWheelEffects.start(level, level.getEntity(playerId), charged, direction, places);
         }
     }
 
