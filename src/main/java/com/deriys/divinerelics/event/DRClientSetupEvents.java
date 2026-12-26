@@ -6,6 +6,7 @@ import com.deriys.divinerelics.entities.client.blades.BladesHud;
 import com.deriys.divinerelics.entities.client.render.HammerInHandModel;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.entities.client.render.WeaponRunes;
+import com.deriys.divinerelics.entities.client.runic.RunicHud;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRKeyBindings;
 import net.minecraft.client.renderer.RenderType;
@@ -45,6 +46,7 @@ public class DRClientSetupEvents {
     @SubscribeEvent
     public static void onGuiOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "blades_of_chaos", BladesHud::render);
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "runic_attacks", RunicHud::render);
     }
 
     /** Lets the hammer be held in another way during a flight; the model itself stays the same. */
@@ -56,5 +58,6 @@ public class DRClientSetupEvents {
     @SubscribeEvent
     public static void onKeyRegister(RegisterKeyMappingsEvent event){
         event.register(DRKeyBindings.OFFHAND_SHIELD_KEY);
+        event.register(DRKeyBindings.RUNIC_ATTACK_KEY);
     }
 }

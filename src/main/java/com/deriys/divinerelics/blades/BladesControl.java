@@ -75,7 +75,7 @@ public final class BladesControl {
         this.ticksSinceEarlyClick = this.ticksSinceEarlyClick == Integer.MAX_VALUE ? Integer.MAX_VALUE : this.ticksSinceEarlyClick + 1;
         this.ticksSinceRefusal = this.ticksSinceRefusal == Integer.MAX_VALUE ? Integer.MAX_VALUE : this.ticksSinceRefusal + 1;
         BladesFight.Act act = this.fight.act();
-        if (act == null) {
+        if (this.fight.isReady(0)) {
             this.begin(buttons, eyes);
         } else if (act.kind == BladesFight.Kind.CUTS && !act.isGoingBack()) {
             this.goOnCutting(act, buttons);

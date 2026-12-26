@@ -4,6 +4,7 @@ import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.runic.RunicTooltip;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -137,6 +138,8 @@ public class LeviathanAxe extends AxeItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> components, TooltipFlag flag) {
         if (Screen.hasShiftDown()) {
             components.add(Component.literal("Once wielded by Kratos’ wife, this axe embodies icy vengeance. Its enchanted blade cleaves through foes, always returning to its wielder’s grasp."));
+            components.add(Component.literal(""));
+            RunicTooltip.add(stack, components);
         } else {
             components.add(Component.literal("Press SHIFT for more info").withStyle(ChatFormatting.YELLOW));
             String ownerName = stack.hasTag() ? stack.getTag().getString("OwnerNickname") : "";

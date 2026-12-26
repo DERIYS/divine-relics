@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.runic.RunicTooltip;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -131,6 +132,7 @@ public class BladesOfChaos extends SwordItem {
             components.add(Component.literal("Click: five cuts").withStyle(ChatFormatting.GRAY));
             components.add(Component.literal("Hold right click: hook and pull").withStyle(ChatFormatting.GRAY));
             components.add(Component.literal("Sneak + hold right click: fire wheel").withStyle(ChatFormatting.GRAY));
+            RunicTooltip.add(stack, components);
         } else {
             components.add(Component.literal("Press SHIFT for more info").withStyle(ChatFormatting.YELLOW));
         }

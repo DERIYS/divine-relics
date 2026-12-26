@@ -9,24 +9,45 @@ import java.util.Random;
 
 /** The colours of the fire in the Blades of Chaos: of flames, and of runes and metal that glow. */
 @OnlyIn(Dist.CLIENT)
-final class FireColors {
+public final class FireColors {
     /** Flames from the hottest to the coldest; only these, without anything in between. */
-    static final int[] FLAME = {0xFFF2A8, 0xFFC945, 0xFF8C1A, 0xE8520D, 0x9E260A, 0x4D1A0F};
+    public static final int[] FLAME = {0xFFF2A8, 0xFFC945, 0xFF8C1A, 0xE8520D, 0x9E260A, 0x4D1A0F};
     private static final float[] EMBER_AT = {0.0F, 0.18F, 0.38F, 0.60F, 0.80F, 1.0F};
     private static final int[] EMBER = {0x140A08, 0x4A1006, 0xA52A08, 0xE8580E, 0xFF9420, 0xFFC65A};
     /** The number of a rune is 8 times its distance from the mouth of the beast on the guard, plus a counter. The eye has these and higher ones. */
     private static final int EYE = 30;
 
+    /** What streams through the air: fire, frost or wind. */
+    public static final Palette FIRE = new Palette(new int[]{0xFFF2A8, 0xFFC945, 0xFF8C1A, 0xE8520D, 0x9E260A}, new double[]{0.86D, 0.66D, 0.44D, 0.24D}, 1.0D);
+    public static final Palette FROST = new Palette(new int[]{0xFFFFFF, 0xD6F3FA, 0x96D8EC, 0x5CA8CF, 0x3378B8}, new double[]{0.80D, 0.56D, 0.36D, 0.20D}, 0.55D);
+    public static final Palette WIND = new Palette(new int[]{0xFFFFFF, 0xF0F6FA, 0xCCD9E0, 0xA8B8C4}, new double[]{0.62D, 0.34D, 0.20D}, 0.55D);
+
+    /**
+     * Only these colours, without anything in between.
+     *
+     * @param from   from which strength on each colour is taken; the last one is for everything below
+     * @param ragged how much its edges are torn
+     */
+    public record Palette(int[] colors, double[] from, double ragged) {
+        public int pick(double strength) {
+            int i = 0;
+            while (i < this.from.length && strength <= this.from[i]) {
+                i++;
+            }
+            return this.colors[i];
+        }
+    }
+
     private FireColors() {
     }
 
     /** @param age from 0 for the hottest to 1 */
-    static int flame(double age) {
+    public static int flame(double age) {
         return FLAME[Mth.clamp((int) (age * FLAME.length), 0, FLAME.length - 1)];
     }
 
     /** Something that glows, from black (0) over red to yellow (1). */
-    static int ember(double heat) {
+    public static int ember(double heat) {
         float part = (float) Mth.clamp(heat, 0.0D, 1.0D);
         int step = 0;
         while (step < EMBER.length - 2 && part > EMBER_AT[step + 1]) {
@@ -91,7 +112,7 @@ final class FireColors {
     }
 
     /** Between 0 and 1, changing gently from place to place. */
-    static double noise(double x, double y) {
+    public static double noise(double x, double y) {
         int cellX = Mth.floor(x);
         int cellY = Mth.floor(y);
         double u = Curves.smooth(x - cellX);

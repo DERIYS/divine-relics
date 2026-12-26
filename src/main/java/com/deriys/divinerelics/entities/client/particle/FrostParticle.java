@@ -204,7 +204,7 @@ public class FrostParticle extends TextureSheetParticle {
         return side < 0.0D ? way.subtract(away.scale(2.0D * side)) : way;
     }
 
-    static void add(SimpleParticleType type, Vec3 place, Vec3 speed, float scale) {
+    public static void add(SimpleParticleType type, Vec3 place, Vec3 speed, float scale) {
         Particle particle = Minecraft.getInstance().particleEngine.createParticle(type, place.x, place.y, place.z, speed.x, speed.y, speed.z);
         if (particle != null) {
             particle.scale(scale);

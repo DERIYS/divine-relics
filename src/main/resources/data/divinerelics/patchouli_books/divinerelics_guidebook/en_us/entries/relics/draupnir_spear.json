@@ -9,6 +9,16 @@
       "text": "$(l)Draupnir Spear$() is a legendary weapon of unparalleled might, forged by the Lady of the Forge and blessed by $(l)Brok$(). $(br2)This spear, born from the enchanted Draupnir Ring, possesses the extraordinary ability to replicate itself endlessly, making it a formidable tool in the hands of a true warrior.$(br2)$(l)Abilities:$()$(li)$(l)Replication:$() Draupnir Spear can multiply itself, allowing the wielder to launch a barrage of spears at their foes.$(li)$(l)Wind’s Concussive Force:$() Each spear can be detonated with a shift right click (no more than 5 spears at a time), unleashing a powerful concussive blast of wind that devastates enemies.$(li)$(l)Rapid Strikes:$() The spear can strike with incredible speed, advancing the wielder closer to their target with each blow.$(li)$(l)Loyalty:$() The spear is loyal to its master, ensuring that no other warrior can lift it from the ground."
     },
     {
+      "type": "patchouli:text",
+      "title": "Runic Attacks",
+      "text": "The spear carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Runes of Wind",
+      "text": "$(li)$(l)Huldra Charge:$() you shoot ahead and run somebody through.$(li)$(l)Thrust of a Thousand Soldiers:$() eight quick stabs and a great one.$(li)$(l)Artillery of the Ancients$() (heavy): spears rain on whoever stands ahead of you.$(li)$(l)The Finger of Ruin$() (heavy): a whirlwind walks ahead and carries enemies along.$(br2)Every spear they leave behind explodes when you strike the ground."
+    },
+    {
       "type": "patchouli:crafting",
       "title": "Draupnir Spear Base",
       "recipe": "divinerelics:draupnir_spear_base",

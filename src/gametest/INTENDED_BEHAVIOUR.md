@@ -99,6 +99,32 @@ All numbers are for the default settings.
 - **DS-10** The explosions do not hurt the wielder or break blocks. *(Guide: "blast of wind that devastates enemies")*
 - **DS-11** Detonating starts a cooldown of 2 seconds per spear, plus 2: 12 seconds after five spears. *(Decision)*
 
+## Runic attacks (RU)
+
+- **RU-1** The Leviathan Axe, the Draupnir Spear and the Blades of Chaos each carry one light and one heavy runic attack. Hold the rune key (R) and click: left for the light one, right for the heavy one. *(Decision)*
+- **RU-2** Every weapon knows two of each kind. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one. The weapon remembers it. *(Decision)*
+- **RU-3** Heavy attacks are always stronger than light ones, against somebody without armor and against Thor. Against one enemy a light one does 44 to 70 damage, a heavy one 85 to 140. *(Decision, Setting)*
+- **RU-4** An attack rests from the moment it lets go of the player, light and heavy ones each for themselves and for every weapon: 10 to 15 seconds and 30 to 60 seconds. Changing the rune does not shorten that. The server does not believe a client that ignores that. *(Setting, Decision)*
+- **RU-5** The player can walk, run, jump, turn and hit again as soon as the attack has done its work, while the weapon is still on its way back. Before that they stand still or walk slowly, depending on the attack. *(Decision)*
+- **RU-6** No jumps, and the body only turns and leans a little: the weapons and the effects carry the power. *(Decision)*
+- **RU-7** Runic attacks hurt neither their owner nor teammates, and do not go through walls. Other players take half the damage. *(Decision, Setting)*
+- **RU-8** Whoever is frozen solid can neither walk nor hit. Thor and everybody else who is large and heavy is only slowed down. *(Decision)*
+- **RU-9** Taking another item into the hand ends the attack at once. *(Decision)*
+- **RU-10** *Wrath of the Frost Ancient*: a beam of ice goes through everybody in line, for up to three seconds, as long as the button is held. At its end the ice explodes. *(Decision)*
+- **RU-11** *Strike of the Utgard*: two crescents of frost in front of the player, the second one stronger. Nobody behind the player is hit. *(Decision)*
+- **RU-12** *Ivaldi's Anvil*: the ice and both shockwaves begin where the axe hits the ground, right in front of the player. The first wave freezes everybody around in the air, the second one, when the axe is pulled out, throws them away. *(Decision)*
+- **RU-13** Its spikes of ice stay for about 8 seconds. Whoever steps on one makes it explode: 4 damage and 3 more seconds frozen solid, but never more than 5. *(Decision, Setting)*
+- **RU-14** *Breath of Thamur*: a blizzard around the player for four seconds, and a last gust that throws everybody back. *(Decision)*
+- **RU-15** *Huldra Charge*: the player shoots ahead and stops right in front of the first enemy in the way. The spear goes right through them and stays there. *(Decision)*
+- **RU-16** *Thrust of a Thousand Soldiers*: eight quick stabs, every second one leaves a spear, and one great thrust. *(Decision)*
+- **RU-17** Spears that runic attacks leave behind explode with the blow on the ground like thrown ones, but do not count for how many can be thrown. At most eight of them stay. If the creature they are in dies, they stand in the ground there. *(Decision, Setting)*
+- **RU-18** *Artillery of the Ancients*: the area locks on the enemy in front of the player, up to 12 blocks away, and follows them until the first spear falls. From then on it stays where it is. Eight spears stay standing. *(Decision)*
+- **RU-19** *The Finger of Ruin*: a whirlwind walks ahead by itself, lifts whoever is not too heavy and throws them out in the end. Those who are whirled around can be hit with every weapon; an ordinary hit does not free them, but the chain of the Blades of Chaos or another strong push does. *(Decision)*
+- **RU-20** *Cyclone of Chaos*: both blades circle around the player, who can walk slowly all the time. The same enemy is hit three times at most, and once more by the last turn. *(Decision, Setting)*
+- **RU-21** *Helios Flare*: a ball of fire flies up to 24 blocks, bites into the first one it meets and explodes a moment later. *(Decision)*
+- **RU-22** *Nemean Crush*: everything between the two blades is crushed, and burning pieces come down all around. *(Decision)*
+- **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. *(Decision, Setting)*
+
 ## Guardian Shield (GS)
 
 - **GS-1** Raised, it blocks attacks from the front like any shield, including thrown Mjölnirs and Draupnir spears, which ordinary shields cannot stop. *(Guide, Changes)*

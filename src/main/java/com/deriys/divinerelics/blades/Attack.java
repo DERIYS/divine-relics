@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.blades;
 
+import net.minecraft.world.phys.Vec3;
+
 import java.util.Arrays;
 import java.util.function.DoubleUnaryOperator;
 
@@ -7,45 +9,57 @@ import java.util.function.DoubleUnaryOperator;
  * An attack as poses: what the body, both arms and both blades do, in ticks since it began. {@link Motion} makes a movement out of it. Every table may be missing,
  * then that part keeps still.
  */
-final class Attack {
+public final class Attack {
     private static final double[][] STILL = {{0.0D, 0.0D, 0.0D}};
 
-    double duration;
-    double[][] ahead = STILL;
+    public double duration;
+    public double[][] ahead = STILL;
     /** How high the player is above the ground. Only the flight to a heavy target has a hop. */
-    double[][] up = STILL;
+    public double[][] up = STILL;
     /** How far the left foot is in front of the right one, half of it each. */
-    double[][] stance = STILL;
-    double[][] turn = STILL;
-    double[][] lean = STILL;
-    double[][] tilt = STILL;
-    double[][] nod = STILL;
+    public double[][] stance = STILL;
+    public double[][] turn = STILL;
+    public double[][] lean = STILL;
+    public double[][] tilt = STILL;
+    public double[][] nod = STILL;
+    /** How far the knees give way, in blocks. What the feet need comes on top of it. */
+    public double[][] crouch = STILL;
+    /** How many pixels the shoulders lift: only so do arms without elbows get over the head. */
+    public double[][] shrug = STILL;
     /** Only used in the air. */
     double[][] rightLeg = STILL;
     double[][] leftLeg = STILL;
-    double[][] heat = STILL;
-    final Side right = new Side();
-    final Side left = new Side();
+    public double[][] heat = STILL;
+    /** How high the flames on a blade of chaos are, from 0 to 1, however much charge it has. */
+    public double[][] flames = STILL;
+    /** How far a weapon in the right hand slides through the fist, towards its tip and in blocks. */
+    public double[][] slide = STILL;
+    /** Where the left hand holds the shaft of that weapon; nothing if it never does. */
+    public Shaft shaft;
+    public final Side right = new Side();
+    public final Side left = new Side();
     /** When a blade cuts: {from, to}. Only then its edge has to be in front. */
-    double[][] cuts = {};
+    public double[][] cuts = {};
     /** Whether {@link #cuts} are the only times. Otherwise a blade on its chain cuts as well. */
-    boolean onlyCuts;
+    public boolean onlyCuts;
 
-    static final class Side {
-        double[][] arm = STILL;
-        double[][] blade = STILL;
-        double[][] length = STILL;
+    public static final class Side {
+        public double[][] arm = STILL;
+        public double[][] blade = STILL;
+        public double[][] length = STILL;
         /** Where the chain goes; nothing if it follows the blade in the hand. */
-        double[][] chain;
+        public double[][] chain;
         /** How many ticks the end of the chain is behind the hand. */
-        double lag = 1.2D;
+        public double lag = 1.2D;
         double[][] sag = STILL;
         double[][] wave = STILL;
         /** The same movement as the player themself sees it: the hand to the right, up and ahead of the eyes, and the blade in the picture. Nothing: the hands rest. */
-        double[][] ownHand;
-        double[][] ownBlade;
+        public double[][] ownHand;
+        public double[][] ownBlade;
         double[][] cuts;
-        Stick stick;
+        public Stick stick;
+        /** Where the blade is stuck if that is always the same place, seen from the player. Otherwise only the game knows it. */
+        public Vec3 stuckAt;
 
         void warp(DoubleUnaryOperator clock) {
             this.arm = warped(this.arm, clock);
@@ -66,10 +80,20 @@ final class Attack {
      *
      * @param before how far from there the fist would be
      */
-    record Stick(double from, double fast, double until, double fade, double before) {
+    public record Stick(double from, double fast, double until, double fade, double before) {
         double strength(double tick) {
             return Curves.smooth((tick - this.from) / (this.fast - this.from)) * (1.0D - Curves.smooth((tick - this.until) / this.fade));
         }
+    }
+
+    /**
+     * The left hand on the shaft of a weapon.
+     *
+     * @param along    how far it is from the right fist, towards the tip and in blocks
+     * @param ownAlong the same in the player's own view
+     * @param holds    from 0 (not at all) to 1
+     */
+    public record Shaft(double along, double ownAlong, double[][] holds) {
     }
 
     // ---------------------------------------------------------------- tables

@@ -62,6 +62,8 @@ final class BladesView {
     /** For so many ticks after the second cut the target is moved here. By then it has landed on the server as well. */
     private static final int KICK_LASTS = 10;
     private static final int FLAMES = 6;
+    /** In a runic attack the air also burns between the blade and this link of its chain. */
+    private static final int SHEET_FROM = 8;
     private static final double PIXEL = Motion.PIXEL;
 
     final BladesFight fight = new BladesFight(false);
@@ -254,9 +256,14 @@ final class BladesView {
         }
     }
 
+    /** Whether the blades perform something they do not decide about, a runic attack. */
+    private boolean isGuest() {
+        return this.act != null && this.act.kind == BladesFight.Kind.GUEST;
+    }
+
     /** Where the attack goes, as a yaw. */
     private float yaw(Player player) {
-        return this.act != null && this.act.place() != null && !this.act.isFree() ? this.act.yaw() : player.getYRot();
+        return this.act != null && !this.act.isFree() && (this.act.place() != null || this.isGuest()) ? this.act.yaw() : player.getYRot();
     }
 
     @Nullable
@@ -285,7 +292,7 @@ final class BladesView {
 
     /** How far the body leans out ahead of where the player stands. In the five cuts and the flight the player really goes there. */
     private double leaning(double tick) {
-        if (this.act == null || this.act.kind == BladesFight.Kind.CUTS || this.act.kind == BladesFight.Kind.FLY) {
+        if (this.act == null || this.isGuest() || this.act.kind == BladesFight.Kind.CUTS || this.act.kind == BladesFight.Kind.FLY) {
             return 0.0D;
         }
         return this.motion.ahead(tick) * (1.0D - Curves.smooth((tick - this.motion.duration() + 16.0D) / 12.0D));
@@ -301,6 +308,8 @@ final class BladesView {
         switch (act.kind) {
             case CUTS -> this.cut(player, act);
             case PULL, FLY, MISS -> this.hook(player, act, target);
+            case GUEST -> {
+            }
             case WHEEL -> {
                 if (act.letGo() == 0 ? act.time() > 2.0D && (int) act.time() % 6 == 3 : act.isStriking() && act.passed(Timing.strikes(act.letGo()) - 2.0D)) {
                     this.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, act.letGo() == 0 ? 0.55F + 0.008F * (float) act.time() : 0.6F);
@@ -386,14 +395,15 @@ final class BladesView {
                 double tick = Mth.lerp(part, this.oldTime, this.time);
                 float yaw = Mth.rotLerp((float) part, player.yBodyRotO, player.yBodyRot);
                 Vec3 place = new Vec3(Mth.lerp(part, player.xo, player.getX()), Mth.lerp(part, player.yo, player.getY()), Mth.lerp(part, player.zo, player.getZ()));
-                Motion.Hand hand = this.hand(right, tick, this.body(tick, this.feet).shoulder(right), this.stick(player, place, yaw, 1.0F), 1.0F);
+                Motion.Hand hand = this.hand(right, tick, this.body(tick, this.feet).shoulder(right), this.stick(player, place, yaw, 1.0F, right), 1.0F);
                 double heat = this.heat(tick, 1.0F);
                 Vec3 grip = this.turned(player, this.mirrored(player, hand.grip), yaw).add(place);
                 Vec3 blade = this.turned(player, this.mirrored(player, hand.blade), yaw);
                 Vec3 edge = this.turned(player, this.mirrored(player, hand.edge), yaw);
                 if (step > 0) { // the first one is the last one of the tick before
                     double power = BurningPath.power(hand.speed, 0.36D, 0.95D, hand.cutting, heat);
-                    path.addLast(BurningPath.Mark.of(now + part, grip, blade, edge, power, heat));
+                    BurningPath.Mark mark = BurningPath.Mark.of(now + part, grip, blade, edge, power, heat);
+                    path.addLast(hand.out > 0.5D ? mark.onChain(this.isGuest() ? this.turned(player, this.mirrored(player, hand.link(SHEET_FROM)), yaw).add(place) : null) : mark);
                     if (random.nextDouble() < Curves.smooth((hand.speed - 0.5D) / 1.6D) * hand.cutting * (0.3D + 0.35D * heat) * BladesFire.amount()) {
                         Vec3 drift = lastGrip == null ? Vec3.ZERO : grip.subtract(lastGrip).scale(0.9D);
                         BladesFire.spark(now + part, grip.add(blade.scale(0.25D + 0.72D * random.nextDouble())).add(edge.scale(0.12D * random.nextDouble())),
@@ -405,7 +415,7 @@ final class BladesView {
         }
         if (this.fight.isCharged() && this.age % 2 == 0 && BladesOfChaos.isHeldBy(player)) {
             for (boolean right : new boolean[]{true, false}) {
-                Motion.Hand hand = this.hand(right, this.time, this.body(this.time, this.feet).shoulder(right), this.stick(player, player.position(), player.yBodyRot, 1.0F), 1.0F);
+                Motion.Hand hand = this.hand(right, this.time, this.body(this.time, this.feet).shoulder(right), this.stick(player, player.position(), player.yBodyRot, 1.0F, right), 1.0F);
                 Vec3 place = hand.grip.add(hand.blade.scale(0.3D + 0.65D * random.nextDouble())).add(hand.edge.scale(0.12D));
                 BladesFire.spark(now, this.turned(player, this.mirrored(player, place), player.yBodyRot).add(player.position()), new Vec3(BladesFire.both() * 0.015D, 0.03D + 0.03D * random.nextDouble(), BladesFire.both() * 0.015D),
                         9.0D + 8.0D * random.nextDouble(), -0.004D, 0.035D + 0.03D * random.nextDouble());
@@ -442,7 +452,7 @@ final class BladesView {
     }
 
     private double heat(double tick, float partialTick) {
-        return Math.max(Mth.lerp(partialTick, this.oldGlow, this.glow), this.act == null ? 0.0D : this.motion.heat(tick));
+        return Math.max(Mth.lerp(partialTick, this.oldGlow, this.glow), this.act == null ? 0.0D : Math.max(this.motion.heat(tick), this.motion.flames(tick)));
     }
 
     private Motion.Body body(double tick, Feet standing) {
@@ -470,11 +480,11 @@ final class BladesView {
         return place.add(0.0D, target.getBbHeight() * 0.6D, 0.0D).add(back.lengthSqr() < 0.01D ? Vec3.ZERO : back.normalize().scale(target.getBbWidth() * 0.35D));
     }
 
-    /** The place in the world in which the right blade is stuck or wants to go, seen from the player. */
+    /** The place in the world in which a blade is stuck or wants to go, seen from the player. */
     @Nullable
-    private Vec3 stick(Player player, Vec3 place, float yaw, float partialTick) {
-        if (this.act == null) {
-            return null;
+    private Vec3 stick(Player player, Vec3 place, float yaw, float partialTick, boolean right) {
+        if (this.act == null || this.isGuest()) {
+            return this.motion.stuckAt(right);
         }
         Vec3 there = null;
         LivingEntity target = this.target(player);
@@ -503,6 +513,11 @@ final class BladesView {
         return new FireColors.Glow(this.heat(tick, partialTick), seconds, Mth.lerp(partialTick, this.oldFlow, this.flow), wave, height);
     }
 
+    /** In a runic attack the chains glow almost up to the hands. */
+    private double cooler(FireColors.Glow glow) {
+        return this.isGuest() ? BladeModel.COOLER * (1.0D - 0.6D * glow.heat()) : BladeModel.COOLER;
+    }
+
     // ---------------------------------------------------------------- seen by others
 
     /** What {@link #pose} finds out about the shoulders, for {@link #drawBlades}. */
@@ -527,7 +542,7 @@ final class BladesView {
                 body = this.fadesFrom.body(this.fadeTick(tick), this.fadesFrom.dropAt(this.fadeTick(tick), sink), this.leaning(tick)).towards(body, fade);
             }
             double air = this.motion.air(tick);
-            double sink = this.shownFeet.sink();
+            double sink = this.shownFeet.sink() + this.motion.crouch(tick);
             double stands = part * (1.0D - Mth.lerp(partialTick, this.oldWalks, this.walks));
             Turn head = PlayerPose.turn(model.head);
             PlayerPose.towards(model.head, this.mirrored(player, body.neck()), (leftHanded ? body.head().mirrored() : body.head()).towards(head, 0.45D), part);
@@ -596,12 +611,12 @@ final class BladesView {
         double tick = this.tick(partialTick);
         FireColors.Glow glow = this.glow(tick, partialTick);
         float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
-        Vec3 stick = this.stick(player, player.getPosition(partialTick), yaw, partialTick);
         double away = this.away(partialTick);
         boolean shield = BladesOfChaos.isWithShield(player);
         for (int i = 0; i < 2; i++) {
             boolean right = i == 0;
-            Motion.Hand hand = this.hand(right, tick, right ? this.rightShoulder : this.leftShoulder, right ? stick : null, partialTick);
+            Vec3 stick = right || this.isGuest() ? this.stick(player, player.getPosition(partialTick), yaw, partialTick, right) : null;
+            Motion.Hand hand = this.hand(right, tick, right ? this.rightShoulder : this.leftShoulder, stick, partialTick);
             Vec3[] chain = new Vec3[Motion.LINKS + 1];
             for (int j = 0; j < chain.length; j++) {
                 chain[j] = this.mirrored(player, hand.link(j));
@@ -615,7 +630,7 @@ final class BladesView {
             Vec3 edge = this.mirrored(player, held.edge);
             if (right || !shield && away <= 0.0D) {
                 BladeModel.wraps(poseStack, buffers, this.mirrored(player, hand.shoulder), this.mirrored(player, hand.arm), hand.length, 1.0D, slim, light);
-                BladeModel.chain(poseStack, buffers, chain, hand.out * (0.62D * Curves.smooth((hand.speed - 0.3D) / 1.6D) + 0.5D * glow.heat()), light);
+                BladeModel.chain(poseStack, buffers, chain, hand.out * (0.62D * Curves.smooth((hand.speed - 0.3D) / 1.6D) + 0.5D * glow.heat()), this.cooler(glow), light);
             } else if (away <= 0.0D) { // the shield lies where the chain would, so that one comes out below it
                 Vec3 end = grip.subtract(blade.scale(Motion.GRIP));
                 BladeModel.chain(poseStack, buffers, hanging(this.mirrored(player, hand.fist.subtract(hand.arm.scale(0.6D * PIXEL))), end, 0.05D), 0.0D, light);
@@ -629,7 +644,7 @@ final class BladesView {
 
     /** Flames that lick from the edge of a charged blade: the first at the guard, one more with every blow, until they reach the tip. */
     private void flames(PoseStack poseStack, MultiBufferSource buffers, Vec3 grip, Vec3 blade, Vec3 edge, float partialTick, boolean right, double wide, double high) {
-        double charge = Mth.lerp(partialTick, this.oldGlow, this.glow);
+        double charge = Math.max(Mth.lerp(partialTick, this.oldGlow, this.glow), this.act == null ? 0.0D : this.motion.flames(this.tick(partialTick)));
         if (charge <= 0.0D) {
             return;
         }
@@ -654,8 +669,11 @@ final class BladesView {
     /** The fire behind the blades of somebody, in the world. */
     void drawPaths(BladesFire.View view, VertexConsumer buffer, boolean onlyOnChain) {
         for (int i = 0; i < 2; i++) {
-            if (!this.marks.get(i).isEmpty() && (!onlyOnChain || i == 0 && this.act != null && this.act.kind != BladesFight.Kind.CUTS)) {
-                BurningPath.draw(buffer, view.pose, List.copyOf(this.marks.get(i)), view.eye, view.now, BURNS, i + 1);
+            List<BurningPath.Mark> path = List.copyOf(this.marks.get(i));
+            if (!path.isEmpty() && (!onlyOnChain || (i == 0 || this.isGuest()) && this.act != null && this.act.kind != BladesFight.Kind.CUTS)) {
+                boolean whole = !onlyOnChain || !this.isGuest(); // what the hands do can be seen in the picture itself
+                BurningPath.draw(buffer, view.pose, whole ? path : path.stream().filter(BurningPath.Mark::isOnChain).toList(), view.eye, view.now, BURNS, i + 1);
+                BurningPath.drawSheet(buffer, view.pose, path, view.eye, view.now, BURNS, i + 4);
             }
         }
     }
@@ -689,7 +707,7 @@ final class BladesView {
         if (!right) { // it goes down out of the picture to make room for the raised shield
             fist = fist.subtract(0.0D, 0.95D * this.away(partialTick), 0.0D);
         }
-        Vec3 arm = fist.subtract(right ? 0.74D : -0.74D, -1.12D - (right ? 0.0D : 0.95D * this.away(partialTick)), -0.02D).normalize();
+        Vec3 arm = fist.subtract(PlayerPose.ownShoulder(right, this.isGuest() ? fist.y : -1.0D)).add(0.0D, right ? 0.0D : 0.95D * this.away(partialTick), 0.0D).normalize();
         double length = this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length;
         return new OwnSide(this.inView(player, fist), this.inView(player, blade), this.inView(player, edge), this.inView(player, arm), Curves.smooth(length / 0.6D));
     }
@@ -761,19 +779,25 @@ final class BladesView {
      * @param wider the hands are always drawn with the same field of view, the world is not: how much farther outside a place in the picture lies there
      */
     void drawOwnInWorld(BladesFire.View view, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, double wider) {
-        if (this.act == null) {
-            return;
+        if (this.act != null) {
+            this.drawOwnInWorld(view, buffers, player, partialTick, wider, true);
+            if (this.isGuest()) {
+                this.drawOwnInWorld(view, buffers, player, partialTick, wider, false);
+            }
         }
-        OwnSide own = this.own(player, true, partialTick);
+    }
+
+    private void drawOwnInWorld(BladesFire.View view, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, double wider, boolean right) {
+        OwnSide own = this.own(player, right, partialTick);
         if (own.out <= 0.0D) {
             return;
         }
         double tick = this.tick(partialTick);
         FireColors.Glow glow = this.glow(tick, partialTick);
         Vec3 place = player.getPosition(partialTick);
-        float yaw = this.act.place() == null ? player.getViewYRot(partialTick) : this.act.yaw();
+        float yaw = this.act.place() == null && !this.isGuest() ? player.getViewYRot(partialTick) : this.act.yaw(partialTick);
         this.shownFeet.between(this.oldFeet, this.feet, partialTick);
-        Motion.Hand hand = this.hand(true, tick, this.body(tick, this.shownFeet).shoulder(true), this.stick(player, place, yaw, partialTick), partialTick);
+        Motion.Hand hand = this.hand(right, tick, this.body(tick, this.shownFeet).shoulder(right), this.stick(player, place, yaw, partialTick, right), partialTick);
         Vec3 fist = this.fromPicture(view, own.fist, wider);
         Vec3 arm = this.fromPicture(view, own.arm, 1.0D);
         Vec3 wrist = fist.subtract(arm.scale(2.6D * PIXEL));
@@ -794,10 +818,10 @@ final class BladesView {
             chain[i] = wrist.lerp(end, part).subtract(0.0D, 0.28D * part * (1.0D - part), 0.0D).lerp(real, own.out);
         }
         int light = LevelRenderer.getLightColor(player.level, new BlockPos(player.getEyePosition(partialTick)));
-        BladeModel.chain(view.poseStack, buffers, chain, hand.out * (0.62D * Curves.smooth((hand.speed - 0.3D) / 1.6D) + 0.5D * glow.heat()), light);
+        BladeModel.chain(view.poseStack, buffers, chain, hand.out * (0.62D * Curves.smooth((hand.speed - 0.3D) / 1.6D) + 0.5D * glow.heat()), this.cooler(glow), light);
         BladeModel.blade(view.poseStack, buffers, grip, blade, edge, glow, light);
         double near = Curves.smooth((grip.length() - 1.6D) / 2.6D);
-        this.flames(view.poseStack, buffers, grip, blade, edge, partialTick, true, Mth.lerp(near, 0.8D, 1.0D), Mth.lerp(near, 0.42D, 1.0D));
+        this.flames(view.poseStack, buffers, grip, blade, edge, partialTick, right, Mth.lerp(near, 0.8D, 1.0D), Mth.lerp(near, 0.42D, 1.0D));
     }
 
     private Vec3 fromPicture(BladesFire.View view, Vec3 v, double wider) {

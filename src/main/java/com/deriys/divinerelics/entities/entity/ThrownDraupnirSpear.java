@@ -84,6 +84,22 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         this.entityData.set(ID_FOIL, itemStack.hasFoil());
     }
 
+    /**
+     * A spear that comes down at a place on the ground and stays there. It hurts nobody on the way.
+     *
+     * @param direction where its tip points
+     */
+    public static ThrownDraupnirSpear planted(Level level, LivingEntity owner, ItemStack itemStack, Vec3 place, Vec3 direction) {
+        ThrownDraupnirSpear spear = new ThrownDraupnirSpear(level, owner, itemStack);
+        Vec3 from = place.subtract(direction.scale(0.6D));
+        spear.setPos(from.x, from.y, from.z);
+        spear.shoot(direction.x, direction.y, direction.z, 1.0F, 0.0F);
+        spear.dealtDamage = true;
+        spear.pickup = Pickup.DISALLOWED;
+        spear.setThrowerPos(owner.position());
+        return spear;
+    }
+
     public void setThrowerPos(Vec3 throwerPos) {
         this.throwerX = throwerPos.x;
         this.throwerY = throwerPos.y;
@@ -229,13 +245,22 @@ public class ThrownDraupnirSpear extends AbstractArrow {
      */
     private Vec3 stickInto(LivingEntity target, StuckSpears spears) {
         Vec3 motion = this.getDeltaMovement();
+        Vec3 direction = (motion.lengthSqr() > 1.0E-7D ? motion : target.getBoundingBox().getCenter().subtract(this.position())).normalize();
+        return stick(target, spears, this.position(), direction, StuckSpear.rollInFlight(this.spin(0.0F), this.getYRot(), target.yBodyRot), false);
+    }
+
+    /**
+     * The same for any spear that comes along a line.
+     *
+     * @param whole whether it goes right through and keeps its full length
+     */
+    public static Vec3 stick(LivingEntity target, StuckSpears spears, Vec3 from, Vec3 direction, float roll, boolean whole) {
         AABB box = target.getBoundingBox();
         Vec3 center = box.getCenter();
-        Vec3 direction = (motion.lengthSqr() > 1.0E-7D ? motion : center.subtract(this.position())).normalize();
         // Hitboxes are often much wider than the model (an iron golem's is 1.4 blocks, its head half a block), so the
         // spear is aimed at the body's core: its flight line is shifted sideways close to the centre line, keeping its
         // angle, and kept at torso/head height instead of between the legs or above the head.
-        Vec3 core = closestToAxis(this.position(), direction, center);
+        Vec3 core = closestToAxis(from, direction, center);
         double coreRadius = Math.min(MAX_CORE_OFFSET, box.getXsize() * 0.25D);
         Vec3 offAxis = new Vec3(core.x - center.x, 0.0D, core.z - center.z);
         if (offAxis.length() > coreRadius) {
@@ -245,10 +270,9 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         core = new Vec3(core.x, Mth.clamp(core.y, box.minY + height * CORE_MIN_HEIGHT, box.minY + height * CORE_MAX_HEIGHT), core.z);
         Vec3 entry = box.clip(core.subtract(direction.scale(16.0D)), core).orElse(core);
         // The tip goes in as far as the core, unless that would bury too much of the spear to still see it.
-        float depth = (float) Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH);
+        float depth = (float) (whole ? 2.0D * entry.distanceTo(core) + StuckSpear.OUT_AT_THE_BACK : Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH));
         float bodyYaw = target.yBodyRot * Mth.DEG_TO_RAD;
-        spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth,
-                StuckSpear.rollInFlight(this.spin(0.0F), this.getYRot(), target.yBodyRot));
+        spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth, roll, whole);
         return entry;
     }
 

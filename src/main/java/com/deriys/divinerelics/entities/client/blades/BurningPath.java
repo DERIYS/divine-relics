@@ -8,14 +8,16 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /** The fire that a blade leaves behind in the air. It is eaten away from the end and from the back of the blade, in little squares like everything in this world. */
 @OnlyIn(Dist.CLIENT)
-final class BurningPath {
+public final class BurningPath {
     private static final int ROWS = 12;
     private static final int COLUMNS_PER_TICK = 7;
     private static final double LONGEST_JUMP = 2.5D;
+    private static final double SHEET = 0.9D;
 
     private BurningPath() {
     }
@@ -27,7 +29,16 @@ final class BurningPath {
      * @param tip   the outer end
      * @param power how bright it burns, 0 for a blade that does not cut
      */
-    record Mark(double when, Vec3 back, Vec3 tip, double power) {
+    public record Mark(double when, Vec3 back, Vec3 tip, double power, boolean isOnChain, @Nullable Vec3 link) {
+        public Mark(double when, Vec3 back, Vec3 tip, double power) {
+            this(when, back, tip, power, false, null);
+        }
+
+        /** The same for a blade on its chain. If a link of it is given, the air between them burns as well. */
+        Mark onChain(@Nullable Vec3 link) {
+            return new Mark(this.when, this.back, this.tip, this.power, true, link);
+        }
+
         static Mark of(double when, Vec3 grip, Vec3 blade, Vec3 edge, double power, double heat) {
             return new Mark(when, grip.add(blade.scale(0.30D)).add(edge.scale(0.06D)), grip.add(blade.scale(0.98D + 0.10D * heat)).subtract(edge.scale(0.10D)), power);
         }
@@ -38,7 +49,7 @@ final class BurningPath {
         }
     }
 
-    static double power(double speed, double from, double over, double cutting, double heat) {
+    public static double power(double speed, double from, double over, double cutting, double heat) {
         return Curves.smooth((speed - from) / over) * cutting * (0.8D + 0.45D * heat);
     }
 
@@ -49,6 +60,17 @@ final class BurningPath {
      * @param seed   another one for every blade, or both would burn the same way
      */
     static void draw(VertexConsumer buffer, Matrix4f pose, List<Mark> marks, Vec3 origin, double now, double life, int seed) {
+        draw(buffer, pose, marks, origin, now, life, seed, FireColors.FIRE);
+    }
+
+    /** The burning air between the chains and the blades, for the marks that know a link of the chain. */
+    static void drawSheet(VertexConsumer buffer, Matrix4f pose, List<Mark> marks, Vec3 origin, double now, double life, int seed) {
+        List<Mark> sheet = marks.stream().filter(mark -> mark.link != null).map(mark -> new Mark(mark.when, mark.link, mark.back.lerp(mark.tip, 0.2D), mark.power * SHEET)).toList();
+        draw(buffer, pose, sheet, origin, now, life, seed, FireColors.FIRE);
+    }
+
+    /** @param palette frost and air are drawn like fire, only in other colours */
+    public static void draw(VertexConsumer buffer, Matrix4f pose, List<Mark> marks, Vec3 origin, double now, double life, int seed, FireColors.Palette palette) {
         if (marks.size() < 2) {
             return;
         }
@@ -78,8 +100,8 @@ final class BurningPath {
             for (int row = 0; row < ROWS; row++) {
                 double y = (double) row / ROWS;
                 double noise = FireColors.noise(shift * 2.4D + seed * 9.0D, y * 5.0D) * 0.7D + FireColors.noise(shift * 6.0D + seed * 5.0D, y * 11.0D) * 0.3D;
-                double value = (1.0D - age) * (1.0D - age) * (0.35D + 0.75D * y) * (a.power + b.power) * 0.5D + (noise - 0.62D) * (0.35D + age * 1.1D);
-                colors[row] = value < 0.10D ? -1 : color(value * 1.25D);
+                double value = (1.0D - age) * (1.0D - age) * (0.35D + 0.75D * y) * (a.power + b.power) * 0.5D + (noise - 0.62D) * palette.ragged() * (0.35D + age * 1.1D);
+                colors[row] = value < 0.10D ? -1 : palette.pick(value * 1.25D);
             }
             for (int row = 0; row < ROWS; ) { // squares of the same colour become one
                 int until = row + 1;
@@ -94,9 +116,5 @@ final class BurningPath {
                 row = until;
             }
         }
-    }
-
-    private static int color(double value) {
-        return FireColors.FLAME[value > 0.86D ? 0 : value > 0.66D ? 1 : value > 0.44D ? 2 : value > 0.24D ? 3 : 4];
     }
 }

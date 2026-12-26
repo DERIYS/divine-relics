@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public class StuckSpearsS2CPacket {
-    private static final int ENTRY_BYTES = Double.BYTES * 3 + Float.BYTES * 5;
+    private static final int ENTRY_BYTES = Double.BYTES * 3 + Float.BYTES * 5 + 1;
 
     private final int entityId;
     private final List<StuckSpear> stuckSpears;
@@ -25,14 +25,14 @@ public class StuckSpearsS2CPacket {
     public StuckSpearsS2CPacket(FriendlyByteBuf buf) {
         entityId = buf.readInt();
         int size = buf.readInt();
-        // Each entry is 3 doubles + 5 floats; never trust the size prefix beyond what the buffer holds.
+        // Each entry is 3 doubles, 5 floats and a yes or no; never trust the size prefix beyond what the buffer holds.
         if (size < 0 || size > buf.readableBytes() / ENTRY_BYTES) {
             throw new IllegalArgumentException("Invalid stuck spear count " + size);
         }
         stuckSpears = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             stuckSpears.add(new StuckSpear(buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
+                    buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean()));
         }
     }
 
@@ -48,6 +48,7 @@ public class StuckSpearsS2CPacket {
             buf.writeFloat(stuckSpear.dirZ);
             buf.writeFloat(stuckSpear.depth);
             buf.writeFloat(stuckSpear.roll);
+            buf.writeBoolean(stuckSpear.whole);
         }
     }
 

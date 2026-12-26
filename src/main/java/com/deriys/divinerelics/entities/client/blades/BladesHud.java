@@ -22,7 +22,7 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 public final class BladesHud {
     private static final ResourceLocation PICTURE = new ResourceLocation(DivineRelics.MODID, "textures/gui/blades_of_chaos.png");
     private static final int SIGN = 16;
-    private static final int BESIDE_THE_HOTBAR = 91 + 7;
+    public static final int BESIDE_THE_HOTBAR = 91 + 7;
     /** What Minecraft puts beside the hotbar as well: the sword that fills up, or the item in the other hand. */
     private static final int INDICATOR = 22;
     private static final int OFFHAND = 29;
@@ -57,7 +57,8 @@ public final class BladesHud {
         RenderSystem.disableBlend();
     }
 
-    private static int beside(Minecraft mc, Player player) {
+    /** How much farther to the right there is room, because of what the game itself shows there. */
+    public static int beside(Minecraft mc, Player player) {
         int more = mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR && player.getMainArm() == HumanoidArm.RIGHT ? INDICATOR : 0;
         return player.getMainArm() == HumanoidArm.LEFT && !player.getOffhandItem().isEmpty() ? OFFHAND : more;
     }

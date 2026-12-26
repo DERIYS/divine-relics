@@ -13,6 +13,16 @@
       "text": "$(l)Fire Wheel:$() Sneak and hold right-click, then let go. The blade hits the ground two blocks ahead, or whoever stands closer, and it explodes. Smaller explosions run on from there. They break nothing, but ice and snow melt. $(br2)$(l)Burning Blades:$() The fire climbs up the blades with every hit. Two whole streaks, or one and a pull, set them ablaze: every blow is stronger, and the next fire wheel is far greater and uses the fire up. But a single hit against you puts it out, and without new victims it dies down. $(br2)$(l)Fire and Ice:$() $(l:entities/hel_walkers)Hel Walkers$() and other creatures of ice suffer most."
     },
     {
+      "type": "patchouli:text",
+      "title": "Runic Attacks",
+      "text": "The blades carry two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Runes of Fire",
+      "text": "$(li)$(l)Cyclone of Chaos:$() both blades circle around you.$(li)$(l)Helios Flare:$() a ball of fire bites into somebody and explodes.$(li)$(l)Nemean Crush$() (heavy): the blades crush what is between them.$(li)$(l)Meteoric Slam$() (heavy): stones rise from the ground ahead of you and fall as meteors."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "divinerelics:blades_of_chaos",
       "border": true,

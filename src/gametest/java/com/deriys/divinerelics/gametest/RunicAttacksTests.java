@@ -1,0 +1,1026 @@
+package com.deriys.divinerelics.gametest;
+
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
+import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
+import com.deriys.divinerelics.core.networking.packets.RunicRestS2CPacket;
+import com.deriys.divinerelics.entities.entity.ThorEntity;
+import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
+import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.BladesPlayer;
+import com.deriys.divinerelics.gametest.support.RunicPlayer;
+import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.items.DraupnirSpear;
+import com.deriys.divinerelics.runic.Frozen;
+import com.deriys.divinerelics.runic.IceField;
+import com.deriys.divinerelics.runic.RunicAttack;
+import com.deriys.divinerelics.runic.RunicEvent;
+import com.deriys.divinerelics.runic.RunicServer;
+import com.deriys.divinerelics.runic.Runes;
+import com.deriys.divinerelics.runic.Whirlwind;
+import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+import static com.deriys.divinerelics.runic.RunicAttack.*;
+
+/**
+ * The runic attacks of the Leviathan Axe, the Draupnir Spear and the Blades of Chaos (promises RU-1 to RU-23). The tests play with the keys of a real client, see
+ * {@link RunicPlayer}.
+ */
+@GameTestHolder("divinerelics")
+@PrefixGameTestTemplate(false)
+public class RunicAttacksTests {
+    private static final String BATCH = "runicAttacks";
+    private static final int READY = 5;
+    /** Whoever has 200 or more counts as too heavy to be lifted or frozen. */
+    private static final double MUCH = 199.0D;
+
+    private static double lost(LivingEntity target) {
+        return target.getMaxHealth() - target.getHealth();
+    }
+
+    private static String about(double number) {
+        return String.format(Locale.ROOT, "%.1f", number);
+    }
+
+    /** How far in front of the player an enemy stands so that the attack hits fully. */
+    private static double inFront(RunicAttack attack) {
+        return switch (attack) {
+            case THRUST_OF_A_THOUSAND_SOLDIERS -> 2.6D;
+            case HULDRA_CHARGE, FINGER_OF_RUIN, HELIOS_FLARE, ARTILLERY_OF_THE_ANCIENTS -> 5.5D;
+            case METEORIC_SLAM -> 4.8D;
+            default -> 3.3D;
+        };
+    }
+
+    /** Lets a player use all light or all heavy attacks one after the other, each against somebody new, and tells how much health each of them took. */
+    private static void tryAll(Arena arena, boolean heavy, Function<RunicAttack, LivingEntity> victim, Consumer<Map<RunicAttack, Double>> result) {
+        List<RunicAttack> attacks = Arrays.stream(RunicAttack.values()).filter(attack -> attack.heavy == heavy).toList();
+        tryNext(arena, attacks, 0, victim, new EnumMap<>(RunicAttack.class), result);
+    }
+
+    private static void tryNext(Arena arena, List<RunicAttack> attacks, int number, Function<RunicAttack, LivingEntity> victim, Map<RunicAttack, Double> damage, Consumer<Map<RunicAttack, Double>> result) {
+        if (number >= attacks.size()) {
+            result.accept(damage);
+            return;
+        }
+        RunicAttack attack = attacks.get(number);
+        LivingEntity target = victim.apply(attack);
+        TestPlayer player = arena.player("kratos" + number, 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, attack);
+        arena.after(READY, () -> runes.perform(attack, () -> arena.after(attack == FINGER_OF_RUIN ? 80 : 40, () -> { // meteors and the whirlwind go on by themselves
+            damage.put(attack, lost(target));
+            target.discard();
+            player.leave(); // and with them everything that they have left behind
+            arena.after(3, () -> tryNext(arena, attacks, number + 1, victim, damage, result));
+        })));
+    }
+
+    private static void expectDamage(Arena arena, Map<RunicAttack, Double> damage, double least, double most) {
+        damage.forEach((attack, lost) -> arena.expect(lost >= least && lost <= most, attack + " should do " + about(least) + " to " + about(most) + " damage, but did " + about(lost) + ". All of them: " + damage));
+        arena.succeed();
+    }
+
+    /** Somebody with the health and armor of Thor, because Thor himself would fight back. */
+    private static LivingEntity armored(Arena arena, RunicAttack attack) {
+        Mob golem = arena.passive(EntityType.IRON_GOLEM, 0, 0, inFront(attack));
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(600);
+        golem.getAttribute(Attributes.ARMOR).setBaseValue(20);
+        golem.setHealth(600);
+        return golem;
+    }
+
+    // ---------------------------------------------------------------- damage
+
+    /**
+     * WHAT: Every light runic attack does between 44 and 70 damage to one enemy without armor. All heavy ones do more, see the next test.
+     * WHY: RU-3 (Decision: "make sure that the heavy ones are more powerful than the light ones").
+     * HOW: The six light attacks, one after the other, each against a husk with a lot of health right in front.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
+    public static void runicAttacks_damageOfTheLightOnes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        tryAll(arena, false, attack -> arena.dummy(0, 0, inFront(attack), MUCH), damage -> expectDamage(arena, damage, 43, 72));
+    }
+
+    /**
+     * WHAT: Every heavy runic attack does between 85 and 140 damage to one enemy without armor.
+     * WHY: RU-3 (Decision).
+     * HOW: The same with the six heavy attacks. Fire on the victim may add a little.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
+    public static void runicAttacks_damageOfTheHeavyOnes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        tryAll(arena, true, attack -> arena.dummy(0, 0, inFront(attack), MUCH), damage -> expectDamage(arena, damage, 84, 150));
+    }
+
+    /**
+     * WHAT: Behind Thor's armor no light runic attack does more than 56 damage. All heavy ones do more, see the next test.
+     * WHY: RU-3 (Decision).
+     * HOW: The six light attacks against an iron golem with the health and armor of Thor.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
+    public static void runicAttacks_lightOnesAgainstArmor(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        tryAll(arena, false, attack -> armored(arena, attack), damage -> expectDamage(arena, damage, 15, 56));
+    }
+
+    /**
+     * WHAT: Behind Thor's armor every heavy runic attack still does more than 56 damage.
+     * WHY: RU-3 (Decision).
+     * HOW: The same with the six heavy attacks.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
+    public static void runicAttacks_heavyOnesAgainstArmor(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        tryAll(arena, true, attack -> armored(arena, attack), damage -> expectDamage(arena, damage, 56.01, 130));
+    }
+
+    /**
+     * WHAT: Another player takes half the damage, a teammate and the owner none.
+     * WHY: RU-7 (Decision, Setting).
+     * HOW: Strike of the Utgard against a husk, a player and a teammate side by side.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_sparePlayersAndTeammates(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 3.5, MUCH);
+        TestPlayer other = arena.player("other", 1.6, 0, 3.5);
+        TestPlayer friend = arena.player("friend", -1.6, 0, 3.5);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        for (TestPlayer target : List.of(other, friend)) {
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+            target.setHealth(400);
+            target.getFoodData().setFoodLevel(10); // or they would heal
+        }
+        player.getCapability(TeammatesProvider.TEAMMATES).ifPresent(team -> team.addTeammate(friend.getUUID().toString()));
+        RunicPlayer runes = RunicPlayer.of(arena, player, STRIKE_OF_THE_UTGARD);
+        arena.after(READY, () -> runes.perform(STRIKE_OF_THE_UTGARD, () -> {
+            arena.expectNear(lost(husk), 68, 0.5, "Damage to the husk");
+            arena.expectNear(lost(other), 34, 0.5, "Damage to another player");
+            arena.expectNear(lost(friend), 0, 0.01, "Damage to a teammate");
+            arena.expectNear(lost(player), 0, 0.01, "Damage to the owner");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: Runic attacks do not go through walls.
+     * WHY: RU-7 (Decision).
+     * HOW: The beam, a shockwave and an explosion against husks behind a wall.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 1500)
+    public static void runicAttacks_wallsStopThem(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -12; x <= 12; x++) {
+            for (int y = 0; y <= 5; y++) {
+                arena.setBlock(x, y, 2, Blocks.STONE);
+            }
+        }
+        Husk husk = arena.dummy(0, 0, 4, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, WRATH_OF_THE_FROST_ANCIENT);
+        arena.after(READY, () -> runes.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
+            runes.take(IVALDIS_ANVIL);
+            runes.perform(IVALDIS_ANVIL, () -> {
+                runes.take(NEMEAN_CRUSH);
+                runes.perform(NEMEAN_CRUSH, () -> arena.after(40, () -> {
+                    arena.expectNear(lost(husk), 0, 0.01, "Damage behind the wall");
+                    arena.succeed();
+                }));
+            });
+        }));
+    }
+
+    /**
+     * WHAT: A wall that is only two blocks high stops them as well: nothing begins on top of it.
+     * WHY: RU-7 (Decision).
+     * HOW: Ivaldi's Anvil and the Nemean Crush of two players right in front of such a wall, in two directions, with a husk behind it each.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_lowWallsStopThem(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int i = -19; i <= 19; i++) {
+            for (int y = 0; y <= 1; y++) {
+                arena.setBlock(i, y, 1, Blocks.STONE);
+                arena.setBlock(i, y, -9, Blocks.STONE);
+            }
+        }
+        Husk south = arena.dummy(-10, 0, 3, MUCH);
+        Husk north = arena.dummy(10, 0, -11, MUCH);
+        TestPlayer anvil = arena.player("anvil", -10, 0, 0);
+        TestPlayer crush = arena.player("crush", 10, 0, -8);
+        crush.look(180, 0);
+        RunicPlayer first = RunicPlayer.of(arena, anvil, IVALDIS_ANVIL);
+        RunicPlayer second = RunicPlayer.of(arena, crush, NEMEAN_CRUSH);
+        arena.after(READY, () -> {
+            second.begin(NEMEAN_CRUSH);
+            first.perform(IVALDIS_ANVIL, () -> arena.after(20, () -> {
+                arena.expectNear(lost(south), 0, 0.01, "Damage of the anvil behind the wall");
+                arena.expectNear(lost(north), 0, 0.01, "Damage of the crush behind the wall");
+                arena.expect(arena.relative(first.told(RunicEvent.Kind.ICE_GROWS).get(0).place()).y < 0.1, "The ice should not grow on top of the wall");
+                arena.succeed();
+            }));
+        });
+    }
+
+    // ---------------------------------------------------------------- waiting, freedom, choice
+
+    /**
+     * WHAT: A light and a heavy attack rest separately, and the server does not believe a client that ignores that.
+     * WHY: RU-4 (Setting, Decision).
+     * HOW: The light attack, then the heavy one right away. After that a cheating client asks for both again, and for the other ones of the same kind. The blades are ready all the time.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 800)
+    public static void runicAttacks_restEachForItself(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, STRIKE_OF_THE_UTGARD);
+        runes.choose(IVALDIS_ANVIL);
+        arena.after(READY, () -> runes.perform(STRIKE_OF_THE_UTGARD, () -> {
+            arena.expectNear(runes.onServer().wait(STRIKE_OF_THE_UTGARD), 240 - (60 - 36), 8, "Ticks the light attack still has to rest");
+            arena.expect(runes.onServer().wait(IVALDIS_ANVIL) == 0, "The heavy attack should be ready");
+            runes.perform(IVALDIS_ANVIL, () -> {
+                arena.expect(runes.onServer().wait(IVALDIS_ANVIL) > 500, "The heavy attack should rest now, but only for " + runes.onServer().wait(IVALDIS_ANVIL) + " ticks");
+                runes.cheat(STRIKE_OF_THE_UTGARD);
+                runes.cheat(IVALDIS_ANVIL);
+                runes.choose(BREATH_OF_THAMUR);
+                runes.cheat(BREATH_OF_THAMUR);
+                arena.after(3, () -> {
+                    arena.expect(runes.onServer().act() == null, "The server should refuse an attack that has to rest");
+                    runes.take(METEORIC_SLAM);
+                    runes.begin(METEORIC_SLAM);
+                    arena.after(5, () -> {
+                        arena.expect(runes.onServer().act() != null, "Another weapon should not have to wait");
+                        arena.succeed();
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * WHAT: The weapon remembers which attacks were put into it, and only takes its own.
+     * WHY: RU-1, RU-2 (Decision).
+     * HOW: Looks at a new axe, changes both attacks, and tries to put one of the spear into it.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 100)
+    public static void runicAttacks_theWeaponRemembersThem(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        ItemStack axe = player.hold(DRItems.LEVIATHAN_AXE.get());
+        RunicPlayer runes = RunicPlayer.of(arena, player, WRATH_OF_THE_FROST_ANCIENT);
+        arena.expect(Runes.in(axe, false) == WRATH_OF_THE_FROST_ANCIENT && Runes.in(axe, true) == IVALDIS_ANVIL, "A new axe should carry the first two attacks");
+        runes.choose(STRIKE_OF_THE_UTGARD);
+        runes.choose(BREATH_OF_THAMUR);
+        runes.choose(HULDRA_CHARGE);
+        arena.after(3, () -> {
+            ItemStack copy = ItemStack.of(player.getMainHandItem().save(new CompoundTag()));
+            arena.expect(Runes.in(copy, false) == STRIKE_OF_THE_UTGARD, "The light attack should be the Strike of the Utgard, but is " + Runes.in(copy, false));
+            arena.expect(Runes.in(copy, true) == BREATH_OF_THAMUR, "The heavy attack should be the Breath of Thamur, but is " + Runes.in(copy, true));
+            arena.expect(Runes.in(new ItemStack(Items.IRON_AXE), false) == null, "An ordinary axe has no runic attack");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Taking another item into the hand ends the attack at once.
+     * WHY: RU-9 (Decision).
+     * HOW: Ivaldi's Anvil next to a husk. The player takes a stick just before the second wave.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_switchingTheItemEndsThem(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 3, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, IVALDIS_ANVIL);
+        arena.after(READY, () -> {
+            runes.begin(IVALDIS_ANVIL);
+            arena.when(() -> runes.time() == 40, () -> {
+                player.hold(Items.STICK);
+                arena.after(30, () -> {
+                    arena.expect(runes.onServer().act() == null, "The attack should be over");
+                    arena.expect(lost(husk) < 40, "The second wave should not come any more, but the husk lost " + about(lost(husk)));
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: Whoever goes on as soon as they are free does not lose the last blow, even if the server is a moment behind.
+     * WHY: RU-5 (Decision: "player moves as soon as the whirlwind is spawned").
+     * HOW: The next attack arrives on the server four ticks before the whirlwind breaks out.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void runicAttacks_goingOnAtOnceLosesNothing(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), FINGER_OF_RUIN);
+        arena.after(READY, () -> {
+            runes.begin(FINGER_OF_RUIN);
+            arena.when(() -> runes.time() == 42, () -> {
+                runes.cheat(HULDRA_CHARGE);
+                arena.after(2, () -> {
+                    arena.expect(runes.told(RunicEvent.Kind.WHIRLWIND).size() == 1, "The whirlwind should be there all the same");
+                    arena.expect(runes.onServer().act() != null && runes.onServer().act().attack() == HULDRA_CHARGE, "The next attack should have begun");
+                    arena.expect(runes.onServer().wait(FINGER_OF_RUIN) > 1000, "The Finger of Ruin should rest");
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: Neither leaving the server nor dying shortens the rest of an attack, and the player's game learns how long it still is.
+     * WHY: RU-4 (Setting, Decision).
+     * HOW: After Ivaldi's Anvil the player leaves and comes back two seconds later, then dies.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_restGoesOnWithoutThePlayer(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, IVALDIS_ANVIL);
+        arena.after(READY, () -> runes.perform(IVALDIS_ANVIL, () -> {
+            int before = runes.onServer().wait(IVALDIS_ANVIL);
+            TestPlayer back = player.reconnect();
+            arena.after(40, () -> {
+                int left = RunicServer.of(back).wait(IVALDIS_ANVIL);
+                arena.expect(before > 500 && Math.abs(before - left - 40) <= 3, "After two seconds the rest should be 40 ticks shorter, but it went from " + before + " to " + left);
+                arena.expect(!back.messages(RunicRestS2CPacket.class).isEmpty(), "The player's game should be told about it");
+                back.hurt(DamageSource.OUT_OF_WORLD, 1000);
+                TestPlayer again = back.respawn(arena.at(0, 0, 0));
+                arena.after(3, () -> {
+                    arena.expect(RunicServer.of(again).wait(IVALDIS_ANVIL) > 400, "Dying should not shorten the rest");
+                    arena.succeed();
+                });
+            });
+        }));
+    }
+
+    /**
+     * WHAT: Nobody can raise a shield in the middle of a runic attack.
+     * WHY: RU-5 (Decision: until the work of the attack is done the player is held).
+     * HOW: The player tries it in the blizzard, and once more afterwards.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_noShieldInBetween(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, BREATH_OF_THAMUR);
+        player.holdOffhand(DRItems.GUARDIAN_SHIELD.get());
+        arena.after(READY, () -> {
+            runes.begin(BREATH_OF_THAMUR);
+            arena.when(() -> runes.time() == 50, () -> {
+                player.rightClick(InteractionHand.OFF_HAND);
+                arena.expect(!player.isUsingItem(), "The shield should stay down during the attack");
+            });
+            arena.when(() -> runes.time() == 105, () -> {
+                player.rightClick(InteractionHand.OFF_HAND);
+                arena.expect(player.isUsingItem(), "Afterwards the shield should go up again");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Another player who is frozen solid can neither jump nor hit nor begin a runic attack.
+     * WHY: RU-8 (Decision).
+     * HOW: Ivaldi's Anvil next to another player with an axe.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void runicAttacks_frozenPlayersCanDoNothing(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer other = arena.player("other", 0, 0, 4);
+        other.getAttribute(Attributes.MAX_HEALTH).setBaseValue(190);
+        other.setHealth(190);
+        other.hold(DRItems.LEVIATHAN_AXE.get());
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, IVALDIS_ANVIL);
+        arena.after(READY, () -> {
+            runes.begin(IVALDIS_ANVIL);
+            arena.when(() -> runes.time() == 44, () -> {
+                arena.expect(Frozen.isFrozen(other), "The other player should be frozen solid");
+                arena.expect(!RunicServer.canUse(other), "They should not be able to begin a runic attack");
+                other.jumpFromGround();
+                arena.expect(other.getDeltaMovement().y <= 0.0, "They should not be able to jump");
+                float health = player.getHealth();
+                other.leftClick(player);
+                arena.expect(player.getHealth() == health, "They should not be able to hit anybody");
+                arena.succeed();
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- Leviathan Axe
+
+    /**
+     * WHAT: The beam goes through everybody in line and lasts as long as the button is held; let go early, it ends with the blast right away.
+     * WHY: RU-10 (Decision).
+     * HOW: Two husks one behind the other. One player holds the button, another one lets go after half a second of the beam.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_theBeamLastsAsLongAsTheButton(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk near = arena.dummy(-8, 0, 3, MUCH);
+        Husk far = arena.dummy(-8, 0, 7, MUCH);
+        Husk brief = arena.dummy(8, 0, 3, MUCH);
+        RunicPlayer holds = RunicPlayer.of(arena, arena.player("holds", -8, 0, 0), WRATH_OF_THE_FROST_ANCIENT);
+        RunicPlayer letsGo = RunicPlayer.of(arena, arena.player("letsGo", 8, 0, 0), WRATH_OF_THE_FROST_ANCIENT);
+        arena.after(READY, () -> {
+            letsGo.begin(WRATH_OF_THE_FROST_ANCIENT);
+            arena.when(() -> letsGo.time() == 32, letsGo::letGo);
+            holds.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
+                arena.expectNear(lost(near), 64, 0.5, "Damage to the first husk");
+                arena.expectNear(lost(far), 64, 0.5, "Damage to the one behind it");
+                arena.expectNear(lost(brief), 28, 4.1, "Damage of a beam that ends early");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: The crescents of the Strike of the Utgard reach everybody in front of the player and nobody behind.
+     * WHY: RU-11 (Decision).
+     * HOW: Husks 8 blocks ahead, aslant ahead, and behind.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_crescentsOnlyGoAhead(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk ahead = arena.dummy(0, 0, 8, MUCH);
+        Husk aslant = arena.dummy(3.5, 0, 4.5, MUCH);
+        Husk behind = arena.dummy(0, 0, -3, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), STRIKE_OF_THE_UTGARD);
+        arena.after(READY, () -> runes.perform(STRIKE_OF_THE_UTGARD, () -> {
+            arena.expect(lost(ahead) >= 42, "The husk far ahead should be hit by the second crescent, but lost " + about(lost(ahead)));
+            arena.expectNear(lost(aslant), 68, 0.5, "Damage aslant ahead");
+            arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The first wave of Ivaldi's Anvil freezes a Draugr in the air, so that he neither walks nor hits; the second one throws him away from the player, also from right in front of them. An iron golem is too heavy to be frozen.
+     * WHY: RU-8, RU-12 (Decision).
+     * HOW: A living Draugr and a golem stand next to the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theAnvilFreezesAndThrows(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Mob draugr = arena.spawn(DREntityTypes.DRAUGR.get(), 0, 0, 3);
+        draugr.getAttribute(Attributes.MAX_HEALTH).setBaseValue(MUCH);
+        draugr.setHealth((float) MUCH);
+        Mob golem = arena.passive(EntityType.IRON_GOLEM, -3, 0, 0);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, IVALDIS_ANVIL);
+        double[] highest = {0};
+        double[] frozenAt = {0, 0};
+        double[] before = {0};
+        arena.after(READY, () -> {
+            runes.begin(IVALDIS_ANVIL);
+            arena.when(() -> runes.time() == 34, () -> {
+                arena.expect(Frozen.isFrozen(draugr), "The Draugr should be frozen solid");
+                arena.expect(!Frozen.isFrozen(golem) && golem.getTicksFrozen() > 0, "The golem should only be slowed down");
+                frozenAt[0] = draugr.getX();
+                frozenAt[1] = draugr.getZ();
+                float health = player.getHealth();
+                player.hurt(DamageSource.mobAttack(draugr), 5);
+                arena.expect(player.getHealth() == health, "Somebody who is frozen solid should not hurt anybody");
+            });
+            arena.everyTick(() -> highest[0] = Math.max(highest[0], runes.time() > 25 && runes.time() < 47 ? arena.relative(draugr.position()).y : 0));
+            arena.when(() -> runes.time() == 46, () -> {
+                before[0] = draugr.distanceTo(player);
+                arena.expect(highest[0] > 0.8, "The wave should lift the Draugr, but he was only " + about(highest[0]) + " blocks high");
+                double walked = Math.hypot(draugr.getX() - frozenAt[0], draugr.getZ() - frozenAt[1]);
+                arena.expect(walked < 0.5, "Frozen solid he should stay where he is, but he moved " + about(walked) + " blocks");
+                arena.expect(lost(draugr) > 0 && lost(draugr) < 26, "Only the first wave should have hurt him, but he lost " + about(lost(draugr)));
+            });
+            arena.when(() -> runes.time() == 70, () -> {
+                double farther = draugr.distanceTo(player) - before[0];
+                arena.expect(farther > 3.5, "The second wave should throw him away from the player, but he is only " + about(farther) + " blocks farther away");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds.
+     * WHY: RU-12, RU-13 (Decision: "let the center of the ice area be the place the axe hits, not the player's position"; "they must explode make small damage and add 3 seconds of freezing (stacks to max 5s)").
+     * HOW: After the attack a husk is put onto five spikes, one after the other, and another husk stands there after ten seconds.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 700)
+    public static void runicAttacks_spikesOfIceExplode(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, IVALDIS_ANVIL);
+        arena.after(READY, () -> runes.perform(IVALDIS_ANVIL, () -> {
+            for (RunicEvent.Kind kind : new RunicEvent.Kind[]{RunicEvent.Kind.ICE_GROWS, RunicEvent.Kind.MORE_ICE_GROWS}) {
+                Vec3 way = runes.told(kind).get(0).place().subtract(player.position());
+                arena.expect(Math.abs(way.x) < 0.1 && Math.abs(way.z - 1.35) < 0.15, "The ice should grow from where the axe hits, 1.35 blocks ahead, but began " + way + " from the player");
+            }
+            player.teleportTo(arena.at(-14, 0, -14).x, arena.at(0, 0, 0).y, arena.at(-14, 0, -14).z);
+            Husk husk = arena.dummy(12, 0, 0, MUCH);
+            int[] longest = {0};
+            double[] first = {0};
+            int[] turn = {0};
+            RunicEvent grown = runes.told(RunicEvent.Kind.MORE_ICE_GROWS).get(0);
+            List<IceField.Spike> spikes = IceField.spikes(arena.level(), grown.place(), (float) grown.way().x, grown.number(), true);
+            arena.everyTick(() -> {
+                if (arena.time() % 12 == 0 && turn[0] < 5) {
+                    Vec3 next = spikes.get(spikes.size() - 1 - 3 * turn[0]++).place();
+                    husk.teleportTo(next.x, next.y, next.z);
+                }
+                longest[0] = Math.max(longest[0], Frozen.ticksLeft(husk));
+                if (first[0] == 0 && lost(husk) > 0) {
+                    first[0] = lost(husk);
+                    arena.expect(Frozen.ticksLeft(husk) >= 55 && Frozen.ticksLeft(husk) <= 60, "The first spike should freeze the husk for three seconds, but it is " + Frozen.ticksLeft(husk) + " ticks");
+                }
+            });
+            arena.after(110, () -> {
+                int burst = runes.told(RunicEvent.Kind.SPIKE_BURSTS).size();
+                arena.expectNear(first[0], 4, 0.01, "Damage of the first spike");
+                arena.expect(burst >= 5, "At least five spikes should have exploded, but there were " + burst);
+                arena.expectNear(lost(husk), 4 * burst, 0.01, "Damage of " + burst + " spikes");
+                arena.expect(longest[0] > 60 && longest[0] <= 100, "Nobody should be frozen for more than 100 ticks, but it were " + longest[0]);
+            });
+            arena.after(200, () -> {
+                Husk late = arena.dummy(-4, 0, 0, MUCH);
+                arena.after(30, () -> {
+                    arena.expectNear(lost(late), 0, 0.01, "Damage after the spikes are gone");
+                    arena.succeed();
+                });
+            });
+        }));
+    }
+
+    /**
+     * WHAT: The Breath of Thamur hurts everybody around, also behind the player, and its last gust throws them back.
+     * WHY: RU-14 (Decision).
+     * HOW: A husk behind the player and one beyond the reach of the storm.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theBlizzardRagesAllAround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk behind = arena.dummy(0, 0, -4, MUCH);
+        Husk outside = arena.dummy(0, 0, 12, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, BREATH_OF_THAMUR);
+        arena.after(READY, () -> runes.perform(BREATH_OF_THAMUR, () -> {
+            arena.expectNear(lost(behind), 136, 0.5, "Damage behind the player");
+            arena.expect(behind.distanceTo(player) > 5, "The last gust should throw the husk back, but it is " + about(behind.distanceTo(player)) + " blocks away");
+            arena.expectNear(lost(outside), 0, 0.01, "Damage 12 blocks away");
+            arena.succeed();
+        }));
+    }
+
+    // ---------------------------------------------------------------- Draupnir Spear
+
+    private static int spearsOf(ItemStack spear) {
+        return ((DraupnirSpear) spear.getItem()).getThrownSpears(spear).size();
+    }
+
+    private static int stuckIn(LivingEntity target) {
+        return target.getCapability(StuckSpearsProvider.STUCK_SPEARS).map(spears -> spears.getSpears().size()).orElse(0);
+    }
+
+    /**
+     * WHAT: The Huldra Charge takes the player to the first enemy in the way. The spear goes right through and stays, and the player is free at once.
+     * WHY: RU-5, RU-15, RU-17 (Decision).
+     * HOW: A husk six blocks ahead. Afterwards the blow on the ground makes the spear explode.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_theChargeRunsSomebodyThrough(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 6, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, HULDRA_CHARGE);
+        double[] way = {0};
+        int[] freeAt = {0};
+        arena.everyTick(() -> {
+            if (freeAt[0] == 0 && runes.fight().act() != null && runes.fight().act().isFree()) {
+                freeAt[0] = runes.time();
+                way[0] = arena.relative(player.position()).z;
+            }
+        });
+        arena.after(READY, () -> runes.perform(HULDRA_CHARGE, () -> {
+            arena.expectNear(lost(husk), 44, 0.5, "Damage of the charge");
+            arena.expect(way[0] > 3 && way[0] < 5, "The player should stop right in front of the husk, but went " + about(way[0]) + " blocks");
+            arena.expect(freeAt[0] >= 15 && freeAt[0] <= 20, "The player should be free as soon as the charge ends, but it was after " + freeAt[0] + " ticks");
+            arena.expect(stuckIn(husk) == 1 && spearsOf(player.getMainHandItem()) == 1, "One spear should stick in the husk, but there are " + stuckIn(husk));
+            arena.expect(((DraupnirSpear) player.getMainHandItem().getItem()).getThrownCount(player.getMainHandItem()) == 0, "It should not count as thrown");
+            player.setShiftKeyDown(true);
+            player.rightClick();
+            arena.after(40, () -> {
+                arena.expect(stuckIn(husk) == 0 && lost(husk) > 48, "The spear should explode, but " + stuckIn(husk) + " still stick in the husk, which lost " + about(lost(husk)));
+                arena.succeed();
+            });
+        }));
+    }
+
+    /**
+     * WHAT: If a runic attack kills somebody, its spear stands in the ground there afterwards.
+     * WHY: RU-17 (Decision, from the demo).
+     * HOW: Huldra Charge against a Draugr, who does not survive it.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theDeadDropTheirSpears(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Mob draugr = arena.passive(DREntityTypes.DRAUGR.get(), 0, 0, 5);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, HULDRA_CHARGE);
+        arena.after(READY, () -> runes.perform(HULDRA_CHARGE, () -> {
+            arena.expect(!draugr.isAlive(), "The charge should kill a Draugr");
+            List<ThrownDraupnirSpear> spears = arena.find(ThrownDraupnirSpear.class);
+            arena.expect(spears.size() == 1 && spearsOf(player.getMainHandItem()) == 1, "One spear should stand in the ground, but there are " + spears.size());
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: A raised shield stops the charge, and the spear with it.
+     * WHY: RU-15 (Minecraft: shields block).
+     * HOW: Another player with the Guardian Shield up looks at the one who charges.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void runicAttacks_aShieldStopsTheCharge(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer other = arena.player("other", 0, 0, 6);
+        other.look(180, 0);
+        other.hold(DRItems.GUARDIAN_SHIELD.get());
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, HULDRA_CHARGE);
+        other.rightClick();
+        arena.after(READY + 5, () -> runes.perform(HULDRA_CHARGE, () -> {
+            arena.expect(runes.told(RunicEvent.Kind.LUNGE_HITS).size() == 1, "The charge should reach the other player");
+            arena.expect(stuckIn(other) == 0 && spearsOf(player.getMainHandItem()) == 0, "No spear should stick in somebody who has blocked it");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: Runic attacks leave eight spears at most. The oldest one makes room, but never one that was thrown.
+     * WHY: RU-17 (Setting).
+     * HOW: The player throws one spear, then come the Artillery with its eight and the Huldra Charge with one more.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 600)
+    public static void runicAttacks_leaveEightSpearsAtMost(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, ARTILLERY_OF_THE_ANCIENTS);
+        runes.choose(HULDRA_CHARGE);
+        player.look(90, 20);
+        arena.after(READY, () -> player.holdRightClickFor(12, () -> arena.after(20, () -> {
+            ThrownDraupnirSpear thrown = arena.find(ThrownDraupnirSpear.class).get(0);
+            player.look(0, 12);
+            runes.perform(ARTILLERY_OF_THE_ANCIENTS, () -> arena.after(50, () -> {
+                arena.expect(arena.find(ThrownDraupnirSpear.class).size() == 9, "There should be eight spears and the thrown one, but there are " + arena.find(ThrownDraupnirSpear.class).size());
+                player.look(180, 0);
+                Husk husk = arena.dummy(0, 0, -6, MUCH);
+                runes.perform(HULDRA_CHARGE, () -> {
+                    int standing = arena.find(ThrownDraupnirSpear.class).size();
+                    arena.expect(stuckIn(husk) == 1 && standing == 8 && spearsOf(player.getMainHandItem()) == 9, "One of the eight should have made room, but " + standing + " stand and " + stuckIn(husk) + " stick");
+                    arena.expect(thrown.isAlive(), "The thrown one should stay");
+                    arena.succeed();
+                });
+            }));
+        })));
+    }
+
+    /**
+     * WHAT: The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust.
+     * WHY: RU-16 (Decision).
+     * HOW: A husk right in front of the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_thrustsLeaveFourSpears(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 2.6, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, THRUST_OF_A_THOUSAND_SOLDIERS);
+        arena.after(READY, () -> runes.perform(THRUST_OF_A_THOUSAND_SOLDIERS, () -> {
+            arena.expectNear(lost(husk), 66, 0.5, "Damage of eight stabs and the last thrust");
+            arena.expect(stuckIn(husk) == 4, "Four spears should stick in the husk, but there are " + stuckIn(husk));
+            arena.expect(husk.distanceTo(player) > 4, "The last thrust should throw the husk back, but it is " + about(husk.distanceTo(player)) + " blocks away");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The area of the Artillery locks on somebody in front, follows them until the first spear falls, and then stays. Eight spears stay standing and explode later; the
+     * player can still throw five.
+     * WHY: RU-17, RU-18 (Decision: "the area locks on the enemy in front of the player within the 12 blocks, and follows the target up until the spears start falling").
+     * HOW: A husk is moved sideways all the time. Somebody else stands closer, but behind the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 700)
+    public static void runicAttacks_theAreaFollowsItsTarget(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(-3, 0, 9, MUCH);
+        arena.dummy(0, 0, -4, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, ARTILLERY_OF_THE_ANCIENTS);
+        double[] stays = {0, 0};
+        arena.after(READY, () -> {
+            runes.begin(ARTILLERY_OF_THE_ANCIENTS);
+            arena.everyTick(() -> {
+                if (runes.time() >= 0 && runes.time() < 50) {
+                    Vec3 next = husk.position().add(0.1, 0, 0);
+                    husk.teleportTo(next.x, next.y, next.z);
+                }
+                if (runes.time() == ArtilleryOfTheAncients.STAYS) {
+                    stays[0] = husk.getX();
+                }
+            });
+            arena.after(130, () -> {
+                List<RunicEvent> areas = runes.told(RunicEvent.Kind.AREA);
+                List<RunicEvent> stopped = runes.told(RunicEvent.Kind.AREA_STAYS);
+                List<RunicEvent> falling = runes.told(RunicEvent.Kind.SPEAR_FALLS);
+                arena.expect(!areas.isEmpty() && areas.get(0).target() == husk.getId(), "The area should lock on the husk in front");
+                arena.expect(stopped.size() == 1 && Math.abs(stopped.get(0).place().x - stays[0]) < 0.6, "The area should be at the husk when the first spear falls: " + stopped + ", husk at " + stays[0]);
+                arena.expect(falling.size() == 44, "44 spears should fall, but there were " + falling.size());
+                arena.expect(falling.stream().allMatch(spear -> spear.place().subtract(stopped.get(0).place()).horizontalDistance() < ArtilleryOfTheAncients.WIDE + 1.2), "All spears should fall into the area");
+                arena.expect(lost(husk) >= 20 && lost(husk) <= 100, "The husk should be hit by one to five spears, but lost " + about(lost(husk)));
+                int standing = arena.find(ThrownDraupnirSpear.class).size();
+                arena.expect(standing == 8 && spearsOf(player.getMainHandItem()) == 8, "Eight spears should stay standing, but there are " + standing);
+                player.holdRightClickFor(12, () -> arena.after(20, () -> {
+                    arena.expect(((DraupnirSpear) player.getMainHandItem().getItem()).getThrownCount(player.getMainHandItem()) == 1, "The player should still be able to throw a spear");
+                    player.setShiftKeyDown(true);
+                    player.rightClick();
+                    arena.after(100, () -> {
+                        arena.expect(arena.find(ThrownDraupnirSpear.class).isEmpty(), "All spears should have exploded, but " + arena.find(ThrownDraupnirSpear.class).size() + " are left");
+                        arena.succeed();
+                    });
+                }));
+            });
+        });
+    }
+
+    /**
+     * WHAT: Without anybody in reach the area is where the player looks, and nobody more than 12 blocks away is locked on.
+     * WHY: RU-18 (Decision).
+     * HOW: A husk stands 15 blocks ahead.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_nobodyFarAwayIsLockedOn(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 15, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        player.look(0, 12);
+        RunicPlayer runes = RunicPlayer.of(arena, player, ARTILLERY_OF_THE_ANCIENTS);
+        arena.after(READY, () -> {
+            runes.begin(ARTILLERY_OF_THE_ANCIENTS);
+            arena.after(110, () -> {
+                arena.expect(runes.told(RunicEvent.Kind.AREA).stream().allMatch(area -> area.target() == -1), "Nobody should be locked on");
+                double far = runes.told(RunicEvent.Kind.AREA_STAYS).get(0).place().subtract(player.position()).horizontalDistance();
+                arena.expect(far > 5 && far < 12.1, "The area should be where the player looks, but is " + about(far) + " blocks away");
+                arena.expectNear(lost(husk), 0, 0.01, "Damage to the husk far away");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: The whirlwind lifts a husk, carries it along and throws it out. An ordinary hit hurts it but does not free it.
+     * WHY: RU-19 (Decision: "make sure ... that the whirled mobs and players compatible with hits from mjolnir and other weapons").
+     * HOW: A second player hits the husk while it is in the air.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void runicAttacks_theWhirlwindCarriesAndCanBeHitInto(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 4, MUCH);
+        TestPlayer other = arena.player("other", 3, 0, 4);
+        other.hold(DRItems.MJOLNIR.get());
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, -2), FINGER_OF_RUIN);
+        double[] highest = {0};
+        double[] thrownOut = {-1};
+        Vec3[] thrownFrom = {Vec3.ZERO};
+        arena.after(READY, () -> {
+            runes.begin(FINGER_OF_RUIN);
+            arena.everyTick(() -> highest[0] = Math.max(highest[0], arena.relative(husk.position()).y));
+            arena.when(() -> Whirlwind.holds(husk), () -> arena.when(() -> !Whirlwind.holds(husk), () -> {
+                thrownFrom[0] = husk.position();
+                arena.after(4, () -> thrownOut[0] = lost(husk)); // on its way out the whirlwind can hit it once more
+            }));
+            arena.when(() -> Whirlwind.holds(husk) && arena.relative(husk.position()).y > 1.2, () -> {
+                double before = lost(husk);
+                husk.invulnerableTime = 0;
+                other.leftClick(husk);
+                arena.expect(lost(husk) > before + 5, "The hit with Mjölnir should hurt, but the husk only lost " + about(lost(husk) - before));
+                arena.after(5, () -> arena.expect(Whirlwind.holds(husk), "An ordinary hit should not free the husk"));
+            });
+            arena.after(48 + 118, () -> {
+                arena.expect(!Whirlwind.holds(husk), "The whirlwind should be over");
+                arena.expect(highest[0] > 1.5, "The husk should be lifted, but was only " + about(highest[0]) + " blocks high");
+                arena.after(40, () -> {
+                    arena.expect(arena.relative(husk.position()).y < 0.1, "The husk should be back on the ground");
+                    arena.expectNear(lost(husk) - thrownOut[0], 12, 0.5, "Damage of the landing");
+                    arena.expect(husk.position().subtract(thrownFrom[0]).horizontalDistance() > 2, "The husk should be thrown out, but only got " + about(husk.position().subtract(thrownFrom[0]).horizontalDistance()) + " blocks far");
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: The whirlwind carries another player along as well, close to its middle, and throws them out in the end.
+     * WHY: RU-19 (Decision: "whirled mobs and players").
+     * HOW: Compares every place that the server tells about the whirlwind with where the other player is.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void runicAttacks_theWhirlwindCarriesPlayers(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer other = arena.player("other", 0, 0, 4);
+        other.getAttribute(Attributes.MAX_HEALTH).setBaseValue(190);
+        other.setHealth(190);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, -2), FINGER_OF_RUIN);
+        double[] farthest = {0};
+        double[] highest = {0};
+        int[] held = {0};
+        arena.after(READY, () -> {
+            runes.begin(FINGER_OF_RUIN);
+            arena.everyTick(() -> {
+                List<RunicEvent> places = runes.told(RunicEvent.Kind.WHIRLWIND_IS_AT);
+                if (Whirlwind.holds(other) && !places.isEmpty() && ++held[0] > 15) {
+                    farthest[0] = Math.max(farthest[0], other.position().subtract(places.get(places.size() - 1).place()).horizontalDistance());
+                    highest[0] = Math.max(highest[0], arena.relative(other.position()).y);
+                }
+            });
+            arena.after(48 + 150, () -> {
+                arena.expect(held[0] > 40, "The whirlwind should hold the other player for a while, but it were " + held[0] + " ticks");
+                arena.expect(highest[0] > 1.2, "They should be lifted, but were only " + about(highest[0]) + " blocks high");
+                arena.expect(farthest[0] < 3.5, "They should stay close to the middle, but were " + about(farthest[0]) + " blocks away");
+                arena.expect(arena.relative(other.position()).y < 0.1, "They should be back on the ground");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: The chain of the Blades of Chaos pulls somebody out of the whirlwind.
+     * WHY: RU-19 (Decision: "like pulling with the blades").
+     * HOW: A second player hooks the husk while it is in the air.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void runicAttacks_theChainPullsOutOfTheWhirlwind(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 4, MUCH);
+        TestPlayer other = arena.player("other", 8, 0, 5);
+        BladesPlayer blades = BladesPlayer.of(arena, other);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, -2), FINGER_OF_RUIN);
+        double[] nearest = {99};
+        boolean[] hooked = {false};
+        arena.after(READY, () -> {
+            runes.begin(FINGER_OF_RUIN);
+            arena.everyTick(() -> {
+                other.face(husk.getBoundingBox().getCenter());
+                if (hooked[0]) {
+                    nearest[0] = Math.min(nearest[0], other.distanceTo(husk));
+                }
+            });
+            arena.when(() -> Whirlwind.holds(husk) && arena.relative(husk.position()).y > 1.2, () -> {
+                hooked[0] = true;
+                blades.hook(() -> {
+                    arena.expect(nearest[0] < 3.5, "The chain should pull the husk to the other player, but it never came closer than " + about(nearest[0]) + " blocks");
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- Blades of Chaos
+
+    /**
+     * WHAT: The Cyclone hits everybody around three times at most and once more with the last turn.
+     * WHY: RU-20 (Decision, Setting).
+     * HOW: An iron golem, who can not be thrown out of the circle.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theCycloneHitsThreeTimes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Mob golem = arena.passive(EntityType.IRON_GOLEM, 0, 0, -3);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), CYCLONE_OF_CHAOS);
+        arena.after(READY, () -> runes.perform(CYCLONE_OF_CHAOS, () -> {
+            arena.expect(runes.told(RunicEvent.Kind.CYCLONE_HITS).size() == 3, "The blades should hit three times, but did " + runes.told(RunicEvent.Kind.CYCLONE_HITS).size());
+            arena.expect(lost(golem) >= 3 * 18 + 14, "Damage should be at least " + (3 * 18 + 14) + ", but was " + about(lost(golem)));
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The Helios Flare flies far, hits only the first one in its way, and explodes a moment later around it.
+     * WHY: RU-21 (Decision).
+     * HOW: Two husks 14 and 15.5 blocks away, and one far beyond.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theFlareBitesAndBursts(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk first = arena.dummy(0, 0, 4, MUCH);
+        Husk next = arena.dummy(1.5, 0, 5, MUCH);
+        Husk beyond = arena.dummy(0, 0, 12, MUCH);
+        TestPlayer player = arena.player("kratos", 0, 0, -10);
+        player.face(arena.at(0, 1.2, 4));
+        RunicPlayer runes = RunicPlayer.of(arena, player, HELIOS_FLARE);
+        arena.after(READY, () -> runes.perform(HELIOS_FLARE, () -> arena.after(10, () -> {
+            arena.expect(lost(first) >= 48, "The first husk should take the flare and the explosion, but lost " + about(lost(first)));
+            arena.expect(lost(next) >= 30 && lost(next) < 48, "The one next to it should only take the explosion, but lost " + about(lost(next)));
+            arena.expectNear(lost(beyond), 0, 0.01, "Damage far behind them");
+            arena.succeed();
+        })));
+    }
+
+    /**
+     * WHAT: The meteors fall on whoever stands in front of the player, not behind. The blades hurt whoever stands where they hit the ground, also behind.
+     * WHY: RU-23 (Decision).
+     * HOW: One husk in front, one right where a blade comes down behind the player, one farther behind.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_meteorsOnlyFallAhead(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk ahead = arena.dummy(0, 0, 6, MUCH);
+        Husk behind = arena.dummy(1.3, 0, -3.5, MUCH);
+        Husk farBehind = arena.dummy(-1, 0, -7.5, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), METEORIC_SLAM);
+        arena.after(READY, () -> runes.perform(METEORIC_SLAM, () -> arena.after(20, () -> {
+            arena.expect(lost(ahead) >= 90 && lost(ahead) < 100, "Three meteors should hit the husk ahead, but it lost " + about(lost(ahead)));
+            arena.expect(lost(behind) >= 18 && lost(behind) < 24, "Only the blade should hit the husk behind the player, but it lost " + about(lost(behind)));
+            arena.expectNear(lost(farBehind), 0, 0.01, "Damage farther behind the player");
+            arena.succeed();
+        })));
+    }
+
+    /**
+     * WHAT: The Nemean Crush hurts everybody in front of the player, and its burning pieces come down around it.
+     * WHY: RU-22 (Decision).
+     * HOW: Two husks side by side ahead, one behind the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theCrushHitsAhead(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk left = arena.dummy(1.5, 0, 3.5, MUCH);
+        Husk right = arena.dummy(-1.5, 0, 3.5, MUCH);
+        Husk behind = arena.dummy(0, 0, -4.5, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), NEMEAN_CRUSH);
+        arena.after(READY, () -> runes.perform(NEMEAN_CRUSH, () -> {
+            arena.expect(lost(left) >= 84 && lost(right) >= 84, "Both husks should be crushed, but lost " + about(lost(left)) + " and " + about(lost(right)));
+            arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
+            arena.expect(runes.told(RunicEvent.Kind.PIECE_FLIES).size() == 8, "Eight burning pieces should fly, but there were " + runes.told(RunicEvent.Kind.PIECE_FLIES).size());
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: Thor can be hit by runic attacks but neither lifted nor frozen.
+     * WHY: RU-8, RU-19 (Decision).
+     * HOW: The Finger of Ruin and Ivaldi's Anvil against Thor.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 900)
+    public static void runicAttacks_thorStandsFirm(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), 0, 0, 5);
+        thor.setSummoningComplete(true);
+        thor.setNoAi(false);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, FINGER_OF_RUIN);
+        double[] highest = {0};
+        boolean[] frozen = {false};
+        arena.everyTick(() -> {
+            highest[0] = Math.max(highest[0], arena.relative(thor.position()).y);
+            frozen[0] |= Frozen.isFrozen(thor) || Whirlwind.holds(thor);
+        });
+        arena.after(READY, () -> runes.perform(FINGER_OF_RUIN, () -> arena.after(100, () -> {
+            double lost = lost(thor);
+            arena.expect(lost > 40, "The whirlwind should hurt Thor, but he only lost " + about(lost));
+            Vec3 front = thor.position().add(0, 0, -3);
+            player.teleportTo(front.x, front.y, front.z);
+            runes.take(IVALDIS_ANVIL);
+            runes.perform(IVALDIS_ANVIL, () -> {
+                arena.expect(lost(thor) > lost + 40, "The anvil should hurt Thor, but he only lost " + about(lost(thor) - lost));
+                arena.expect(!frozen[0], "Thor should neither be frozen solid nor carried away");
+                arena.expect(highest[0] < 1.0, "Thor should stay on the ground, but was " + about(highest[0]) + " blocks high");
+                arena.succeed();
+            });
+        })));
+    }
+}

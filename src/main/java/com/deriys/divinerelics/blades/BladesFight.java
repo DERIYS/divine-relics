@@ -11,7 +11,37 @@ import javax.annotation.Nullable;
  * {@link BladesAction}s; who may do what is up to {@link BladesControl} on the player's own client and {@link BladesServer} on the server.
  */
 public final class BladesFight {
-    public enum Kind {CUTS, PULL, FLY, MISS, WHEEL}
+    public enum Kind {
+        CUTS, PULL, FLY, MISS, WHEEL,
+        /** Something that is not up to the blades themselves, see {@link Guest}. */
+        GUEST
+    }
+
+    /** An attack that the blades perform but do not decide about: a runic one. */
+    public interface Guest {
+        Motion motion();
+
+        double time();
+
+        double before();
+
+        double duration();
+
+        float yaw();
+
+        float yaw(float partialTick);
+
+        /**
+         * Whether the player can do something else again, while the blades are still on their way back.
+         *
+         * @param early how many ticks before that it counts already
+         */
+        boolean isFree(int early);
+
+        default boolean isFree() {
+            return this.isFree(0);
+        }
+    }
 
     /** How far a target may be away from a hook, and how close it counts at least. */
     public static final double REACH = 14.0D;
@@ -70,9 +100,16 @@ public final class BladesFight {
         @Nullable
         private Vec3 place;
         private float yaw;
+        @Nullable
+        private final Guest guest;
 
         private Act(Kind kind) {
+            this(kind, null);
+        }
+
+        private Act(Kind kind, @Nullable Guest guest) {
             this.kind = kind;
+            this.guest = guest;
         }
 
         /** In ticks since the attack began. */
@@ -132,6 +169,7 @@ public final class BladesFight {
          */
         public boolean isFree() {
             return switch (this.kind) {
+                case GUEST -> this.guest.isFree();
                 case CUTS -> false;
                 case PULL, FLY -> this.time >= (this.letGo > 0 ? this.letGo : Timing.secondCuts(this.kind == Kind.FLY, this.far));
                 case MISS -> this.time >= Timing.MISS_COMES_BACK;
@@ -146,7 +184,12 @@ public final class BladesFight {
         }
 
         public float yaw() {
-            return this.yaw;
+            return this.guest == null ? this.yaw : this.guest.yaw();
+        }
+
+        /** The same between two ticks. */
+        public float yaw(float partialTick) {
+            return this.guest == null ? this.yaw : this.guest.yaw(partialTick);
         }
 
         /** The target moves, and the player keeps facing it. */
@@ -158,6 +201,7 @@ public final class BladesFight {
 
         public double duration() {
             return switch (this.kind) {
+                case GUEST -> this.guest.duration();
                 case CUTS -> !this.back || this.cut >= Timing.CUTS ? Timing.ALL_CUTS : Timing.cutEnd(this.cut) + Timing.BLADES_BACK;
                 case PULL, FLY -> Timing.hookDuration(this.kind == Kind.FLY, this.far, this.letGo);
                 case MISS -> Timing.MISS;
@@ -168,6 +212,7 @@ public final class BladesFight {
         /** The movement that belongs to it. */
         public Motion motion() {
             return switch (this.kind) {
+                case GUEST -> this.guest.motion();
                 case CUTS -> Motions.cuts(this.back ? this.cut : Timing.CUTS);
                 case PULL -> Motions.pull(this.far, this.letGo);
                 case FLY -> Motions.fly(this.far, this.letGo);
@@ -177,6 +222,11 @@ public final class BladesFight {
         }
 
         private void tick() {
+            if (this.guest != null) { // it has gone on already
+                this.before = this.guest.before();
+                this.time = this.guest.time();
+                return;
+            }
             this.before = this.time;
             if (this.fresh) {
                 this.fresh = false;
@@ -208,6 +258,22 @@ public final class BladesFight {
     @Nullable
     public Act act() {
         return this.act;
+    }
+
+    /** Whether nothing that the blades do keeps the player from something new. */
+    public boolean isReady(int early) {
+        return this.act == null || this.act.guest != null && this.act.guest.isFree(early);
+    }
+
+    /** The same for a runic attack, which may also follow right after the last blow of another attack. */
+    public boolean isReadyForRunes(int leeway) {
+        return this.isReady(leeway) || this.act.isFree() || this.act.time >= this.act.duration() - leeway;
+    }
+
+    /** The blades perform a runic attack. Whatever they did before is over. */
+    public void perform(Guest guest) {
+        this.finish();
+        this.begin(new Act(Kind.GUEST, guest));
     }
 
     /** For how many ticks the blades have been ready. */

@@ -1,6 +1,6 @@
 # All arena tests
 
-326 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+360 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,6 +10,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 25 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 34 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
@@ -171,6 +172,45 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `draupnirSpear_strikesFasterThanHammerAndAxe` | The spear can strike again sooner than Mjolnir and the Leviathan Axe. | DS-6 |
 | ✔ | `draupnirSpear_thrownCopyCannotBeCollected` | Nobody can collect thrown copies, not even the owner. They stay in the ground, ready to explode. | DS-7 |
 | ✔ | `draupnirSpear_droppedSpearCannotBeStolen` | Nobody but the owner can pick up a spear that was dropped as an item. | DS-7 |
+
+## Runic attacks
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `runicAttacks_damageOfTheLightOnes` | Every light runic attack does between 44 and 70 damage to one enemy without armor. All heavy ones do more, see the next test. | RU-3 |
+| ✔ | `runicAttacks_damageOfTheHeavyOnes` | Every heavy runic attack does between 85 and 140 damage to one enemy without armor. | RU-3 |
+| ✔ | `runicAttacks_lightOnesAgainstArmor` | Behind Thor's armor no light runic attack does more than 56 damage. All heavy ones do more, see the next test. | RU-3 |
+| ✔ | `runicAttacks_heavyOnesAgainstArmor` | Behind Thor's armor every heavy runic attack still does more than 56 damage. | RU-3 |
+| ✔ | `runicAttacks_sparePlayersAndTeammates` | Another player takes half the damage, a teammate and the owner none. | RU-7 |
+| ✔ | `runicAttacks_wallsStopThem` | Runic attacks do not go through walls. | RU-7 |
+| ✔ | `runicAttacks_lowWallsStopThem` | A wall that is only two blocks high stops them as well: nothing begins on top of it. | RU-7 |
+| ✔ | `runicAttacks_restEachForItself` | A light and a heavy attack rest separately, and the server does not believe a client that ignores that. | RU-4 |
+| ✔ | `runicAttacks_theWeaponRemembersThem` | The weapon remembers which attacks were put into it, and only takes its own. | RU-1 RU-2 |
+| ✔ | `runicAttacks_switchingTheItemEndsThem` | Taking another item into the hand ends the attack at once. | RU-9 |
+| ✔ | `runicAttacks_goingOnAtOnceLosesNothing` | Whoever goes on as soon as they are free does not lose the last blow, even if the server is a moment behind. | RU-5 |
+| ✔ | `runicAttacks_restGoesOnWithoutThePlayer` | Neither leaving the server nor dying shortens the rest of an attack, and the player's game learns how long it still is. | RU-4 |
+| ✔ | `runicAttacks_noShieldInBetween` | Nobody can raise a shield in the middle of a runic attack. | RU-5 |
+| ✔ | `runicAttacks_frozenPlayersCanDoNothing` | Another player who is frozen solid can neither jump nor hit nor begin a runic attack. | RU-8 |
+| ✔ | `runicAttacks_theBeamLastsAsLongAsTheButton` | The beam goes through everybody in line and lasts as long as the button is held; let go early, it ends with the blast right away. | RU-10 |
+| ✔ | `runicAttacks_crescentsOnlyGoAhead` | The crescents of the Strike of the Utgard reach everybody in front of the player and nobody behind. | RU-11 |
+| ✔ | `runicAttacks_theAnvilFreezesAndThrows` | The first wave of Ivaldi's Anvil freezes a Draugr in the air, so that he neither walks nor hits; the second one throws him away from the player, also from right in front of them. An iron golem is too heavy to be frozen. | RU-8 RU-12 |
+| ✔ | `runicAttacks_spikesOfIceExplode` | The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds. | RU-12 RU-13 |
+| ✔ | `runicAttacks_theBlizzardRagesAllAround` | The Breath of Thamur hurts everybody around, also behind the player, and its last gust throws them back. | RU-14 |
+| ✔ | `runicAttacks_theChargeRunsSomebodyThrough` | The Huldra Charge takes the player to the first enemy in the way. The spear goes right through and stays, and the player is free at once. | RU-5 RU-15 RU-17 |
+| ✔ | `runicAttacks_theDeadDropTheirSpears` | If a runic attack kills somebody, its spear stands in the ground there afterwards. | RU-17 |
+| ✔ | `runicAttacks_aShieldStopsTheCharge` | A raised shield stops the charge, and the spear with it. | RU-15 |
+| ✔ | `runicAttacks_leaveEightSpearsAtMost` | Runic attacks leave eight spears at most. The oldest one makes room, but never one that was thrown. | RU-17 |
+| ✔ | `runicAttacks_thrustsLeaveFourSpears` | The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust. | RU-16 |
+| ✔ | `runicAttacks_theAreaFollowsItsTarget` | The area of the Artillery locks on somebody in front, follows them until the first spear falls, and then stays. Eight spears stay standing and explode later; the player can still throw five. | RU-17 RU-18 |
+| ✔ | `runicAttacks_nobodyFarAwayIsLockedOn` | Without anybody in reach the area is where the player looks, and nobody more than 12 blocks away is locked on. | RU-18 |
+| ✔ | `runicAttacks_theWhirlwindCarriesAndCanBeHitInto` | The whirlwind lifts a husk, carries it along and throws it out. An ordinary hit hurts it but does not free it. | RU-19 |
+| ✔ | `runicAttacks_theWhirlwindCarriesPlayers` | The whirlwind carries another player along as well, close to its middle, and throws them out in the end. | RU-19 |
+| ✔ | `runicAttacks_theChainPullsOutOfTheWhirlwind` | The chain of the Blades of Chaos pulls somebody out of the whirlwind. | RU-19 |
+| ✔ | `runicAttacks_theCycloneHitsThreeTimes` | The Cyclone hits everybody around three times at most and once more with the last turn. | RU-20 |
+| ✔ | `runicAttacks_theFlareBitesAndBursts` | The Helios Flare flies far, hits only the first one in its way, and explodes a moment later around it. | RU-21 |
+| ✔ | `runicAttacks_meteorsOnlyFallAhead` | The meteors fall on whoever stands in front of the player, not behind. The blades hurt whoever stands where they hit the ground, also behind. | RU-23 |
+| ✔ | `runicAttacks_theCrushHitsAhead` | The Nemean Crush hurts everybody in front of the player, and its burning pieces come down around it. | RU-22 |
+| ✔ | `runicAttacks_thorStandsFirm` | Thor can be hit by runic attacks but neither lifted nor frozen. | RU-8 RU-19 |
 
 ## Guardian Shield
 

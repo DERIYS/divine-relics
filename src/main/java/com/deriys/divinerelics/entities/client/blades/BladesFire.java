@@ -132,29 +132,29 @@ public final class BladesFire {
     }
 
     /** The clock that everything here goes by, in ticks. It stands still while the game is paused. */
-    static double now() {
+    public static double now() {
         return ticks;
     }
 
-    static double now(float partialTick) {
+    public static double now(float partialTick) {
         return ticks - 1.0D + partialTick;
     }
 
-    static RandomSource random() {
+    public static RandomSource random() {
         return RANDOM;
     }
 
     /** Between -1 and 1. */
-    static double both() {
+    public static double both() {
         return RANDOM.nextDouble() * 2.0D - 1.0D;
     }
 
-    static Vec3 anyDirection(double up) {
+    public static Vec3 anyDirection(double up) {
         return new Vec3(both(), both() + up, both()).normalize();
     }
 
     /** How much of it players want to see. */
-    static double amount() {
+    public static double amount() {
         ParticleStatus status = Minecraft.getInstance().options.particles().get();
         return status == ParticleStatus.ALL ? 1.0D : status == ParticleStatus.DECREASED ? 0.6D : 0.35D;
     }
@@ -165,14 +165,14 @@ public final class BladesFire {
 
     // ---------------------------------------------------------------- sparks
 
-    static void spark(double born, Vec3 place, Vec3 speed, double life, double gravity, double size) {
+    public static void spark(double born, Vec3 place, Vec3 speed, double life, double gravity, double size) {
         if (LOOSE.pieces.size() < MOST_LOOSE) {
             LOOSE.add(new Piece(Kind.SPARK, born, life, place, speed, 0.9D, gravity, size, RANDOM.nextDouble(), Double.NEGATIVE_INFINITY));
         }
     }
 
     /** Sparks that fly where a blow goes. */
-    static void sparks(Vec3 place, Vec3 way, int count) {
+    public static void sparks(Vec3 place, Vec3 way, int count) {
         for (int i = 0; i < count * amount(); i++) {
             Vec3 speed = anyDirection(0.3D).scale(0.14D + 0.12D * RANDOM.nextDouble()).add(way.scale(0.12D + 0.12D * RANDOM.nextDouble()));
             spark(ticks + RANDOM.nextDouble() * 0.4D, place, speed, 5.0D + 7.0D * RANDOM.nextDouble(), 0.02D, 0.03D + 0.035D * RANDOM.nextDouble());
@@ -180,7 +180,7 @@ public final class BladesFire {
     }
 
     /** A burst of fire where a heavy blow lands. */
-    static void burst(Vec3 place, double big) {
+    public static void burst(Vec3 place, double big) {
         double count = 20.0D * big * amount();
         LOOSE.flashes.add(new Flash(ticks, place, 0.55D * big));
         for (int i = 0; i < count; i++) {
@@ -278,18 +278,18 @@ public final class BladesFire {
     }
 
     /** From where everything is looked at in one frame. */
-    static final class View {
-        final PoseStack poseStack;
-        final Matrix4f pose;
-        final Camera camera;
-        final Vec3 eye;
-        final Vec3 left;
-        final Vec3 up;
-        final Vec3 ahead;
-        final double now;
-        final boolean firstPerson;
+    public static final class View {
+        public final PoseStack poseStack;
+        public final Matrix4f pose;
+        public final Camera camera;
+        public final Vec3 eye;
+        public final Vec3 left;
+        public final Vec3 up;
+        public final Vec3 ahead;
+        public final double now;
+        public final boolean firstPerson;
 
-        View(PoseStack poseStack, Camera camera, double now) {
+        public View(PoseStack poseStack, Camera camera, double now) {
             this.poseStack = poseStack;
             this.pose = poseStack.last().pose();
             this.camera = camera;
@@ -305,12 +305,12 @@ public final class BladesFire {
             return new Vec3(v.x(), v.y(), v.z());
         }
 
-        boolean isThrough(@Nullable Entity entity) {
+        public boolean isThrough(@Nullable Entity entity) {
             return this.firstPerson && entity != null && this.camera.getEntity() == entity;
         }
 
         /** Near things in front of the own eyes are drawn smaller: 0 right there, 1 a little farther away. */
-        double near(Vec3 fromEye, double from, double over) {
+        public double near(Vec3 fromEye, double from, double over) {
             return this.firstPerson ? Curves.smooth((fromEye.length() - from) / over) : 1.0D;
         }
     }
@@ -484,7 +484,7 @@ public final class BladesFire {
      *
      * @param power from 0 for a small one to 1
      */
-    static void flame(VertexConsumer buffer, Matrix4f pose, Vec3 foot, Vec3 left, Vec3 up, double width, double height, double power, int shift) {
+    public static void flame(VertexConsumer buffer, Matrix4f pose, Vec3 foot, Vec3 left, Vec3 up, double width, double height, double power, int shift) {
         FireRenderType.Tile tile = FireRenderType.FLAME.cell(Math.floorMod(ticks + shift, FireRenderType.FLAME_STEPS), Mth.clamp((int) (power * FireRenderType.FLAME_POWERS), 0, FireRenderType.FLAME_POWERS - 1));
         Vec3 a = left.scale(width / 2.0D);
         Vec3 b = up.scale(height);

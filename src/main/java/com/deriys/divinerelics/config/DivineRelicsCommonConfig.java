@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.config;
 
+import com.deriys.divinerelics.runic.RunicSettings;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public class DivineRelicsCommonConfig {
@@ -368,6 +369,8 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Thor Speed Modifier", 0.3f, 0f, 1f);
         THOR_XP_AMOUNT = BUILDER.comment("Amount of XP dropped upon Thor's death")
                 .define("Thor XP Amount", 2000);
+
+        RunicSettings.define(BUILDER);
 
         BROK_AND_SINDRI_RESTOCK_TIME = BUILDER.comment("Brok and Sindri restock time in ticks")
                 .define("Restock time", 18000);

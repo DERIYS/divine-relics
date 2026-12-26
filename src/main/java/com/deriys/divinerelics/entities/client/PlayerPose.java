@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client;
 
+import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -144,6 +145,13 @@ public final class PlayerPose {
 
     private static void corner(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v, float[] side, int light) {
         buffer.vertex(pose.pose(), x / 16.0F, y / 16.0F, z / 16.0F).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), side[6], 0.0F, side[7]).endVertex();
+    }
+
+    /** Where one's own arm comes from: from below, but from the side if the hand is raised. To the right, up and ahead of the eyes. */
+    public static Vec3 ownShoulder(boolean right, double handHeight) {
+        double raised = Curves.smooth((handHeight + 0.08D) / 0.42D);
+        double side = right ? 1.0D : -1.0D;
+        return new Vec3(side * Mth.lerp(raised, 0.74D, 1.45D), Mth.lerp(raised, -1.12D, -0.2D), Mth.lerp(raised, -0.02D, 0.02D));
     }
 
     /** Turns everything that is drawn from now on. */

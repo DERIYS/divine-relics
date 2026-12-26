@@ -12,4 +12,7 @@ public class DRKeyBindings {
 
     public static final KeyMapping OFFHAND_SHIELD_KEY = new KeyMapping(KEY_USE_OFFHAND_SHIELD, KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, KEY_CATEGORY_MAIN);
+    /** Held together with a click: left for the light runic attack, right for the heavy one. */
+    public static final KeyMapping RUNIC_ATTACK_KEY = new KeyMapping("key.category.divinerelics.runic_attack", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, KEY_CATEGORY_MAIN);
 }

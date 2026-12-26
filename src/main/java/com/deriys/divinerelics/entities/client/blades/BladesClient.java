@@ -81,6 +81,21 @@ public final class BladesClient {
         viewOf(player).fight.showCharge(charge, full);
     }
 
+    /** A runic attack begins, and the blades perform it. */
+    public static void perform(Player player, BladesFight.Guest guest) {
+        viewOf(player).fight.perform(guest);
+    }
+
+    /** What the blades of somebody are doing, on this client. */
+    public static BladesFight fightOf(Player player) {
+        return viewOf(player).fight;
+    }
+
+    /** How much farther outside a place in the picture of the hands lies in the world. They are always drawn with the same field of view, the world is not. */
+    public static double wider() {
+        return Math.tan(Math.toRadians(fov / 2.0D)) / Math.tan(Math.toRadians(HAND_FOV / 2.0D));
+    }
+
     // ---------------------------------------------------------------- mouse and movement
 
     /** Takes the clicks with the left button before the game makes an ordinary blow of them. */
@@ -196,7 +211,7 @@ public final class BladesClient {
     public static void onMovementInput(MovementInputUpdateEvent event) {
         BladesView view = VIEWS.get(event.getEntity());
         BladesFight.Act act = view == null ? null : view.fight.act();
-        if (act == null || act.isFree() || event.getEntity().isPassenger()) {
+        if (act == null || act.isFree() || act.kind == BladesFight.Kind.GUEST || event.getEntity().isPassenger()) {
             return;
         }
         float left = act.place() != null ? 0.0F : act.kind == BladesFight.Kind.WHEEL ? 0.4F : 0.6F;
@@ -244,7 +259,7 @@ public final class BladesClient {
             boolean own = view.isThrough(player);
             blades.drawPaths(view, buffers.getBuffer(FireRenderType.FIRE), own);
             if (own && player instanceof AbstractClientPlayer me && BladesOfChaos.isReadyIn(player)) {
-                blades.drawOwnInWorld(view, buffers, me, partialTick, Math.tan(Math.toRadians(fov / 2.0D)) / Math.tan(Math.toRadians(HAND_FOV / 2.0D)));
+                blades.drawOwnInWorld(view, buffers, me, partialTick, wider());
             }
         }
     }

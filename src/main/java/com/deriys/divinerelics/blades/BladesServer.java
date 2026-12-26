@@ -6,6 +6,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.BladesActionS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.BladesChargeS2CPacket;
 import com.deriys.divinerelics.items.BladesOfChaos;
+import com.deriys.divinerelics.runic.Whirlwind;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -65,6 +66,13 @@ public final class BladesServer {
         return blades == null ? null : blades.fight;
     }
 
+    /** A runic attack begins. If the player holds the blades, they are what performs it. */
+    public static void perform(ServerPlayer player, BladesFight.Guest guest) {
+        if (BladesOfChaos.isHeldBy(player)) {
+            PLAYERS.computeIfAbsent(player, key -> new BladesServer()).fight.perform(guest);
+        }
+    }
+
     // ---------------------------------------------------------------- what the players' clients say
 
     public static void handle(ServerPlayer player, BladesAction action) {
@@ -112,7 +120,7 @@ public final class BladesServer {
         if (act != null && (act.time() >= act.duration() - LEEWAY)) {
             this.fight.finish(); // it began a moment earlier on the client
         }
-        return this.fight.act() == null;
+        return this.fight.isReady(LEEWAY);
     }
 
     private BladesAction checkedHook(ServerPlayer player, BladesAction action) {
@@ -163,7 +171,7 @@ public final class BladesServer {
                 case CUTS -> this.cut(player, act);
                 case PULL, FLY -> this.hook(player, act);
                 case WHEEL -> this.strike(player, act);
-                case MISS -> {
+                case MISS, GUEST -> {
                 }
             }
         }
@@ -249,6 +257,7 @@ public final class BladesServer {
             this.pulledFrom = target.position();
             if (this.hit(player, target, DivineRelicsCommonConfig.BLADES_OF_CHAOS_HOOK_DAMAGE.get() + this.strengthOf(player), Vec3.ZERO)) {
                 this.fight.hookHits();
+                Whirlwind.letGo(target);
                 if (!fly) {
                     target.stopRiding();
                 }
@@ -350,7 +359,7 @@ public final class BladesServer {
     }
 
     /** Fire hurts creatures of ice more, and every blow with it keeps the charge of the blades alive. */
-    static boolean hurt(ServerPlayer player, LivingEntity target, DamageSource source, double damage, Vec3 push) {
+    public static boolean hurt(ServerPlayer player, LivingEntity target, DamageSource source, double damage, Vec3 push) {
         double whole = BladesTargets.isIcy(target) ? damage * DivineRelicsCommonConfig.BLADES_OF_CHAOS_ICE_FACTOR.get() : damage;
         if (!BladesTargets.hurt(target, source, whole, push)) {
             return false;

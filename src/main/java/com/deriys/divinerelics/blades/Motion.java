@@ -41,6 +41,12 @@ public final class Motion {
     private final float[] rightLeg;
     private final float[] leftLeg;
     private final float[] heat;
+    private final float[] flames;
+    private final float[] crouch;
+    private final float[] shrug;
+    private final float[] slide;
+    @Nullable
+    private final float[] shaft;
     private final float[] drop;
     private final Side right;
     private final Side left;
@@ -94,11 +100,11 @@ public final class Motion {
     }
 
     /** Where the hook sticks at a moment. */
-    interface Target {
+    public interface Target {
         Vec3 at(double tick);
     }
 
-    Motion(Attack attack, @Nullable Target target) {
+    public Motion(Attack attack, @Nullable Target target) {
         this.attack = attack;
         this.target = target;
         this.entries = (int) Math.ceil((attack.duration + 2.0D) / STEP) + 1;
@@ -113,6 +119,11 @@ public final class Motion {
         this.rightLeg = Curves.track(attack.rightLeg, n, 1, 0.55D);
         this.leftLeg = Curves.track(attack.leftLeg, n, 1, 0.55D);
         this.heat = Curves.track(attack.heat, n, 1, 0.55D);
+        this.flames = Curves.track(attack.flames, n, 1, 0.55D);
+        this.crouch = Curves.track(attack.crouch, n, 1, 0.55D);
+        this.shrug = Curves.track(attack.shrug, n, 1, 0.55D);
+        this.slide = Curves.flow(attack.slide, n, 1, 0.45D, 0);
+        this.shaft = attack.shaft == null ? null : Curves.track(attack.shaft.holds(), n, 1, 0.5D);
         this.drop = new float[n];
         Feet feet = new Feet();
         feet.stand(0.0D, this.ahead[0], 0.0D);
@@ -134,7 +145,7 @@ public final class Motion {
         double[] on = new double[n];
         for (int i = 0; i < n; i++) {
             double tick = i * STEP;
-            hands[i] = new Hand(side, tick, this.body(tick).shoulder(side == this.right), this.expected(tick), 0.0D, null, 1.0D);
+            hands[i] = new Hand(side, tick, this.body(tick).shoulder(side == this.right), side.keys.stuckAt == null ? this.expected(tick) : side.keys.stuckAt, 0.0D, null, 1.0D, this.slideOf(side, tick));
             double cut = this.cuttingAt(side, tick);
             boolean out = hands[i].out > 0.5D;
             on[i] = Math.max(cut, this.attack.onlyCuts || !out ? 0.0D : 1.0D) * (1.0D - hands[i].stuck);
@@ -303,6 +314,11 @@ public final class Motion {
         return Curves.at(this.heat, tick);
     }
 
+    /** How high the flames on the blades are, from 0 to 1. */
+    public double flames(double tick) {
+        return Curves.at(this.flames, tick);
+    }
+
     /** How high the player is above the ground: 0 in every attack but the flight to a heavy target. */
     public double up(double tick) {
         return Curves.at(this.up, tick);
@@ -316,7 +332,12 @@ public final class Motion {
     /** How far the hips come down. In the air the legs decide, on the ground the feet, see {@link Feet#sink()}. */
     public double dropAt(double tick, double sink) {
         double highest = Math.max(Math.cos(Curves.at(this.rightLeg, tick) * Mth.DEG_TO_RAD), Math.cos(Curves.at(this.leftLeg, tick) * Mth.DEG_TO_RAD));
-        return Mth.lerp(this.air(tick), sink, Feet.LEG * (1.0D - highest));
+        return Mth.lerp(this.air(tick), sink, Feet.LEG * (1.0D - highest)) + this.crouch(tick);
+    }
+
+    /** How far the knees give way for the attack itself, whatever the feet do. */
+    public double crouch(double tick) {
+        return Curves.at(this.crouch, tick);
     }
 
     /** How a leg is held in the air. */
@@ -327,7 +348,7 @@ public final class Motion {
     /** The body as the attack was worked out: on even ground, with the player really moving as they should. */
     public Body body(double tick) {
         Body onGround = this.body(tick, Curves.at(this.drop, tick), this.ahead(tick));
-        return new Body(onGround.hip.add(0.0D, this.up(tick), 0.0D), onGround.chest, onGround.head);
+        return new Body(onGround.hip.add(0.0D, this.up(tick), 0.0D), onGround.chest, onGround.head, onGround.shrug);
     }
 
     /**
@@ -339,22 +360,23 @@ public final class Motion {
         double lean = Curves.at(this.lean, tick);
         Turn chest = Turn.y(turn).times(Turn.x(lean)).times(Turn.z(Curves.at(this.tilt, tick)));
         Turn head = Turn.y(turn * 0.3D).times(Turn.x(Curves.at(this.nod, tick) + lean * 0.3D));
-        return new Body(new Vec3(0.0D, Feet.LEG - drop, ahead), chest, head);
+        return new Body(new Vec3(0.0D, Feet.LEG - drop, ahead), chest, head, Curves.at(this.shrug, tick));
     }
 
-    /** The hips, how the chest is turned and how the head. */
-    public record Body(Vec3 hip, Turn chest, Turn head) {
+    /** The hips, how the chest is turned and how the head, and how many pixels the shoulders are lifted. */
+    public record Body(Vec3 hip, Turn chest, Turn head, double shrug) {
         public Vec3 neck() {
             return this.hip.add(this.chest.apply(0.0D, 12.0D * PIXEL, 0.0D));
         }
 
         /** Somewhere between this one (0) and another one (1). */
         public Body towards(Body other, double share) {
-            return share >= 1.0D ? other : new Body(this.hip.lerp(other.hip, share), this.chest.towards(other.chest, share), this.head.towards(other.head, share));
+            return share >= 1.0D ? other : new Body(this.hip.lerp(other.hip, share), this.chest.towards(other.chest, share), this.head.towards(other.head, share),
+                    Mth.lerp(share, this.shrug, other.shrug));
         }
 
         public Vec3 shoulder(boolean right) {
-            return this.hip.add(this.chest.apply((right ? -6.0D : 6.0D) * PIXEL, 10.0D * PIXEL, 0.0D));
+            return this.hip.add(this.chest.apply((right ? -6.0D : 6.0D) * PIXEL, (10.0D + this.shrug) * PIXEL, 0.0D));
         }
     }
 
@@ -371,7 +393,30 @@ public final class Motion {
      * @param floor how high the ground is; the chain slides along it instead of sinking in
      */
     public Hand hand(boolean isRight, double tick, Vec3 shoulder, @Nullable Vec3 stick, double floor) {
-        return new Hand(isRight ? this.right : this.left, tick, shoulder, stick, floor, null, 1.0D);
+        Side side = isRight ? this.right : this.left;
+        return new Hand(side, tick, shoulder, stick, floor, null, 1.0D, this.slideOf(side, tick));
+    }
+
+    private double slideOf(Side side, double tick) {
+        return side == this.right ? Curves.at(this.slide, tick) : 0.0D;
+    }
+
+    /** Where this blade is stuck, if the attack always has it in the same place. */
+    @Nullable
+    public Vec3 stuckAt(boolean isRight) {
+        return (isRight ? this.right : this.left).keys.stuckAt;
+    }
+
+    /** How firmly the left hand holds the shaft of the weapon in the right one, from 0 to 1. */
+    public double holdsShaft(double tick) {
+        return this.shaft == null ? 0.0D : Curves.at(this.shaft, tick);
+    }
+
+    /** Where the left arm points when that hand may be on the shaft of the weapon in the right one. */
+    public Vec3 leftArm(double tick, Vec3 shoulder, Hand right) {
+        Vec3 free = this.arm(false, tick);
+        double holds = this.holdsShaft(tick);
+        return holds <= 0.001D ? free : free.lerp(right.fist.add(right.inHand.scale(this.attack.shaft.along())).subtract(shoulder).normalize(), holds).normalize();
     }
 
     /**
@@ -381,7 +426,8 @@ public final class Motion {
      * @param share  how much of this one there is already
      */
     public Hand hand(boolean isRight, double tick, Vec3 shoulder, @Nullable Vec3 stick, double floor, Hand before, double share) {
-        return new Hand(isRight ? this.right : this.left, tick, shoulder, stick, floor, before, share);
+        Side side = isRight ? this.right : this.left;
+        return new Hand(side, tick, shoulder, stick, floor, before, share, this.slideOf(side, tick));
     }
 
     /** Whether the player sees a movement of its own through their eyes. Otherwise the hands rest. */
@@ -395,16 +441,27 @@ public final class Motion {
         if (own == null) {
             double[] hand = isRight ? Moves.RIGHT_OWN_HAND : Moves.LEFT_OWN_HAND;
             double[] blade = isRight ? Moves.RIGHT_OWN_BLADE : Moves.LEFT_OWN_BLADE;
-            return new OwnHand(new Vec3(hand[0], hand[1], hand[2]), inPicture(blade[0], blade[1]), inPicture(blade[0], blade[1] - 90.0D), 0.0D, 0.0D);
+            return new OwnHand(new Vec3(hand[0], hand[1], hand[2]), inPicture(blade[0], blade[1]), inPicture(blade[0], blade[1] - 90.0D), 0.0D, 0.0D, 0.0D);
         }
         double place = Mth.clamp(tick / STEP, 0.0D, this.entries - 1.001D);
         int entry = (int) place;
         double part = place - entry;
-        return new OwnHand(new Vec3(Curves.at(own.x, tick), Curves.at(own.y, tick), Curves.at(own.z, tick)), own.blade[entry].lerp(own.blade[entry + 1], part).normalize(),
-                own.edge[entry].lerp(own.edge[entry + 1], part).normalize(), Curves.at(own.speed, tick), Curves.at(own.cutting, tick));
+        Vec3 fist = new Vec3(Curves.at(own.x, tick), Curves.at(own.y, tick), Curves.at(own.z, tick));
+        double holds = isRight ? 0.0D : this.holdsShaft(tick);
+        if (holds > 0.001D) {
+            OwnHand weapon = this.ownHand(true, tick);
+            fist = fist.lerp(weapon.fist.add(weapon.blade.scale(this.attack.shaft.ownAlong())), holds);
+        }
+        return new OwnHand(fist, own.blade[entry].lerp(own.blade[entry + 1], part).normalize(),
+                own.edge[entry].lerp(own.edge[entry + 1], part).normalize(), Curves.at(own.speed, tick), Curves.at(own.cutting, tick), isRight ? Curves.at(this.slide, tick) : 0.0D);
     }
 
-    public record OwnHand(Vec3 fist, Vec3 blade, Vec3 edge, double speed, double cutting) {
+    /** @param slide how far the weapon has slid through the fist */
+    public record OwnHand(Vec3 fist, Vec3 blade, Vec3 edge, double speed, double cutting, double slide) {
+        /** Where the weapon would be held if it had not slid. */
+        public Vec3 grip() {
+            return this.fist.add(this.blade.scale(this.slide));
+        }
     }
 
     /** An arm, its chain and its blade at one moment. */
@@ -433,7 +490,7 @@ public final class Motion {
         private final Vec3 end;
         private final Vec3 corrected;
 
-        private Hand(Side side, double tick, Vec3 shoulder, @Nullable Vec3 stick, double floor, @Nullable Hand old, double share) {
+        private Hand(Side side, double tick, Vec3 shoulder, @Nullable Vec3 stick, double floor, @Nullable Hand old, double share, double slide) {
             this.side = side;
             this.tick = tick;
             this.shoulder = shoulder;
@@ -452,7 +509,7 @@ public final class Motion {
             if (this.out <= 0.0D && strength <= 0.0D) {
                 this.pulled = Vec3.ZERO;
                 this.blade = this.inHand;
-                this.grip = this.fist;
+                this.grip = slide == 0.0D ? this.fist : this.fist.add(this.blade.scale(slide));
                 this.end = this.grip.subtract(this.blade.scale(GRIP));
                 this.corrected = Vec3.ZERO;
             } else {

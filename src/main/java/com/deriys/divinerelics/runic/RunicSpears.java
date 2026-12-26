@@ -1,0 +1,135 @@
+package com.deriys.divinerelics.runic;
+
+import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
+import com.deriys.divinerelics.core.networking.DRMessages;
+import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
+import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
+import com.deriys.divinerelics.items.DraupnirSpear;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
+/**
+ * The spears that runic attacks leave behind. They are the same ones that are thrown, so the blow on the ground makes them explode as well. But they do not count when it is
+ * about how many a player may throw.
+ */
+@Mod.EventBusSubscriber(modid = DivineRelics.MODID)
+public final class RunicSpears {
+    private static final String LEFT = "RunicSpears";
+
+    private record Left(Wielder wielder, ItemStack spear) {
+    }
+
+    /** In whom runic attacks have left spears. */
+    private static final Map<LivingEntity, List<Left>> VICTIMS = new WeakHashMap<>();
+
+    private RunicSpears() {
+    }
+
+    /** A whole spear right through somebody. */
+    public static void pierce(Wielder wielder, ItemStack spear, LivingEntity target, Vec3 way) {
+        leaveIn(wielder, spear, target, way.add(0.0D, -0.1D, 0.0D).normalize(), true);
+    }
+
+    /** A spear that sticks in somebody like a thrown one. */
+    public static void stick(Wielder wielder, ItemStack spear, LivingEntity target, Vec3 way) {
+        leaveIn(wielder, spear, target, way, false);
+    }
+
+    private static void leaveIn(Wielder wielder, ItemStack stack, LivingEntity target, Vec3 way, boolean whole) {
+        if (!(stack.getItem() instanceof DraupnirSpear spear) || !target.isAlive()) {
+            return;
+        }
+        target.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuck -> {
+            makeRoom(wielder.level(), stack, spear, target.getUUID());
+            Vec3 middle = target.position().add(0.0D, target.getBbHeight() * (0.55D + 0.1D * wielder.both()), 0.0D);
+            ThrownDraupnirSpear.stick(target, stuck, middle.subtract(way.scale(2.0D)), way, 360.0F * wielder.random().nextFloat(), whole);
+            DRMessages.sendToTrackingEntityAndSelf(new StuckSpearsS2CPacket(target.getId(), stuck.getSpears()), target);
+            spear.addThrownSpear(stack, target.getUUID());
+            VICTIMS.computeIfAbsent(target, key -> new ArrayList<>()).add(new Left(wielder, stack));
+        });
+    }
+
+    /** A spear that stands in the ground. */
+    public static void plant(Wielder wielder, ItemStack stack, Vec3 place, Vec3 way) {
+        if (stack.getItem() instanceof DraupnirSpear spear && RunicSettings.SPEARS_LEFT.get() > 0) {
+            ThrownDraupnirSpear planted = ThrownDraupnirSpear.planted(wielder.level(), wielder.player(), stack, place, way);
+            makeRoom(wielder.level(), stack, spear, planted.getUUID());
+            wielder.level().addFreshEntity(planted);
+            spear.addThrownSpear(stack, planted.getUUID());
+        }
+    }
+
+    /** Somebody has died of it: the spear stands in the ground there. */
+    public static void drop(Wielder wielder, ItemStack stack, LivingEntity dead) {
+        Vec3 place = dead.position().add(wielder.both() * 0.3D, 0.0D, wielder.both() * 0.3D);
+        plant(wielder, stack, wielder.onGround(place), new Vec3(wielder.both() * 0.35D, -1.0D, wielder.both() * 0.35D).normalize());
+    }
+
+    /** There is one more, and the oldest one that a runic attack has left vanishes if there are too many. Which ones those are is written down in the weapon. */
+    private static void makeRoom(ServerLevel level, ItemStack stack, DraupnirSpear spear, UUID next) {
+        List<UUID> all = spear.getThrownSpears(stack);
+        List<UUID> stillThere = new ArrayList<>(all);
+        List<UUID> ours = new ArrayList<>();
+        ListTag written = stack.getOrCreateTag().getList(LEFT, Tag.TAG_STRING);
+        for (int i = 0; i < written.size(); i++) {
+            UUID one = UUID.fromString(written.getString(i));
+            if (stillThere.remove(one)) { // or it has exploded
+                ours.add(one);
+            }
+        }
+        while (!ours.isEmpty() && ours.size() >= RunicSettings.SPEARS_LEFT.get()) {
+            UUID oldest = ours.remove(0);
+            all.remove(oldest);
+            Entity there = level.getEntity(oldest);
+            if (there != null) {
+                DraupnirSpear.takeOut(there);
+            }
+        }
+        spear.setThrownSpears(stack, all);
+        ours.add(next);
+        ListTag now = new ListTag();
+        ours.forEach(one -> now.add(StringTag.valueOf(one.toString())));
+        stack.getOrCreateTag().put(LEFT, now);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        VICTIMS.clear();
+    }
+
+    /** Whoever dies drops the spears that runic attacks have left in them: they stand in the ground there and can still explode. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(LivingDeathEvent event) {
+        List<Left> spears = event.getEntity().level.isClientSide ? null : VICTIMS.remove(event.getEntity());
+        if (spears == null) {
+            return;
+        }
+        for (Left left : spears) {
+            if (left.spear.getItem() instanceof DraupnirSpear spear) {
+                List<UUID> all = spear.getThrownSpears(left.spear);
+                if (all.remove(event.getEntity().getUUID())) { // or it has exploded before
+                    spear.setThrownSpears(left.spear, all);
+                    drop(left.wielder, left.spear, event.getEntity());
+                }
+            }
+        }
+    }
+}

@@ -86,6 +86,21 @@
 
   "key.category.divinerelics.main": "Divine Relics",
   "key.category.divinerelics.use_guardian_shield": "Use Offhand Shield with Relic Weapon",
+  "key.category.divinerelics.runic_attack": "Runic Attack (hold, then click)",
+
+  "runic_attack.divinerelics.wrath_of_the_frost_ancient": "Wrath of the Frost Ancient",
+  "runic_attack.divinerelics.strike_of_the_utgard": "Strike of the Utgard",
+  "runic_attack.divinerelics.ivaldis_anvil": "Ivaldi's Anvil",
+  "runic_attack.divinerelics.breath_of_thamur": "Breath of Thamur",
+  "runic_attack.divinerelics.huldra_charge": "Huldra Charge",
+  "runic_attack.divinerelics.thrust_of_a_thousand_soldiers": "Thrust of a Thousand Soldiers",
+  "runic_attack.divinerelics.artillery_of_the_ancients": "Artillery of the Ancients",
+  "runic_attack.divinerelics.finger_of_ruin": "The Finger of Ruin",
+  "runic_attack.divinerelics.cyclone_of_chaos": "Cyclone of Chaos",
+  "runic_attack.divinerelics.helios_flare": "Helios Flare",
+  "runic_attack.divinerelics.nemean_crush": "Nemean Crush",
+  "runic_attack.divinerelics.meteoric_slam": "Meteoric Slam",
+
 
   "sounds.divinerelics.motosignir_sound_wave": "Motosignir released its sound wave",
 

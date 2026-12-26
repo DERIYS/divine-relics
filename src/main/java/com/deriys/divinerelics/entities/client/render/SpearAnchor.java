@@ -71,7 +71,7 @@ final class SpearAnchor {
             return null;
         }
 
-        float depth = Math.max(MIN_DEPTH, Math.min(StuckSpear.MAX_DEPTH, hit.thickness * DEPTH_SHARE * scale)) / scale;
+        float depth = (spear.whole ? hit.thickness * scale + StuckSpear.OUT_AT_THE_BACK : Math.max(MIN_DEPTH, Math.min(StuckSpear.MAX_DEPTH, hit.thickness * DEPTH_SHARE * scale))) / scale;
         Vector3f origin = start.copy();
         addScaled(origin, direction, hit.distance + depth - StuckSpear.RENDER_SCALE * StuckSpear.MODEL_TIP_Y / scale);
 

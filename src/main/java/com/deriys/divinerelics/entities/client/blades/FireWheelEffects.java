@@ -92,7 +92,7 @@ public final class FireWheelEffects {
         }
     }
 
-    private static void sound(ClientLevel level, Vec3 place, SoundEvent sound, float volume, float pitch) {
+    public static void sound(ClientLevel level, Vec3 place, SoundEvent sound, float volume, float pitch) {
         level.playLocalSound(place.x, place.y, place.z, sound, SoundSource.PLAYERS, volume, pitch, false);
     }
 
@@ -110,7 +110,7 @@ public final class FireWheelEffects {
     }
 
     /** How high the ground is around a place, compared with it. */
-    private static float[] heights(ClientLevel level, Vec3 place, double radius) {
+    public static float[] heights(ClientLevel level, Vec3 place, double radius) {
         float[] heights = new float[CORNERS];
         for (int i = 0; i < CORNERS; i++) {
             double angle = Mth.TWO_PI * i / CORNERS;
@@ -125,7 +125,7 @@ public final class FireWheelEffects {
     }
 
     /** The game's own dust, in the colours of the ground. */
-    private static void dust(ClientLevel level, Vec3 spot, int count, double speed) {
+    public static void dust(ClientLevel level, Vec3 spot, int count, double speed) {
         BlockState ground = groundAt(level, spot);
         if (ground.getRenderShape() == RenderShape.INVISIBLE) {
             return;
@@ -134,6 +134,20 @@ public final class FireWheelEffects {
             double angle = Mth.TWO_PI * BladesFire.random().nextDouble();
             level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), spot.x + Math.cos(angle) * 0.4D, spot.y + 0.1D, spot.z + Math.sin(angle) * 0.4D, Math.cos(angle) * speed * 2.0D, 0.15D, Math.sin(angle) * speed * 2.0D);
         }
+    }
+
+    /** An explosion of fire without the ground that burns. */
+    public static void blast(ClientLevel level, @Nullable Entity owner, Vec3 ground, double size, double dense, Vec3 direction) {
+        explode(level, owner, ground, size, dense, direction);
+    }
+
+    /** Black ground with glowing dots that stays for a while. */
+    public static void burn(ClientLevel level, Vec3 spot, boolean large) {
+        BladesFire.Group group = new BladesFire.Group(null, null);
+        BurntGround burnt = new BurntGround(level, large ? BurntGround.Size.SMALL_CHARGED : BurntGround.Size.SMALL, spot, BladesFire.now());
+        group.burnt.add(burnt);
+        group.lasts(burnt.end());
+        BladesFire.add(group);
     }
 
     /**

@@ -9,6 +9,16 @@
       "text": "$(l)Leviathan Axe$() is a legendary weapon of immense power, forged by the masterful hands of the Huldra brothers, $(l)Brok and Sindri$(). $(br2)Crafted to counter the might of Thor’s $(l:relics/mjolnir)Mjölnir$(), this axe was bestowed upon Kratos by his beloved wife, Laufey. $(br2)$(l)Abilities:$()$(li)$(l)Cryokinesis:$() The Leviathan Axe harnesses the power of ice, allowing its wielder to freeze enemies and unleash devastating frost attacks.$(li)$(l)Weapon Throwing:$() The axe can be hurled at enemies with great force, dealing significant damage from a distance.$(li)$(l)Weapon Summoning:$() When you right-click with an empty main hand, the axe returns to its master's grasp.$(li)$(l)Extended Freeze:$() Each strike of the axe increases the duration of the freezing effect on enemies, rendering them immobile for longer periods.$(li)$(l)Loyalty:$() The axe is loyal to its master, ensuring that no other warrior can lift it from the ground."
     },
     {
+      "type": "patchouli:text",
+      "title": "Runic Attacks",
+      "text": "The axe carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Runes of Frost",
+      "text": "$(li)$(l)Wrath of the Frost Ancient:$() a beam of ice for as long as you hold the button.$(li)$(l)Strike of the Utgard:$() two crescents of frost ahead of you.$(li)$(l)Ivaldi's Anvil$() (heavy): the first wave freezes everybody around you in the air, the second one throws them away. Its spikes explode under whoever steps on them.$(li)$(l)Breath of Thamur$() (heavy): a blizzard rages around you."
+    },
+    {
       "type": "patchouli:crafting",
       "title": "Leviathan Handle",
       "recipe": "divinerelics:leviathan_handle",

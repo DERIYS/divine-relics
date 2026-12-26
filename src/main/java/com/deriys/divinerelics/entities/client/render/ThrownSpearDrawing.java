@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * The parts that slide are cut off at the ring, not squeezed: the pixels keep their size.
  */
 @OnlyIn(Dist.CLIENT)
-final class ThrownSpearDrawing {
+public final class ThrownSpearDrawing {
     /** The parts of the full-length spear; no item uses them by name, see {@link DraupnirSpearItemRenderer.Models}. */
     private static final ResourceLocation UPPER_HALF = part("thrown");
     private static final ResourceLocation RING_GLOW = part("thrown_glow");
@@ -70,7 +70,7 @@ final class ThrownSpearDrawing {
      * @param poseStack       at the centre of the short spear's model, whose tip points up
      * @param secondsSinceHit less than 0 while it flies
      */
-    static void draw(PoseStack poseStack, MultiBufferSource buffer, int packedLight, double secondsSinceHit) {
+    public static void draw(PoseStack poseStack, MultiBufferSource buffer, int packedLight, double secondsSinceHit) {
         if (stack == null) {
             stack = new ItemStack(DRItems.THROWN_DRAUPNIR_SPEAR.get());
         }

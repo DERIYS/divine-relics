@@ -8,9 +8,12 @@ import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
+import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.items.Motosignir;
+import com.deriys.divinerelics.runic.RunicAction;
+import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.event.DRClientGameEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -69,6 +72,26 @@ public final class DRClientPacketHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null) {
             FireWheelEffects.start(level, level.getEntity(playerId), charged, direction, places);
+        }
+    }
+
+    public static void handleRunicAction(int playerId, RunicAction action) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            RunicClient.hear(player, action);
+        }
+    }
+
+    public static void handleRunicEvent(int playerId, RunicEvent event) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            RunicClient.hear(player, event);
+        }
+    }
+
+    public static void handleRunicRest(int[] rests) {
+        if (Minecraft.getInstance().player != null) {
+            RunicClient.hearRest(Minecraft.getInstance().player, rests);
         }
     }
 

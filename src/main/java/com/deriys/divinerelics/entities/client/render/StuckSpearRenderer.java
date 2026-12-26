@@ -133,6 +133,9 @@ public final class StuckSpearRenderer {
     }
 
     private static double secondsSinceHit(StuckSpear spear) {
+        if (spear.whole) {
+            return 0.0D;
+        }
         Double hitAt = HIT_AT.get(spear);
         return hitAt == null ? Double.MAX_VALUE : Math.max(0.0D, now() - hitAt) / 20.0D;
     }

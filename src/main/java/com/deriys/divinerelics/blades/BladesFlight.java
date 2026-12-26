@@ -62,10 +62,18 @@ public final class BladesFlight {
     private static void step(Player player, BladesFight.Act act) {
         Motion motion = act.motion();
         double way = motion.ahead(act.time()) - motion.ahead(act.before());
-        if (way <= 0.0D || !player.isOnGround() || player.isShiftKeyDown() || player.zza < 0.0F) {
+        if (way > 0.0D && !player.isShiftKeyDown() && player.zza >= 0.0F) {
+            step(player, player.getYRot(), way);
+        }
+    }
+
+    /** A step ahead, or back if it is less than 0, but not off an edge and not into somebody. */
+    public static void step(Player player, float yaw, double step) {
+        double way = Math.abs(step);
+        if (way < 1.0E-4D || !player.isOnGround()) {
             return;
         }
-        Vec3 ahead = Vec3.directionFromRotation(0.0F, player.getYRot());
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, yaw).scale(Math.signum(step));
         AABB next = player.getBoundingBox().move(ahead.scale(way + 0.3D));
         if (player.level.noCollision(player, next.move(0.0D, -player.maxUpStep, 0.0D))) {
             return;

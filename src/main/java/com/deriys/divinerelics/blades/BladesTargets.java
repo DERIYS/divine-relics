@@ -125,15 +125,21 @@ public final class BladesTargets {
     /** Whom the player looks at, up to a distance and only if nothing is in between. */
     @Nullable
     public static LivingEntity aim(Player player, double reach) {
+        return aim(player, reach, AIM_MARGIN);
+    }
+
+    /** @param margin how far beside somebody the player may look, in blocks */
+    @Nullable
+    public static LivingEntity aim(Player player, double reach, double margin) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         Vec3 end = eye.add(look.scale(reach + 0.5D));
         HitResult wall = player.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         double nearest = wall.getType() == HitResult.Type.MISS ? reach + 0.5D : wall.getLocation().distanceTo(eye);
         LivingEntity best = null;
-        for (Entity entity : player.level.getEntities(player, player.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0D), other -> true)) {
+        for (Entity entity : player.level.getEntities(player, player.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0D + margin), other -> true)) {
             Entity whole = entity instanceof PartEntity<?> part ? part.getParent() : entity;
-            AABB box = entity.getBoundingBox().inflate(AIM_MARGIN);
+            AABB box = entity.getBoundingBox().inflate(margin);
             double distance = box.contains(eye) ? 0.0D : box.clip(eye, end).map(eye::distanceTo).orElse(Double.POSITIVE_INFINITY);
             if (distance < nearest && canHit(player, whole)) {
                 nearest = distance;

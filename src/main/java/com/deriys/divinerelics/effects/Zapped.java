@@ -3,6 +3,7 @@ package com.deriys.divinerelics.effects;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRParticles;
+import com.deriys.divinerelics.runic.Frozen;
 import net.minecraft.client.player.Input;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -61,11 +62,11 @@ public class Zapped extends MobEffect {
         private ZappedJumps() {
         }
 
-        /** Without this one could still hop away. */
+        /** Without this one could still hop away, also out of the ice of a runic attack. */
         @SubscribeEvent
         public static void onJump(LivingEvent.LivingJumpEvent event) {
             LivingEntity entity = event.getEntity();
-            if (holds(entity)) {
+            if (holds(entity) || Frozen.isFrozen(entity)) {
                 Vec3 motion = entity.getDeltaMovement();
                 entity.setDeltaMovement(motion.x, Math.min(0.0D, motion.y), motion.z);
             }
@@ -81,16 +82,20 @@ public class Zapped extends MobEffect {
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void onInput(MovementInputUpdateEvent event) {
             if (holds(event.getEntity())) {
-                Input input = event.getInput();
-                input.forwardImpulse = 0.0F;
-                input.leftImpulse = 0.0F;
-                input.up = false;
-                input.down = false;
-                input.left = false;
-                input.right = false;
-                input.jumping = false;
-                input.shiftKeyDown = false;
+                letGo(event.getInput());
             }
+        }
+
+        /** As if the player did not press anything. */
+        public static void letGo(Input input) {
+            input.forwardImpulse = 0.0F;
+            input.leftImpulse = 0.0F;
+            input.up = false;
+            input.down = false;
+            input.left = false;
+            input.right = false;
+            input.jumping = false;
+            input.shiftKeyDown = false;
         }
     }
 }

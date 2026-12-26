@@ -22,6 +22,8 @@ public class StuckSpear {
     public static final float MIN_VISIBLE_LENGTH = 0.45F;
     /** Deepest the tip may go: never further than leaves {@link #MIN_VISIBLE_LENGTH} sticking out. */
     public static final float MAX_DEPTH = LENGTH - MIN_VISIBLE_LENGTH;
+    /** How much of a spear that goes right through somebody comes out behind them. */
+    public static final float OUT_AT_THE_BACK = 0.85F;
     /** Where particles come out of a stuck spear: its back end, as with spears landed in blocks. */
     public static final float PARTICLE_DISTANCE_FROM_TIP = LENGTH;
 
@@ -37,8 +39,14 @@ public class StuckSpear {
     public final float depth;
     /** Twist around the spear's own axis, in degrees. */
     public final float roll;
+    /** Whether it went right through and still has its full length. Otherwise it became short when it hit. */
+    public final boolean whole;
 
     public StuckSpear(double x, double y, double z, float dirX, float dirY, float dirZ, float depth, float roll) {
+        this(x, y, z, dirX, dirY, dirZ, depth, roll, false);
+    }
+
+    public StuckSpear(double x, double y, double z, float dirX, float dirY, float dirZ, float depth, float roll, boolean whole) {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -47,6 +55,7 @@ public class StuckSpear {
         this.dirZ = dirZ;
         this.depth = depth;
         this.roll = roll;
+        this.whole = whole;
     }
 
     /**
@@ -99,11 +108,11 @@ public class StuckSpear {
         return this == other || other instanceof StuckSpear spear
                 && this.x == spear.x && this.y == spear.y && this.z == spear.z
                 && this.dirX == spear.dirX && this.dirY == spear.dirY && this.dirZ == spear.dirZ
-                && this.depth == spear.depth && this.roll == spear.roll;
+                && this.depth == spear.depth && this.roll == spear.roll && this.whole == spear.whole;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.x, this.y, this.z, this.dirX, this.dirY, this.dirZ, this.depth, this.roll);
+        return Objects.hash(this.x, this.y, this.z, this.dirX, this.dirY, this.dirZ, this.depth, this.roll, this.whole);
     }
 }

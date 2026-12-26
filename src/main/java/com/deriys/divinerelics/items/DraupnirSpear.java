@@ -9,6 +9,7 @@ import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
 import com.deriys.divinerelics.entities.client.render.DraupnirSpearItemRenderer;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.runic.RunicTooltip;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -176,7 +177,7 @@ public class DraupnirSpear extends SwordItem {
                 Vec2 normVec = findNormVec(player.getLookAngle());
                 showExplosion(level, SpearExplosionParticleS2CPacket.Kind.STRIKE, new Vec3(player.getX() + normVec.x * 0.7, player.getY() + 0.08D, player.getZ() + normVec.y * 0.7), Vec3.ZERO);
             }
-            player.getCooldowns().addCooldown(this, 40 * (thrownCount + 1));
+            player.getCooldowns().addCooldown(this, 40 * (Math.max(thrownCount, getThrownSpearsCount(itemStack)) + 1));
             return InteractionResultHolder.consume(itemStack);
         }
         return InteractionResultHolder.fail(itemStack);
@@ -361,6 +362,8 @@ public class DraupnirSpear extends SwordItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> components, TooltipFlag flag) {
         if(Screen.hasShiftDown()) {
             components.add(Component.literal("May this weapon strike true; may it be wielded with wisdom; may it be put down when its job is done."));
+            components.add(Component.literal(""));
+            RunicTooltip.add(stack, components);
         } else {
             components.add(Component.literal("Press SHIFT for more info").withStyle(ChatFormatting.YELLOW));
             String ownerName = stack.hasTag() ? stack.getTag().getString("OwnerNickname") : "";

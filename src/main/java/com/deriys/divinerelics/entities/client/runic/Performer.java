@@ -1,0 +1,86 @@
+package com.deriys.divinerelics.entities.client.runic;
+
+import com.deriys.divinerelics.blades.Motion;
+import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.blades.BladesClient;
+import com.deriys.divinerelics.runic.RunicAct;
+import com.deriys.divinerelics.runic.RunicAttack;
+import com.deriys.divinerelics.runic.Wielder;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+import java.util.function.DoubleFunction;
+
+/** A player in the middle of a runic attack, for the effects: where they stand, where they look and where their weapon is. */
+@OnlyIn(Dist.CLIENT)
+record Performer(Player player, RunicAct act) {
+    /** From the fist to the head of the axe, and to the tip of the spear. */
+    private static final double AXE_HEAD = 0.64D;
+    private static final double SPEAR_TIP = 1.3D;
+
+    /** A weapon in the world: where the fist holds it, where its tip and its edge point, and a link of its chain, from 0 at the hand to 1 at the blade. */
+    record Held(Vec3 grip, Vec3 way, Vec3 edge, DoubleFunction<Vec3> chain) {
+        Vec3 along(double far) {
+            return this.grip.add(this.way.scale(far));
+        }
+    }
+
+    Vec3 feet() {
+        return this.player.position();
+    }
+
+    Vec3 ahead() {
+        return Wielder.ahead(this.act.yaw());
+    }
+
+    Vec3 look() {
+        return this.player.getLookAngle();
+    }
+
+    /** From the player's point of view into the world, in this tick. */
+    private Vec3 turned(Vec3 v, float yaw) {
+        return Turn.y(-yaw).apply(this.player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v);
+    }
+
+    private Held held(boolean right, double tick, Vec3 place, float yaw) {
+        Motion motion = this.act.motion();
+        Motion.Hand hand = motion.hand(right, tick, motion.body(tick).shoulder(right), motion.stuckAt(right), 0.0D);
+        return new Held(place.add(this.turned(hand.grip, yaw)), this.turned(hand.blade, yaw), this.turned(hand.edge, yaw), part -> place.add(this.turned(hand.link((int) (part * Motion.LINKS)), yaw)));
+    }
+
+    /** The weapon as everybody else sees it, in this tick. */
+    Held weapon(boolean right) {
+        return this.held(right, this.act.time(), this.feet(), this.act.yaw());
+    }
+
+    /** The point where strength gathers: the head of the axe, the tip of the spear. */
+    Vec3 point() {
+        return this.weapon(true).along(this.act.attack().weapon == RunicAttack.Weapon.LEVIATHAN_AXE ? AXE_HEAD : SPEAR_TIP);
+    }
+
+    double tick(float partialTick) {
+        return this.act.before() + (this.act.time() - this.act.before()) * partialTick;
+    }
+
+    boolean isSeenByThemself(Canvas canvas) {
+        return canvas.view.isThrough(this.player);
+    }
+
+    /** The weapon where it is drawn in this frame, also in one's own picture. */
+    Held shown(Canvas canvas, boolean right) {
+        double tick = this.tick(canvas.partialTick);
+        if (!this.isSeenByThemself(canvas)) {
+            return this.held(right, tick, this.player.getPosition(canvas.partialTick), this.act.yaw(canvas.partialTick));
+        }
+        Motion.OwnHand own = this.act.motion().ownHand(right, tick);
+        return new Held(canvas.view.eye.add(this.fromPicture(canvas, own.grip(), BladesClient.wider())), this.fromPicture(canvas, own.blade(), 1.0D), this.fromPicture(canvas, own.edge(), 1.0D), part -> canvas.view.eye);
+    }
+
+    private Vec3 fromPicture(Canvas canvas, Vec3 v, double wider) {
+        double side = this.player.getMainArm() == HumanoidArm.LEFT ? -v.x : v.x;
+        return canvas.view.left.scale(-side * wider).add(canvas.view.up.scale(v.y * wider)).add(canvas.view.ahead.scale(v.z));
+    }
+}

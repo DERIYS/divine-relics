@@ -51,6 +51,7 @@ public final class BladeModel {
     private static final double LINK_THICKNESS = 0.026D;
     private static final double LINK_GAP = 0.112D;
     private static final int MOST_LINKS = 140;
+    static final double COOLER = 0.34D;
     /** Where the iron, the links around the forearm and pure white are in the picture, in sixteenths of it. */
     private static final float IRON = 10.0F;
     private static final float WRAP_U = 4.0F;
@@ -206,6 +207,11 @@ public final class BladeModel {
      * @param heat   how hot the last link is; the glow fades towards the arm
      */
     static void chain(PoseStack poseStack, MultiBufferSource buffers, Vec3[] points, double heat, int light) {
+        chain(poseStack, buffers, points, heat, COOLER, light);
+    }
+
+    /** @param cooler how much of the heat is gone after every block, seen from the blade */
+    static void chain(PoseStack poseStack, MultiBufferSource buffers, Vec3[] points, double heat, double cooler, int light) {
         int last = points.length - 1;
         double[] upTo = new double[points.length];
         for (int i = 1; i <= last; i++) {
@@ -220,7 +226,7 @@ public final class BladeModel {
             part = last;
             double along = upTo[last] - 0.05D;
             for (int i = 0; along > 0.02D && i < MOST_LINKS; i++, along -= LINK_GAP) {
-                double hot = heat - (upTo[last] - along) * 0.34D - 0.05D * (i % 2);
+                double hot = heat - (upTo[last] - along) * cooler - 0.05D * (i % 2);
                 boolean glows = hot > 0.08D;
                 if (glows) {
                     glowing++;
