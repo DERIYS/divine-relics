@@ -551,7 +551,7 @@ final class BladesView {
                 Feet.Foot foot = right ? this.shownFeet.right : this.shownFeet.left;
                 Turn leg = foot.turn().towards(this.motion.legInAir(right, tick), air);
                 Vec3 hip = body.hip().add((right ? -1.98D : 1.98D) * PIXEL, this.shownFeet.raise(foot, sink) * (1.0D - air), 0.0D);
-                PlayerPose.towards(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, stands);
+                PlayerPose.leg(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, part, stands);
             }
         }
         for (boolean right : new boolean[]{true, false}) {

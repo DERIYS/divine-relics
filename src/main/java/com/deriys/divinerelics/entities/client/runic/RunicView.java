@@ -250,7 +250,7 @@ final class RunicView {
             Feet.Foot foot = right ? this.shownFeet.right : this.shownFeet.left;
             Turn leg = foot.turn();
             Vec3 hip = body.hip().add((right ? -1.98D : 1.98D) * PIXEL, this.shownFeet.raise(foot, sink), 0.0D);
-            PlayerPose.towards(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, stands);
+            PlayerPose.leg(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, part, stands);
         }
         this.shoulder = body.shoulder(true);
         Motion.Hand weapon = this.hand(tick, this.shoulder, partialTick);

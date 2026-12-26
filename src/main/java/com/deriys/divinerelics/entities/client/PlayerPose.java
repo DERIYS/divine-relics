@@ -55,6 +55,17 @@ public final class PlayerPose {
         set(part, place(part).lerp(place, share), turn(part).towards(turn, share));
     }
 
+    /**
+     * A leg, below the hips of the body wherever those are. When the player sneaks, the game puts the legs farther back than a body of ours.
+     *
+     * @param share how much of the body is ours
+     * @param steps how much of the steps is ours: nothing any more if the player walks by themselves again
+     */
+    public static void leg(ModelPart leg, Vec3 hip, Turn turn, double share, double steps) {
+        Vec3 there = place(leg);
+        set(leg, new Vec3(Mth.lerp(share, there.x, hip.x), Mth.lerp(steps, there.y, hip.y), Mth.lerp(share, there.z, hip.z)), turn(leg).towards(turn, steps));
+    }
+
     /** The second layer of the skin follows the first one. */
     public static void dress(PlayerModel<?> model) {
         model.hat.copyFrom(model.head);
