@@ -3,7 +3,6 @@ package com.deriys.divinerelics.entities.entity;
 import com.deriys.divinerelics.effects.BifrostDodge;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRTags;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;

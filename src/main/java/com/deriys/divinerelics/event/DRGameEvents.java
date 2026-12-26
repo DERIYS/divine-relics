@@ -21,7 +21,6 @@ import com.deriys.divinerelics.items.ShieldParry;
 import com.deriys.divinerelics.items.ShieldReactions;
 import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.thor.ThorMusic;
-import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
