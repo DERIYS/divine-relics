@@ -119,10 +119,19 @@ public class Motosignir extends Item {
         hurtAndKnockbackEntites(entitiesInRadius, player, STUN_EFFECTS, damage, force, AMPLIFIER, EFFECTS_DURATION);
     }
 
+    /** Every living creature whose body is at most {@code radius} blocks away from the given point, in all directions. */
     public static List<LivingEntity> getEntitiesInArea(Level level, double x, double y, double z, double radius) {
         AABB aabb = new AABB(x - radius, y - radius, z - radius,
                 x + radius, y + radius, z + radius);
-        return level.getEntitiesOfClass(LivingEntity.class, aabb);
+        // The game can only search in a box, whose corners are much further away than the radius: those are sorted out here.
+        return level.getEntitiesOfClass(LivingEntity.class, aabb, entity -> !entity.isSpectator() && distanceToBodySqr(entity.getBoundingBox(), x, y, z) <= radius * radius);
+    }
+
+    private static double distanceToBodySqr(AABB body, double x, double y, double z) {
+        double dx = Math.max(0.0D, Math.max(body.minX - x, x - body.maxX));
+        double dy = Math.max(0.0D, Math.max(body.minY - y, y - body.maxY));
+        double dz = Math.max(0.0D, Math.max(body.minZ - z, z - body.maxZ));
+        return dx * dx + dy * dy + dz * dz;
     }
 
     public static <T extends Entity> List<T> getEntitiesInAreaOfClass(Class<T> entityClass, Level level, double x, double y, double z, double radius) {

@@ -2,6 +2,8 @@ package com.deriys.divinerelics.effects;
 
 import com.deriys.divinerelics.util.custom.TPData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -9,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -18,6 +21,8 @@ import java.util.Random;
 public class BifrostProtection extends MobEffect {
     public static final Random RAND = new Random();
     public static final double VECTOR_ANGLE_CONSTANT = 3 * Math.PI / 2 - Math.PI / 4;
+    /** How many random spots a dodge tries before it gives up. */
+    private static final int DODGE_ATTEMPTS = 16;
 
     public BifrostProtection(MobEffectCategory mobEffectCategory, int color) {
         super(mobEffectCategory, color);
@@ -57,23 +62,43 @@ public class BifrostProtection extends MobEffect {
         return new Vec3(-Math.cos(angle), 0, -Math.sin(angle)).scale(length);
     }
 
-    public static Vec3 getTPVector(Level level, Vec2 normVector, Vec3 entityPos, double scale) {
-        for (int i = 0; i < 5; i++) {
+    /** Looks for a safe spot {@code scale} blocks away to which {@code entity} can dodge; if there is none, it stays about where it is. */
+    public static Vec3 getTPVector(LivingEntity entity, Vec2 normVector, double scale) {
+        Level level = entity.getLevel();
+        Vec3 entityPos = entity.position();
+        for (int i = 0; i < DODGE_ATTEMPTS; i++) {
             double vectorAngle = RAND.nextFloat() * VECTOR_ANGLE_CONSTANT;
-            Vec3 vector = rotateVector(normVector, vectorAngle, scale);
-
             // setting the teleportation vector
-            Vec3 tpVector = entityPos.add(vector);
+            Vec3 tpVector = entityPos.add(rotateVector(normVector, vectorAngle, scale));
 
             TPData isSafe = isSafeTP(level, tpVector);
-
             if (isSafe.getStatus()) {
-                return tpVector.add(new Vec3(0, isSafe.getOffset(), 0));
+                Vec3 spot = tpVector.add(0, isSafe.getOffset(), 0);
+                if (hasRoomFor(entity, spot)) {
+                    return spot;
+                }
             }
         }
-        // if unsafe > 5 times
+        // No safe spot around: a small step within the own block, or none at all. The attack misses either way.
         BlockPos pos = new BlockPos(entityPos);
-        return new Vec3(pos.getX() + RAND.nextFloat() * 0.4 + 0.3, entityPos.y, pos.getZ() + RAND.nextFloat() * 0.4 + 0.3);
+        Vec3 step = new Vec3(pos.getX() + RAND.nextFloat() * 0.4 + 0.3, entityPos.y, pos.getZ() + RAND.nextFloat() * 0.4 + 0.3);
+        TPData isSafe = isSafeTP(level, step);
+        return isSafe.getStatus() && isSafe.getOffset() == 0 && hasRoomFor(entity, step) ? step : entityPos;
+    }
+
+    /** Whether the whole body fits there, not just its middle, without touching a wall, lava or fire. */
+    private static boolean hasRoomFor(LivingEntity entity, Vec3 spot) {
+        Level level = entity.getLevel();
+        AABB body = entity.getBoundingBox().move(spot.subtract(entity.position()));
+        if (!level.noCollision(entity, body)) {
+            return false;
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(body.minX, body.minY, body.minZ), new BlockPos(body.maxX, body.maxY, body.maxZ))) {
+            if (level.getFluidState(pos).is(FluidTags.LAVA) || level.getBlockState(pos).is(BlockTags.FIRE)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

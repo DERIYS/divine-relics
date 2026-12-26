@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,6 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -203,5 +205,17 @@ class ShieldReactionsTest {
         ShieldBlockEvent guardian = new ShieldBlockEvent(player, source, 10.0F);
         DREvents.ForgeEvents.onShieldBlock(guardian);
         assertFalse(guardian.isCanceled());
+    }
+
+    /** The player stands at (0, 0) and looks towards positive z. */
+    @ParameterizedTest
+    @CsvSource({"0,5,true", "4,1,true", "0,-5,false", "-4,-1,false"})
+    void onlyAttacksFromTheFrontCanBeParried(double attackerX, double attackerZ, boolean front) {
+        when(player.position()).thenReturn(Vec3.ZERO);
+        when(player.getViewVector(1.0F)).thenReturn(new Vec3(0.0D, 0.0D, 1.0D));
+        DamageSource attack = mock(DamageSource.class);
+        when(attack.getSourcePosition()).thenReturn(new Vec3(attackerX, 0.0D, attackerZ));
+
+        assertEquals(front, GuardianShield.comesFromFront(player, attack));
     }
 }

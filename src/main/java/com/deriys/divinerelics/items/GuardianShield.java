@@ -9,10 +9,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
@@ -25,6 +30,8 @@ public class GuardianShield extends ShieldItem {
     public static final int EFFECTIVE_BLOCK_DELAY = 5;
     public static final float MINIMUM_DURABILITY_DAMAGE = 3.0F;
     public static final String TAG_BASE_COLOR = "Base";
+    /** Attackers who shoot or cast from further away than this many blocks are not hurt by a parry. */
+    public static final double PARRY_REACH = 6.0D;
 
     public GuardianShield(Properties p_41383_) {
         super(p_41383_);
@@ -62,8 +69,55 @@ public class GuardianShield extends ShieldItem {
 
     /** Whether the player raised the Guardian Shield recently enough that an attack hitting it now is parried. */
     public static boolean isParrying(Player player) {
-        return player.isBlocking() && player.getUseItem().getItem() instanceof GuardianShield
-                && player.getTicksUsingItem() <= DivineRelicsCommonConfig.GUARDIAN_SHIELD_PARRY_WINDOW.get();
+        return isRaised(player) && player.getTicksUsingItem() <= DivineRelicsCommonConfig.GUARDIAN_SHIELD_PARRY_WINDOW.get();
+    }
+
+    /** Whether the player parries this attack: the shield was raised just in time, and the attack comes from the front. */
+    public static boolean isParrying(Player player, DamageSource attack) {
+        return isParrying(player) && comesFromFront(player, attack);
+    }
+
+    /**
+     * Whether the attacker feels the parry. Whoever strikes the shield does, but arrows, potions and spells are often sent from far
+     * away: those are simply stopped, unless the attacker stands close to the player.
+     */
+    public static boolean parryReachesAttacker(Player player, LivingEntity attacker, DamageSource attack) {
+        boolean fromAfar = attack.getDirectEntity() != attacker || attack.isProjectile() || attack.isBypassArmor();
+        return !fromAfar || player.distanceTo(attacker) <= PARRY_REACH;
+    }
+
+    /**
+     * Whether the raised Guardian Shield stops this attack although it is magic (potions, evoker fangs, the warden's sonic boom...).
+     * Magic goes through armor and through every ordinary shield; Minecraft would let it through here as well.
+     */
+    public static boolean stopsMagic(Player player, DamageSource attack) {
+        return attack.isBypassArmor() && isRaised(player) && comesFromFront(player, attack);
+    }
+
+    /** The same for the bad effects of a splash potion that breaks in front of the shield or was thrown from there. */
+    public static boolean stopsSplash(Player player, ThrownPotion potion) {
+        Entity thrower = potion.getOwner();
+        return isRaised(player) && (isInFront(player, potion.position()) || thrower != null && isInFront(player, thrower.position()));
+    }
+
+    private static boolean isRaised(Player player) {
+        return player.isBlocking() && player.getUseItem().getItem() instanceof GuardianShield;
+    }
+
+    static boolean comesFromFront(Player player, DamageSource attack) {
+        Vec3 attackPosition = attack.getSourcePosition();
+        if (attackPosition != null && isInFront(player, attackPosition)) {
+            return true;
+        }
+        // A spell often appears right at the feet of its victim. What counts then is where it was cast.
+        Entity caster = attack.isBypassArmor() ? attack.getEntity() : null;
+        return caster != null && isInFront(player, caster.position());
+    }
+
+    /** The same "in front of the player" check (ignoring height) that Minecraft uses for blocking with a shield. */
+    private static boolean isInFront(Player player, Vec3 position) {
+        Vec3 toPlayer = position.vectorTo(player.position()).normalize();
+        return new Vec3(toPlayer.x, 0.0D, toPlayer.z).dot(player.getViewVector(1.0F)) < 0.0D;
     }
 
     @Override

@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.entity.projectile.ThrownExperienceBottle;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -52,9 +54,11 @@ import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -114,22 +118,66 @@ public class DREvents {
                     && canBifrostDodge(livingEntity, attacker, directAttacker)) {
                 bifrostDodge(livingEntity, attacker, livingEntity.position().subtract(attacker.position()));
                 event.setCanceled(true);
+                return; // dodged, so it never reaches the shield: the same attack was dodged and parried at once before
             }
 
-            if (!isParrying && hurtEntity instanceof Player player && !player.getLevel().isClientSide && attacker instanceof LivingEntity livingAttacker) {
-                if (GuardianShield.isParrying(player)) {
-                    float amount = event.getAmount();
-                    float damage = (amount < 3)? 2: amount * 0.8f;
-                    player.getLevel().playSound(null, player.getOnPos(), DRSounds.GUARDIAN_SHIELD_PARRY.get(), SoundSource.PLAYERS, 1.0f, RAND.nextFloat() * 0.1F + 0.95F);
-                    // The parry damages the attacker, which fires this event again. If the attacker is parrying as
-                    // well, both players would parry each other forever (StackOverflowError on the server thread).
-                    isParrying = true;
-                    try {
-                        Motosignir.hurtAndKnockbackEntites(List.of(livingAttacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
-                    } finally {
-                        isParrying = false;
-                    }
+            if (hurtEntity instanceof Player player && !player.getLevel().isClientSide) {
+                boolean parried = GuardianShield.isParrying(player, damageSource);
+                boolean magicStopped = GuardianShield.stopsMagic(player, damageSource);
+                if (parried && !isParrying && attacker instanceof LivingEntity livingAttacker) {
+                    parry(player, livingAttacker, damageSource, event.getAmount());
                 }
+                if (magicStopped) {
+                    // Everything else is blocked by Minecraft itself, like with any shield.
+                    player.getLevel().broadcastEntityEvent(player, (byte) 29); // the sound of a hit shield
+                    if (parried) {
+                        ShieldReactions.queueParryRelease(player);
+                    }
+                    event.setCanceled(true);
+                }
+            }
+        }
+
+        private static void parry(Player player, LivingEntity attacker, DamageSource damageSource, float amount) {
+            float damage = (amount < 3)? 2: amount * 0.8f;
+            player.getLevel().playSound(null, player.getOnPos(), DRSounds.GUARDIAN_SHIELD_PARRY.get(), SoundSource.PLAYERS, 1.0f, RAND.nextFloat() * 0.1F + 0.95F);
+            if (!GuardianShield.parryReachesAttacker(player, attacker, damageSource)) {
+                return;
+            }
+            // The parry damages the attacker, which fires this event again. If the attacker is parrying as
+            // well, both players would parry each other forever (StackOverflowError on the server thread).
+            isParrying = true;
+            try {
+                Motosignir.hurtAndKnockbackEntites(List.of(attacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
+            } finally {
+                isParrying = false;
+            }
+        }
+
+        /** The splash potion that is breaking right now, because effects do not say where they come from. Only touched on the server thread. */
+        @Nullable
+        private static ThrownPotion breakingPotion;
+
+        /** Runs last, so it only sees potions that really break. */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void onPotionBreaks(ProjectileImpactEvent event) {
+            if (event.getProjectile() instanceof ThrownPotion potion && !potion.level.isClientSide) {
+                breakingPotion = potion;
+            }
+        }
+
+        /** The Guardian Shield also stops the bad effects of a potion, such as poison, not only its damage. */
+        @SubscribeEvent
+        public static void onEffectApplied(MobEffectEvent.Applicable event) {
+            ThrownPotion potion = breakingPotion;
+            if (potion == null) {
+                return;
+            }
+            if (potion.isRemoved()) { // it has done its work
+                breakingPotion = null;
+            } else if (event.getEntity() instanceof Player player && event.getEffectInstance().getEffect().getCategory() == MobEffectCategory.HARMFUL
+                    && GuardianShield.stopsSplash(player, potion)) {
+                event.setResult(Event.Result.DENY);
             }
         }
 
@@ -521,7 +569,7 @@ public class DREvents {
 
             double scale = hurtEntity.getRandom().nextFloat() * 1.5 + 0.5;
 
-            Vec3 tpVector = getTPVector(level, attackVNorm, entityPos, scale);
+            Vec3 tpVector = getTPVector(hurtEntity, attackVNorm, scale);
 
             hurtEntity.teleportTo(tpVector.x, tpVector.y, tpVector.z);
 
