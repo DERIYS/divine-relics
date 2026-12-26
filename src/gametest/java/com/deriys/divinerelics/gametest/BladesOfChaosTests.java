@@ -11,7 +11,7 @@ import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.BladesPlayer;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRTags;
 import net.minecraft.gametest.framework.GameTest;
@@ -68,8 +68,8 @@ public class BladesOfChaosTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void bladesOfChaos_fiveCutsKillADraugr(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Mob first = standing(arena, DREntitiyTypes.DRAUGR.get(), -8, 2);
-        Mob second = standing(arena, DREntitiyTypes.DRAUGR.get(), 8, 2);
+        Mob first = standing(arena, DREntityTypes.DRAUGR.get(), -8, 2);
+        Mob second = standing(arena, DREntityTypes.DRAUGR.get(), 8, 2);
         BladesPlayer four = BladesPlayer.of(arena, arena.player("four", -8, 0, 0));
         BladesPlayer five = BladesPlayer.of(arena, arena.player("five", 8, 0, 0));
         boolean[] done = new boolean[2];
@@ -191,7 +191,7 @@ public class BladesOfChaosTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void bladesOfChaos_aPullLeavesADraugrOneCut(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Mob draugr = standing(arena, DREntitiyTypes.DRAUGR.get(), 0, 8);
+        Mob draugr = standing(arena, DREntityTypes.DRAUGR.get(), 0, 8);
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         BladesPlayer blades = BladesPlayer.of(arena, player);
         double[] nearest = {99};
@@ -302,7 +302,7 @@ public class BladesOfChaosTests {
     public static void bladesOfChaos_theChainPullsThePlayerToHeavyTargets(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Mob golem = arena.passive(EntityType.IRON_GOLEM, -9, 0, 6);
-        ThorEntity thor = arena.passive(DREntitiyTypes.THOR.get(), 9, 0, 6);
+        ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), 9, 0, 6);
         thor.setSummoningComplete(true); // nobody can hurt him while he is still arriving
         thor.setNoAi(true);
         boolean[] done = new boolean[2];
@@ -395,8 +395,8 @@ public class BladesOfChaosTests {
         Arena arena = Arena.of(helper);
         Husk near = arena.dummy(-1.2, 0, 3, 100);
         Husk far = arena.dummy(-0.8, 0, 6, 100);
-        Mob nearDraugr = standing(arena, DREntitiyTypes.DRAUGR.get(), 1.2, 3);
-        Mob farDraugr = standing(arena, DREntitiyTypes.DRAUGR.get(), 0.8, 6);
+        Mob nearDraugr = standing(arena, DREntityTypes.DRAUGR.get(), 1.2, 3);
+        Mob farDraugr = standing(arena, DREntityTypes.DRAUGR.get(), 0.8, 6);
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         BladesPlayer blades = BladesPlayer.of(arena, player);
         float[] most = new float[2];
@@ -586,8 +586,8 @@ public class BladesOfChaosTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void bladesOfChaos_fireHurtsCreaturesOfIceMore(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Mob walker = standing(arena, DREntitiyTypes.HEL_WALKER.get(), -12, 2);
-        Mob draugr = standing(arena, DREntitiyTypes.DRAUGR.get(), -4, 2);
+        Mob walker = standing(arena, DREntityTypes.HEL_WALKER.get(), -12, 2);
+        Mob draugr = standing(arena, DREntityTypes.DRAUGR.get(), -4, 2);
         Mob stray = standing(arena, EntityType.STRAY, 4, 2);
         Mob skeleton = standing(arena, EntityType.SKELETON, 12, 2);
         Mob[] targets = {walker, draugr, stray, skeleton};

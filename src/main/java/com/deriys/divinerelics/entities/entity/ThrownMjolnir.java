@@ -1,32 +1,28 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnPath;
 import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.flight.FlightPath;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRParticles;
-import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.init.DRSounds;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -35,7 +31,6 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -44,11 +39,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
-
-import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
-import static com.deriys.divinerelics.items.HeimdallGauntlet.RAND;
 
 public class ThrownMjolnir extends ReturningWeapon {
     private boolean hit;
@@ -61,14 +51,6 @@ public class ThrownMjolnir extends ReturningWeapon {
     public static double STRIKE_RADIUS = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_RADIUS.get();
     public static double STRIKE_FORCE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_FORCE.get();
     public static double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_MJOLNIR_RETURNING_SPEED.get();
-    /** How far around the impact of a thrown hammer the random bolts come down, in blocks. */
-    public static final double THROWN_BOLT_RADIUS = 12.5D;
-    /** The same for every other strike, for example when somebody dives down with the hammer. */
-    private static final double BOLT_RADIUS = 5.0D;
-    /** How much higher or lower than the impact the ground may be for a random bolt to find it, in blocks. */
-    private static final int SURFACE_SEARCH = 12;
-    /** Marks the lightning of the relics, to tell it apart from the weather. */
-    public static final String RELIC_LIGHTNING_TAG = "divinerelics.relic_lightning";
     /** Server: Thor has caught it, and it is gone after this many more ticks. */
     private int ticksUntilGone;
     /** Set for hammers thrown by Thor, so orphans (Thor unloaded or gone) can be cleaned up instead of lingering. */
@@ -88,7 +70,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     }
 
     public ThrownMjolnir(Level p_37569_, LivingEntity p_37570_, ItemStack p_37571_) {
-        super(DREntitiyTypes.THROWN_MJOLNIR.get(), p_37569_, p_37570_, p_37571_);
+        super(DREntityTypes.THROWN_MJOLNIR.get(), p_37569_, p_37570_, p_37571_);
         this.thrownByThor = p_37570_ instanceof ThorEntity;
     }
 
@@ -360,132 +342,6 @@ public class ThrownMjolnir extends ReturningWeapon {
         return 3;
     }
 
-    private static BlockPos getRandBlockPos(BlockPos blockPos, double radius) {
-        return new BlockPos(blockPos.getX() + (RAND.nextFloat() * 2 - 1) * radius, blockPos.getY(), blockPos.getZ() + (RAND.nextFloat() * 2 - 1) * radius);
-    }
-
-    /**
-     * The surface above this place if it lies in the ground, or below it if it lies in the air. Without it, bolts far from the impact
-     * would strike inside of a hill or in the air beside a cliff.
-     */
-    private static BlockPos surfaceAt(Level level, BlockPos blockPos) {
-        // Only in this one direction: downwards from inside of a hill there may be a cave.
-        boolean inTheAir = level.getBlockState(blockPos).getCollisionShape(level, blockPos).isEmpty() && level.getFluidState(blockPos).isEmpty();
-        Direction way = inTheAir ? Direction.DOWN : Direction.UP;
-        for (int distance = 0; distance <= SURFACE_SEARCH; distance++) {
-            BlockPos place = blockPos.relative(way, distance);
-            if (isGround(level, place)) {
-                return place;
-            }
-        }
-        return blockPos;
-    }
-
-    /** Whether this is the uppermost block of the ground, or of water. */
-    private static boolean isGround(Level level, BlockPos pos) {
-        BlockPos above = pos.above();
-        if (!level.getBlockState(above).getCollisionShape(level, above).isEmpty()) {
-            return false;
-        }
-        return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
-                || !level.getFluidState(pos).isEmpty() && level.getFluidState(above).isEmpty();
-    }
-
-    public static BlockPos getRandBlockPos(BlockPos blockPos, int x, int z, int origin) {
-        return new BlockPos(blockPos.getX() + genRandSign(origin, x), blockPos.getY(), blockPos.getZ() + genRandSign(origin, z));
-    }
-
-    public static int genRandSign(int origin, int bound) {
-        if (RAND.nextBoolean()) {
-            return RAND.nextInt(origin, bound);
-        } else {
-            return -RAND.nextInt(origin, bound);
-        }
-    }
-
-    public static void spawnLightning(Level level, BlockPos blockPos, Entity owner) {
-        spawnLightning(level, blockPos, owner, false);
-    }
-
-    private static void spawnLightning(Level level, BlockPos blockPos, Entity owner, boolean visualOnly) {
-        spawnLightning(level, blockPos, owner, visualOnly, false);
-    }
-
-    private static void spawnLightning(Level level, BlockPos blockPos, Entity owner, boolean visualOnly, boolean groundLightning) {
-        LightningBolt lightningBolt = DREntitiyTypes.RELIC_LIGHTNING.get().create(level);
-        BlockPos strikePos = groundLightning ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, blockPos) : blockPos;
-        lightningBolt.moveTo(Vec3.atBottomCenterOf(strikePos));
-        lightningBolt.setCause(owner instanceof ServerPlayer ? (ServerPlayer)owner : null);
-        lightningBolt.setVisualOnly(visualOnly);
-        lightningBolt.addTag(RELIC_LIGHTNING_TAG);
-        level.addFreshEntity(lightningBolt);
-    }
-
-    public static void onHitLighnting(Level level, Entity hammer, BlockPos blockPos, LivingEntity owner, DamageSource damageSource, double damage, double force, double strikeRadius) {
-        onHitLighnting(level, hammer, blockPos, owner, damageSource, damage, force, strikeRadius, null);
-    }
-
-    /**
-     * Damages, knocks back and strikes with lightning every target around the hammer.
-     *
-     * @param alreadyStruck ids of entities that must not be struck again; the ones struck now are added to it.
-     *                      {@code null} strikes every target in range.
-     */
-    public static void onHitLighnting(Level level, Entity hammer, BlockPos blockPos, LivingEntity owner, DamageSource damageSource,
-                                      double damage, double force, double strikeRadius, @Nullable IntSet alreadyStruck) {
-        onHitLighnting(level, hammer, blockPos, owner, damageSource, damage, force, strikeRadius, alreadyStruck, null);
-    }
-
-    public static void onHitLighnting(Level level, Entity hammer, BlockPos blockPos, LivingEntity owner, DamageSource damageSource,
-                                    double damage, double force, double strikeRadius, @Nullable IntSet alreadyStruck,
-                                    @Nullable ThorAttackState thorAttack) {
-        onHitLighnting(level, hammer, blockPos, owner, damageSource, damage, force, strikeRadius, alreadyStruck, thorAttack, false);
-    }
-
-    public static void onHitLighnting(Level level, Entity hammer, BlockPos blockPos, LivingEntity owner, DamageSource damageSource,
-                                    double damage, double force, double strikeRadius, @Nullable IntSet alreadyStruck,
-                                    @Nullable ThorAttackState thorAttack, boolean groundLightning) {
-        onHitLighnting(level, hammer, blockPos, owner, damageSource, damage, force, strikeRadius, alreadyStruck, thorAttack, groundLightning, 0);
-    }
-
-    /** @param boltsSoFar lightning bolts this hit has already summoned; they count towards the number from the settings */
-    private static void onHitLighnting(Level level, Entity hammer, BlockPos blockPos, LivingEntity owner, DamageSource damageSource,
-                                       double damage, double force, double strikeRadius, @Nullable IntSet alreadyStruck,
-                                       @Nullable ThorAttackState thorAttack, boolean groundLightning, int boltsSoFar) {
-        boolean calibratedThorAttack = owner instanceof ThorEntity && thorAttack != null;
-        List<LivingEntity> entitiesInArea =
-                calibratedThorAttack ? level.getEntitiesOfClass(LivingEntity.class, hammer.getBoundingBox().inflate(strikeRadius))
-                        : Motosignir.getEntitiesInArea(level, hammer.getX(), hammer.getY(), hammer.getZ(), strikeRadius);
-
-        int targetsInArea = 0;
-        List<LivingEntity> struckNow = new ArrayList<>();
-        for (LivingEntity entity : entitiesInArea) {
-            if (calibratedThorAttack && ThorShieldKnockback.surfaceDistance(hammer, entity) > strikeRadius) {
-                continue;
-            }
-            if (entity != owner && !hasTeammate(owner, entity)) {
-                targetsInArea++;
-                if (alreadyStruck == null || alreadyStruck.add(entity.getId())) {
-                    struckNow.add(entity);
-                }
-            }
-        }
-
-        Motosignir.hurtAndKnockbackEntites(struckNow, owner, hammer, damageSource, damage, force, strikeRadius, thorAttack);
-        for (LivingEntity entity : struckNow) {
-            spawnLightning(level, entity.getOnPos(), owner, calibratedThorAttack, groundLightning);
-        }
-
-        // Tops up sparse strikes (e.g. into the ground) with random bolts around the impact. Targets that were struck
-        // earlier count as well, so a crowd that already got its lightning gets no random bolts instead.
-        int maxLightnings = DivineRelicsCommonConfig.THROWN_MJOLNIR_LIGHNTING_COUNT.get();
-        for (int i = targetsInArea + boltsSoFar; i < maxLightnings; i++) {
-            BlockPos place = hammer instanceof ThrownMjolnir ? surfaceAt(level, getRandBlockPos(blockPos, THROWN_BOLT_RADIUS))
-                    : getRandBlockPos(blockPos, BOLT_RADIUS);
-            spawnLightning(level, place, owner, calibratedThorAttack, groundLightning);
-        }
-    }
-
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
         BlockPos blockPos = blockHitResult.getBlockPos();
@@ -539,18 +395,18 @@ public class ThrownMjolnir extends ReturningWeapon {
         if (owner instanceof ThorEntity) {
             // A direct hit already received its calibrated damage/launch; the surrounding strike must not stack on it.
             if (directTarget == null || this.areaStruckEntityIds.add(directTarget.getId())) {
-                spawnLightning(level, blockPos, owner, true);
+                LightningStrike.bolt(level, blockPos, owner, true);
                 struckAlready = !(directTarget instanceof LivingEntity); // a living target is counted by the strike itself
             }
         } else if (!(directTarget instanceof LivingEntity) && (directTarget == null || this.areaStruckEntityIds.add(directTarget.getId()))) {
-            ThrownMjolnir.spawnLightning(level, blockPos, owner);
+            LightningStrike.bolt(level, blockPos, owner);
             struckAlready = true;
         }
         // A flying hammer covers up to four blocks per tick, and its position is still the one from before this step. The strike has to
         // spread from the point of impact instead, or it does not reach whoever stands behind the target.
         Vec3 beforeThisStep = this.position();
         this.setPos(impact);
-        onHitLighnting(level, this, blockPos, owner, this.getDamageSource(), STRIKE_DAMAGE, STRIKE_FORCE, STRIKE_RADIUS,
+        LightningStrike.strike(level, this, blockPos, owner, this.getDamageSource(), STRIKE_DAMAGE, STRIKE_FORCE, STRIKE_RADIUS,
                 this.areaStruckEntityIds, owner instanceof ThorEntity ? ThorAttackState.MJOLNIR_THROW : null, false, struckAlready ? 1 : 0);
         this.setPos(beforeThisStep);
         if (owner instanceof Player player) {

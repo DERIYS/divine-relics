@@ -2,7 +2,7 @@ package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
@@ -110,7 +110,7 @@ class ThorEntityEffectsTest {
     private static void registerRelicLightning(EntityType<LightningBolt> type) throws Exception {
         Field value = RegistryObject.class.getDeclaredField("value");
         value.setAccessible(true);
-        value.set(DREntitiyTypes.RELIC_LIGHTNING, type);
+        value.set(DREntityTypes.RELIC_LIGHTNING, type);
     }
 
     @AfterAll
@@ -212,10 +212,10 @@ class ThorEntityEffectsTest {
         BlockPos groundPos = new BlockPos(80, 50, 90);
         when(thor.blockPosition()).thenReturn(elevatedPos);
         when(thor.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, randomPos)).thenReturn(groundPos);
-        try (MockedStatic<ThrownMjolnir> lightning = mockStatic(ThrownMjolnir.class)) {
-            lightning.when(() -> ThrownMjolnir.getRandBlockPos(elevatedPos, 100, 100, 50)).thenReturn(randomPos);
+        try (MockedStatic<LightningStrike> lightning = mockStatic(LightningStrike.class)) {
+            lightning.when(() -> LightningStrike.placeAround(elevatedPos, 100, 100, 50)).thenReturn(randomPos);
             thor.tickSummoning();
-            lightning.verify(() -> ThrownMjolnir.spawnLightning(thor.level, groundPos, thor));
+            lightning.verify(() -> LightningStrike.bolt(thor.level, groundPos, thor));
         }
         verify(thor, never()).teleportTo(anyDouble(), anyDouble(), anyDouble());
         verify(thor, never()).setSummoningComplete(true);
@@ -227,7 +227,7 @@ class ThorEntityEffectsTest {
         when(thor.getX()).thenReturn(10.0D);
         when(thor.getY()).thenReturn(74.5D);
         when(thor.getZ()).thenReturn(20.0D);
-        try (MockedStatic<ThrownMjolnir> lightning = mockStatic(ThrownMjolnir.class)) {
+        try (MockedStatic<LightningStrike> lightning = mockStatic(LightningStrike.class)) {
             for (thor.tickCount = ThorEntity.INVULNERABLE_TICKS - 60; thor.tickCount < ThorEntity.INVULNERABLE_TICKS; thor.tickCount++) {
                 thor.tickSummoning();
             }
@@ -244,10 +244,10 @@ class ThorEntityEffectsTest {
         BlockPos landedPos = new BlockPos(10, 64, 20);
         when(thor.blockPosition()).thenReturn(landedPos);
         when(thor.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, landedPos)).thenReturn(landedPos);
-        try (MockedStatic<ThrownMjolnir> lightning = mockStatic(ThrownMjolnir.class)) {
+        try (MockedStatic<LightningStrike> lightning = mockStatic(LightningStrike.class)) {
             thor.tickSummoning();
-            lightning.verify(() -> ThrownMjolnir.spawnLightning(thor.level, landedPos, thor));
-            lightning.verify(() -> ThrownMjolnir.onHitLighnting(thor.level, thor, landedPos, thor,
+            lightning.verify(() -> LightningStrike.bolt(thor.level, landedPos, thor));
+            lightning.verify(() -> LightningStrike.strike(thor.level, thor, landedPos, thor,
                     thor.thorDamageSource, 10f, 2f, 12, null, null, true));
         }
         verify(thor, never()).teleportTo(anyDouble(), anyDouble(), anyDouble());
@@ -259,7 +259,7 @@ class ThorEntityEffectsTest {
     void unscheduledTicksAndCompletedSummoningProduceNoIntroLightning() {
         ThorEntity thor = thor(false);
         thor.tickCount = 1;
-        try (MockedStatic<ThrownMjolnir> lightning = mockStatic(ThrownMjolnir.class)) {
+        try (MockedStatic<LightningStrike> lightning = mockStatic(LightningStrike.class)) {
             thor.tickSummoning();
             thor.tickCount = ThorEntity.INVULNERABLE_TICKS;
             when(thor.isSummoningComplete()).thenReturn(true);
@@ -295,13 +295,13 @@ class ThorEntityEffectsTest {
             area.when(() -> Motosignir.getEntitiesInArea(eq(level), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of(target));
             if (grounded) {
-                ThrownMjolnir.onHitLighnting(level, hammer, new BlockPos(0, 80, 0), owner, DamageSource.LIGHTNING_BOLT,
+                LightningStrike.strike(level, hammer, new BlockPos(0, 80, 0), owner, DamageSource.LIGHTNING_BOLT,
                         10.0D, 2.0D, 12.0D, null, null, true);
             } else {
-                ThrownMjolnir.onHitLighnting(level, hammer, new BlockPos(0, 80, 0), owner, DamageSource.LIGHTNING_BOLT,
+                LightningStrike.strike(level, hammer, new BlockPos(0, 80, 0), owner, DamageSource.LIGHTNING_BOLT,
                         10.0D, 2.0D, 12.0D);
             }
-            assertEquals(DivineRelicsCommonConfig.THROWN_MJOLNIR_LIGHNTING_COUNT.get(), bolts.constructed().size());
+            assertEquals(DivineRelicsCommonConfig.THROWN_MJOLNIR_LIGHTNING_COUNT.get(), bolts.constructed().size());
             for (int i = 0; i < bolts.constructed().size(); i++) {
                 ArgumentCaptor<Vec3> position = ArgumentCaptor.forClass(Vec3.class);
                 verify(bolts.constructed().get(i)).moveTo(position.capture());

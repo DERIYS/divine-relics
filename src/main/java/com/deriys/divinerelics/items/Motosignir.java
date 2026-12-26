@@ -113,7 +113,7 @@ public class Motosignir extends Item {
 
         List<LivingEntity> entitiesInRadius = getEntitiesInArea(level, playerX, playerY, playerZ, radius);
 
-        hurtAndKnockbackEntites(entitiesInRadius, player, STUN_EFFECTS, damage, force, AMPLIFIER, EFFECTS_DURATION);
+        hurtAndKnockbackEntities(entitiesInRadius, player, STUN_EFFECTS, damage, force, AMPLIFIER, EFFECTS_DURATION);
     }
 
     /** Every living creature whose body is at most {@code radius} blocks away from the given point, in all directions. */
@@ -141,11 +141,11 @@ public class Motosignir extends Item {
         return getEntitiesInAreaOfClass(entityClass, level, entity.getX(), entity.getY(), entity.getZ(), radius);
     }
 
-    public static void hurtAndKnockbackEntites (List<LivingEntity> entities, LivingEntity owner, Entity attacker, DamageSource damageSource, double baseDamage, double force) {
-        hurtAndKnockbackEntites(entities, owner, attacker, damageSource, baseDamage, force, 0.0D, null);
+    public static void hurtAndKnockbackEntities (List<LivingEntity> entities, LivingEntity owner, Entity attacker, DamageSource damageSource, double baseDamage, double force) {
+        hurtAndKnockbackEntities(entities, owner, attacker, damageSource, baseDamage, force, 0.0D, null);
     }
 
-    public static void hurtAndKnockbackEntites(List<LivingEntity> entities, LivingEntity owner, Entity attacker,
+    public static void hurtAndKnockbackEntities(List<LivingEntity> entities, LivingEntity owner, Entity attacker,
                                              DamageSource damageSource, double baseDamage, double force, double radius,
                                              @Nullable ThorAttackState thorAttack) {
         for(LivingEntity livingEntity: entities) {
@@ -203,7 +203,7 @@ public class Motosignir extends Item {
         }
     }
 
-    public static void hurtAndKnockbackEntites (List<LivingEntity> entities, Player player, MobEffect[] mobEffects, double baseDamage, double force, int amplifier, int duration) {
+    public static void hurtAndKnockbackEntities (List<LivingEntity> entities, Player player, MobEffect[] mobEffects, double baseDamage, double force, int amplifier, int duration) {
         for(LivingEntity livingEntity: entities) {
             if (livingEntity != player && (!(livingEntity instanceof Player && ((Player) livingEntity).isCreative())) && !hasTeammate(player, livingEntity)) {
                 double entityX = livingEntity.getX();

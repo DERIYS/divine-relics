@@ -263,7 +263,7 @@ public class DraupnirSpear extends SwordItem {
         List<LivingEntity> entitiesInArea =
                 Motosignir.getEntitiesInArea(level, spearX, spearY, spearZ, EXPLOSION_RADIUS);
 
-        Motosignir.hurtAndKnockbackEntites(entitiesInArea, player, spear, damageSource, EXPLOSION_DAMAGE, 0.2f);
+        Motosignir.hurtAndKnockbackEntities(entitiesInArea, player, spear, damageSource, EXPLOSION_DAMAGE, 0.2f);
 
         level.playSound(null, spear.getOnPos(), DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), SoundSource.PLAYERS, 2.0F, getRandomPitch());
 

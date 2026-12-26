@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.entities.entity.ThorEntity;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -29,7 +29,7 @@ public class DivineMead extends Item {
         Level level = context.getLevel();
         Block clickedBlock = level.getBlockState(context.getClickedPos()).getBlock();
         if (!level.isClientSide && level.getDifficulty() != Difficulty.PEACEFUL && player != null && player.getMainHandItem() == stack && context.getClickedFace() == Direction.UP && clickedBlock != Blocks.LAVA) {
-            ThorEntity thor = new ThorEntity(DREntitiyTypes.THOR.get(), level);
+            ThorEntity thor = new ThorEntity(DREntityTypes.THOR.get(), level);
             if (clickedBlock instanceof SlabBlock || clickedBlock instanceof SnowLayerBlock) {
                 thor.setPos(Vec3.atCenterOf(context.getClickedPos()).add(0D, 10.1D, 0D));
             } else {

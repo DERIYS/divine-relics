@@ -1,4 +1,4 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.util;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

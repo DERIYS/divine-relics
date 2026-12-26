@@ -2,11 +2,11 @@ package com.deriys.divinerelics.leviathan;
 
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnFlight;
-import com.deriys.divinerelics.entities.entity.ImpactBurst;
+import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DREffects;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
@@ -71,7 +71,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     }
 
     public ThrownLeviathanAxe(Level p_37569_, LivingEntity p_37570_, ItemStack p_37571_) {
-        super(DREntitiyTypes.THROWN_LEVIATHAN.get(), p_37569_, p_37570_, p_37571_);
+        super(DREntityTypes.THROWN_LEVIATHAN.get(), p_37569_, p_37570_, p_37571_);
     }
 
     protected void defineSynchedData() {

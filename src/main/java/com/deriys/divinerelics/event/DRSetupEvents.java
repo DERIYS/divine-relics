@@ -7,7 +7,7 @@ import com.deriys.divinerelics.entities.entity.DraugrEntity;
 import com.deriys.divinerelics.entities.entity.HelWalkerEntity;
 import com.deriys.divinerelics.entities.entity.SindriEntity;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
@@ -21,13 +21,13 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 public class DRSetupEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
-        event.put(DREntitiyTypes.DRAUGR.get(), DraugrEntity.createAttributes().build());
+        event.put(DREntityTypes.DRAUGR.get(), DraugrEntity.createAttributes().build());
         // Each mob uses its own attribute set; Hel Walkers used the Draugr one, so every "Hel Walker ..." stat in the
         // config was ignored (Sindri's set is identical to Brok's, switched for consistency).
-        event.put(DREntitiyTypes.HEL_WALKER.get(), HelWalkerEntity.createAttributes().build());
-        event.put(DREntitiyTypes.BROK.get(), BrokEntity.createAttributes().build());
-        event.put(DREntitiyTypes.SINDRI.get(), SindriEntity.createAttributes().build());
-        event.put(DREntitiyTypes.THOR.get(), ThorEntity.createAttributes().build());
+        event.put(DREntityTypes.HEL_WALKER.get(), HelWalkerEntity.createAttributes().build());
+        event.put(DREntityTypes.BROK.get(), BrokEntity.createAttributes().build());
+        event.put(DREntityTypes.SINDRI.get(), SindriEntity.createAttributes().build());
+        event.put(DREntityTypes.THOR.get(), ThorEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -35,8 +35,8 @@ public class DRSetupEvents {
         // All mods run their setup at the same time, and this list is not made for that: two mods adding to it at once could
         // damage it. enqueueWork lets them take turns.
         event.enqueueWork(() -> {
-            SpawnPlacements.register(DREntitiyTypes.DRAUGR.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.WORLD_SURFACE, DraugrEntity::canSpawn);
-            SpawnPlacements.register(DREntitiyTypes.HEL_WALKER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.WORLD_SURFACE, HelWalkerEntity::canSpawn);
+            SpawnPlacements.register(DREntityTypes.DRAUGR.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.WORLD_SURFACE, DraugrEntity::canSpawn);
+            SpawnPlacements.register(DREntityTypes.HEL_WALKER.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.WORLD_SURFACE, HelWalkerEntity::canSpawn);
         });
     }
 

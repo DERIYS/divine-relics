@@ -4,7 +4,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.FireWheel;
 import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.entities.client.CameraShake;
-import com.deriys.divinerelics.entities.entity.GroundSurface;
+import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;

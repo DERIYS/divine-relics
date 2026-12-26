@@ -1,6 +1,6 @@
 package com.deriys.divinerelics.entities.client.particle;
 
-import com.deriys.divinerelics.entities.entity.GroundSurface;
+import com.deriys.divinerelics.util.GroundSurface;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;

@@ -1,10 +1,12 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.util.ImpactBurst;
+import com.deriys.divinerelics.util.GroundSurface;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRParticles;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -86,7 +88,7 @@ public class ThorShockwave extends Entity {
 
     /** Sends a wave from {@code start} on the ground in the direction of {@code yaw}. */
     public static ThorShockwave launch(ThorEntity thor, Vec3 start, float yaw) {
-        ThorShockwave wave = new ThorShockwave(DREntitiyTypes.THOR_SHOCKWAVE.get(), thor.level);
+        ThorShockwave wave = new ThorShockwave(DREntityTypes.THOR_SHOCKWAVE.get(), thor.level);
         wave.thor = thor;
         double y = GroundSurface.nearest(thor.level, start.x, start.z, start.y, 2, DOWN);
         wave.moveTo(start.x, Double.isInfinite(y) ? start.y : y, start.z, yaw, 0.0F);

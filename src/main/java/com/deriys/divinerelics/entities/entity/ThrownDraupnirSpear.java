@@ -7,7 +7,7 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.items.DraupnirSpear;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
@@ -79,7 +79,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     }
 
     public ThrownDraupnirSpear(Level level, LivingEntity livingEntity, ItemStack itemStack) {
-        super(DREntitiyTypes.THROWN_DRAUPNIR_SPEAR.get(), livingEntity, level);
+        super(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), livingEntity, level);
         this.spearItem = itemStack;
         this.entityData.set(ID_FOIL, itemStack.hasFoil());
     }
@@ -323,7 +323,5 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     public boolean shouldRender(double p_37588_, double p_37589_, double p_37590_) {
         return true;
     }
-
-
 }
 

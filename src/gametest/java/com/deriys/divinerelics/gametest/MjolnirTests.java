@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
@@ -367,7 +368,7 @@ public class MjolnirTests {
                 ThrownMjolnir hammer = new ThrownMjolnir(arena.level(), owner, new ItemStack(DRItems.MJOLNIR.get()));
                 hammer.setPos(arena.at(impact.getX(), impact.getY() + 1, impact.getZ()));
                 for (int i = 0; i < 15; i++) {
-                    ThrownMjolnir.onHitLighnting(arena.level(), hammer, arena.block(impact.getX(), impact.getY(), impact.getZ()), owner,
+                    LightningStrike.strike(arena.level(), hammer, arena.block(impact.getX(), impact.getY(), impact.getZ()), owner,
                             DamageSource.trident(hammer, owner), 10, 1, 5);
                 }
                 List<Vec3> places = arena.find(LightningBolt.class).stream().filter(bolt -> arena.called(bolt) && !earlier.contains(bolt.getId()))
@@ -600,7 +601,7 @@ public class MjolnirTests {
         arena.setBlock(-14, 1, 0, Blocks.FIRE);
         for (int i = 0; i < 8; i++) {
             arena.after(5 + i * 8, () -> {
-                ThrownMjolnir.spawnLightning(arena.level(), arena.block(-9, 0, 0), null);
+                LightningStrike.bolt(arena.level(), arena.block(-9, 0, 0), null);
                 arena.spawn(EntityType.LIGHTNING_BOLT, 10, 0, 0);
             });
         }

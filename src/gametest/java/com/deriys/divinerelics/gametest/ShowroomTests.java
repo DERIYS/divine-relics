@@ -9,7 +9,7 @@ import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -153,7 +153,7 @@ public class ShowroomTests {
         thrower.hold(DRItems.DRAUPNIR_SPEAR.get());
         List<Mob> targets = new ArrayList<>(List.of(
                 arena.passive(EntityType.HUSK, -9, 0, 3), arena.passive(EntityType.COW, -4.5, 0, 3),
-                arena.passive(DREntitiyTypes.DRAUGR.get(), 4.5, 0, 3), calmThor(arena, 9, 0, 3)));
+                arena.passive(DREntityTypes.DRAUGR.get(), 4.5, 0, 3), calmThor(arena, 9, 0, 3)));
         for (int y = 0; y < 3; y++) {
             for (int x = -1; x <= 1; x++) {
                 arena.setBlock(x, y, 5, Blocks.OAK_PLANKS);
@@ -213,8 +213,8 @@ public class ShowroomTests {
         caption(arena, 0, 3.3, 0, "The dummy should turn red in the moment the weapon reaches it");
         caption(arena, -4, 2.6, 0, "Draugr");
         caption(arena, 4, 2.6, 0, "Hel Walker");
-        DraugrEntity draugr = arena.passive(DREntitiyTypes.DRAUGR.get(), -4, 0, 0);
-        HelWalkerEntity helWalker = arena.passive(DREntitiyTypes.HEL_WALKER.get(), 4, 0, 0);
+        DraugrEntity draugr = arena.passive(DREntityTypes.DRAUGR.get(), -4, 0, 0);
+        HelWalkerEntity helWalker = arena.passive(DREntityTypes.HEL_WALKER.get(), 4, 0, 0);
         Husk left = arena.dummy(-4, 0, 1.8, 1000);
         Husk right = arena.dummy(4, 0, 1.8, 1000);
         for (int i = 0; i < 9; i++) {
@@ -245,7 +245,7 @@ public class ShowroomTests {
         Arena arena = Arena.of(helper);
         caption(arena, 0, 3.6, 0, "SHOWROOM: Brok and Sindri, idle");
         caption(arena, 0, 3.3, 0, "They breathe and look at you when you come close; a right-click opens their offers");
-        Map<LivingEntity, Double> brothers = Map.of(arena.spawn(DREntitiyTypes.BROK.get(), -2, 0, 0), -2.0, arena.spawn(DREntitiyTypes.SINDRI.get(), 2, 0, 0), 2.0);
+        Map<LivingEntity, Double> brothers = Map.of(arena.spawn(DREntityTypes.BROK.get(), -2, 0, 0), -2.0, arena.spawn(DREntityTypes.SINDRI.get(), 2, 0, 0), 2.0);
         arena.after(600, () -> {
             brothers.forEach((brother, x) -> {
                 String name = brother.getName().getString();
@@ -279,7 +279,7 @@ public class ShowroomTests {
      * whole world, music, and half a minute of waiting.
      */
     private static ThorEntity calmThor(Arena arena, double x, double y, double z) {
-        ThorEntity thor = new ThorEntity(DREntitiyTypes.THOR.get(), arena.level());
+        ThorEntity thor = new ThorEntity(DREntityTypes.THOR.get(), arena.level());
         thor.setSummoningComplete(true);
         thor.setPersistenceRequired();
         thor.goalSelector.removeAllGoals();

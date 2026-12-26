@@ -2,7 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import io.netty.buffer.Unpooled;
 import net.minecraft.advancements.Advancement;
@@ -133,7 +133,7 @@ public class HuldraBrothersTests {
         for (int pair = 0; pair < 3; pair++) {
             Set<Item> bought = new HashSet<>();
             int[] masters = {0};
-            for (AbstractVillager brother : List.of(arena.spawn(DREntitiyTypes.BROK.get(), pair * 6 - 6, 0, 0), arena.spawn(DREntitiyTypes.SINDRI.get(), pair * 6 - 6, 0, 6))) {
+            for (AbstractVillager brother : List.of(arena.spawn(DREntityTypes.BROK.get(), pair * 6 - 6, 0, 0), arena.spawn(DREntityTypes.SINDRI.get(), pair * 6 - 6, 0, 6))) {
                 TestPlayer player = arena.player("collector", 0, 0, 12);
                 becomeMaster(arena, player, brother, shop -> {
                 }, () -> {
@@ -245,7 +245,7 @@ public class HuldraBrothersTests {
         TestPlayer player = arena.player("bully", 0, 0, 4);
         player.hold(Items.NETHERITE_SWORD);
         AbstractVillager villager = arena.passive(EntityType.VILLAGER, 5, 0, 0);
-        List<AbstractVillager> all = List.of(arena.passive(DREntitiyTypes.BROK.get(), -5, 0, 0), arena.passive(DREntitiyTypes.SINDRI.get(), 0, 0, 0), villager);
+        List<AbstractVillager> all = List.of(arena.passive(DREntityTypes.BROK.get(), -5, 0, 0), arena.passive(DREntityTypes.SINDRI.get(), 0, 0, 0), villager);
         Map<Entity, Float> health = new LinkedHashMap<>();
         arena.after(3, () -> {
             for (AbstractVillager target : all) {
@@ -283,7 +283,7 @@ public class HuldraBrothersTests {
     public static void brothers_lightningDoesNotChangeThem(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         // Lightning reaches three blocks far, so every bolt strikes only one of them.
-        List<Mob> all = List.of(arena.passive(DREntitiyTypes.BROK.get(), -5, 0, 0), arena.passive(DREntitiyTypes.SINDRI.get(), 0, 0, 0), arena.passive(EntityType.VILLAGER, 5, 0, 0));
+        List<Mob> all = List.of(arena.passive(DREntityTypes.BROK.get(), -5, 0, 0), arena.passive(DREntityTypes.SINDRI.get(), 0, 0, 0), arena.passive(EntityType.VILLAGER, 5, 0, 0));
         List<Entity> bolts = new ArrayList<>();
         arena.after(3, () -> all.forEach(target -> {
             Vec3 pos = arena.relative(target.position());
@@ -310,8 +310,8 @@ public class HuldraBrothersTests {
         DraugrTests.onNormalDifficulty(arena);
         Zombie zombie = arena.passive(EntityType.ZOMBIE, 0, 0, 5);
         for (int i = 0; i < 8; i++) {
-            killedBy(arena, zombie, DREntitiyTypes.BROK.get());
-            killedBy(arena, zombie, DREntitiyTypes.SINDRI.get());
+            killedBy(arena, zombie, DREntityTypes.BROK.get());
+            killedBy(arena, zombie, DREntityTypes.SINDRI.get());
         }
         int fromBrothers = arena.find(Zombie.class).size() - 1;
         for (int i = 0; i < 16; i++) {
@@ -344,7 +344,7 @@ public class HuldraBrothersTests {
         arena.setBlock(-3, 0, -3, Blocks.LECTERN);
         arena.setBlock(3, 0, -3, Blocks.LECTERN);
         TestPlayer player = arena.player("observer", -4, 0, 4);
-        List<AbstractVillager> brothers = List.of(arena.spawn(DREntitiyTypes.BROK.get(), -2, 0, 0), arena.spawn(DREntitiyTypes.SINDRI.get(), -4, 0, 0));
+        List<AbstractVillager> brothers = List.of(arena.spawn(DREntityTypes.BROK.get(), -2, 0, 0), arena.spawn(DREntityTypes.SINDRI.get(), -4, 0, 0));
         List<String> offers = brothers.stream().map(brother -> offersOf(arena, player, brother)).toList();
         Villager jobless = arena.spawn(EntityType.VILLAGER, 3, 0, 0);
         arena.when(() -> isLibrarian(jobless), () -> arena.after(200, () -> {
@@ -384,8 +384,8 @@ public class HuldraBrothersTests {
             arena.setBlock(x, 0, -6, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH).setValue(BedBlock.PART, BedPart.HEAD));
             arena.setBlock(x, 0, -5, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH));
         }
-        List<AgeableMob> brothers = List.of(arena.spawn(DREntitiyTypes.BROK.get(), -2, 0, 0), arena.spawn(DREntitiyTypes.BROK.get(), -4, 0, 0),
-                arena.spawn(DREntitiyTypes.SINDRI.get(), -2, 0, 2), arena.spawn(DREntitiyTypes.SINDRI.get(), -4, 0, 2));
+        List<AgeableMob> brothers = List.of(arena.spawn(DREntityTypes.BROK.get(), -2, 0, 0), arena.spawn(DREntityTypes.BROK.get(), -4, 0, 0),
+                arena.spawn(DREntityTypes.SINDRI.get(), -2, 0, 2), arena.spawn(DREntityTypes.SINDRI.get(), -4, 0, 2));
         arena.spawn(EntityType.VILLAGER, 2, 0, 0);
         arena.spawn(EntityType.VILLAGER, 4, 0, 0);
         for (double x : new double[]{-4, -3, -2, 2, 3, 4}) {
@@ -440,8 +440,8 @@ public class HuldraBrothersTests {
 
     private static void bothStrikeBack(Arena arena, boolean brokIsHit, Runnable then) {
         Husk husk = arena.dummy(0, 0, 1.1, 1000);
-        AbstractVillager brok = arena.spawn(DREntitiyTypes.BROK.get(), -0.5, 0, 0);
-        AbstractVillager sindri = arena.spawn(DREntitiyTypes.SINDRI.get(), 0.5, 0, 0);
+        AbstractVillager brok = arena.spawn(DREntityTypes.BROK.get(), -0.5, 0, 0);
+        AbstractVillager sindri = arena.spawn(DREntityTypes.SINDRI.get(), 0.5, 0, 0);
         List.of(husk, brok, sindri).forEach(mob -> mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1));
         AbstractVillager attacked = brokIsHit ? brok : sindri;
         AbstractVillager brother = brokIsHit ? sindri : brok;
@@ -478,7 +478,7 @@ public class HuldraBrothersTests {
         Arena arena = Arena.of(helper);
         arena.player("far away", 0, 200, 0).setNoGravity(true);
         List<Mob> mobs = new ArrayList<>();
-        for (EntityType<? extends Mob> type : List.of(DREntitiyTypes.BROK.get(), DREntitiyTypes.SINDRI.get(), EntityType.HUSK)) {
+        for (EntityType<? extends Mob> type : List.of(DREntityTypes.BROK.get(), DREntityTypes.SINDRI.get(), EntityType.HUSK)) {
             Mob mob = type.create(arena.level()); // not arena.spawn: that would forbid it to disappear
             mob.moveTo(arena.at(mobs.size() * 3 - 3, 0, 0));
             mobs.add(arena.add(mob));
@@ -562,7 +562,7 @@ public class HuldraBrothersTests {
     // ---------------------------------------------------------------- how a player trades
 
     private static List<AbstractVillager> bothBrothers(Arena arena) {
-        return List.of(arena.spawn(DREntitiyTypes.BROK.get(), -3, 0, 0), arena.spawn(DREntitiyTypes.SINDRI.get(), 3, 0, 0));
+        return List.of(arena.spawn(DREntityTypes.BROK.get(), -3, 0, 0), arena.spawn(DREntityTypes.SINDRI.get(), 3, 0, 0));
     }
 
     private static String name(Entity entity) {

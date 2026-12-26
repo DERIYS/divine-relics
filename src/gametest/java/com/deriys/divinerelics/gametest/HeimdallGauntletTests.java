@@ -1,12 +1,12 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
-import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREffects;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -223,9 +223,9 @@ public class HeimdallGauntletTests {
             burned[0] |= wearer.getRemainingFireTicks() > 0;
         });
         arena.after(5, () -> {
-            ThrownMjolnir.spawnLightning(arena.level(), wearer.getOnPos(), thrower);
-            ThrownMjolnir.spawnLightning(arena.level(), bare.getOnPos(), thrower);
-            ThrownMjolnir.spawnLightning(arena.level(), struckByNobody.getOnPos(), null);
+            LightningStrike.bolt(arena.level(), wearer.getOnPos(), thrower);
+            LightningStrike.bolt(arena.level(), bare.getOnPos(), thrower);
+            LightningStrike.bolt(arena.level(), struckByNobody.getOnPos(), null);
         });
         arena.after(40, () -> {
             arena.expect(lowest[1] < 20, "Set-up: the lightning should hurt a player without the gauntlet");
@@ -288,7 +288,7 @@ public class HeimdallGauntletTests {
     @GameTest(template = Arena.LARGE, batch = BATCH + "Thor", timeoutTicks = 300)
     public static void heimdallGauntlet_doesNotStopThor(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        ThorEntity thor = new ThorEntity(DREntitiyTypes.THOR.get(), arena.level());
+        ThorEntity thor = new ThorEntity(DREntityTypes.THOR.get(), arena.level());
         thor.setSummoningComplete(true); // before he enters the world: a Thor who is still arriving starts a thunderstorm, which disturbs other tests
         thor.goalSelector.removeAllGoals();
         thor.targetSelector.removeAllGoals();

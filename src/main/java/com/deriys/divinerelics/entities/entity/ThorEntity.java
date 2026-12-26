@@ -74,7 +74,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static com.deriys.divinerelics.entities.entity.DraugrEntity.setChasing;
-import static com.deriys.divinerelics.entities.entity.ThrownMjolnir.*;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThorEntity extends Monster implements IAnimatable {
@@ -376,7 +375,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void strikeAllAround(ThorAttackState state, double damage, double force, double radius) {
         List<LivingEntity> victims = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
                 victim -> victim != this && ThorShieldKnockback.surfaceDistance(this, victim) <= radius);
-        Motosignir.hurtAndKnockbackEntites(victims, this, this, this.thorDamageSource, damage, force, radius, state);
+        Motosignir.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, force, radius, state);
     }
 
     public void onReturningMjolnirHitPlayer(ServerPlayer player) {
@@ -552,8 +551,8 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
         int untilLanding = INVULNERABLE_TICKS - this.tickCount;
         if (contains(LIGHTNING_TICKS, this.tickCount)) {
-            BlockPos strikePos = getRandBlockPos(this.blockPosition(), 100, 100, 50);
-            spawnLightning(this.level, this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, strikePos), this);
+            BlockPos strikePos = LightningStrike.placeAround(this.blockPosition(), 100, 100, 50);
+            LightningStrike.bolt(this.level, this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, strikePos), this);
         }
         if (untilLanding == ThorFall.TICKS + TICKS_BEFORE_FALL) {
             this.teleportTo(this.getX(), this.getY() - 10d, this.getZ());
@@ -564,8 +563,8 @@ public class ThorEntity extends Monster implements IAnimatable {
             this.level.playSound(null, this.getOnPos(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.5F);
         } else if (untilLanding == 0) {
             BlockPos impactPos = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, this.blockPosition());
-            spawnLightning(this.level, impactPos, this);
-            onHitLighnting(this.level, this, impactPos, this, this.thorDamageSource, 10f, 2f, LANDING_REACH,
+            LightningStrike.bolt(this.level, impactPos, this);
+            LightningStrike.strike(this.level, this, impactPos, this, this.thorDamageSource, 10f, 2f, LANDING_REACH,
                     null, null, true);
             this.level.playSound(null, this.getOnPos(), DRSounds.MJOLNIR_IMPACT.get(), SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.8F);
             this.level.playSound(null, this.getOnPos(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.6F);

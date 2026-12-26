@@ -2,7 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.core.BlockPos;
@@ -69,7 +69,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugr", timeoutTicks = 500)
     public static void draugr_attacksPlayersOnSight(GameTestHelper helper) {
-        attacksPlayersOnSight(helper, DREntitiyTypes.DRAUGR.get());
+        attacksPlayersOnSight(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -79,7 +79,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugr", timeoutTicks = 500)
     public static void draugr_attacksVillagers(GameTestHelper helper) {
-        attacksVillagers(helper, DREntitiyTypes.DRAUGR.get());
+        attacksVillagers(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -89,7 +89,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugr", timeoutTicks = 500)
     public static void draugr_hitCostsSevenHealth(GameTestHelper helper) {
-        hitCostsSevenHealth(helper, DREntitiyTypes.DRAUGR.get());
+        hitCostsSevenHealth(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -128,7 +128,7 @@ public class DraugrTests {
     }
 
     private static void burnsAfterHit(Arena arena, LivingEntity victim, int burningBefore, int intendedTicks) {
-        Mob draugr = arena.spawn(DREntitiyTypes.DRAUGR.get(), 0, 0, 3);
+        Mob draugr = arena.spawn(DREntityTypes.DRAUGR.get(), 0, 0, 3);
         float[] health = {victim.getHealth()};
         int[] ticksOnFire = {-1}; // -1 = not hit yet
         arena.everyTick(() -> {
@@ -157,7 +157,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugrHurt", timeoutTicks = 200)
     public static void draugr_has25HealthAnd8Armor(GameTestHelper helper) {
-        has25HealthAnd8Armor(helper, DREntitiyTypes.DRAUGR.get());
+        has25HealthAnd8Armor(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -167,7 +167,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugrHurt", timeoutTicks = 200)
     public static void draugr_someDropALittleHacksilver(GameTestHelper helper) {
-        someDropALittleHacksilver(helper, DREntitiyTypes.DRAUGR.get());
+        someDropALittleHacksilver(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -180,7 +180,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.LARGE, batch = "draugr", timeoutTicks = 1000)
     public static void draugr_hitMissesWhoeverIsOutOfReach(GameTestHelper helper) {
-        hitMissesWhoeverIsOutOfReach(helper, DREntitiyTypes.DRAUGR.get());
+        hitMissesWhoeverIsOutOfReach(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -190,7 +190,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.LARGE, batch = "draugr", timeoutTicks = 3000)
     public static void draugr_canBeDodgedBySprintingAway(GameTestHelper helper) {
-        canBeDodgedBySprintingAway(helper, DREntitiyTypes.DRAUGR.get());
+        canBeDodgedBySprintingAway(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -200,7 +200,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.LARGE, batch = "draugr", timeoutTicks = 4000)
     public static void draugr_cannotBeDodgedByWalkingAway(GameTestHelper helper) {
-        cannotBeDodgedByWalkingAway(helper, DREntitiyTypes.DRAUGR.get());
+        cannotBeDodgedByWalkingAway(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -210,7 +210,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.LARGE, batch = "draugr", timeoutTicks = 600)
     public static void draugr_standsStillOnlyForAMoment(GameTestHelper helper) {
-        standsStillOnlyForAMoment(helper, DREntitiyTypes.DRAUGR.get());
+        standsStillOnlyForAMoment(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -220,7 +220,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugr", timeoutTicks = 500)
     public static void draugr_cannotHitThroughWalls(GameTestHelper helper) {
-        cannotHitThroughWalls(helper, DREntitiyTypes.DRAUGR.get());
+        cannotHitThroughWalls(helper, DREntityTypes.DRAUGR.get());
     }
 
     /**
@@ -233,8 +233,8 @@ public class DraugrTests {
     public static void draugr_comeToHelpEachOther(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Husk husk = arena.dummy(0, 0, -2, 1000);
-        Mob victim = arena.spawn(DREntitiyTypes.DRAUGR.get(), 0, 0, 0);
-        List<Mob> all = List.of(victim, arena.spawn(DREntitiyTypes.DRAUGR.get(), -7, 0, 6), arena.spawn(DREntitiyTypes.DRAUGR.get(), 7, 0, 6));
+        Mob victim = arena.spawn(DREntityTypes.DRAUGR.get(), 0, 0, 0);
+        List<Mob> all = List.of(victim, arena.spawn(DREntityTypes.DRAUGR.get(), -7, 0, 6), arena.spawn(DREntityTypes.DRAUGR.get(), 7, 0, 6));
         Set<Entity> attackers = AttackLog.of(husk);
         arena.after(60, () -> {
             arena.expect(attackers.isEmpty(), "The Draugr attacked the husk although it had not done anything");
@@ -251,7 +251,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugr")
     public static void draugr_liveInTaigas(GameTestHelper helper) {
-        livesOnlyIn(helper, DREntitiyTypes.DRAUGR.get(), BiomeTags.IS_TAIGA);
+        livesOnlyIn(helper, DREntityTypes.DRAUGR.get(), BiomeTags.IS_TAIGA);
     }
 
     /**
@@ -261,7 +261,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugrNight", timeoutTicks = 5000)
     public static void draugr_appearRarely(GameTestHelper helper) {
-        appearsRarely(helper, DREntitiyTypes.DRAUGR.get(), Biomes.TAIGA, 10);
+        appearsRarely(helper, DREntityTypes.DRAUGR.get(), Biomes.TAIGA, 10);
     }
 
     /**
@@ -271,7 +271,7 @@ public class DraugrTests {
      */
     @GameTest(template = Arena.SMALL, batch = "draugrPeaceful")
     public static void draugr_vanishOnPeaceful(GameTestHelper helper) {
-        vanishesOnPeaceful(helper, DREntitiyTypes.DRAUGR.get());
+        vanishesOnPeaceful(helper, DREntityTypes.DRAUGR.get());
     }
 
     // ---------------------------------------------------------------- checks used for both kinds of undead

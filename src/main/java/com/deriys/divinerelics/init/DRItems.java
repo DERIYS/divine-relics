@@ -115,10 +115,10 @@ public class DRItems {
             () -> new RecordItem(6, DRSounds.SCAPE_THEME, new Item.Properties().tab(CreativeModeTab.TAB_MISC).stacksTo(1).rarity(Rarity.RARE), 3920));
 
     public static final RegistryObject<Item> DRAUGR_SPAWN_EGG = ITEMS.register("draugr_spawn_egg",
-            () -> new ForgeSpawnEggItem(DREntitiyTypes.DRAUGR, 0x77341A, 0xFA3F00, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+            () -> new ForgeSpawnEggItem(DREntityTypes.DRAUGR, 0x77341A, 0xFA3F00, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
 
     public static final RegistryObject<Item> HEL_WALKER_SPAWN_EGG = ITEMS.register("hel_walker_spawn_egg",
-            () -> new ForgeSpawnEggItem(DREntitiyTypes.HEL_WALKER, 0x537196, 0x5dceff, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+            () -> new ForgeSpawnEggItem(DREntityTypes.HEL_WALKER, 0x537196, 0x5dceff, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

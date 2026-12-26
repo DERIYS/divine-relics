@@ -1,12 +1,13 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.util.GroundSurface;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.init.DREffects;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRParticles;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -82,7 +83,7 @@ public class ThorLightningTrap extends Entity {
             }
             place = new Vec3(x, ground, z);
         }
-        ThorLightningTrap trap = new ThorLightningTrap(DREntitiyTypes.THOR_LIGHTNING_TRAP.get(), level);
+        ThorLightningTrap trap = new ThorLightningTrap(DREntityTypes.THOR_LIGHTNING_TRAP.get(), level);
         trap.thor = thor;
         trap.radius = DivineRelicsCommonConfig.THOR_LIGHTNING_RADIUS.get().floatValue();
         trap.delay = delay;
@@ -112,12 +113,12 @@ public class ThorLightningTrap extends Entity {
      * @param silent without its thunder, see {@link com.deriys.divinerelics.entities.client.SilentLightning}
      */
     static void showBolt(Level level, Vec3 place, boolean silent) {
-        LightningBolt bolt = DREntitiyTypes.RELIC_LIGHTNING.get().create(level);
+        LightningBolt bolt = DREntityTypes.RELIC_LIGHTNING.get().create(level);
         if (bolt != null) {
             bolt.moveTo(place);
             bolt.setVisualOnly(true);
             bolt.setSilent(silent);
-            bolt.addTag(ThrownMjolnir.RELIC_LIGHTNING_TAG);
+            bolt.addTag(RelicLightning.TAG);
             level.addFreshEntity(bolt);
         }
     }

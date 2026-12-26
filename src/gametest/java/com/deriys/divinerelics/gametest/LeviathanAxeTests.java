@@ -9,7 +9,7 @@ import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.gametest.support.WayBack;
 import com.deriys.divinerelics.init.DREffects;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
 import net.minecraft.core.BlockPos;
@@ -167,7 +167,7 @@ public class LeviathanAxeTests {
         dodger.addEffect(new MobEffectInstance(DREffects.BIFROST_PROTECTION.get(), 300));
         TestPlayer builder = sturdyPlayer(arena, "builder", -3, 0);
         builder.setGameMode(GameType.CREATIVE);
-        AbstractVillager brok = arena.spawn(DREntitiyTypes.BROK.get(), 3, 0, -3);
+        AbstractVillager brok = arena.spawn(DREntityTypes.BROK.get(), 3, 0, -3);
         TestPlayer plain = sturdyPlayer(arena, "plain", 0, -3);
         arena.after(10, () -> {
             for (LivingEntity target : List.of(blocker, dodger, builder, brok)) {

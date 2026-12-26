@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -34,7 +34,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalker", timeoutTicks = 500)
     public static void helWalker_attacksPlayersOnSight(GameTestHelper helper) {
-        DraugrTests.attacksPlayersOnSight(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.attacksPlayersOnSight(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -44,7 +44,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalker", timeoutTicks = 500)
     public static void helWalker_attacksVillagers(GameTestHelper helper) {
-        DraugrTests.attacksVillagers(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.attacksVillagers(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -54,7 +54,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalker", timeoutTicks = 500)
     public static void helWalker_hitCostsSevenHealth(GameTestHelper helper) {
-        DraugrTests.hitCostsSevenHealth(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.hitCostsSevenHealth(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -91,7 +91,7 @@ public class HelWalkerTests {
     }
 
     private static void frozenByHit(Arena arena, LivingEntity victim, int frostBefore, int intendedFrost) {
-        arena.spawn(DREntitiyTypes.HEL_WALKER.get(), 0, 0, 3);
+        arena.spawn(DREntityTypes.HEL_WALKER.get(), 0, 0, 3);
         float health = victim.getHealth();
         boolean[] hit = {false};
         arena.everyTick(() -> {
@@ -113,7 +113,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalkerHurt", timeoutTicks = 200)
     public static void helWalker_has25HealthAnd8Armor(GameTestHelper helper) {
-        DraugrTests.has25HealthAnd8Armor(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.has25HealthAnd8Armor(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -123,7 +123,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalkerHurt", timeoutTicks = 200)
     public static void helWalker_someDropALittleHacksilver(GameTestHelper helper) {
-        DraugrTests.someDropALittleHacksilver(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.someDropALittleHacksilver(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -142,7 +142,7 @@ public class HelWalkerTests {
         }
         arena.player("bait 1", -5, 0, 15);
         arena.player("bait 2", 5, 0, 15);
-        Mob helWalker = arena.spawn(DREntitiyTypes.HEL_WALKER.get(), -5, 0, -15);
+        Mob helWalker = arena.spawn(DREntityTypes.HEL_WALKER.get(), -5, 0, -15);
         Zombie zombie = arena.spawn(EntityType.ZOMBIE, 5, 0, -15);
         zombie.setBaby(false);
         zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // against the sun
@@ -175,7 +175,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.LARGE, batch = "helWalker", timeoutTicks = 1000)
     public static void helWalker_hitMissesWhoeverIsOutOfReach(GameTestHelper helper) {
-        DraugrTests.hitMissesWhoeverIsOutOfReach(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.hitMissesWhoeverIsOutOfReach(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -185,7 +185,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.LARGE, batch = "helWalker", timeoutTicks = 3000)
     public static void helWalker_canBeDodgedBySprintingAway(GameTestHelper helper) {
-        DraugrTests.canBeDodgedBySprintingAway(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.canBeDodgedBySprintingAway(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -195,7 +195,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.LARGE, batch = "helWalker", timeoutTicks = 4000)
     public static void helWalker_cannotBeDodgedByWalkingAway(GameTestHelper helper) {
-        DraugrTests.cannotBeDodgedByWalkingAway(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.cannotBeDodgedByWalkingAway(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -205,7 +205,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.LARGE, batch = "helWalker", timeoutTicks = 600)
     public static void helWalker_standsStillOnlyForAMoment(GameTestHelper helper) {
-        DraugrTests.standsStillOnlyForAMoment(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.standsStillOnlyForAMoment(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -215,7 +215,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalker", timeoutTicks = 500)
     public static void helWalker_cannotHitThroughWalls(GameTestHelper helper) {
-        DraugrTests.cannotHitThroughWalls(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.cannotHitThroughWalls(helper, DREntityTypes.HEL_WALKER.get());
     }
 
     /**
@@ -225,7 +225,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalker")
     public static void helWalker_liveInSnowyBiomes(GameTestHelper helper) {
-        DraugrTests.livesOnlyIn(helper, DREntitiyTypes.HEL_WALKER.get(), Tags.Biomes.IS_SNOWY);
+        DraugrTests.livesOnlyIn(helper, DREntityTypes.HEL_WALKER.get(), Tags.Biomes.IS_SNOWY);
     }
 
     /**
@@ -236,7 +236,7 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalkerNight", timeoutTicks = 5000)
     public static void helWalker_appearRarely(GameTestHelper helper) {
-        DraugrTests.appearsRarely(helper, DREntitiyTypes.HEL_WALKER.get(), Biomes.SNOWY_PLAINS, 7);
+        DraugrTests.appearsRarely(helper, DREntityTypes.HEL_WALKER.get(), Biomes.SNOWY_PLAINS, 7);
     }
 
     /**
@@ -246,6 +246,6 @@ public class HelWalkerTests {
      */
     @GameTest(template = Arena.SMALL, batch = "helWalkerPeaceful")
     public static void helWalker_vanishOnPeaceful(GameTestHelper helper) {
-        DraugrTests.vanishesOnPeaceful(helper, DREntitiyTypes.HEL_WALKER.get());
+        DraugrTests.vanishesOnPeaceful(helper, DREntityTypes.HEL_WALKER.get());
     }
 }

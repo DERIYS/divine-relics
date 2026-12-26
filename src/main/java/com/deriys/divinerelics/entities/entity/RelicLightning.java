@@ -38,6 +38,8 @@ import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.h
  * ground on fire, and one can see where it strikes.
  */
 public class RelicLightning extends LightningBolt {
+    /** Marks the lightning of the relics, to tell it apart from the weather. */
+    public static final String TAG = "divinerelics.relic_lightning";
     /** A strike beside a wall or a creature can end in the air. Then it goes on to the ground, if that is not farther down than this. */
     private static final double DOWN = 12.0D;
     /** How long its victims burn, as with Minecraft's lightning. */
@@ -129,7 +131,7 @@ public class RelicLightning extends LightningBolt {
                 event.setCanceled(true);
             }
         }
-        if (entity instanceof ExperienceOrb && event.getLightning().getTags().contains(ThrownMjolnir.RELIC_LIGHTNING_TAG)) {
+        if (entity instanceof ExperienceOrb && event.getLightning().getTags().contains(TAG)) {
             // The lightning that Mjölnir calls down on its victim destroyed the experience the victim had just dropped, with Thor
             // all 2000 points. Neither the lightning nor the fire it leaves may hurt it.
             entity.setInvulnerable(true);

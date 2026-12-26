@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.flight;
 
+import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.Mjolnir;
@@ -82,7 +83,7 @@ public final class HammerDive {
         DamageSource damageSource = DamageSource.trident(new ThrownMjolnir(player.getLevel(), player, itemStack), player);
 
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 80, 2));
-        ThrownMjolnir.onHitLighnting(player.getLevel(), player, player.getOnPos(), player, damageSource, damage, force, 5);
+        LightningStrike.strike(player.getLevel(), player, player.getOnPos(), player, damageSource, damage, force, 5);
 
         if (!HammerFlight.isResting(player)) { // that pause is longer
             player.getCooldowns().addCooldown(mjolnir, 70);

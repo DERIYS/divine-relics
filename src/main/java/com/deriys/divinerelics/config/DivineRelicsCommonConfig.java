@@ -27,7 +27,7 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.DoubleValue THROWN_MJOLNIR_STRIKE_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue THROWN_MJOLNIR_STRIKE_RADIUS;
     public static final ForgeConfigSpec.DoubleValue THROWN_MJOLNIR_STRIKE_FORCE;
-    public static final ForgeConfigSpec.ConfigValue<Integer> THROWN_MJOLNIR_LIGHNTING_COUNT;
+    public static final ForgeConfigSpec.ConfigValue<Integer> THROWN_MJOLNIR_LIGHTNING_COUNT;
     public static final ForgeConfigSpec.DoubleValue THROWN_MJOLNIR_RETURNING_SPEED;
 
     public static final ForgeConfigSpec.DoubleValue LEVIATHAN_AXE_DAMAGE;
@@ -181,7 +181,7 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Thrown Mjölnir Strike Force", 1.5f, 0f, 100f);
         THROWN_MJOLNIR_RETURNING_SPEED = BUILDER.comment("Speed at which a thrown Mjölnir returns to the player.")
                 .defineInRange("Thrown Mjölnir Returning Speed", 3.0f, 0f, 10f);
-        THROWN_MJOLNIR_LIGHNTING_COUNT = BUILDER.comment("Number of lightning strikes summoned by a thrown Mjölnir upon hitting a target.")
+        THROWN_MJOLNIR_LIGHTNING_COUNT = BUILDER.comment("Number of lightning strikes summoned by a thrown Mjölnir upon hitting a target.")
                 .defineInRange("Lightning Count", 4, 0, 32);
 
         LEVIATHAN_AXE_DAMAGE = BUILDER.comment("Melee damage dealt by the Leviathan Axe.")

@@ -6,7 +6,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import io.netty.buffer.Unpooled;
@@ -457,7 +457,7 @@ public class ThorSummoningTests {
         TestPlayer player = arena.player("skywatcher", 0, 150, 0);
         player.setNoGravity(true);
         // Not with arena.spawn: that would already protect the mobs from vanishing.
-        ThorEntity thor = arena.add(at(arena, DREntitiyTypes.THOR.get(), 0, 0));
+        ThorEntity thor = arena.add(at(arena, DREntityTypes.THOR.get(), 0, 0));
         thor.setSummoningComplete(true);
         Husk forgotten = arena.add(at(arena, EntityType.HUSK, 8, 8));
         arena.after(60, () -> {

@@ -58,7 +58,7 @@ public final class ShieldParry {
         // well, both players would parry each other forever (StackOverflowError on the server thread).
         isParrying = true;
         try {
-            Motosignir.hurtAndKnockbackEntites(List.of(attacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
+            Motosignir.hurtAndKnockbackEntities(List.of(attacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
         } finally {
             isParrying = false;
         }

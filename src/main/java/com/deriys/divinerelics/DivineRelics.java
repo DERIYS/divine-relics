@@ -47,7 +47,7 @@ public class DivineRelics
         DRBlocks.register(modEventBus);
         DRSounds.register(modEventBus);
         DREffects.register(modEventBus);
-        DREntitiyTypes.register(modEventBus);
+        DREntityTypes.register(modEventBus);
         DRParticles.register(modEventBus);
         DRConfiguredFeatures.register(modEventBus);
         DRPlacedFeatures.register(modEventBus);
@@ -88,17 +88,17 @@ public class DivineRelics
             // Setup events run in parallel across mods; EntityRenderers and ItemProperties are plain HashMaps, so
             // registering into them must happen on the main thread.
             event.enqueueWork(() -> {
-                EntityRenderers.register(DREntitiyTypes.DRAUGR.get(), DraugrRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.HEL_WALKER.get(), HelWalkerRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.BROK.get(), BrokRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.SINDRI.get(), SindriRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.THOR.get(), ThorRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.THOR_SHOCKWAVE.get(), ThorShockwaveRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.THOR_LIGHTNING_TRAP.get(), ThorLightningTrapRenderer::new);
-                EntityRenderers.register(DREntitiyTypes.THROWN_LEVIATHAN.get(), ThrownLeviathanRenderer::new);
+                EntityRenderers.register(DREntityTypes.DRAUGR.get(), DraugrRenderer::new);
+                EntityRenderers.register(DREntityTypes.HEL_WALKER.get(), HelWalkerRenderer::new);
+                EntityRenderers.register(DREntityTypes.BROK.get(), BrokRenderer::new);
+                EntityRenderers.register(DREntityTypes.SINDRI.get(), SindriRenderer::new);
+                EntityRenderers.register(DREntityTypes.THOR.get(), ThorRenderer::new);
+                EntityRenderers.register(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
+                EntityRenderers.register(DREntityTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
+                EntityRenderers.register(DREntityTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);
+                EntityRenderers.register(DREntityTypes.THOR_SHOCKWAVE.get(), ThorShockwaveRenderer::new);
+                EntityRenderers.register(DREntityTypes.THOR_LIGHTNING_TRAP.get(), ThorLightningTrapRenderer::new);
+                EntityRenderers.register(DREntityTypes.THROWN_LEVIATHAN.get(), ThrownLeviathanRenderer::new);
                 DRItemProperties.addCustomItemProperties();
             });
             Motions.prepare(); // takes a few thousandths of a second here, on another thread, and not in the middle of the first fight

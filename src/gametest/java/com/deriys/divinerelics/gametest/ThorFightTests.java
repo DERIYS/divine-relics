@@ -2,14 +2,14 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
-import com.deriys.divinerelics.entities.entity.GroundSurface;
+import com.deriys.divinerelics.util.GroundSurface;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThorLightningTrap;
 import com.deriys.divinerelics.entities.entity.ThorShockwave;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
-import com.deriys.divinerelics.init.DREntitiyTypes;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.advancements.Advancement;
@@ -1411,7 +1411,7 @@ public class ThorFightTests {
 
     /** Thor as he is after his arrival (until then he sleeps: "NoAi"), fighting everybody he sees. */
     private static ThorEntity thor(Arena arena, double x, double z) {
-        ThorEntity thor = arena.spawn(DREntitiyTypes.THOR.get(), x, 0, z);
+        ThorEntity thor = arena.spawn(DREntityTypes.THOR.get(), x, 0, z);
         thor.setSummoningComplete(true);
         thor.setNoAi(false);
         return thor;
@@ -1419,7 +1419,7 @@ public class ThorFightTests {
 
     /** A Thor who does nothing by himself; the test starts his attacks. */
     private static ThorEntity puppet(Arena arena, double x, double z) {
-        ThorEntity thor = arena.passive(DREntitiyTypes.THOR.get(), x, 0, z);
+        ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), x, 0, z);
         thor.setSummoningComplete(true);
         thor.setNoAi(false);
         return thor;

@@ -1,6 +1,6 @@
 package com.deriys.divinerelics.blades;
 
-import com.deriys.divinerelics.entities.entity.GroundSurface;
+import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
