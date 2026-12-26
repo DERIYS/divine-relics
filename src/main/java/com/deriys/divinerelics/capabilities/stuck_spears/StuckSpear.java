@@ -2,25 +2,28 @@ package com.deriys.divinerelics.capabilities.stuck_spears;
 
 import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Objects;
 
 /**
  * A Draupnir spear stuck in an entity. Everything is stored in the entity's body frame (x = its left, y = up, z = the
  * way it faces, origin at its feet), so the spear turns along with the body.
  */
 public class StuckSpear {
-    /** Scale the spear model is drawn at. */
-    public static final float RENDER_SCALE = 0.8F;
+    /** Scale the spear model is drawn at: the same as in the air, so a spear gets shorter when it hits, but not smaller. */
+    public static final float RENDER_SCALE = 1.0F;
     /** Height of the tip in the thrown_draupnir_spear_item model (the blade points up), relative to the model's centre. */
-    public static final float MODEL_TIP_Y = 20.0162F / 16.0F - 0.5F;
-    /** Length of the drawn spear, from the butt (y = -0.25px in the model) to the tip. */
-    public static final float LENGTH = (20.0162F + 0.25F) / 16.0F * RENDER_SCALE;
+    public static final float MODEL_TIP_Y = 20.0F / 16.0F - 0.5F;
+    /** Length of the drawn spear, from the glowing end (y = -1px in the model) to the tip. */
+    public static final float LENGTH = (20.0F + 1.0F) / 16.0F * RENDER_SCALE;
     /** How much of the spear always stays outside the hitbox, so it never disappears inside a large mob. */
     public static final float MIN_VISIBLE_LENGTH = 0.45F;
     /** Deepest the tip may go: never further than leaves {@link #MIN_VISIBLE_LENGTH} sticking out. */
     public static final float MAX_DEPTH = LENGTH - MIN_VISIBLE_LENGTH;
     /** Where particles come out of a stuck spear: its back end, as with spears landed in blocks. */
-    public static final float PARTICLE_DISTANCE_FROM_TIP = 1.0F;
+    public static final float PARTICLE_DISTANCE_FROM_TIP = LENGTH;
 
     /** Where the spear entered the entity. */
     public final double x;
@@ -44,6 +47,16 @@ public class StuckSpear {
         this.dirZ = dirZ;
         this.depth = depth;
         this.roll = roll;
+    }
+
+    /**
+     * The {@link #roll} at which a spear sits in its target exactly as it was turned in the air.
+     *
+     * @param spin      how far the flying spear had turned around its shaft
+     * @param flightYaw the yaw it flew at, as projectiles have it
+     */
+    public static float rollInFlight(float spin, float flightYaw, float bodyYaw) {
+        return Mth.wrapDegrees(spin + flightYaw - 90.0F + bodyYaw);
     }
 
     /** Where the model's centre goes (body frame) so that its tip ends up {@link #depth} past the entry point. */
@@ -78,5 +91,19 @@ public class StuckSpear {
         }
         rotation.mul(Vector3f.YP.rotationDegrees(this.roll));
         return rotation;
+    }
+
+    /** By value: every change resends all of an entity's spears, and the client has to recognise the ones it had. */
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof StuckSpear spear
+                && this.x == spear.x && this.y == spear.y && this.z == spear.z
+                && this.dirX == spear.dirX && this.dirY == spear.dirY && this.dirZ == spear.dirZ
+                && this.depth == spear.depth && this.roll == spear.roll;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.x, this.y, this.z, this.dirX, this.dirY, this.dirZ, this.depth, this.roll);
     }
 }

@@ -1,0 +1,163 @@
+{
+ "render_type": "divinerelics:unshaded",
+ "texture_size": [
+  16,
+  16
+ ],
+ "textures": {
+  "1": "divinerelics:item/draupnir_glow",
+  "particle": "divinerelics:item/draupnir_glow"
+ },
+ "elements": [
+  {
+   "name": "glow_end",
+   "from": [
+    7.75,
+    -1,
+    7.75
+   ],
+   "to": [
+    8.25,
+    0,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      0,
+      5,
+      2
+     ],
+     "texture": "#1"
+    },
+    "south": {
+     "uv": [
+      4,
+      0,
+      5,
+      2
+     ],
+     "texture": "#1"
+    },
+    "east": {
+     "uv": [
+      4,
+      0,
+      5,
+      2
+     ],
+     "texture": "#1"
+    },
+    "west": {
+     "uv": [
+      4,
+      0,
+      5,
+      2
+     ],
+     "texture": "#1"
+    },
+    "down": {
+     "uv": [
+      4,
+      0,
+      5,
+      1
+     ],
+     "texture": "#1"
+    }
+   }
+  },
+  {
+   "name": "glow_ring",
+   "from": [
+    7.25,
+    -0.02,
+    7.25
+   ],
+   "to": [
+    8.75,
+    1,
+    8.75
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      0,
+      0,
+      3,
+      3
+     ],
+     "texture": "#1"
+    }
+   }
+  },
+  {
+   "name": "glow_front",
+   "from": [
+    7.75,
+    0,
+    7.2
+   ],
+   "to": [
+    8.25,
+    0.5,
+    8.8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      0,
+      5,
+      1
+     ],
+     "texture": "#1"
+    },
+    "south": {
+     "uv": [
+      4,
+      0,
+      5,
+      1
+     ],
+     "texture": "#1"
+    }
+   }
+  },
+  {
+   "name": "glow_side",
+   "from": [
+    7.2,
+    0,
+    7.75
+   ],
+   "to": [
+    8.8,
+    0.5,
+    8.25
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      4,
+      0,
+      5,
+      1
+     ],
+     "texture": "#1"
+    },
+    "west": {
+     "uv": [
+      4,
+      0,
+      5,
+      1
+     ],
+     "texture": "#1"
+    }
+   }
+  }
+ ]
+}

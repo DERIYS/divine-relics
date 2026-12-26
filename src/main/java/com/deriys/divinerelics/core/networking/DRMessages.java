@@ -13,7 +13,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public class DRMessages {
     /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir). */
-    private static final String PROTOCOL_VERSION = "1.4";
+    private static final String PROTOCOL_VERSION = "1.5";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;

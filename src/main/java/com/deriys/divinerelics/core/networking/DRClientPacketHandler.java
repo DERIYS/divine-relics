@@ -2,6 +2,8 @@ package com.deriys.divinerelics.core.networking;
 
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
+import com.deriys.divinerelics.entities.client.particle.SpearBlast;
+import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
@@ -69,10 +71,14 @@ public final class DRClientPacketHandler {
         }
     }
 
-    public static void handleSpearExplosionParticles(double x, double y, double z, double factor, double yRandom, int quantity) {
+    public static void handleSpearExplosion(SpearExplosionParticleS2CPacket.Kind kind, Vec3 place, Vec3 direction) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null) {
-            DraupnirSpear.spawnSpearExplosionParticles(level, x, y, z, factor, yRandom, quantity);
+            switch (kind) {
+                case BLAST -> SpearBlast.burst(level, place);
+                case STRIKE -> SpearBlast.strike(level, place);
+                case HIT -> SpearBlast.hit(level, place, direction);
+            }
         }
     }
 
@@ -88,8 +94,10 @@ public final class DRClientPacketHandler {
         if (level != null) {
             Entity entity = level.getEntity(entityId);
             if (entity instanceof LivingEntity livingEntity) {
-                livingEntity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> cap.setSpears(stuckSpears));
-                StuckSpearRenderer.onSpearsChanged(livingEntity, !stuckSpears.isEmpty());
+                livingEntity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> {
+                    StuckSpearRenderer.onSpearsChanged(livingEntity, cap.getSpears(), stuckSpears);
+                    cap.setSpears(stuckSpears);
+                });
             }
         }
     }

@@ -5,14 +5,13 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpears;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
-import com.deriys.divinerelics.core.networking.packets.SpearParticleS2CPacket;
+import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
 import com.deriys.divinerelics.init.DREntitiyTypes;
 import com.deriys.divinerelics.items.DraupnirSpear;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -29,7 +28,6 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -37,8 +35,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
 import javax.annotation.Nullable;
-
-import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThrownDraupnirSpear extends AbstractArrow {
     private static final EntityDataAccessor<Boolean> ID_FOIL;
@@ -50,12 +46,25 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     /** Height range (share of the hitbox height) a stuck spear goes in at: the torso and head, not the legs. */
     private static final double CORE_MIN_HEIGHT = 0.4D;
     private static final double CORE_MAX_HEIGHT = 0.9D;
+    /** How far the end of the flying spear is behind the position of the entity, and the same once it has become short, in blocks. */
+    public static final double FULL_LENGTH_BEHIND = 2.47D;
+    private static final double SHORT_LENGTH_BEHIND = 0.87D;
+    /** How far the flying spear turns around its shaft, in degrees. */
+    private static final float SPIN_PER_TICK = 50.0F;
+    /** Ticks between two particles. They rise slowly, so above a spear that stays where it is they would soon pile up. */
+    private static final int PARTICLE_INTERVAL = 4;
+    public static final int STUCK_PARTICLE_INTERVAL = 16;
+    /** Slower than this, in blocks per tick, the spear makes no wind. */
+    private static final double WINDY_SPEED = 1.0D;
+    private static final int NEVER = Integer.MAX_VALUE;
     private double throwerX;
     private double throwerY;
     private double throwerZ;
     private ItemStack spearItem;
     private boolean dealtDamage;
-    public boolean isOnGround = false;
+    /** Only known on the client: the {@link #tickCount} at which the spear sits in a block, and at which it stops turning. */
+    private int landedAt = NEVER;
+    private int spinEndsAt = NEVER;
 
     static {
         ID_FOIL = SynchedEntityData.defineId(ThrownDraupnirSpear.class, EntityDataSerializers.BOOLEAN);
@@ -95,7 +104,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
 
     /** The puff a Draupnir spear gives off at its back end, both landed in a block and stuck in an entity. */
     public static void spawnSpearParticle(Level level, double x, double y, double z) {
-        level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.WHITE_CONCRETE.defaultBlockState()),
+        level.addParticle(DRParticles.SPEAR_SPARK.get(),
                 x + (Math.random() * 0.2 - 0.1),
                 y + (Math.random() * 0.2 - 0.1),
                 z + (Math.random() * 0.2 - 0.1),
@@ -108,18 +117,56 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     }
 
     public void tick() {
-        if (this.inGroundTime > 0) {
-            this.isOnGround = true;
-        }
-
         if (this.inGroundTime > 4) {
             this.dealtDamage = true;
         }
-        if (!level.isClientSide && this.tickCount % 4 == 0) {
-            SpearParticleS2CPacket packet = new SpearParticleS2CPacket(this.getX(), this.getY(), this.getZ(), this.throwerX, this.throwerY, this.throwerZ, this.getXRot(), 1F);
-            DRMessages.sendToChunk(packet, level.getChunkAt(this.getOnPos()));
-        }
+        Vec3 before = this.position();
         super.tick();
+        if (this.level.isClientSide) {
+            this.tickLooks(before);
+        }
+    }
+
+    /** What only the client has to know: when the spear landed, its particles and its wind. */
+    private void tickLooks(Vec3 before) {
+        Vec3 way = this.position().subtract(before);
+        if (this.inGround && this.landedAt == NEVER) {
+            // A spear that hardly moves in its first tick was stuck there long before it came into sight.
+            boolean longAgo = this.tickCount <= 1 && way.lengthSqr() < 0.04D;
+            // It is drawn on its way to the block during this tick and reaches it with the next one.
+            this.landedAt = longAgo ? this.tickCount - 100 : this.tickCount + 1;
+            this.spinEndsAt = Math.min(this.spinEndsAt, this.landedAt);
+        }
+        if (this.landedAt == NEVER ? this.tickCount % PARTICLE_INTERVAL == 0 : (this.tickCount - this.landedAt) % STUCK_PARTICLE_INTERVAL == 4) {
+            Vec3 end = this.position().subtract(this.flightDirection().scale(this.landedAt == NEVER ? FULL_LENGTH_BEHIND : SHORT_LENGTH_BEHIND));
+            spawnSpearParticle(this.level, end.x, end.y, end.z);
+        }
+        if (way.lengthSqr() > WINDY_SPEED * WINDY_SPEED && !this.isInWater()) {
+            this.level.addParticle(DRParticles.SPEAR_WIND.get(), before.x, before.y, before.z, way.x, way.y, way.z);
+        }
+    }
+
+    /** How far the spear has turned around its shaft, in degrees. It stops as soon as it hits something. */
+    public float spin(float partialTick) {
+        return SPIN_PER_TICK * Math.min(this.tickCount + partialTick, this.spinEndsAt);
+    }
+
+    /** Less than 0 as long as the spear is not stuck in a block. Only known on the client. */
+    public double secondsSinceLanding(float partialTick) {
+        return ((double) this.tickCount + partialTick - this.landedAt) / 20.0D;
+    }
+
+    /** The way the tip points. Projectiles count yaw and pitch from the front of the world, other than living creatures. */
+    public Vec3 flightDirection() {
+        float yaw = this.getYRot() * Mth.DEG_TO_RAD;
+        float pitch = this.getXRot() * Mth.DEG_TO_RAD;
+        return new Vec3(Mth.sin(yaw) * Mth.cos(pitch), Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
+    }
+
+    /** The spear is much longer than its hitbox and must not vanish as long as a part of it is in sight. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(FULL_LENGTH_BEHIND);
     }
 
     protected ItemStack getPickupItem() {
@@ -138,6 +185,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
 
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity hurtEntity = hitResult.getEntity();
+        this.spinEndsAt = Math.min(this.spinEndsAt, this.tickCount);
         double damage = SPEAR_DAMAGE;
         if (hurtEntity instanceof LivingEntity livingEntity) {
             damage += EnchantmentHelper.getDamageBonus(this.spearItem, livingEntity.getMobType());
@@ -161,12 +209,10 @@ public class ThrownDraupnirSpear extends AbstractArrow {
                 if (this.spearItem.getItem() instanceof DraupnirSpear draupnirSpear && !this.level.isClientSide) {
                     draupnirSpear.addThrownSpear(this.spearItem, hurtEntity.getUUID());
                     hurtEntity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> {
-                        this.stickInto(livingEntityHurt, cap);
+                        Vec3 entry = this.stickInto(livingEntityHurt, cap);
                         DRMessages.sendToTrackingEntityAndSelf(new StuckSpearsS2CPacket(hurtEntity.getId(), cap.getSpears()), hurtEntity);
+                        DraupnirSpear.showExplosion(this.level, SpearExplosionParticleS2CPacket.Kind.HIT, entry, this.flightDirection());
                     });
-                    if (!level.isClientSide) {
-                        DraupnirSpear.sendExplosionPacket(this.level, hurtEntity.getX(), this.getY(), hurtEntity.getZ(), 1D, 0.5D, 10);
-                    }
                 }
 
                 this.doPostHurtEffects(livingEntityHurt);
@@ -179,9 +225,9 @@ public class ThrownDraupnirSpear extends AbstractArrow {
 
     /**
      * Records where and at which angle this spear went into {@code target}, in the target's body frame, so that it is
-     * drawn sticking out of that spot for as long as it stays there.
+     * drawn sticking out of that spot for as long as it stays there. Returns that spot in the world.
      */
-    private void stickInto(LivingEntity target, StuckSpears spears) {
+    private Vec3 stickInto(LivingEntity target, StuckSpears spears) {
         Vec3 motion = this.getDeltaMovement();
         AABB box = target.getBoundingBox();
         Vec3 center = box.getCenter();
@@ -201,7 +247,9 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         // The tip goes in as far as the core, unless that would bury too much of the spear to still see it.
         float depth = (float) Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH);
         float bodyYaw = target.yBodyRot * Mth.DEG_TO_RAD;
-        spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth, RAND.nextFloat() * 360.0F);
+        spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth,
+                StuckSpear.rollInFlight(this.spin(0.0F), this.getYRot(), target.yBodyRot));
+        return entry;
     }
 
     /** The point of the line through {@code from} along {@code direction} closest to the vertical axis through {@code center}. */
@@ -246,12 +294,17 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         }
 
         this.dealtDamage = p_37578_.getBoolean("DealtDamage");
+        // Not saved before: after a reload the particles of a landed spear shifted towards the world's centre (0, 0, 0).
+        this.setThrowerPos(new Vec3(p_37578_.getDouble("ThrowerX"), p_37578_.getDouble("ThrowerY"), p_37578_.getDouble("ThrowerZ")));
     }
 
     public void addAdditionalSaveData(CompoundTag p_37582_) {
         super.addAdditionalSaveData(p_37582_);
         p_37582_.put("Spear", this.spearItem.save(new CompoundTag()));
         p_37582_.putBoolean("DealtDamage", this.dealtDamage);
+        p_37582_.putDouble("ThrowerX", this.throwerX);
+        p_37582_.putDouble("ThrowerY", this.throwerY);
+        p_37582_.putDouble("ThrowerZ", this.throwerZ);
     }
 
     @Override

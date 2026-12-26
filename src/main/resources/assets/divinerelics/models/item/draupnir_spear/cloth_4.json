@@ -1,0 +1,81 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "divinerelics:item/draupnir_spear",
+  "particle": "divinerelics:item/draupnir_spear"
+ },
+ "elements": [
+  {
+   "name": "cloth_4",
+   "from": [
+    12.75,
+    12.5,
+    7.25
+   ],
+   "to": [
+    13.75,
+    16.5,
+    7.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.5,
+      0.0,
+      11.0,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      11.0,
+      0.0,
+      11.5,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      5.5,
+      2.0,
+      6.0,
+      2.25
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      6.0,
+      2.0,
+      6.5,
+      2.25
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      11.5,
+      0.0,
+      11.75,
+      2.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      11.5,
+      0.0,
+      11.75,
+      2.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

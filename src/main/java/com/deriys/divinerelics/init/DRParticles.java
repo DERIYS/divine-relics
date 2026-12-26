@@ -13,6 +13,18 @@ public class DRParticles {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES
             = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, DivineRelics.MODID);
 
+    /** What a thrown Draupnir Spear gives off at its glowing end. */
+    public static final RegistryObject<SimpleParticleType> SPEAR_SPARK = PARTICLE_TYPES.register("spear_spark",
+            () -> new SimpleParticleType(false));
+
+    /** The wind of a flying Draupnir Spear during one tick. Its "speed" is the way the spear flies in that tick. */
+    public static final RegistryObject<SimpleParticleType> SPEAR_WIND = PARTICLE_TYPES.register("spear_wind",
+            () -> new SimpleParticleType(false));
+
+    /** Splinters of wood and metal of a Draupnir Spear that has burst. */
+    public static final RegistryObject<SimpleParticleType> SPEAR_SHARD = PARTICLE_TYPES.register("spear_shard",
+            () -> new SimpleParticleType(false));
+
     /** The cold of the Leviathan Axe: mist that spreads and sinks, fluttering snow, and splinters of ice. */
     public static final RegistryObject<SimpleParticleType> FROST_MIST = PARTICLE_TYPES.register("frost_mist",
             () -> new SimpleParticleType(false));

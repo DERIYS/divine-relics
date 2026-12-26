@@ -1,19 +1,20 @@
 package com.deriys.divinerelics.items;
 
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
+import com.deriys.divinerelics.entities.client.render.DraupnirSpearItemRenderer;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.init.DRSounds;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -33,16 +34,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static com.deriys.divinerelics.effects.BifrostProtection.findNormVec;
 import static com.deriys.divinerelics.event.DREvents.ForgeEvents.bindItemToEntity;
@@ -67,6 +69,17 @@ public class DraupnirSpear extends SwordItem {
         $$1.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION));
         $$1.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
         this.defaultModifiers = $$1.build();
+    }
+
+    /** The item draws itself, because its cloth moves. */
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return DraupnirSpearItemRenderer.instance();
+            }
+        });
     }
 
     public static float getRandomPitch() {
@@ -168,7 +181,7 @@ public class DraupnirSpear extends SwordItem {
             setExplosionState(itemStack, true);
             if (!level.isClientSide) {
                 Vec2 normVec = findNormVec(player.getLookAngle());
-                sendExplosionPacket(level, player.getX() + normVec.x * 0.7, player.getY() - 1, player.getZ() + normVec.y * 0.7, 2D, 0D,25);
+                showExplosion(level, SpearExplosionParticleS2CPacket.Kind.STRIKE, new Vec3(player.getX() + normVec.x * 0.7, player.getY() + 0.08D, player.getZ() + normVec.y * 0.7), Vec3.ZERO);
             }
             player.getCooldowns().addCooldown(this, 40 * (thrownCount + 1));
             return InteractionResultHolder.consume(itemStack);
@@ -176,9 +189,9 @@ public class DraupnirSpear extends SwordItem {
         return InteractionResultHolder.fail(itemStack);
     }
 
-    public static void sendExplosionPacket(Level level, double x, double y, double z, double factor, double yRandom, int quantity) {
-        SpearExplosionParticleS2CPacket packet = new SpearExplosionParticleS2CPacket(x, y, z, factor, yRandom, quantity);
-        DRMessages.sendToChunk(packet, level.getChunkAt(new BlockPos(x, y, z)));
+    /** Shows the effect to everybody nearby, see {@link SpearExplosionParticleS2CPacket}. */
+    public static void showExplosion(Level level, SpearExplosionParticleS2CPacket.Kind kind, Vec3 place, Vec3 direction) {
+        DRMessages.sendToChunk(new SpearExplosionParticleS2CPacket(kind, place, direction), level.getChunkAt(new BlockPos(place)));
     }
 
     @Override
@@ -261,23 +274,18 @@ public class DraupnirSpear extends SwordItem {
 
         level.playSound(null, spear.getOnPos(), DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), SoundSource.PLAYERS, 2.0F, getRandomPitch());
 
-        sendExplosionPacket(level, spearX, spearY, spearZ, 1.5F, 0, 20);
+        showExplosion(level, SpearExplosionParticleS2CPacket.Kind.BLAST, blastCentre(spear), Vec3.ZERO);
     }
 
-    public static void spawnSpearExplosionParticles(Level level, double x, double y, double z, double factor, double yRandom, int quantity) {
-        BlockParticleOption particleOption = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.HONEY_BLOCK.defaultBlockState());
-        for (int i = 0; i < quantity; i++) {
-            level.addParticle(particleOption,
-                    x + (Math.random() - 0.5) * factor,
-                    y + (Math.random() - yRandom) * factor,
-                    z + (Math.random() - 0.5) * factor,
-                    0, 0, 0);
-            level.addParticle(ParticleTypes.CRIT,
-                    x + (Math.random() - 0.5) * factor,
-                    y + (Math.random() - yRandom) * factor,
-                    z + (Math.random() - 0.5) * factor,
-                    0, 0, 0);
+    /** The middle of the blast: the part of the spear that sticks out of its target. */
+    private static Vec3 blastCentre(Entity spear) {
+        if (spear instanceof ThrownDraupnirSpear thrown) {
+            return thrown.position().subtract(thrown.flightDirection().scale(0.3D));
         }
+        Vec3 body = spear.position().add(0.0D, spear.getBbHeight() * 0.6D, 0.0D);
+        return spear.getCapability(StuckSpearsProvider.STUCK_SPEARS).filter(stuck -> !stuck.getSpears().isEmpty() && spear instanceof LivingEntity)
+                .map(stuck -> StuckSpear.bodyToWorld(stuck.getSpears().get(0).pointFromTip(StuckSpear.LENGTH * 0.6D), spear.position(), ((LivingEntity) spear).yBodyRot))
+                .orElse(body);
     }
 
     @Override
