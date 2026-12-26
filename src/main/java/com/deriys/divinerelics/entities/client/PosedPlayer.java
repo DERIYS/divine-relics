@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -120,20 +121,17 @@ public final class PosedPlayer {
         if (stack.isEmpty()) {
             return ArmPose.EMPTY;
         }
-        if (player.isUsingItem() && player.getUsedItemHand() == hand) {
-            switch (stack.getUseAnimation()) {
-                case BLOCK -> {
-                    return ArmPose.BLOCK;
-                }
-                case SPEAR -> {
-                    return ArmPose.THROW_SPEAR;
-                }
-                case BOW -> {
-                    return ArmPose.BOW_AND_ARROW;
-                }
-                default -> {
-                }
-            }
+        ArmPose used = player.isUsingItem() && player.getUsedItemHand() == hand ? switch (stack.getUseAnimation()) {
+            case BLOCK -> ArmPose.BLOCK;
+            case SPEAR -> ArmPose.THROW_SPEAR;
+            case BOW -> ArmPose.BOW_AND_ARROW;
+            case CROSSBOW -> ArmPose.CROSSBOW_CHARGE;
+            case SPYGLASS -> ArmPose.SPYGLASS;
+            case TOOT_HORN -> ArmPose.TOOT_HORN;
+            default -> null;
+        } : !player.swinging && stack.getItem() instanceof CrossbowItem && CrossbowItem.isCharged(stack) ? ArmPose.CROSSBOW_HOLD : null;
+        if (used != null) {
+            return used;
         }
         ArmPose own = IClientItemExtensions.of(stack).getArmPose(player, hand, stack);
         return own == null ? ArmPose.ITEM : own;

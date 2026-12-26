@@ -106,7 +106,7 @@ All numbers are for the default settings.
 - **RU-3** Heavy attacks are always stronger than light ones, against somebody without armor and against Thor. Against one enemy a light one does 44 to 70 damage, a heavy one 85 to 140. *(Decision, Setting)*
 - **RU-4** An attack rests from the moment it lets go of the player, light and heavy ones each for themselves and for every weapon: 10 to 15 seconds and 30 to 60 seconds. Changing the rune does not shorten that. The server does not believe a client that ignores that. *(Setting, Decision)*
 - **RU-5** The player can walk, run, jump, turn and hit again as soon as the attack has done its work, while the weapon is still on its way back. Before that they stand still or walk slowly, depending on the attack. *(Decision)*
-- **RU-6** No jumps, and the body only turns and leans a little: the weapons and the effects carry the power. Arms and weapons never flip around on their way, also not back to where the game holds them. *(Decision)*
+- **RU-6** No jumps, and the body only turns and leans a little: the weapons and the effects carry the power. Arms and weapons never flip around on their way, also not back to where the game holds them, and the player stays in one piece when they sneak right afterwards. *(Decision)*
 - **RU-7** Runic attacks hurt neither their owner nor teammates, and do not go through walls. Other players take half the damage. *(Decision, Setting)*
 - **RU-8** Whoever is frozen solid can neither walk nor hit. Thor and everybody else who is large and heavy is only slowed down. *(Decision)*
 - **RU-9** Taking another item into the hand ends the attack at once. *(Decision)*

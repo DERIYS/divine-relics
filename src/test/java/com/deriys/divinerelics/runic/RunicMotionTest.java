@@ -3,6 +3,7 @@ package com.deriys.divinerelics.runic;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.PlayerPose;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -135,6 +137,18 @@ class RunicMotionTest {
                 }
             }
         }
+    }
+
+    /** The game puts the legs of somebody who sneaks farther back. Below an upright body of ours they would hang in the air behind it. */
+    @Test
+    void legsStayBelowTheHips() {
+        ModelPart leg = new ModelPart(List.of(), Map.of());
+        leg.setPos(-1.9F, 12.2F, 4.0F);
+        Vec3 hip = new Vec3(-0.12D, 0.7D, 0.05D);
+        PlayerPose.leg(leg, hip, Turn.NONE, 1.0D, 0.0D);
+        assertEquals(hip.x, PlayerPose.place(leg).x, 1.0E-4D);
+        assertEquals(hip.z, PlayerPose.place(leg).z, 1.0E-4D);
+        assertEquals(12.2F, leg.y, 1.0E-4F, "the feet still belong to the game");
     }
 
     /** When the player is free again, the weapon goes back into the hand calmly. */

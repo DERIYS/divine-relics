@@ -77,17 +77,18 @@ public final class MeteoricSlam extends Strike {
         }
         for (LivingEntity target : targets) {
             Vec3 away = Wielder.away(feet, target, ahead.scale(-1.0D));
-            if (away.dot(ahead) < 0.0D) {
-                this.blade(target, away.scale(0.55D).add(0.0D, 0.34D, 0.0D));
+            if (away.dot(ahead) < 0.0D && this.blade(target, away.scale(0.55D).add(0.0D, 0.34D, 0.0D))) {
                 this.wielder.tell(RunicEvent.Kind.BLADES_TEAR, target, away, 0);
             }
         }
     }
 
-    private void blade(LivingEntity target, Vec3 push) {
-        if (this.wielder.hit(target, RunicSettings.METEORIC_BLADES.get(), Wielder.Element.FIRE, push)) {
+    private boolean blade(LivingEntity target, Vec3 push) {
+        boolean hurt = this.wielder.hit(target, RunicSettings.METEORIC_BLADES.get(), Wielder.Element.FIRE, push);
+        if (hurt) {
             target.setSecondsOnFire(2);
         }
+        return hurt;
     }
 
     /** The stones come out of the ground where enemies are in front of the player, and in between. */
