@@ -101,6 +101,12 @@
         "divinerelics:leviathan_return"
       ]
     },
+    "leviathan_catch": {
+      "subtitle": "sounds.divinerelics.leviathan_catch",
+      "sounds": [
+        "divinerelics:leviathan_catch"
+      ]
+    },
     "leviathan_throw": {
       "subtitle": "sounds.divinerelics.leviathan_throw",
       "sounds": [

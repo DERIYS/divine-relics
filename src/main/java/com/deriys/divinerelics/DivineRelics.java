@@ -47,6 +47,7 @@ public class DivineRelics
         DRSounds.register(modEventBus);
         DREffects.register(modEventBus);
         DREntitiyTypes.register(modEventBus);
+        DRParticles.register(modEventBus);
         DRConfiguredFeatures.register(modEventBus);
         DRPlacedFeatures.register(modEventBus);
         DRStructures.register(modEventBus);

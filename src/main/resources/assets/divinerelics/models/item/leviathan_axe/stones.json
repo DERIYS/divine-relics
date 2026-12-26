@@ -1,0 +1,83 @@
+{
+ "render_type": "divinerelics:unshaded",
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "divinerelics:item/leviathan_axe",
+  "particle": "divinerelics:item/leviathan_axe"
+ },
+ "elements": [
+  {
+   "name": "rune_stone_0",
+   "from": [
+    6.5,
+    13.5,
+    7.45
+   ],
+   "to": [
+    8,
+    15.0,
+    8.55
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.25,
+      4.25,
+      11.0,
+      5.0
+     ],
+     "texture": "#0",
+     "tintindex": 256
+    },
+    "south": {
+     "uv": [
+      10.25,
+      4.25,
+      11.0,
+      5.0
+     ],
+     "texture": "#0",
+     "tintindex": 256
+    }
+   }
+  },
+  {
+   "name": "rune_stone_1",
+   "from": [
+    6.5,
+    11.5,
+    7.45
+   ],
+   "to": [
+    8,
+    13.0,
+    8.55
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.25,
+      4.25,
+      11.0,
+      5.0
+     ],
+     "texture": "#0",
+     "tintindex": 257
+    },
+    "south": {
+     "uv": [
+      10.25,
+      4.25,
+      11.0,
+      5.0
+     ],
+     "texture": "#0",
+     "tintindex": 257
+    }
+   }
+  }
+ ]
+}

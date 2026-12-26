@@ -173,10 +173,13 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Leviathan Axe Shoot Power", 3f, 0f, 10f);
         LEVIATHAN_AXE_THROW_COOLDOWN = BUILDER.comment("Cooldown period before the Leviathan Axe can be thrown again (in ticks).")
                 .define("Leviathan Axe Throw Cooldown", 0);
-        LEVIATHAN_AXE_FREEZE_TIME_HIT = BUILDER.comment("Number of ticks a target is frozen upon being hit by the Leviathan Axe.")
-                .define("Melee Freeze Time", 60);
-        THROWN_LEVIATHAN_FROZEN_TICKS_HIT = BUILDER.comment("Number of ticks a target is frozen upon being hit by a thrown Leviathan Axe.")
-                .define("Thrown Hit Freeze Time", 400);
+        // These two were called "Melee Freeze Time" (60) and "Thrown Hit Freeze Time" (400) when the numbers did not mean real time yet.
+        // With the new names, the old values that are still in everybody's settings file are dropped; otherwise the axe would freeze for
+        // twice as long as intended.
+        LEVIATHAN_AXE_FREEZE_TIME_HIT = BUILDER.comment("Number of ticks a target is frozen upon being hit by the Leviathan Axe (20 ticks are one second). Further hits make it longer.")
+                .define("Melee Axe Freeze Time", 30);
+        THROWN_LEVIATHAN_FROZEN_TICKS_HIT = BUILDER.comment("Number of ticks a target is frozen upon being hit by a thrown Leviathan Axe (20 ticks are one second). At 200 it is frozen through, and loses health, for about 6 of the 10 seconds.")
+                .define("Thrown Axe Freeze Time", 200);
         THROWN_LEVIATHAN_RETURNING_SPEED = BUILDER.comment("Speed at which a thrown Leviathan Axe returns to the player.")
                 .defineInRange("Thrown Leviathan Returning Speed", 3.0f, 0f, 10f);
 

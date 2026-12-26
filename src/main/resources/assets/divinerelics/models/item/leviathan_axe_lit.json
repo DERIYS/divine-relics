@@ -1,0 +1,151 @@
+{
+ "loader": "forge:composite",
+ "gui_light": "front",
+ "textures": {
+  "particle": "divinerelics:item/leviathan_axe"
+ },
+ "children": {
+  "axe": {
+   "parent": "divinerelics:item/leviathan_axe/axe"
+  },
+  "stones": {
+   "parent": "divinerelics:item/leviathan_axe/stones"
+  },
+  "runes": {
+   "parent": "divinerelics:item/leviathan_axe/runes"
+  }
+ },
+ "item_render_order": [
+  "axe",
+  "stones",
+  "runes"
+ ],
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "translation": [
+    0,
+    5.25,
+    2.25
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    -90,
+    0
+   ],
+   "translation": [
+    0,
+    5,
+    2.25
+   ],
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    -12.5,
+    90,
+    3
+   ],
+   "translation": [
+    2,
+    0,
+    -1.25
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    -90,
+    12
+   ],
+   "translation": [
+    3.75,
+    0.75,
+    -2.5
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    -22.5
+   ],
+   "translation": [
+    -0.5,
+    10,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "gui": {
+   "rotation": [
+    0,
+    -180,
+    45
+   ],
+   "translation": [
+    1.5,
+    0.25,
+    0
+   ],
+   "scale": [
+    0.55,
+    0.55,
+    0.55
+   ]
+  },
+  "head": {
+   "rotation": [
+    0,
+    -90,
+    -45
+   ],
+   "translation": [
+    0,
+    4.25,
+    -15.5
+   ],
+   "scale": [
+    1.25,
+    1.25,
+    1.25
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    45
+   ],
+   "translation": [
+    -1.5,
+    0.75,
+    -0.75
+   ],
+   "scale": [
+    0.75,
+    0.75,
+    0.75
+   ]
+  }
+ }
+}

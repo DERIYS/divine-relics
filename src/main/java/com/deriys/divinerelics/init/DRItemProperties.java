@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.init;
 
+import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.entities.client.render.WeaponRunes;
 import com.deriys.divinerelics.items.DwarvenCompass;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -12,6 +14,7 @@ public class DRItemProperties {
         makeUsing(DRItems.DRAUPNIR_SPEAR.get());
         makeUsing(DRItems.MJOLNIR.get());
         makeUsing(DRItems.LEVIATHAN_AXE.get());
+        makeLit(DRItems.LEVIATHAN_AXE.get(), WeaponRunes.LEVIATHAN_AXE);
         makeDwarvenCompassAngle((DwarvenCompass) DRItems.DWARVEN_COMPASS.get());
     }
 
@@ -25,6 +28,11 @@ public class DRItemProperties {
         ItemProperties.register(item, new ResourceLocation("using"), (stack, level, player, number) -> {
             return player != null && player.isUsingItem() && player.getUseItem() == stack ? 1.0F : 0.0F;
         });
+    }
+
+    private static void makeLit(Item item, WeaponRunes runes) {
+        ItemProperties.register(item, new ResourceLocation(DivineRelics.MODID, "lit"), (stack, level, holder, seed) ->
+                runes.prepare(stack, level, holder, seed) ? 1.0F : 0.0F);
     }
 
     private static void makeDwarvenCompassAngle(DwarvenCompass compass) {

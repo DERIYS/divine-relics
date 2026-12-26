@@ -10,16 +10,16 @@
     },
     {
       "type": "patchouli:crafting",
-      "title": "Levithan Handle",
+      "title": "Leviathan Handle",
       "recipe": "divinerelics:leviathan_handle",
-      "text": "Obtaining this weapon involves both crafting and trading. $(br2)Firstly, one must craft the $(l)Levithan Handle$()."
+      "text": "Obtaining this weapon involves both crafting and trading. $(br2)Firstly, one must craft the $(l)Leviathan Handle$()."
     },
     {
       "type": "patchouli:crafting",
-      "title": "Levithan Head",
+      "title": "Leviathan Head",
       "recipe": "divinerelics:leviathan_head",
       "border": true,
-      "text": "Secondly, one will also need to craft the $(l)Levithan Head$()."
+      "text": "Secondly, one will also need to craft the $(l)Leviathan Head$()."
     },
     {
       "type": "patchouli:spotlight",

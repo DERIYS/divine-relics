@@ -3,7 +3,6 @@ package com.deriys.divinerelics.items;
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.entity.ThrownLeviathanAxe;
-import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRSounds;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
@@ -37,7 +36,12 @@ public class LeviathanAxe extends AxeItem {
     public static final double BASE_DAMAGE = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get();
     public static final double BASE_ATTACK_SPEED = DivineRelicsCommonConfig.LEVIATHAN_AXE_ATTACK_SPEED.get();
     public static final double SHOOT_POWER = DivineRelicsCommonConfig.LEVIATHAN_AXE_SHOOT_POWER.get();
-    public static final int FREEZE_TIME = DivineRelicsCommonConfig.LEVIATHAN_AXE_FREEZE_TIME_HIT.get();
+    /**
+     * Minecraft thaws twice as fast as it freezes: outside of powder snow it takes away 2 of its "frozen ticks" in every tick. To keep
+     * somebody frozen for the time from the settings, twice that number is needed.
+     */
+    public static final int FROZEN_TICKS_PER_TICK = 2;
+    public static final int FREEZE_TIME = DivineRelicsCommonConfig.LEVIATHAN_AXE_FREEZE_TIME_HIT.get() * FROZEN_TICKS_PER_TICK;
     private final Multimap<Attribute, AttributeModifier> defaultModifiers;
 
     public LeviathanAxe(Tier p_40521_, float p_40522_, float p_40523_, Properties p_40524_) {
@@ -103,18 +107,15 @@ public class LeviathanAxe extends AxeItem {
         return InteractionResultHolder.consume(itemStack);
     }
 
+    /**
+     * Every melee hit freezes its target a bit longer, players and mobs alike.
+     * <p>
+     * The game only calls this once a hit has really landed. Hits that were blocked or dodged, and targets that cannot be
+     * hurt (creative players, Brok and Sindri), never get here, so they do not freeze either.
+     */
     @Override
-    public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
-        if (entity instanceof LivingEntity livingEntity && !player.getLevel().isClientSide && entity.isAlive()) {
-            // Creative mode and Bifrost protection are properties of the target (as for the thrown axe), not the attacker.
-            if (entity instanceof Player target && !target.getAbilities().instabuild && !target.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
-                livingEntity.setTicksFrozen(livingEntity.getTicksFrozen() + FREEZE_TIME);
-            }
-        }
-        return super.onLeftClickEntity(stack, player, entity);
-    }
-
-    public boolean hurtEnemy(ItemStack p_43390_, LivingEntity p_43391_, LivingEntity p_43392_) {
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        target.setTicksFrozen(target.getTicksFrozen() + FREEZE_TIME);
         return true;
     }
 

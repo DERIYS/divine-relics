@@ -130,6 +130,9 @@ public class DRSounds {
             registerSoundEvent("leviathan_return");
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_THROW =
             registerSoundEvent("leviathan_throw");
+    /** The called axe lands in the hand. */
+    public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_CATCH =
+            registerSoundEvent("leviathan_catch");
 
     public static final RegistryObject<SoundEvent> HARMONY =
             registerSoundEvent("harmony");
