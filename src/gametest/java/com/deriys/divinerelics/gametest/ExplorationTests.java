@@ -1,0 +1,818 @@
+package com.deriys.divinerelics.gametest;
+
+import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DRItems;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.Util;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.RecordItem;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.DerivedLevelData;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.forgespi.locating.IModFile;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Finding things and making progress: the guidebook, advancements, the Dwarven Compass, the structures in the world, world
+ * creation and the music discs.
+ * <p>
+ * The world of the arenas is flat and has no structures of the mod. Tests that need them send their player to an "explorer
+ * world": a normal Minecraft overworld with a fixed seed, made only for these tests next to the test world.
+ */
+@GameTestHolder("divinerelics")
+@PrefixGameTestTemplate(false)
+public class ExplorationTests {
+    private static final String SHOP = "brok_and_sindri_shop";
+    private static final String MINES = "dwarven_mines";
+    private static final String CRATER = "asgardian_crater";
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues");
+
+    // ---------------------------------------------------------------- the guidebook
+
+    /**
+     * WHAT: A new player finds the guidebook in the inventory, exactly one. Joining again or dying does not bring another one.
+     * WHY: EX-1 (Changes, Text).
+     * HOW: A player joins for the first time, reconnects, dies and respawns; the guidebooks they carry are counted each time.
+     *      A second newcomer must get a book of their own.
+     */
+    @GameTest(template = Arena.SMALL, batch = "exploration")
+    public static void guidebook_isGivenToNewPlayersOnce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer newcomer = arena.player("newcomer", 0, 0, 0);
+        arena.after(10, () -> {
+            arena.expect(guidebooks(newcomer) == 1, "A new player should have one guidebook but has " + guidebooks(newcomer));
+            TestPlayer again = newcomer.reconnect();
+            arena.after(10, () -> {
+                arena.expect(guidebooks(again) == 1, "After joining again the player should still have one guidebook but has " + guidebooks(again));
+                again.hurt(DamageSource.OUT_OF_WORLD, 1000);
+                TestPlayer reborn = again.respawn(arena.at(4, 0, 4));
+                TestPlayer second = arena.player("second", -4, 0, -4);
+                arena.after(10, () -> {
+                    arena.expect(guidebooks(reborn) == 0, "The book is a one-time gift, but after dying the player got " + guidebooks(reborn) + " more");
+                    arena.expect(guidebooks(second) == 1, "Another new player should get a guidebook too but has " + guidebooks(second));
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- advancements
+
+    /**
+     * WHAT: Getting an item grants the advancement whose text describes it, and no other.
+     * WHY: EX-3 (Text: the descriptions of the advancements, for example "Acquire Hacksilver").
+     * HOW: One new player per item gets only that item. A moment later exactly the matching advancement of the mod must be done,
+     *      apart from "Divine Relics", which everyone gets at the start.
+     */
+    @GameTest(template = Arena.SMALL, batch = "exploration", timeoutTicks = 400)
+    public static void advancements_areGrantedForTheirItems(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<String[]> cases = new ArrayList<>(List.of(
+                new String[]{"hacksilver", "Who chopped it?"},
+                new String[]{"svartalfheim_steel_nugget", "Dwarven Remnants"},
+                new String[]{"asgardian_steel_nugget", "Why so little?"},
+                new String[]{"asgardian_steel_ingot", "The Gold of the Aesir"},
+                new String[]{"divine_mead", "The Drink of the Worthy"},
+                new String[]{"mjolnir", "The Hammer of Thor"},
+                new String[]{"leviathan_axe", "The Frostbound Fury"},
+                new String[]{"draupnir_spear", "Lethal Reproduction"},
+                new String[]{"guardian_shield", "Shield that guards the realm of men"},
+                new String[]{"heimdall_gauntlet", "His favourite toy"},
+                new String[]{"motosignir", "Don't show this to the Wall of Asgard"},
+                new String[]{"yggdrasil_branch", "One Branch to unite them all..."}));
+        for (String kind : List.of("sword", "pickaxe", "axe", "shovel", "hoe")) {
+            cases.add(new String[]{"svartalfheim_steel_" + kind, "Wow... Dwarfes really knew their stuff"});
+            cases.add(new String[]{"asgardian_steel_" + kind, "It's sharp!"});
+        }
+        for (int i = 0; i < cases.size(); i++) {
+            String item = cases.get(i)[0];
+            String advancement = cases.get(i)[1];
+            arena.after(1 + 6 * i, () -> {
+                TestPlayer finder = arena.player("finder", 0, 0, 0);
+                arena.after(2, () -> {
+                    arena.expect(advancements(finder).equals(Set.of("Divine Relics")), "A new player should only have the first advancement but has " + advancements(finder));
+                    finder.getInventory().add(new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("divinerelics", item))));
+                    arena.after(3, () -> {
+                        arena.expect(advancements(finder).equals(Set.of("Divine Relics", advancement)),
+                                "Getting " + item + " should grant \"" + advancement + "\", but the player now has " + advancements(finder));
+                        finder.leave();
+                    });
+                });
+            });
+        }
+        arena.after(10 + 6 * cases.size(), arena::succeed);
+    }
+
+    /**
+     * WHAT: "Obtain Asgardian Steel" is about the nuggets that ore gives. Raw Asgardian Steel alone does not count.
+     * WHY: EX-9 (Decision).
+     * HOW: A new player gets raw steel: no new advancement. Then a nugget: now it must be granted.
+     */
+    @GameTest(template = Arena.SMALL, batch = "exploration")
+    public static void advancements_rawAsgardianSteelDoesNotCount(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer finder = arena.player("finder", 0, 0, 0);
+        arena.after(2, () -> {
+            finder.getInventory().add(new ItemStack(DRItems.RAW_ASGARDIAN_STEEL.get()));
+            arena.after(3, () -> {
+                arena.expect(advancements(finder).equals(Set.of("Divine Relics")), "Raw steel should not grant anything, but the player has " + advancements(finder));
+                finder.getInventory().add(new ItemStack(DRItems.ASGARDIAN_STEEL_NUGGET.get()));
+                arena.after(3, () -> {
+                    arena.expect(advancements(finder).contains("Why so little?"), "A nugget should grant \"Why so little?\"");
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: Entering a Brok and Sindri Shop, the Dwarven Mines or an Asgardian Crater grants the advancement for finding it.
+     * WHY: EX-3 (Text: "Find Brok and Sindri Shop", "Find Ancient Dwarven Mines", "Find Asgardian Crater").
+     * HOW: In the explorer world a player floats high above each of the three places for more than a second, which must not count,
+     *      and is then put inside for as long. (Once a second the game looks where its players are.)
+     */
+    @GameTest(template = Arena.SMALL, batch = "explorerWorld", timeoutTicks = 6000)
+    public static void advancements_areGrantedForFoundPlaces(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel world = ExplorerWorld.open(arena);
+        TestPlayer scout = arena.player("scout", 0, 0, 0);
+        scout.setNoGravity(true);
+        scout.getAbilities().invulnerable = true;
+        visit(arena, world, scout, new ArrayList<>(List.of(
+                new String[]{SHOP, "Huldra Brothers"}, new String[]{MINES, "Mines of Dwarvia"}, new String[]{CRATER, "Echoes of Asgard"})));
+    }
+
+    private static void visit(Arena arena, ServerLevel world, TestPlayer scout, List<String[]> places) {
+        if (places.isEmpty()) {
+            arena.succeed();
+            return;
+        }
+        String[] place = places.remove(0);
+        Site site = ExplorerWorld.nearest(world, place[0], Vec3.ZERO);
+        whenLoaded(arena, world, site.box(), () -> {
+            // Inside means inside one of the rooms, not just somewhere between them.
+            Vec3 inside = Vec3.atCenterOf(site.start().getPieces().get(0).getBoundingBox().getCenter());
+            scout.travelTo(world, new Vec3(inside.x, 300, inside.z));
+            arena.after(25, () -> {
+                arena.expect(!advancements(scout).contains(place[1]), "Floating high above should not count as finding the " + place[0]);
+                scout.travelTo(world, inside);
+                arena.after(25, () -> {
+                    arena.expect(advancements(scout).contains(place[1]), "Being in the " + place[0] + " should grant \"" + place[1] + "\", but the player only has " + advancements(scout));
+                    visit(arena, world, scout, places);
+                });
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- the Dwarven Compass
+
+    /**
+     * WHAT: The Dwarven Compass tells the distance to the nearest Brok and Sindri Shop and, after shift + right-click, to the
+     *       nearest Dwarven Mines. The game keeps running smoothly while it searches.
+     * WHY: EX-4 (Guide, Text), EX-5 (no freezing).
+     * HOW: A player in the explorer world uses the compass, at a place where one shop is about 850 blocks away and another one
+     *      about 1850. The test works out by itself where the nearest shop and mines are (it checks every possible place around)
+     *      and compares the distances. They may differ by 40 blocks, because the places are that big and it is not defined which
+     *      part of them the compass means. No tick may take longer than one second meanwhile. Then the player goes to the mines
+     *      and asks again.
+     */
+    @GameTest(template = Arena.SMALL, batch = "compassInExplorerWorld", timeoutTicks = 6000)
+    public static void compass_findsTheNearestShopAndMines(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel world = ExplorerWorld.open(arena);
+        TestPlayer traveller = arena.player("traveller", 0, 0, 0);
+        traveller.setNoGravity(true);
+        traveller.getAbilities().invulnerable = true;
+        Vec3 start = new Vec3(0, 200, -700);
+        double shop = ExplorerWorld.nearest(world, SHOP, start).distanceTo(start);
+        Site mines = ExplorerWorld.nearest(world, MINES, start);
+        double wayToTheMines = mines.distanceTo(start);
+        long[] longestTick = keepNormalSpeed(arena);
+        // The world has to be there before the player: the game stands still while it makes the place somebody is sent to.
+        whenLoaded(arena, world, around(start, 80), () -> {
+            traveller.travelTo(world, start);
+            traveller.hold(ForgeRegistries.ITEMS.getValue(new ResourceLocation("divinerelics", "dwarven_compass")));
+            longestTick[0] = 0;
+            traveller.rightClick();
+            arena.when(() -> toldDistance(traveller, "Shop") >= 0, () -> {
+                arena.expectNear(toldDistance(traveller, "Shop"), shop, 40, "The distance to the nearest Brok and Sindri Shop");
+                traveller.setShiftKeyDown(true);
+                traveller.rightClick();
+                traveller.setShiftKeyDown(false);
+                arena.when(() -> toldDistance(traveller, "Mines") >= 0, () -> {
+                    arena.expectNear(toldDistance(traveller, "Mines"), wayToTheMines, 40, "The distance to the nearest Dwarven Mines");
+                    arena.expect(longestTick[0] < 1000, "The game should keep running while the compass searches, but stood still for " + longestTick[0] + " ms");
+                    Vec3 aboveTheMines = mines.centre().add(0, 100, 0);
+                    whenLoaded(arena, world, around(aboveTheMines, 16), () -> {
+                        traveller.travelTo(world, aboveTheMines);
+                        traveller.clearMailbox();
+                        traveller.rightClick();
+                        arena.when(() -> toldDistance(traveller, "Mines") >= 0, () -> {
+                            arena.expectNear(toldDistance(traveller, "Mines"), 0, 40, "The distance to the Dwarven Mines when the player is right above them");
+                            arena.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** The part of the world this many blocks around a position. */
+    private static BoundingBox around(Vec3 middle, int blocks) {
+        return new BoundingBox(new BlockPos(middle)).inflatedBy(blocks);
+    }
+
+    /**
+     * WHAT: Where there is nothing to find, the compass says so. It neither names a distance nor freezes the game.
+     * WHY: EX-5 (Text: "Could not find the structure.", Changes).
+     * HOW: A player uses the compass in the flat test world, which has no shops and no mines, for both kinds of places. Within a
+     *      minute the message must come each time, and no tick may take longer than one second.
+     */
+    @GameTest(template = Arena.SMALL, batch = "compassInFlatWorld", timeoutTicks = 2400)
+    public static void compass_saysWhenNothingIsFound(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer traveller = arena.player("traveller", 0, 0, 0);
+        traveller.hold(ForgeRegistries.ITEMS.getValue(new ResourceLocation("divinerelics", "dwarven_compass")));
+        long[] longestTick = keepNormalSpeed(arena);
+        Predicate<String> notFound = line -> line.contains("Could not find");
+        traveller.rightClick();
+        arena.when(() -> traveller.chat().stream().anyMatch(notFound), () -> {
+            int afterFirst = arena.time();
+            arena.expect(toldDistance(traveller, "Shop") == -1, "There is nothing here, but the compass says " + traveller.chat());
+            traveller.clearMailbox();
+            traveller.setShiftKeyDown(true);
+            traveller.rightClick();
+            traveller.setShiftKeyDown(false);
+            arena.when(() -> traveller.chat().stream().anyMatch(notFound), () -> {
+                arena.expect(traveller.chat().stream().anyMatch(line -> line.contains("Mines")), "Shift + right-click should switch to the Dwarven Mines, the chat says " + traveller.chat());
+                arena.expect(toldDistance(traveller, "Mines") == -1, "There is nothing here, but the compass says " + traveller.chat());
+                arena.expect(longestTick[0] < 1000, "The game should keep running while the compass searches, but stood still for " + longestTick[0] + " ms");
+                arena.expect(afterFirst < 1200 && arena.time() - afterFirst < 1200, "The answer should come within a minute each time, not after " + afterFirst + " and " + (arena.time() - afterFirst) + " ticks");
+                arena.succeed();
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- structures and world creation
+
+    /**
+     * WHAT: Every structure of the mod can appear in a normal world.
+     * WHY: EX-6 (Guide).
+     * HOW: Goes through a wide area of a normal world with a fixed seed, asks the world generator to build each kind of structure at
+     *      the places where it may stand, and expects at least one of each.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void structures_allAppearInANormalWorld(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Plan plan = Plan.forSeed(arena.level().getServer(), ExplorerWorld.SEED);
+        for (String name : STRUCTURES) {
+            arena.expect(structureSets(plan.registries()).containsKey(name), "There are no rules where to generate the " + name);
+            // About 10 x 10 possible places for each kind.
+            List<Site> sites = plan.sites(arena.level(), name, 5);
+            arena.expect(!sites.isEmpty(), "Not a single " + name + " would be generated in a large part of the world");
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Every part that was built for the mod's structures really appears somewhere, for example each side room of the mines.
+     * WHY: EX-6 (Guide). A room that is never generated is one that no player will ever see.
+     * HOW: Lets the world generator plan the structures of several worlds and notes which building parts it uses. In the end every
+     *      structure file of the mod must have been used at least once.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void structures_allTheirPartsAreUsed(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MinecraftServer server = arena.level().getServer();
+        Set<String> unused = new TreeSet<>();
+        server.getResourceManager().listResources("structures", file -> file.getPath().endsWith(".nbt")).keySet().stream()
+                .filter(file -> file.getNamespace().equals("divinerelics") && !file.getPath().contains("gametest"))
+                .forEach(file -> unused.add(file.getPath().replace("structures/", "").replace(".nbt", "")));
+        arena.expect(unused.size() >= 30, "Test set-up: the mod has more than 30 structure files, found " + unused.size());
+        for (String name : STRUCTURES) {
+            // The rarest rooms of the mines are one in nine, so one world is not enough to see them all.
+            for (long seed = 0; seed < 20 && unused.stream().anyMatch(part -> part.startsWith(name)); seed++) {
+                Plan.forSeed(server, seed).sites(arena.level(), name, 3).forEach(site -> unused.removeAll(site.parts()));
+            }
+        }
+        arena.expect(unused.isEmpty(), "These parts were built but never appear in any world: " + unused);
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Every Brok and Sindri Shop contains both brothers.
+     * WHY: EX-6 (Guide: "it is here that you can forge profitable trade relations with the legendary Huldra brothers").
+     * HOW: Lets the explorer world generate the shop nearest to the middle, waits two seconds and counts the brothers in it.
+     */
+    @GameTest(template = Arena.SMALL, batch = "explorerWorld", timeoutTicks = 6000)
+    public static void shop_containsBrokAndSindri(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel world = ExplorerWorld.open(arena);
+        Site shop = ExplorerWorld.nearest(world, SHOP, Vec3.ZERO);
+        whenLoaded(arena, world, shop.box(), () -> arena.after(40, () -> {
+            for (String brother : List.of("brok", "sindri")) {
+                long found = world.getEntitiesOfClass(LivingEntity.class, AABB.of(shop.box()).inflate(8), LivingEntity::isAlive).stream()
+                        .filter(entity -> new ResourceLocation("divinerelics", brother).equals(ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()))).count();
+                arena.expect(found == 1, "The shop at " + shop.centre() + " should have one " + brother + " but has " + found);
+            }
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore.
+     * WHY: EX-6 (Guide: "the best place to seek it", "the primary source of the rarest Asgardian Steel").
+     * HOW: Lets the explorer world generate the mines and the crater nearest to the middle and counts the ore blocks inside. The mines
+     *      must have at least ten, more than a chance find in ordinary caves.
+     */
+    @GameTest(template = Arena.SMALL, batch = "explorerWorld", timeoutTicks = 6000)
+    public static void minesAndCraters_containTheirOres(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel world = ExplorerWorld.open(arena);
+        Site mines = ExplorerWorld.nearest(world, MINES, Vec3.ZERO);
+        Site crater = ExplorerWorld.nearest(world, CRATER, Vec3.ZERO);
+        whenLoaded(arena, world, mines.box(), () -> whenLoaded(arena, world, crater.box(), () -> {
+            int svartalfheim = countBlocks(world, mines, Set.of("svartalfheim_steel_ore", "deepslate_svartalfheim_steel_ore"));
+            arena.expect(svartalfheim >= 10, "The mines at " + mines.centre() + " should be rich in Svartalfheim Steel Ore but have " + svartalfheim);
+            int asgardian = countBlocks(world, crater, Set.of("asgardian_steel_ore", "deepslate_asgardian_steel_ore", "obsidian_asgardian_steel_ore"));
+            arena.expect(asgardian >= 1, "The crater at " + crater.centre() + " should contain Asgardian Steel Ore but has none");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: No mines and no crater come out empty: each one has its ore, wherever it is generated.
+     * WHY: EX-6 (Guide).
+     * HOW: Lets the world generator plan the mines and craters of several worlds and counts the ore blocks in the building parts it
+     *      chose for each of them.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void minesAndCraters_areNeverEmpty(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Map<String, String> ores = Map.of(MINES, "svartalfheim_steel_ore", CRATER, "asgardian_steel_ore");
+        Map<String, Integer> oresInPart = new HashMap<>();
+        ores.forEach((name, ore) -> {
+            int places = 0;
+            for (long seed = 0; seed < 8; seed++) {
+                for (Site site : Plan.forSeed(arena.level().getServer(), seed).sites(arena.level(), name, 3)) {
+                    int found = 0;
+                    for (String part : site.parts()) {
+                        found += oresInPart.computeIfAbsent(part, file -> countInFile(arena, file, ore));
+                    }
+                    arena.expect(found > 0, "The " + name + " at " + site.centre() + " in the world with the seed " + seed + " has no " + ore + ", only " + site.parts());
+                    places++;
+                }
+            }
+            arena.expect(places >= 10, "Test set-up: there should be more than " + places + " " + name + " to look at");
+        });
+        arena.succeed();
+    }
+
+    /** Ore blocks (in stone, deepslate or obsidian) in one structure file. */
+    private static int countInFile(Arena arena, String file, String ore) {
+        StructureTemplate template = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", file));
+        int count = 0;
+        for (String variant : List.of("", "deepslate_", "obsidian_")) {
+            Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("divinerelics", variant + ore));
+            count += block == null || block == Blocks.AIR ? 0 : template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block).size();
+        }
+        return count;
+    }
+
+    /**
+     * WHAT: The rules which structure keeps its distance from which other one never go round in a circle.
+     * WHY: EX-7 (Decision). If A looks for B, B for C and C for A again, Minecraft never finishes and the world cannot be created.
+     * HOW: Follows the "keep away from" rules of every kind of structure in the game, also those of Minecraft, and expects to reach
+     *      an end each time.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation")
+    public static void structureSpacing_neverGoesInACircle(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        RegistryAccess registries = arena.level().registryAccess();
+        Map<String, String> avoids = new TreeMap<>();
+        registries.registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).entrySet().forEach(entry -> {
+            JsonElement rules = StructurePlacement.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, registries), entry.getValue().placement()).getOrThrow(false, problem -> { });
+            if (rules.getAsJsonObject().has("exclusion_zone")) {
+                avoids.put(entry.getKey().location().toString(), rules.getAsJsonObject().getAsJsonObject("exclusion_zone").get("other_set").getAsString());
+            }
+        });
+        arena.expect(!avoids.isEmpty(), "Test set-up: at least Minecraft's own pillager outposts keep away from villages");
+        for (String start : avoids.keySet()) {
+            List<String> path = new ArrayList<>(List.of(start));
+            for (String next = avoids.get(start); next != null; next = avoids.get(next)) {
+                arena.expect(!path.contains(next), "These structures avoid each other in a circle: " + String.join(" -> ", path) + " -> " + next);
+                path.add(next);
+            }
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: A world can be created with any seed.
+     * WHY: EX-7 (Decision). The seeds 10, 22, 73, 86 and 98 are known to have been difficult.
+     * HOW: For the seeds 0 to 300 the game decides for every chunk within 32 chunks of the middle whether a structure of the mod
+     *      starts there, as it does while creating a world. It must come to a decision everywhere. No world is really created.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation")
+    public static void worldCreation_worksForManySeeds(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Plan plan = Plan.forSeed(arena.level().getServer(), 0);
+        List<Long> impossible = new ArrayList<>();
+        int structures = 0;
+        for (long seed = 0; seed <= 300; seed++) {
+            try {
+                for (StructureSet set : structureSets(plan.registries()).values()) {
+                    for (int x = -32; x <= 32; x++) {
+                        for (int z = -32; z <= 32; z++) {
+                            structures += set.placement().isStructureChunk(plan.generator(), plan.random(), seed, x, z) ? 1 : 0;
+                        }
+                    }
+                }
+            } catch (StackOverflowError endless) {
+                impossible.add(seed);
+            }
+        }
+        arena.expect(impossible.isEmpty(), "Worlds with these seeds cannot be created: " + impossible);
+        arena.expect(structures > 300, "Test set-up: there should be structures in most of the worlds, found only " + structures);
+        arena.succeed();
+    }
+
+    // ---------------------------------------------------------------- music
+
+    /**
+     * WHAT: The three music discs play in a jukebox and can be taken out again.
+     * WHY: EX-8 (Minecraft).
+     * HOW: A player puts each disc into a jukebox. The player's game must be told to play exactly this disc, and the mod must bring a
+     *      sound file for it. A second click must return the disc and stop the music.
+     */
+    @GameTest(template = Arena.SMALL, batch = "exploration")
+    public static void musicDiscs_playInAJukebox(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer listener = arena.player("listener", 0, 0, 0);
+        List<String> discs = List.of("thor_fight_music_disc", "harmony_music_disc", "scape_theme_music_disc");
+        for (int i = 0; i < discs.size(); i++) {
+            Item disc = ForgeRegistries.ITEMS.getValue(new ResourceLocation("divinerelics", discs.get(i)));
+            BlockPos jukebox = arena.block(2 * i - 2, 0, 2);
+            arena.level().setBlockAndUpdate(jukebox, Blocks.JUKEBOX.defaultBlockState());
+            listener.clearMailbox();
+            listener.hold(disc);
+            listener.rightClickBlock(jukebox, Direction.UP);
+            arena.expect(playedDisc(listener, jukebox) == Item.getId(disc), "The jukebox should play " + discs.get(i));
+            arena.expect(listener.getMainHandItem().isEmpty(), "The disc " + discs.get(i) + " should be in the jukebox, not in the hand");
+            ResourceLocation sound = ((RecordItem) disc).getSound().getLocation();
+            arena.expect(hasSoundFile(sound), "The mod has no sound file for " + sound + ", so the disc " + discs.get(i) + " would be silent");
+            listener.clearMailbox();
+            listener.rightClickBlock(jukebox, Direction.UP);
+            arena.expect(playedDisc(listener, jukebox) == 0, "The music should stop when the disc is taken out");
+            arena.expect(arena.itemsOnGround(disc) == 1, "The jukebox should give the disc " + discs.get(i) + " back");
+        }
+        arena.succeed();
+    }
+
+    /** What the jukebox last told the player's game to play: the number of a disc, 0 for "stop", -1 for nothing. */
+    private static int playedDisc(TestPlayer player, BlockPos jukebox) {
+        int playing = -1;
+        for (ClientboundLevelEventPacket packet : player.packets(ClientboundLevelEventPacket.class)) {
+            if (packet.getType() == 1010 && packet.getPos().equals(jukebox)) {
+                playing = packet.getData();
+            }
+        }
+        return playing;
+    }
+
+    private static boolean hasSoundFile(ResourceLocation sound) {
+        IModFile mod = ModList.get().getModFileById("divinerelics").getFile();
+        try (Reader reader = Files.newBufferedReader(mod.findResource("assets", "divinerelics", "sounds.json"))) {
+            JsonElement entry = JsonParser.parseReader(reader).getAsJsonObject().get(sound.getPath());
+            if (entry == null || entry.getAsJsonObject().getAsJsonArray("sounds").isEmpty()) {
+                return false;
+            }
+            JsonElement first = entry.getAsJsonObject().getAsJsonArray("sounds").get(0);
+            String file = first.isJsonObject() ? first.getAsJsonObject().get("name").getAsString() : first.getAsString();
+            return Files.exists(mod.findResource("assets", "divinerelics", "sounds", file.replace("divinerelics:", "") + ".ogg"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static boolean isGuidebook(ItemStack stack) {
+        return stack.getHoverName().getString().equals("Divine Relics Guidebook");
+    }
+
+    private static int guidebooks(TestPlayer player) {
+        return player.getInventory().items.stream().filter(ExplorationTests::isGuidebook).mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** The titles of all advancements of the mod the player has. */
+    private static Set<String> advancements(TestPlayer player) {
+        Set<String> done = new TreeSet<>();
+        for (Advancement advancement : player.getLevel().getServer().getAdvancements().getAllAdvancements()) {
+            if (advancement.getId().getNamespace().equals("divinerelics") && advancement.getDisplay() != null && player.getAdvancements().getOrStartProgress(advancement).isDone()) {
+                done.add(advancement.getDisplay().getTitle().getString());
+            }
+        }
+        return done;
+    }
+
+    /** The last distance to this kind of place the player read in the chat, or -1. */
+    private static int toldDistance(TestPlayer player, String place) {
+        int distance = -1;
+        for (String line : player.chat()) {
+            Matcher number = Pattern.compile("(\\d+) blocks").matcher(line);
+            if (line.contains(place) && number.find()) {
+                distance = Integer.parseInt(number.group(1));
+            }
+        }
+        return distance;
+    }
+
+    /**
+     * The test server runs as fast as it can, but the compass searches in the background in real time. This slows the game down
+     * to its normal 20 ticks per second. Returns the longest time (in milliseconds) a tick took so far.
+     */
+    private static long[] keepNormalSpeed(Arena arena) {
+        long[] longest = {0};
+        long[] lastEnd = {Util.getMillis()};
+        arena.everyTick(() -> {
+            long spent = Util.getMillis() - lastEnd[0];
+            longest[0] = Math.max(longest[0], spent);
+            pause(50 - spent);
+            lastEnd[0] = Util.getMillis();
+        });
+        return longest;
+    }
+
+    private static void pause(long milliseconds) {
+        if (milliseconds > 0) {
+            try {
+                Thread.sleep(milliseconds);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    /**
+     * Has this part of the world generated, like for a player nearby, and goes on when it is there. Until then the game only
+     * does its share of that work, for up to 50 milliseconds per tick (its normal speed), so the wait is as short as possible.
+     */
+    private static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).toList();
+        chunks.forEach(chunk -> world.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 2, chunk));
+        BooleanSupplier loaded = () -> chunks.stream().allMatch(chunk -> world.getChunkSource().getChunkNow(chunk.x, chunk.z) != null && world.areEntitiesLoaded(chunk.toLong()));
+        long[] lastEnd = {Util.getMillis()};
+        arena.when(() -> {
+            if (loaded.getAsBoolean()) {
+                return true;
+            }
+            while (Util.getMillis() - lastEnd[0] < 50) {
+                if (!world.getChunkSource().pollTask()) {
+                    pause(1);
+                }
+            }
+            lastEnd[0] = Util.getMillis();
+            return false;
+        }, action);
+    }
+
+    private static int countBlocks(ServerLevel world, Site site, Set<String> names) {
+        Set<BlockPos> found = new HashSet<>();
+        for (StructurePiece room : site.start().getPieces()) {
+            BoundingBox box = room.getBoundingBox();
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                ResourceLocation block = ForgeRegistries.BLOCKS.getKey(world.getBlockState(pos).getBlock());
+                if (block.getNamespace().equals("divinerelics") && names.contains(block.getPath())) {
+                    found.add(pos.immutable());
+                }
+            }
+        }
+        return found.size();
+    }
+
+    // ---------------------------------------------------------------- the explorer world
+
+    /** The normal overworld next to the test world. It is made when a test first needs it and stays until the server stops. */
+    static final class ExplorerWorld extends ServerLevel {
+        /** Has a shop, mines and a crater close to the middle. */
+        static final long SEED = 66279L;
+
+        private ExplorerWorld(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess storage, ResourceKey<Level> name, LevelStem stem) {
+            super(server, executor, storage, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), name, stem, new ChunkProgressListener() {
+                @Override
+                public void updateSpawnPos(ChunkPos pos) {
+                }
+
+                @Override
+                public void onStatusChange(ChunkPos pos, ChunkStatus status) {
+                }
+
+                @Override
+                public void start() {
+                }
+
+                @Override
+                public void stop() {
+                }
+            }, false, BiomeManager.obfuscateSeed(SEED), List.of(), false);
+        }
+
+        @Override
+        public long getSeed() {
+            return SEED;
+        }
+
+        static ServerLevel open(Arena arena) {
+            MinecraftServer server = arena.level().getServer();
+            ResourceKey<Level> name = ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation("divinerelics", "explorer_world"));
+            ServerLevel world = server.getLevel(name);
+            if (world == null) {
+                Plan plan = Plan.forSeed(server, SEED);
+                // Minecraft has one seed for all worlds of a server. It is exchanged for the moment in which this one is made.
+                Field settings = field(PrimaryLevelData.class, "worldGenSettings");
+                try {
+                    Object own = settings.get(server.getWorldData());
+                    settings.set(server.getWorldData(), plan.settings());
+                    try {
+                        world = new ExplorerWorld(server, (Executor) field(MinecraftServer.class, "executor").get(server),
+                                (LevelStorageSource.LevelStorageAccess) field(MinecraftServer.class, "storageSource").get(server), name,
+                                plan.settings().dimensions().getOrThrow(LevelStem.OVERWORLD));
+                    } finally {
+                        settings.set(server.getWorldData(), own);
+                    }
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+                server.forgeGetWorldMap().put(name, world);
+                server.markWorldsDirty();
+                MinecraftForge.EVENT_BUS.post(new LevelEvent.Load(world));
+            }
+            return world;
+        }
+
+        /** The nearest place with this structure in this world, found by looking at every possible place around the middle. */
+        static Site nearest(ServerLevel world, String structure, Vec3 from) {
+            return Plan.forSeed(world.getServer(), SEED).sites(world, structure, 3).stream()
+                    .min(Comparator.comparingDouble(site -> site.distanceTo(from)))
+                    .orElseThrow(() -> new IllegalStateException("The explorer world has no " + structure + " near its middle. If you changed the rules where structures"
+                            + " stand, look for another SEED for it; if not, this structure is not generated any more"));
+        }
+
+        private static Field field(Class<?> owner, String name) {
+            try {
+                Field field = owner.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /** A place where a structure stands, as the world generator plans it. */
+    record Site(StructureStart start) {
+        BoundingBox box() {
+            return this.start.getBoundingBox();
+        }
+
+        Vec3 centre() {
+            return Vec3.atCenterOf(this.box().getCenter());
+        }
+
+        /** The structure files it is built from, for example "dwarven_mines/entrance". */
+        List<String> parts() {
+            List<String> parts = new ArrayList<>();
+            for (StructurePiece piece : this.start.getPieces()) {
+                Matcher file = Pattern.compile("divinerelics:([a-z0-9_/]+)").matcher(piece.toString());
+                if (file.find()) {
+                    parts.add(file.group(1));
+                }
+            }
+            return parts;
+        }
+
+        /** Distance on the map, ignoring the height. */
+        double distanceTo(Vec3 from) {
+            return Math.hypot(this.centre().x - from.x, this.centre().z - from.z);
+        }
+    }
+
+    /** What a normal overworld with this seed looks like, without creating it. */
+    record Plan(RegistryAccess registries, WorldGenSettings settings, NoiseBasedChunkGenerator generator, RandomState random) {
+        static Plan forSeed(MinecraftServer server, long seed) {
+            RegistryAccess registries = server.registryAccess();
+            WorldGenSettings settings = registries.registryOrThrow(Registry.WORLD_PRESET_REGISTRY).getHolderOrThrow(WorldPresets.NORMAL).value()
+                    .createWorldGenSettings(seed, true, false);
+            NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) settings.overworld();
+            return new Plan(registries, settings, generator, RandomState.create(generator.generatorSettings().value(), registries.registryOrThrow(Registry.NOISE_REGISTRY), seed));
+        }
+
+        /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */
+        List<Site> sites(ServerLevel level, String structureName, int spacings) {
+            Structure structure = structure(this.registries, structureName);
+            RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) structureSets(this.registries).get(structureName).placement();
+            List<Site> sites = new ArrayList<>();
+            for (int x = -spacings; x <= spacings; x++) {
+                for (int z = -spacings; z <= spacings; z++) {
+                    ChunkPos chunk = placement.getPotentialStructureChunk(this.settings.seed(), x * placement.spacing(), z * placement.spacing());
+                    if (placement.isStructureChunk(this.generator, this.random, this.settings.seed(), chunk.x, chunk.z)) {
+                        StructureStart start = structure.generate(this.registries, this.generator, this.generator.getBiomeSource(), this.random,
+                                level.getServer().getStructureManager(), this.settings.seed(), chunk, 0, level, biome -> structure.biomes().contains(biome));
+                        if (start.isValid()) {
+                            sites.add(new Site(start));
+                        }
+                    }
+                }
+            }
+            return sites;
+        }
+    }
+
+    private static Structure structure(RegistryAccess registries, String name) {
+        Structure structure = registries.registryOrThrow(Registry.STRUCTURE_REGISTRY).get(new ResourceLocation("divinerelics", name));
+        if (structure == null) {
+            throw new IllegalStateException("The structure " + name + " does not exist");
+        }
+        return structure;
+    }
+
+    /** The rules where structures of the mod may stand, by name. */
+    private static Map<String, StructureSet> structureSets(RegistryAccess registries) {
+        Map<String, StructureSet> sets = new TreeMap<>();
+        registries.registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).entrySet().forEach(entry -> {
+            if (entry.getKey().location().getNamespace().equals("divinerelics")) {
+                sets.put(entry.getKey().location().getPath(), entry.getValue());
+            }
+        });
+        return sets;
+    }
+}

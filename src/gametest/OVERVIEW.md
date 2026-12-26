@@ -1,0 +1,442 @@
+# All arena tests
+
+326 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+
+This list was made from the comments of the tests. If the two ever differ, the comments are right.
+
+| Area | Tests | Known mismatches |
+|---|---|---|
+| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 41 |  |
+| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
+| [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 25 |  |
+| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
+| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
+| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
+| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
+| [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
+| [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 35 |  |
+| [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 15 |  |
+| [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 15 |  |
+| [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
+| [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
+| [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
+| [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
+| [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
+
+## Mjölnir
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `mjolnir_strikesEverybodyWithinFiveBlocks` | Where the thrown hammer lands, everybody within 5 blocks is hurt and thrown back, much further than by a normal blow, and lightning strikes. Who stands further away is left alone. | MJ-1 |
+| ✔ | `mjolnir_strikeReachesBehindTheVictim` | The strike reaches equally far to all sides of the creature that was hit, also behind it. | MJ-1 |
+| ✔ | `mjolnir_restsQuietlyOnTheScreen` | After the impact the hammer rests quietly on the player's screen, wherever it is stuck. | MJ-20 |
+| ✔ | `mjolnir_neverEndsUpInsideOfBlocks` | The hammer smashes the first block it hits and then sticks out of the next one. It never ends up inside of blocks, where it could hardly be seen. | MJ-21 |
+| ✔ | `mjolnir_fallsWhenItsBlockIsGone` | When the blocks around the resting hammer are gone, it falls down and lies on the ground. It does not float. | MJ-21 |
+| ✔ | `mjolnir_hitsEverybodyInItsPath` | The flying hammer goes through everybody in its way and hits each of them. | MJ-2 MJ-10 |
+| ✔ | `mjolnir_fourLightningBoltsOnALonelyTarget` | Four lightning bolts come down when the hammer hits a single creature. | MJ-11 |
+| ✔ | `mjolnir_fourLightningBoltsOnTheGround` | Four lightning bolts come down when the hammer hits the ground. | MJ-11 |
+| ✔ | `mjolnir_randomBoltsStrikeTheGroundFarAround` | The random bolts of a thrown hammer come down up to 12.5 blocks around the impact, and always on the ground: on top of a hill and at its foot, not inside of it or in the air. | MJ-25 |
+| ✔ | `mjolnir_hasToBeChargedForThirteenTicks` | The hammer only flies when it was charged for at least 13 ticks. Let go earlier, it stays in the hand. | MJ-8 |
+| ✔ | `mjolnir_cannotBeThrownAgainForSevenSeconds` | After the thrown hammer has hit somebody, it cannot be thrown again for 141 ticks (7 seconds). | MJ-9 |
+| ✔ | `mjolnir_dealsTheDocumentedDamage` | How hard the hammer hits: 25 on top of the bare hand (1) in melee, and 25 when it is thrown at somebody. | MJ-10 |
+| ✔ | `mjolnir_strikeDealsTenDamageBesideTheImpact` | Who stands right beside the place where the hammer comes down takes 10 damage from the strike. | MJ-10 |
+| ✔ | `mjolnir_strikeGetsWeakerWithDistance` | The strike gets weaker with distance: four blocks away it does about three quarters of its 10 damage. | MJ-10 |
+| ✔ | `mjolnir_neverHurtsItsOwner` | The owner is never hurt by their own hammer or its lightning, not even when it lands at their feet. | MJ-14 |
+| ✔ | `mjolnir_comesBackWhenCalled` | A right-click with an empty hand brings the thrown hammer back into the owner's inventory. | MJ-3 |
+| ✔ | `mjolnir_burstsIntoLightningWhereItHits` | Where the hammer hits, lightning and smoke burst away from the surface, once per blow. | MJ-23 |
+| ✔ | `relicLightning_burnsCreaturesButNotTheGround` | The lightning of the relics sets creatures and players on fire for several seconds, but not the ground. A fire that burned before keeps burning. | MJ-24 |
+| ✔ | `mjolnir_fliesBackInASmoothCurve` | The called hammer breaks loose slowly, gets faster and faster, swings out to the right of its owner and comes from there right into the hand, without a jerk on the screen. | MJ-22 |
+| ✔ | `mjolnir_comesBackIntoTheHandThatCalledIt` | The hammer comes back into the hand it was called with, also in the middle of a throw or while its owner runs. | MJ-22 |
+| ✔ | `mjolnir_smashesBlocksOnItsWayBack` | On its way back the hammer breaks normal blocks, but not bedrock, chests and shulker boxes. It still arrives. | MJ-12 |
+| ✔ | `mjolnir_hitsOnceOnItsWayBack` | Somebody standing in the way of the returning hammer is hit once, not again and again. | MJ-12 MJ-10 |
+| ✔ | `mjolnir_strikesABystanderOncePerDirection` | Many hits in one flight do not strike the same bystander many times: one strike on the way out, one on the way back. | MJ-13 |
+| ✔ | `mjolnir_isThrownBySneakingPlayersToo` | A charged hammer is always thrown, also by somebody who sneaks. It does not carry its owner away any more. | MJ-4 |
+| ✔ | `mjolnir_diveHurtsEverybodyAroundTheLanding` | Coming down after a pull hurts everybody around the landing spot. In survival mode only. | MJ-5 |
+| ✔ | `mjolnir_lowLandingStrikesAsWell` | A landing from low down strikes as well: its lightning comes with the smash. It hurts less than one from high above, and never the owner. | MJ-18 |
+| ✔ | `mjolnir_lettingGoOfItDuringTheFlightIsDeadly` | The hammer only carries whoever holds it. A player who switches to another item during the flight falls to death. | MJ-19 |
+| ✔ | `mjolnir_diveEndsWithoutTheHammer` | Whoever lets go of the hammer in a dive falls as usual from then on: they cannot steer any more, and the landing is deadly. | MJ-19 |
+| ✔ | `mjolnir_fasterDiveHurtsMore` | The faster the dive, the greater the damage. | MJ-5 |
+| ✔ | `mjolnir_diveGoesWhereTheOwnerLooks` | A dive goes where the diver looks, and they can change its direction on the way, but it always goes down by at least 40 degrees. | MJ-26 |
+| ✔ | `mjolnir_landingDoesNotHurtItsOwner` | Landing after a pull does not hurt the owner, no matter how deep it goes down. | MJ-6 |
+| ✔ | `mjolnir_pullsItsOwnerToTheFlyingHammer` | A sneaking right-click with the empty hand pulls the owner to the flying hammer: the farther it is, the faster, and a little slower close to it. They catch it in the air, go on by inertia and land unhurt. After the landing they have to rest. | MJ-28 |
+| ✔ | `mjolnir_canBeThrownTwiceBeforeTheLanding` | Whoever has been pulled to the hammer and caught it in the air can throw it once more and be pulled again before they land. After the second catch it needs its rest. | MJ-28 |
+| ✔ | `mjolnir_pullsItsOwnerFromFarAway` | The hammer can pull its owner from as far away as it can be, almost 100 blocks, and does not turn back while it does so. | MJ-28, MJ-15 |
+| ✔ | `mjolnir_comesBackInTheMiddleOfAPull` | Whoever is pulled along can also call the hammer back. That ends the pull, and with the hammer in the hand they still land unhurt. | MJ-28, MJ-6 |
+| ✔ | `mjolnir_pullsItsOwnerOntoTheWall` | The hammer also pulls its owner when it sticks in a wall, and they climb onto the edge above it. | MJ-28 |
+| ✔ | `mjolnir_pullBreaksThroughBlocks` | Whoever is pulled to the hammer smashes the blocks in their way, but not chests, and nothing where they are not allowed to build. | MJ-30 |
+| ✔ | `mjolnir_landingSmashesTheGround` | Whoever comes down after a pull with the hammer smashes the ground like Thor, the faster the harder, in creative mode as well. | MJ-29 |
+| ✔ | `mjolnir_sneakingDiverIsNotPutBackUp` | Whoever dives and still sneaks when they reach the ground lands at once: they are not put back up, and effects and lightning come together. | MJ-29 |
+| ✔ | `mjolnir_canOnlyBePickedUpByItsOwner` | Nobody but the owner can pick up the hammer from the ground, whether it was thrown or dropped. | MJ-7 |
+| ✔ | `mjolnir_staysLoyalWhileItsOwnerIsOffline` | The hammer stays loyal while its owner is not on the server. | MJ-7 |
+| ✔ | `mjolnir_staysLoyalWhileItsOwnerIsInTheNether` | The hammer stays loyal while its owner is in another dimension. | MJ-7 |
+| ✔ | `mjolnir_staysLoyalAfterTheAreaWasUnloaded` | The hammer stays loyal when its owner went to another dimension and the area was unloaded in the meantime. | MJ-7 |
+| ✔ | `mjolnir_droppedAtDeathOnlyItsOwnerCanTakeIt` | When the owner dies with the hammer in the inventory, others can take the rest of the things, but not the hammer. | MJ-7 MJ-15 |
+| ✔ | `mjolnir_isNotLostWhenItsOwnerDies` | A hammer that is out when its owner dies is not lost, however long the owner looks at the death screen. | MJ-15 |
+| ✔ | `mjolnir_isNotLostWhenItsOwnerDisconnects` | A hammer that is out when its owner leaves the server is not lost. | MJ-15 |
+| ✔ | `mjolnir_isNotLostWhenItsOwnerIsInTheNether` | A hammer that is out when its owner goes through a portal is not lost. | MJ-15 |
+| ✔ | `mjolnir_returnsByItselfWhenItsOwnerIsFarAway` | When the owner goes more than 100 blocks away, the hammer comes back by itself. | MJ-15 |
+| ✔ | `mjolnir_isNotLostWhenTheInventoryIsFull` | A hammer called back to an owner with a full inventory is not lost. | MJ-15 |
+| ✔ | `relics_surviveLavaFireAndLightning` | Relics lying on the ground are not destroyed by lava, fire or lightning. (The Yggdrasil Branch has its own test.) | MJ-16 |
+| ✔ | `yggdrasilBranch_survivesLavaFireAndLightning` | The branch itself is a relic too, and is not destroyed by lava, fire or lightning. | MJ-16 |
+| ✔ | `mjolnir_creativeCopyCannotBeCollected` | In creative mode throwing does not use up the hammer, and the flying copy cannot be turned into a second one. | MJ-17 |
+
+## Leviathan Axe
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `leviathanAxe_everyMeleeHitFreezesMobsLonger` | Every hit with the axe freezes a mob, and each further hit makes the freezing last longer. | LA-1 |
+| ✔ | `leviathanAxe_everyMeleeHitFreezesPlayersLonger` | Every hit with the axe freezes a player, and each further hit makes the freezing last longer. | LA-1 |
+| ✔ | `leviathanAxe_meleeHitFreezesFor30Ticks` | One hit freezes for 30 ticks (one and a half seconds). | LA-1 |
+| ✔ | `leviathanAxe_hitsThatDoNotLandDoNotFreeze` | A hit that is blocked, dodged or bounces off does not freeze. | LA-2 |
+| ✔ | `leviathanAxe_blockedOrDodgedThrowDoesNotFreeze` | A thrown axe that is blocked or dodged does not freeze either. | LA-2 |
+| ✔ | `leviathanAxe_thrownDeals18DamageAndFreezes` | Thrown at an enemy far away, the axe deals 18 damage and freezes it. | LA-3 |
+| ✔ | `leviathanAxe_thrownFreezesFor200Ticks` | A hit with the thrown axe freezes for 200 ticks (10 seconds). For about 6 of them the victim is frozen through, which hurts. | LA-3 |
+| ✔ | `leviathanAxe_frozenVictimsAreSlower` | Frozen creatures and players are slower. | LA-10 |
+| ✔ | `leviathanAxe_frozenThroughVictimsLoseHealth` | Once frozen through, a victim keeps losing health without being hit again. | LA-10 |
+| ✔ | `leviathanAxe_needsTenTicksOfCharging` | The axe can only be thrown after charging it for 10 ticks. | LA-6 |
+| ✔ | `leviathanAxe_emptyHandCallsItBack` | Right-clicking with an empty main hand calls the thrown axe back; it is the same axe, there is only one of it, and catching it does not hurt. Until it is called, it stays where it landed. | LA-4 |
+| ✔ | `leviathanAxe_canBeThrownAgainRightAfterCatchingIt` | The axe has no cooldown: caught again, it can be thrown again at once. | LA-6 |
+| ✔ | `leviathanAxe_returnSmashesStoneButSparesChestsAndBedrock` | On its way back the axe smashes blocks in its path, but not unbreakable blocks, chests or shulker boxes. It gets through to its owner all the same. | LA-7 |
+| ✔ | `leviathanAxe_fliesBackInASmoothCurve` | The called axe flies back like the hammer: slowly at first, then faster and faster, in a curve right into the hand. | LA-11 |
+| ✔ | `leviathanAxe_burstsIntoFrostWhereItHits` | Where the axe hits, ice bursts away from the surface, also from a creature. | LA-12 |
+| ✔ | `leviathanAxe_returnsThroughATunnelWithoutBreakingIt` | The curve does not cost blocks: in a tunnel the axe comes back without breaking the walls. | LA-11 |
+| ✔ | `leviathanAxe_returnHitsEachCreatureOnce` | On its way back the axe hits every creature in its path exactly once. | LA-7 |
+| ✔ | `leviathanAxe_bouncesOffIntoTheGround` | The thrown axe bounces off whoever it hits: up and back towards its owner, then down into the ground, where it sticks on its head. It hurts nobody else on that way, and it moves on the owner's screen as on the server, without jumps. Called back, it leaves no hole. | LA-13 |
+| ✔ | `leviathanAxe_everyBounceIsDifferent` | No two bounces are the same. | LA-13 |
+| ✔ | `leviathanAxe_bouncesInsideANarrowTunnel` | Where there is no room, the bounce is smaller: the axe does not end up in a wall or on the other side of it. | LA-13 |
+| ✔ | `leviathanAxe_canBeCalledInTheMiddleOfABounce` | The axe can be called back at any moment of the bounce, and flies off from there without a jump. | LA-4 LA-13 |
+| ✔ | `leviathanAxe_fallsOnWhenTheGroundIsGone` | If somebody takes away the ground while the axe is still in the air, it falls on until it finds another one. | LA-8 LA-13 |
+| ✔ | `leviathanAxe_thrownAxeCannotBeStolen` | Nobody but the owner can pick up a thrown axe or call it. | LA-5 |
+| ✔ | `leviathanAxe_staysLoyalWhileItsOwnerIsOffline` | The thrown axe stays loyal while its owner is not on the server. | LA-5 |
+| ✔ | `leviathanAxe_droppedAxeCannotBeStolen` | Nobody but the owner can pick up an axe that was dropped as an item. | LA-5 |
+| ✔ | `leviathanAxe_survivesTheDeathOfItsOwner` | The axe is not lost when its owner dies, however long the owner looks at the death screen. | LA-8 |
+| ✔ | `leviathanAxe_survivesLeavingTheGame` | The axe is not lost when its owner leaves the game and comes back, also when the world was closed in between. | LA-8 |
+| ✔ | `leviathanAxe_survivesAPortalTrip` | The axe is not lost when its owner goes through a portal and comes back later. | LA-8 |
+| ✔ | `leviathanAxe_returnsByItselfFromMoreThan100Blocks` | If the owner walks more than 100 blocks away, the axe returns by itself. | LA-8 |
+| ✔ | `leviathanAxe_isNotLostWhenTheInventoryIsFull` | The axe is not lost when it comes back while the inventory is full. | LA-8 |
+
+## Blades of Chaos
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `bladesOfChaos_fiveCutsKillADraugr` | Five cuts kill a Draugr, four do not. | BC-1 BC-2 |
+| ✔ | `bladesOfChaos_everyCutDoesItsFullDamage` | The cuts do 7, 7, 7, 7 and 14 damage, all of it although they follow each other quickly. | BC-1 |
+| ✔ | `bladesOfChaos_cutsReachLessThanUsualHits` | A cut reaches less far than Minecraft's own hits (3 blocks), also with the step ahead that belongs to it. | BC-18 |
+| ✔ | `bladesOfChaos_theFireGoesOutWithoutHits` | Without new hits the fire on the blades stays for five seconds and is out after five more. A new hit begins the time anew. Cuts into the air do not. | BC-19 |
+| ✔ | `bladesOfChaos_aPullLeavesADraugrOneCut` | After hook and pull a Draugr is still alive, and one normal cut kills it. | BC-4 |
+| ✔ | `bladesOfChaos_lettingGoEarlySavesTheTargetFromTheSecondBlade` | Whoever lets go of the button before the target arrives only does the damage of the hook: the second blade does not cut. | BC-5 |
+| ✔ | `bladesOfChaos_theSecondBladeKicksTheTargetAway` | The second blade kicks whoever was pulled away from the player again, from every distance. | BC-4 |
+| ✔ | `bladesOfChaos_theSecondBladeOnlyHitsWhoHasArrived` | Whoever does not get to the player, because something is in the way, is not hit by the second blade. | BC-4 |
+| ✔ | `bladesOfChaos_theChainPullsThePlayerToHeavyTargets` | Iron golems and Thor are too heavy: the chain pulls the player to them instead, and the second blade cuts there. | BC-6 |
+| ✔ | `bladesOfChaos_theChainPullsThePlayerOverAStep` | A step in the ground does not stop the player on the way to a heavy target. | BC-6 |
+| ✔ | `bladesOfChaos_nobodyJumpsInTheFiveCuts` | Nobody jumps in the five cuts, and the player goes a little ahead with them. | BC-16 |
+| ✔ | `bladesOfChaos_explosionsOfTheWheel` | The big explosion does exactly the damage of a pull and leaves a Draugr one cut, a small one leaves it two. Nobody is hit twice by one wheel. | BC-7 BC-8 |
+| ✔ | `bladesOfChaos_theBigExplosionHappensAtWhoeverStandsInFront` | With somebody right in front the big explosion happens at them, and the small ones run on for five blocks from there. Without anybody it happens two blocks ahead. | BC-7 |
+| ✔ | `bladesOfChaos_wallsStopTheExplosions` | Explosions do not go through walls, neither the damage nor the row of small ones. | BC-7 |
+| ✔ | `bladesOfChaos_theWheelMeltsIceAndSnow` | The explosions melt ice and snow next to them: ice becomes water, snow is gone, packed ice leaves nothing. Everything else stays, and what is farther away as well. | BC-10 |
+| ✔ | `bladesOfChaos_aShortWheelDoesNothing` | Let go within half a second, the wheel only stops. | BC-7 |
+| ✔ | `bladesOfChaos_twoStreaksChargeTheBlades` | Two times five cuts that hit charge the blades. Then every cut does one and a half times the damage, and the next wheel is bigger, longer and stronger and uses the charge up. | BC-11 BC-12 BC-13 |
+| ✔ | `bladesOfChaos_aHitTakesTheCharge` | One hit against the player takes the whole charge, a hit that a shield stops or a fall does not. | BC-11 |
+| ✔ | `bladesOfChaos_fireHurtsCreaturesOfIceMore` | Creatures of ice suffer one and a half times as much: a Hel Walker dies with the third cut. | BC-9 |
+| ✔ | `bladesOfChaos_theServerChecksTheWaitingTimes` | Hook and fire wheel have to wait after they were used, each only for itself, and the server does not believe a client that ignores that. | BC-14 |
+| ✔ | `bladesOfChaos_teammatesAreSafe` | Teammates are safe from all attacks. | BC-15 |
+| ✔ | `bladesOfChaos_aShieldStopsTheHook` | A raised shield stops the hook: no damage and no pull. The same player without a shield is pulled. | BC-4 |
+| ✔ | `bladesOfChaos_onlyTheGuardianShieldFitsNextToThem` | Next to the blades only the Guardian Shield can be raised, no ordinary shield, no matter which hand holds what. Other weapons still allow every shield. | BC-17 |
+| ✔ | `bladesOfChaos_switchingTheItemEndsTheAttack` | Taking another item into the hand ends the attack at once. | BC-3 |
+| ✔ | `bladesOfChaos_theItemSurvivesFire` | As a dropped item the blades survive lightning, fire and lava. | MJ-16 |
+
+## Draupnir Spear
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `draupnirSpear_replicatesWhenThrown` | Throwing the spear does not use it up; one spear after another can be thrown. | DS-1 |
+| ✔ | `draupnirSpear_neverMoreThanFiveInTheGround` | There are never more than 5 thrown spears of one player at a time. | DS-2 |
+| ✔ | `draupnirSpear_neverMoreThanFiveInACreature` | Spears that stick in a creature count towards the 5 as well. | DS-2 DS-9 |
+| ✔ | `draupnirSpear_needsEightTicksOfCharging` | The spear can only be thrown after charging it for 8 ticks. | DS-8 |
+| ✔ | `draupnirSpear_thrownDeals8Damage` | A thrown spear deals 8 damage. | DS-8 |
+| ✔ | `draupnirSpear_blastHurtsEverybodyWithinFourBlocks` | Shift + right-click blows up a spear in the ground. The blast deals 9 damage and hurts every enemy within 4 blocks, mobs and players alike. Before, the spear does nothing. | DS-3 |
+| ✔ | `draupnirSpear_blastDoesNotReachFiveBlocks` | The blast does not reach further than 4 blocks, in no direction. | DS-3 |
+| ✔ | `draupnirSpear_everyBlastCounts` | Every spear has its own blast: three spears beside an enemy hurt it three times. | DS-3 |
+| ✔ | `draupnirSpear_blastSparesWielderAndBlocks` | The blasts hurt neither the wielder nor any blocks. | DS-10 |
+| ✔ | `draupnirSpear_canBeThrownAgainAfterDetonating` | After detonating, five new spears can be thrown. | DS-4 |
+| ✔ | `draupnirSpear_needsARestAfterDetonating` | Detonating wears the spear out for a while: two seconds for every spear, and two more. After five spears that is twelve seconds. | DS-11 |
+| ✔ | `draupnirSpear_canBeThrownAgainAfterItsVictimDied` | The spear also works again when the creature with the spears in it has died. | DS-4 |
+| ✔ | `draupnirSpear_explodesInTheCreatureThatCarriesIt` | A spear sticks in the creature it hits, goes along with it and explodes wherever the creature is then. | DS-9 DS-3 |
+| ✔ | `draupnirSpear_everybodySeesSpearsInACreature` | Everybody nearby sees the spears that stick in a creature, also players who join or arrive later. After the detonation nobody sees them any more. | DS-9 |
+| ✔ | `draupnirSpear_sticksInPlayers` | Spears stick in players just as well: everybody sees it, the hit player included, and they explode there. | DS-9 |
+| ✔ | `draupnirSpear_stillExplodesAfterReloadingTheWorld` | Spears in the ground and in creatures are still there after the world was closed and opened again, and still explode. | DS-9 DS-3 |
+| ✔ | `draupnirSpear_strikeMovesWielderCloser` | Every melee strike moves the wielder closer to the target. | DS-5 |
+| ✔ | `draupnirSpear_strikesFasterThanHammerAndAxe` | The spear can strike again sooner than Mjolnir and the Leviathan Axe. | DS-6 |
+| ✔ | `draupnirSpear_thrownCopyCannotBeCollected` | Nobody can collect thrown copies, not even the owner. They stay in the ground, ready to explode. | DS-7 |
+| ✔ | `draupnirSpear_droppedSpearCannotBeStolen` | Nobody but the owner can pick up a spear that was dropped as an item. | DS-7 |
+
+## Guardian Shield
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `guardianShield_stopsAZombieInFront` | Behind the raised shield a player is safe from a zombie that keeps hitting from the front. | GS-1 |
+| ✔ | `guardianShield_doesNotProtectTheBack` | The raised shield does not protect the back. | GS-1 |
+| ✔ | `guardianShield_blocksArrowsAndExplosionsLikeAnyShield` | Arrows and creeper explosions from the front do no damage, exactly as with an ordinary shield. | GS-1 |
+| ✔ | `guardianShield_stopsThrownMjolnir` | The Guardian Shield stops a thrown Mjölnir, an ordinary shield does not. | GS-1 |
+| ✔ | `guardianShield_stopsThrownDraupnirSpear` | The Guardian Shield stops a thrown Draupnir spear, an ordinary shield does not. | GS-1 |
+| ✔ | `guardianShield_stopsHarmingPotionsInFront` | A witch's potion of harming that breaks on the raised shield does no damage. | GS-2 |
+| ✔ | `guardianShield_stopsEvokerFangsInFront` | The fangs of an evoker snapping right in front of the raised shield do no damage. | GS-2 |
+| ✔ | `guardianShield_stopsSonicBoomInFront` | The sonic boom of a warden from the front does no damage. | GS-2 |
+| ✔ | `guardianShield_stopsPoisonPotionsInFront` | The bad effects of a splash potion do not get through either: a poison potion that breaks on the shield does not poison. | GS-2 |
+| ✔ | `guardianShield_parriesOnlyInTheFirst12Ticks` | A shield raised at most 12 ticks before a hit parries it: no damage, and the attacker is hurt and stunned (slowness, weakness and nausea). Raised earlier than that it only blocks: no damage, but nothing happens to the attacker. | GS-3 GS-5 |
+| ✔ | `guardianShield_parriesPlayersAndDeadlyBlows` | A sword hit of another player is parried too, and even a blow that would kill does no damage. | GS-3 |
+| ✔ | `guardianShield_parriesOnlyFromTheFront` | An attack from behind cannot be parried: it hurts the player and does nothing to the attacker. | GS-4 |
+| ✔ | `guardianShield_parriesMagic` | Magic can be parried too: raised just before evoker fangs bite, the shield saves the player and strikes back at an evoker close by. | GS-2 GS-3 |
+| ✔ | `guardianShield_parryDoesNotReachFarArchers` | Parrying an arrow protects the player, but only an archer close by feels the parry. One far away is left alone. | GS-10 |
+| ✔ | `guardianShield_isLoweredByAParryAndReadyAgain` | After a parry the shield goes down by itself, and can be raised again right away, even for a second parry. A normal block does not lower it. | GS-7 |
+| ✔ | `guardianShield_opensAsFastAsAnOrdinaryShield` | The Guardian Shield protects at least as soon after the right-click as an ordinary shield. | GS-8 |
+| ✔ | `guardianShield_absorbsFallsWhenLookingDown` | Falling with the raised shield does no damage while looking down, no matter how high. Looking ahead, or without the shield, the fall hurts as always. | GS-6 |
+| ✔ | `offhandShield_protectsNextToARelicWeapon` | With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, both an ordinary shield and the Guardian Shield in the off hand can be raised and protect. | GS-9 |
+| ✔ | `offhandShield_absorbsFallsNextToAxeAndSpear` | The Guardian Shield in the off hand also absorbs a fall while the main hand holds the Leviathan Axe or the spear. | GS-6 GS-9 |
+| ✔ | `offhandShield_absorbsFallsNextToMjolnir` | The Guardian Shield in the off hand also absorbs a fall while the main hand holds Mjölnir. | GS-6 GS-9 |
+
+## Heimdall's Gauntlet
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `heimdallGauntlet_gives15SecondsOfProtectionAndSpeed` | Right-clicking with the gauntlet gives Bifrost Protection and Speed for 15 seconds, and the wearer really is faster. | HG-1 |
+| ✔ | `heimdallGauntlet_hasACooldownOfOneMinute` | After using it, the gauntlet cannot be used again for one minute (1200 ticks). | HG-2 |
+| ✔ | `heimdallGauntlet_needsLongerInTheOffHand` | Used from the off hand, the gauntlet needs ten seconds longer until it works again. A hidden rule against overusing it. | HG-7 |
+| ✔ | `heimdallGauntlet_dodgesAHuntingZombie` | A hunting zombie cannot hurt the wearer; every hit is dodged by jumping aside. Without the protection it does hurt. | HG-3 |
+| ✔ | `heimdallGauntlet_dodgesSwordHits` | Sword hits of another player are dodged as well: no damage, and the wearer stands somewhere else. | HG-3 |
+| ✔ | `heimdallGauntlet_dodgesMagicAndExplosions` | The magic of an evoker and the explosion of a creeper do not hurt the wearer either. | HG-3 |
+| ✔ | `heimdallGauntlet_dodgesThrownHammerAndAxe` | Another player's thrown Mjölnir (with its lightning) and Leviathan Axe do not hurt the wearer. | HG-3 |
+| ✔ | `heimdallGauntlet_dodgesMjolnirsLightning` | The lightning that another player's Mjölnir calls down does not hurt the wearer and does not set them on fire. Lightning that nobody called, and Thor's, still does. | HG-3 HG-8 |
+| ✔ | `heimdallGauntlet_doesNotStopDraupnirSpears` | The Draupnir Spear gets through: it hurts the wearer when thrown and in the hand. It was made to beat Heimdall. | HG-8 |
+| ✔ | `heimdallGauntlet_doesNotStopThor` | Thor cannot be dodged: his hammer strike hurts the wearer. | HG-8 |
+| ✔ | `heimdallGauntlet_letsProjectilesFlyOn` | Projectiles the wearer dodges fly on and hit whoever stands behind. | HG-4 |
+| ✔ | `heimdallGauntlet_neverDodgesIntoWalls` | A dodge between walls and pillars or below a low ceiling never ends inside a block. | HG-5 |
+| ✔ | `heimdallGauntlet_neverDodgesIntoAnAbyss` | Dodging on a one block wide pillar or on a small platform high above the ground never makes the wearer fall. | HG-5 |
+| ✔ | `heimdallGauntlet_neverDodgesIntoDeepLava` | Dodging next to a deep lake of lava never ends in the lava. | HG-3 HG-5 |
+| ✔ | `heimdallGauntlet_neverDodgesIntoShallowLava` | Dodging next to a shallow puddle of lava never ends in the lava either. | HG-3 HG-5 |
+| ✔ | `heimdallGauntlet_stopsProtectingAfter15Seconds` | Once the 15 seconds are over, attacks hurt again. | HG-6 |
+
+## Motosignir
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `motosignir_hurtsAndStunsEverythingWithin10Blocks` | The wave hurts and stuns (slowness, weakness, nausea) everything alive within 10 blocks: monsters, animals and other players, in every direction, also in the air and behind the user. Nobody further away notices anything. | MO-1 |
+| ✔ | `motosignir_reaches10BlocksDiagonallyToo` | "Within a 10 block radius" also counts diagonally: whoever stands further away than 10 blocks is safe there too. | MO-1 |
+| ✔ | `motosignir_hurtsCloserEnemiesMore` | The closer the enemy, the greater the damage. | MO-2 |
+| ✔ | `motosignir_pushesEnemiesAway` | Enemies are knocked back, straight away from the user, and further than by an ordinary hit. | MO-3 |
+| ✔ | `motosignir_doesNotAffectItsUser` | The user feels nothing of the own wave: no damage, no effects, no push. | MO-4 |
+| ✔ | `motosignir_hasACooldownOf200Ticks` | After use, Motosignir cannot be used again for 200 ticks (ten seconds). | MO-5 |
+| ✔ | `motosignir_needsLongerInTheOffHand` | Used from the off hand, Motosignir needs twice as long until it works again. A hidden rule against overusing it. | MO-6 |
+| ✔ | `motosignir_doesNothingWhileSneaking` | Motosignir stays silent while its user is sneaking. | MO-7 |
+
+## Yggdrasil Branch
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `yggdrasilBranch_makesAndRemovesAllies` | A right-click with the branch makes a creature an ally, the next one ends that. The chat tells the player both times, with the creature's name. | YB-1 |
+| ✔ | `yggdrasilBranch_alliesAreSafeFromMjolnir` | Mjölnir flies through an ally without hurting it, on the way out and on the way back. | YB-2 |
+| ✔ | `yggdrasilBranch_alliesAreSafeFromMjolnirsStrike` | The strike and the lightning around the place where Mjölnir lands do not hurt an ally. | YB-2 |
+| ✔ | `yggdrasilBranch_weaponsDoNotSetAlliesOnFire` | The owner's hammer and its lightning do not set allies on fire. A fire that burns on the ground is a different matter: whoever steps into it burns, allies as well. | YB-6 |
+| ✔ | `yggdrasilBranch_alliesAreSafeFromTheDive` | Diving down with Mjölnir does not hurt an ally beside the landing spot. | YB-2 |
+| ✔ | `yggdrasilBranch_alliesAreSafeFromTheThrownAxe` | The thrown Leviathan Axe does not hurt an ally, neither by the hit nor by the frost afterwards. | YB-2 |
+| ✔ | `yggdrasilBranch_alliesAreSafeFromDraupnirSpears` | Neither a thrown Draupnir spear nor its explosion hurts an ally. | YB-2 |
+| ✔ | `yggdrasilBranch_alliesAreSafeFromMotosignir` | The wave of Motosignir does not hurt an ally. | YB-2 |
+| ✔ | `yggdrasilBranch_playersCanBeAllies` | Another player can be an ally too. | YB-1 YB-2 |
+| ✔ | `yggdrasilBranch_meleeStillHurtsAllies` | Hitting an ally with the left mouse button hurts as always. | YB-3 |
+| ✔ | `yggdrasilBranch_meleeStillHurtsAlliesAfterAFlight` | Hitting an ally with Mjölnir hurts as always, also right after a flight that ended in water. | YB-3 |
+| ✔ | `yggdrasilBranch_doesNotStopOtherPlayersRelics` | Only the owner's own relics spare the ally. Mjölnir thrown by somebody else hurts it. | YB-5 |
+| ✔ | `yggdrasilBranch_bondSurvivesDeath` | The owner's death does not end the bond. | YB-4 |
+| ✔ | `yggdrasilBranch_bondSurvivesTheEnd` | Coming back from the End does not end the bond. | YB-4 |
+| ✔ | `yggdrasilBranch_bondSurvivesReconnecting` | Leaving and joining the server again does not end the bond. | YB-4 |
+| ✔ | `yggdrasilBranch_alliedPlayerStaysAnAlly` | An allied player who dies or reconnects is still an ally afterwards. | YB-4 |
+
+## Thor: arrival, music and end
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `thor_comesWhenMeadIsUsedOnTheGround` | Right-clicking the ground with Divine Mead brings Thor, and the mead is gone. | TH-1 |
+| ✔ | `thor_staysAwayOnPeaceful` | On Peaceful Thor does not come. The player is told that something keeps him away, and keeps the mead. | TH-2 |
+| ✔ | `thorArrival_bringsThunderstorm` | Thor's arrival brings a thunderstorm with lightning strikes. | TH-3 |
+| ✔ | `thorArrival_fillsBossBar` | While Thor arrives, his boss bar fills evenly from 0 to 100 %. That takes about 27 seconds. | TH-3 |
+| ✔ | `thorArrival_makesHimInvulnerableAndHarmless` | While he arrives, Thor cannot be hurt and hurts nobody. | TH-3 |
+| ✔ | `thorArrival_endsWithShockwaveAndFight` | Thor lands with a shockwave that hurts everybody around him and throws them back; then he starts to fight. | TH-4 |
+| ✔ | `thorArrival_fallsLandsAndGetsUp` | Thor falls out of the sky with the hammer raised, lands exactly when his bar is full, stays down on one knee for a moment and only starts to fight when he has got up. | TH-30 |
+| ✔ | `thorArrival_fallGoesOnAfterReload` | The same for a Thor who is saved and loaded in the middle of his fall. | TH-30 |
+| ✔ | `thorArrival_continuesAfterReload` | Leaving the area (or the game) while Thor arrives does not start his arrival all over again: it goes on where it was. | TH-18 |
+| ✔ | `thorDeath_endsBossBarMusicAndStorm` | When Thor dies, his boss bar disappears, the fight music stops and the storm ends. | TH-16 |
+| ✔ | `thor_musicAndBossBarReachEverybodyNearby` | Everybody near Thor hears the fight music and sees his boss bar, also those who come later. Far away nobody is bothered. | TH-20 |
+| ✔ | `thor_musicAndBossBarAreBackAfterReconnect` | A player who leaves the game during the fight and joins again sees Thor's boss bar and hears the music again. | TH-20 |
+| ✔ | `thor_has600HealthAndNeverDespawns` | Thor has 600 health and never vanishes by himself: not when all players are far away, not on Peaceful. | TH-19 |
+
+## Thor: the fight
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `thor_usesAllHisAttacks` | Thor has nine attacks and uses all of them: three with the hammer (from the left, from the right, both in a row), kick, thunder clap, thunder quake, hammer throw, shockwave and lightning. | TH-5 |
+| ✔ | `thorHammer_strikesTwiceInARow` | One of his hammer attacks is two blows in a row, and both hurt. | TH-5 |
+| ✔ | `thorKick_throwsFurtherThanHammer` | The kick sends its victim flying about 5.5 blocks, clearly further than a hammer strike (about 3 blocks). | TH-6 |
+| ✔ | `thorClapAndQuake_hitEverythingWithinReach` | Clap and quake hurt every creature within reach, on all sides of Thor: 6 blocks for the clap, 8 for the quake. The quake hits harder. Neither calls lightning from the sky. | TH-7 |
+| ✔ | `thorClapAndQuake_areWeakerAtTheEdge` | Clap and quake hurt most right next to Thor (27 and 37 damage), and 70 % of that at the edge of their reach. | TH-7 |
+| ✔ | `thorBlows_throwBackThroughShieldWithoutDamage` | A raised shield prevents all damage of Thor's blows, but the player is thrown back anyway. | TH-8 |
+| ✔ | `thorBlows_lowerBlockingShieldWithoutCooldown` | A blocked hammer strike, kick or clap forces the shield down, but it can be raised again at once. | TH-9 |
+| ✔ | `thorQuake_disablesBlockingShieldForFiveSeconds` | Who blocks the ground slam (quake) cannot use the shield for five seconds. | TH-9 |
+| ✔ | `thorBlows_parryHalvesThrow` | Parrying with the Guardian Shield halves the throw, costs no health, and the shield is ready again at once, even after the ground slam. | TH-10 |
+| ✔ | `thorAttacks_beginWithTheirWholeSound` | Hammer throw, shockwave and lightning each begin with a sound of their own, which always plays at the same speed. No other of his sounds plays over it. They are heard far away as well, because he uses these attacks from afar. | TH-27 |
+| ✔ | `thorShockwave_goesThroughEveryShield` | The shockwave costs much health and throws its victim far away. No shield helps against it, not even a parry with the Guardian Shield. | TH-22 |
+| ✔ | `thorShockwave_followsTheTerrain` | The shockwave runs up and down over the terrain, one block at a time, and over ditches. Whoever steps aside is not hit. | TH-22, TH-23 |
+| ✔ | `thorShockwave_breaksWalls` | At a wall the shockwave bursts and breaks a hole into it, but not when the game rule mobGriefing is off. It never gets to the other side. | TH-23, TH-12 |
+| ✔ | `thorLightning_isForFarEnemies` | Thor uses his lightning attack against enemies who are far away, like the hammer throw and the shockwave, and never against somebody close to him. | TH-24 |
+| ✔ | `thorDeath_endsHisLightning` | When Thor dies in the middle of his lightning attack, no more lightning strikes, the red circles are gone, and the sound of the attack stops. | TH-29 |
+| ✔ | `thorLightning_blocksThePlayersWay` | In his lightning attack Thor puts four red circles on the ground, one after the other, and lightning strikes them one at a time. Each lies where a walking player will be if they just walk on, and can be seen for at least 13 ticks before lightning strikes it. | TH-24 |
+| ✔ | `thorLightning_holdsItsVictim` | Whoever stands still gets the red circles right below their feet. Whoever is struck cannot move for one and a half seconds, so the next circle strikes them again, but only with a third of the damage. A shield does not help, and somebody beside the circle is unhurt. | TH-24 |
+| ✔ | `thorLightning_circlesLieOnTopOfSnow` | The red circles lie on top of whatever covers the ground, above all of snow, so everybody can see them. Their lightning strikes there as well. Snow on a step does not stop the shockwave. | TH-24, TH-23 |
+| ✔ | `thorHammer_hangsOnHisBeltUntilHeNeedsIt` | Mjölnir hangs on Thor's belt and is only in his hand when he fights with it. When he has thrown it, it is in neither place. | TH-25 |
+| ✔ | `thor_fightsWithoutHammerWhileItFlies` | While his hammer is flying, Thor does not use any attack that needs it: he kicks, claps and smashes the ground with his fists. | TH-25 |
+| ✔ | `thor_sendsShockwaveAfterCatchingHisHammer` | When Thor has caught his hammer after a throw and the enemy is still far away, he mostly sends a shockwave next. | TH-26 |
+| ✔ | `thorHammer_returnsAndIsThrownAgain` | Thor's thrown hammer hits far targets and comes back to him, and he can throw it again and again. | TH-11 |
+| ✔ | `thorHammer_comesBackIntoHisLeftHand` | Thor is left-handed: his hammer comes back in a curve on his left side, right into his left hand. | TH-28 |
+| ✔ | `thorHammer_cannotBeTaken` | Nobody can take Thor's hammer: not by touching it, not by calling it, not even in creative mode. | TH-11 |
+| ✔ | `thorHammer_cannotBeTakenAfterHisDeath` | Nobody gets Thor's hammer either when he dies while it is flying. | TH-11 |
+| ✔ | `thorHammer_respectsMobGriefing` | Thor's hammer smashes blocks on its way back, but not when the game rule mobGriefing is off. | TH-12 |
+| ✔ | `thor_followsPlayerOutOfSight` | Thor does not lose interest in a living player he fights, also when he cannot see the player for a long time. | TH-13 |
+| ✔ | `thor_ignoresCreativePlayersAndSpectators` | Thor leaves creative players and spectators alone from the start. | TH-14 |
+| ✔ | `thor_leavesDeadPlayerAlone` | Thor lets go of a player who has died and turns to the next enemy. | TH-14 |
+| ✔ | `thor_leavesNewSpectatorAlone` | Thor lets go of a player who became a spectator and turns to the next enemy. | TH-14 |
+| ✔ | `thor_leavesNewCreativePlayerAlone` | Thor lets go of a player who changed to creative mode and turns to the next enemy. | TH-14 |
+| ✔ | `thor_leavesPlayerInOtherDimensionAlone` | Thor lets go of a player who left through a portal and turns to the next enemy. | TH-14 |
+| ✔ | `thor_isNotHurtByFireOrLightning` | Neither fire (lava) nor lightning hurts the God of Thunder. | TH-17 |
+| ✔ | `thorDeath_dropsSteelAndExperience` | Killed by a player, Thor drops Perfect Asgardian Steel Ingots and gives 2000 experience. | TH-15 |
+| ✔ | `thorDeath_byThrownMjolnirGivesSameReward` | The reward is the same when a thrown Mjölnir deals the last blow. | TH-15 |
+| ✔ | `thorDeath_grantsGodKiller` | Beating Thor grants the advancement "God-Killer". | TH-21 |
+| ✔ | `thor_keepsWoundsAndHammerAfterReload` | Thor survives being unloaded in the middle of a fight, even while his hammer is flying: he keeps his wounds, gets the hammer back and throws it again. | TH-18 |
+
+## Draugr
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `draugr_attacksPlayersOnSight` | A Draugr that sees a player comes and attacks, without being provoked. As long as it cannot see the player, it does not. | DR-1 |
+| ✔ | `draugr_attacksVillagers` | A Draugr hunts villagers as well. | DR-1 |
+| ✔ | `draugr_hitCostsSevenHealth` | One hit of a Draugr costs a player without armor 7 health (three and a half hearts) on Normal difficulty. | DR-3 |
+| ✔ | `draugr_setsPlayerOnFireForThreeSeconds` | A player hit by a Draugr burns for three seconds (60 ticks). | DR-2 |
+| ✔ | `draugr_setsVillagerOnFireForThreeSeconds` | A villager hit by a Draugr burns for three seconds (60 ticks) too. | DR-2 |
+| ✔ | `draugr_makesBurningPlayerBurnLonger` | Whoever is already on fire burns three seconds longer after a Draugr's hit. | DR-2 |
+| ✔ | `draugr_has25HealthAnd8Armor` | A Draugr has 25 health, and its hide protects it like 8 points of armor. | DR-3 |
+| ✔ | `draugr_someDropALittleHacksilver` | Some killed Draugr drop a small amount of Hacksilver, but not all of them. | DR-4 |
+| ✔ | `draugr_hitMissesWhoeverIsOutOfReach` | A Draugr's blow only hits whoever is still within its reach when the weapon comes down, not everybody it was aimed at. | DR-5 |
+| ✔ | `draugr_canBeDodgedBySprintingAway` | A Draugr comes running and shouts. A player who sprints away as soon as he hears the cry is not hit. | DR-5 |
+| ✔ | `draugr_cannotBeDodgedByWalkingAway` | Just walking away from a Draugr is not enough to be safe from its blows. (That made fights trivial.) | DR-5 |
+| ✔ | `draugr_standsStillOnlyForAMoment` | A Draugr stops only for a moment when it shouts, then it runs after its victim again while it swings. | DR-5 |
+| ✔ | `draugr_cannotHitThroughWalls` | A Draugr cannot hit a player through a stone wall. | DR-8 |
+| ✔ | `draugr_comeToHelpEachOther` | When one Draugr is attacked, the others nearby come to help, even against someone they would otherwise ignore. | DR-6 |
+| ✔ | `draugr_liveInTaigas` | Draugr live in taigas and come in small groups. | DR-7 |
+| ✔ | `draugr_appearRarely` | Draugr are rare. A player who walks through a taiga at night meets a group about once every 500 blocks. In caves they are rarer still. | DR-7 |
+| ✔ | `draugr_vanishOnPeaceful` | There are no Draugr on Peaceful difficulty. | DR-7 |
+
+## Hel Walkers
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `helWalker_attacksPlayersOnSight` | A Hel Walker that sees a player comes and attacks, without being provoked. As long as it cannot see the player, it does not. | HW-1 |
+| ✔ | `helWalker_attacksVillagers` | A Hel Walker hunts villagers as well. | HW-1 |
+| ✔ | `helWalker_hitCostsSevenHealth` | One hit of a Hel Walker costs a player without armor 7 health (three and a half hearts) on Normal difficulty. | HW-3 |
+| ✔ | `helWalker_freezesPlayer` | A player hit by a Hel Walker is frozen by 80 ticks (the frost at the edge of the screen; 140 is frozen through). | HW-2 |
+| ✔ | `helWalker_freezesColdPlayerFurther` | Whoever is already half frozen gets 80 ticks of frost on top. | HW-2 |
+| ✔ | `helWalker_freezesVillager` | A villager hit by a Hel Walker freezes too. | HW-2 |
+| ✔ | `helWalker_has25HealthAnd8Armor` | A Hel Walker has 25 health, and its hide protects it like 8 points of armor. | HW-3 |
+| ✔ | `helWalker_someDropALittleHacksilver` | Some killed Hel Walkers drop a small amount of Hacksilver, but not all of them. | HW-4 |
+| ✔ | `helWalker_isFasterThanZombie` | A Hel Walker that chases a player is clearly faster than a zombie. | HW-5 |
+| ✔ | `helWalker_hitMissesWhoeverIsOutOfReach` | A Hel Walker's blow only hits whoever is still within its reach when the weapon comes down, not everybody it was aimed at. | HW-6 |
+| ✔ | `helWalker_canBeDodgedBySprintingAway` | A Hel Walker comes running and shouts. A player who sprints away as soon as he hears the cry is not hit. | HW-6 |
+| ✔ | `helWalker_cannotBeDodgedByWalkingAway` | Just walking away from a Hel Walker is not enough to be safe from its blows. (That made fights trivial.) | HW-6 |
+| ✔ | `helWalker_standsStillOnlyForAMoment` | A Hel Walker stops only for a moment when it shouts, then it runs after its victim again while it swings. | HW-6 |
+| ✔ | `helWalker_cannotHitThroughWalls` | A Hel Walker cannot hit a player through a stone wall. | DR-8 |
+| ✔ | `helWalker_liveInSnowyBiomes` | Hel Walkers live in snowy biomes and come in small groups. | DR-7 |
+| ✔ | `helWalker_appearRarely` | Hel Walkers are rare. A player who walks through snowy plains at night meets a group about once every 500 blocks. In caves they are rarer still. | DR-7 |
+| ✔ | `helWalker_vanishOnPeaceful` | There are no Hel Walkers on Peaceful difficulty. | DR-7 |
+
+## Brok and Sindri
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `brothers_openTheirOffersOnRightClick` | Right-clicking Brok or Sindri opens the trading screen with their offers. | BS-1 |
+| ✔ | `brothers_unlockTwoOffersPerLevel` | Both brothers start with two offers and get two more with every level, up to ten as a master (level 5). | BS-2 |
+| ✔ | `brothers_togetherSellEverythingFromTheGuidebook` | One Brok and one Sindri together sell everything the guidebook sends you to them for, and the trades really work. | BS-3 |
+| ✔ | `brothers_tradingGrantsTradeRelations` | Trading with either brother grants the advancement "Trade Relations". | BS-10 |
+| ✔ | `brothers_tradingWithOthersGrantsNothing` | Trading with somebody else does not grant "Trade Relations". | BS-10 |
+| ✔ | `brothers_keepLevelAndExperienceWhenLoaded` | Level, experience and offers of the brothers are the same after the game was saved and loaded. | BS-9 |
+| ✔ | `brothers_cannotBeHurtByPlayers` | Players cannot hurt the brothers, neither with a sword nor with an arrow. | BS-6 |
+| ✔ | `brothers_lightningDoesNotChangeThem` | Lightning does not turn the brothers into witches, as it does with villagers. | BS-6 |
+| ✔ | `brothers_neverBecomeZombies` | The brothers never turn into zombies. | BS-6 |
+| ✔ | `brothers_neverTakeJobs` | The brothers never take a job: a work place next to them stays free, and their offers do not change. | BS-6 |
+| ✔ | `brothers_neverBreed` | The brothers never have children. | BS-6 |
+| ✔ | `brothers_strikeBackWhenAttacked` | A brother who is attacked by a monster strikes back. | BS-7 |
+| ✔ | `brothers_helpEachOther` | When a monster hits one of the brothers, the other one helps him. | BS-7 |
+| ✔ | `brothers_neverDespawn` | The brothers never disappear, no matter how far away the players are, and not on Peaceful either. | BS-8 |
+| ✔ | `brothers_restockAfterSellingOut` | When everything is sold out, the brothers have new supplies after 18000 ticks (15 minutes) at the latest. | BS-4 |
+| ✔ | `brothers_restockTimerRunsWhileUnloaded` | The time until the restock also passes while nobody is near the shop or the game is closed. | BS-5 |
+
+## Materials, tools and recipes
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `hacksilverOre_dropsHacksilver` | Hacksilver Ore (stone and deepslate) drops Hacksilver when mined with a pickaxe, and nothing without one. | MT-1 |
+| ✔ | `svartalfheimOre_needsADiamondPickaxe` | Svartalfheim Steel Ore can be mined with a diamond pickaxe or better. Weaker pickaxes break it without any drop. | MT-2 |
+| ✔ | `asgardianOre_needsASvartalfheimPickaxe` | Asgardian Steel Ore can be mined with a Svartalfheim Steel pickaxe and with nothing else: not with netherite, not with Asgardian Steel itself, and not with another Svartalfheim Steel tool. | MT-3 |
+| ✔ | `ores_dropMoreWithFortune` | A pickaxe with Fortune III gives clearly more Hacksilver and Svartalfheim nuggets than one without. | MT-5 |
+| ✔ | `ores_dropThemselvesWithSilkTouch` | A pickaxe with Silk Touch gives the ore block itself, for all ores of the mod. | MT-5 |
+| ✔ | `allBlocks_dropSomething` | No block of the mod vanishes without a trace when it is mined with the right tool. | MT-6 |
+| ✔ | `netheritePickaxe_minesBlocksThatNeedNetherite` | Blocks which other mods mark as "needs netherite" can be mined with a netherite pickaxe, although this mod adds tool materials of its own. A diamond pickaxe stays too weak for them. | MT-10 |
+| ✔ | `nuggetsAndHacksilver_areCombinedInACraftingTable` | Four Hacksilver make one Compressed Hacksilver; nine nuggets make one raw steel, for both steels. | MT-1 MT-4 |
+| ✔ | `guidebook_shownRecipesWork` | Every recipe shown in the guidebook works in a crafting table (or furnace) and makes what the page is about. | MT-9 |
+| ✔ | `guidebook_canBeCrafted` | Whoever lost the guidebook can craft it from a book and Hacksilver. | EX-2 |
+| ✔ | `guidebook_everythingItMentionsExists` | Nothing in the guidebook leads nowhere: every item, recipe, advancement, picture and link on its pages exists. | MT-9 |
+| ✔ | `furnace_smeltsAllButAsgardianSteel` | A furnace turns Compressed Hacksilver into a Hacksilver Ingot and Raw Svartalfheim Steel into a Svartalfheim Steel Ingot. Raw Asgardian Steel cannot be smelted: only Brok and Sindri can do that. | MT-1 MT-4 |
+| ✔ | `steelTools_areRepairedWithTheirOwnIngot` | Each tool of both steels can be repaired in an anvil with an ingot of its own steel, but not with the other one. | MT-11 |
+| ✔ | `asgardianTools_areTheStrongestAndMostDurable` | Asgardian Steel tools last longer and hit harder than the Svartalfheim Steel ones. | MT-7 |
+| ✔ | `svartalfheimSword_strikesFasterThanOrdinarySwords` | The Svartalfheim Steel sword is ready for the next full blow sooner than any ordinary sword. | MT-8 |
+
+## Exploring and progress
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `guidebook_isGivenToNewPlayersOnce` | A new player finds the guidebook in the inventory, exactly one. Joining again or dying does not bring another one. | EX-1 |
+| ✔ | `advancements_areGrantedForTheirItems` | Getting an item grants the advancement whose text describes it, and no other. | EX-3 |
+| ✔ | `advancements_rawAsgardianSteelDoesNotCount` | "Obtain Asgardian Steel" is about the nuggets that ore gives. Raw Asgardian Steel alone does not count. | EX-9 |
+| ✔ | `advancements_areGrantedForFoundPlaces` | Entering a Brok and Sindri Shop, the Dwarven Mines or an Asgardian Crater grants the advancement for finding it. | EX-3 |
+| ✔ | `compass_findsTheNearestShopAndMines` | The Dwarven Compass tells the distance to the nearest Brok and Sindri Shop and, after shift + right-click, to the nearest Dwarven Mines. The game keeps running smoothly while it searches. | EX-4 EX-5 |
+| ✔ | `compass_saysWhenNothingIsFound` | Where there is nothing to find, the compass says so. It neither names a distance nor freezes the game. | EX-5 |
+| ✔ | `structures_allAppearInANormalWorld` | Every structure of the mod can appear in a normal world. | EX-6 |
+| ✔ | `structures_allTheirPartsAreUsed` | Every part that was built for the mod's structures really appears somewhere, for example each side room of the mines. | EX-6 |
+| ✔ | `shop_containsBrokAndSindri` | Every Brok and Sindri Shop contains both brothers. | EX-6 |
+| ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. | EX-6 |
+| ✔ | `minesAndCraters_areNeverEmpty` | No mines and no crater come out empty: each one has its ore, wherever it is generated. | EX-6 |
+| ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
+| ✔ | `worldCreation_worksForManySeeds` | A world can be created with any seed. | EX-7 |
+| ✔ | `musicDiscs_playInAJukebox` | The three music discs play in a jukebox and can be taken out again. | EX-8 |
+
+## Settings
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `settings_surviveAStartOfTheGame` | A setting that a player has changed is still there after the game was started. | ST-1 |
+
+## Showroom (to watch)
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `showroom_thorAttacks` | Thor shows his nine attacks one after the other: hammer (three ways), kick, thunder clap, thunder quake, hammer throw, shockwave, lightning. | SH-1 |
+| ✔ | `showroom_weaponsFlyingOutAndBack` | Mjolnir and the Leviathan Axe fly out, hit a dummy and come back into the hand. | SH-2 |
+| ✔ | `showroom_stuckSpears` | Draupnir spears stick in a husk, a cow, a Draugr, Thor and a wooden wall, and then explode. | SH-3 |
+| ✔ | `showroom_draugrAndHelWalkerAttacks` | A Draugr and a Hel Walker hit a dummy again and again. | SH-4 |
+| ✔ | `showroom_brokAndSindri` | Brok and Sindri stand next to each other and look at you when you come close. | SH-5 |
+
+## The test equipment itself
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `equipment_playerTakesFallDamage` | A test player falls and gets hurt like a real one (a 10 block fall costs about 7 health). |  |
+| ✔ | `equipment_playerIsKnockedBack` | A test player is pushed away by a hit, also by another player's hit, which only the client is told about. |  |
+| ✔ | `equipment_shieldBlocksOnlyTheFront` | Holding a vanilla shield blocks a hit from the front, but not from behind. |  |
+| ✔ | `equipment_playerLifeCycle` | A test player can place blocks, hears sounds, dies, respawns healthy and can reconnect with the same items. |  |

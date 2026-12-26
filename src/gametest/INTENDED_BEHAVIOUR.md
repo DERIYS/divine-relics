@@ -1,0 +1,246 @@
+# What Divine Relics is supposed to do
+
+This list is the yardstick for the arena tests. It was written from what players are **told**, never from the Java code:
+
+| Short name | Source |
+|---|---|
+| Guide | the in-game guidebook |
+| Setting | the explanation and default value of an option in `divinerelics-common.toml` |
+| Text | item tooltips, chat messages, names and advancement texts |
+| Changes | the descriptions of released changes (git history) |
+| Decision | said by the mod's author while the tests were written |
+| Minecraft | what every player expects from the normal game (vanilla rules) |
+
+If a test and the mod disagree, either the mod has a bug or this list is wrong. Decide which one, then change that one.
+All numbers are for the default settings.
+
+## Mjölnir (MJ)
+
+- **MJ-1** Thrown, it strikes and knocks back all living creatures within a 5 block radius and brings down lightning. *(Guide)*
+- **MJ-2** Thrown, it hits all creatures in its path while flying. *(Guide)*
+- **MJ-3** Right-clicking with an empty main hand calls the hammer back to its owner. *(Guide)*
+- **MJ-4** Letting go of a charged hammer always throws it, also while sneaking. It carries its owner only by pulling them after it (MJ-28). *(Decision)*
+- **MJ-5** Coming down after such a pull damages everything around the landing spot; the faster the dive, the greater the damage. In survival mode only. *(Guide)*
+- **MJ-6** That landing does not hurt the owner. *(Minecraft: riding a weapon's own flight should not kill you; Guide: "dive")*
+- **MJ-7** It is loyal: no other player can pick it up from the ground, neither thrown nor as a dropped item. *(Guide)*
+- **MJ-8** It has to be charged for 13 ticks before it can be thrown. *(Setting)*
+- **MJ-9** After a thrown hammer hits, it cannot be thrown again for 141 ticks. *(Setting)*
+- **MJ-10** A melee hit deals 25 damage on top of the bare hand, a direct hit with the thrown hammer 25, the surrounding strike 10 right at the impact and less further away, about 7.5 four blocks away. *(Setting, Decision)*
+- **MJ-11** Four lightning bolts are summoned when it hits a lonely target or the ground. *(Setting)*
+- **MJ-12** On its way back it smashes blocks in its path, but leaves unbreakable blocks, chests and shulker boxes alone, and hits each creature once. *(Changes)*
+- **MJ-13** Each creature takes the lightning strike at most once per flight direction. *(Changes)*
+- **MJ-14** The owner is never hurt by their own hammer or its lightning. *(Minecraft: your own weapon's magic does not turn on you)*
+- **MJ-15** The hammer is never lost: not when its owner dies, disconnects, goes through a portal or walks far away (over 100 blocks it returns by itself). *(Guide: "always loyal"; Changes; Decision)*
+- **MJ-16** Mjölnir, like the other relics, survives lightning, fire and lava as a dropped item. *(Text: relics are fire resistant; item tag "can't be destroyed by lightning")*
+- **MJ-17** In creative mode the hammer stays in the hand when thrown, and the thrown copy cannot be collected for free. *(Minecraft: tridents)*
+- **MJ-18** A landing from 20 blocks or less strikes as well, with lightning, as soon as it smashes the ground (MJ-29). It only does as much damage as the player's speed is worth, less than from high above, and never hurts the owner. *(Decision)*
+- **MJ-19** The hammer only carries whoever holds it: switching to another item during the flight ends a dive at once and makes the landing as deadly as every fall. *(Decision)*
+- **MJ-20** After it has hit a block, the hammer rests quietly on every player's screen; it does not jump up and down. *(Decision)*
+- **MJ-21** The hammer smashes the first block it hits and then sticks out of the next one. It never ends up inside of blocks, and it falls down when its block is gone. *(Decision)*
+- **MJ-22** Called back, the hammer breaks loose slowly, gets faster and faster, swings out to the side of its owner's main hand and comes from there right into the hand that called it. The curve breaks no more blocks than a straight way would, and it goes through enemies that stand between owner and hammer. Without room in the inventory it drops to its owner's feet. *(Decision: as in God of War)*
+- **MJ-23** Where the hammer hits, glowing lightning and smoke burst away from the surface, once per blow. *(Decision)*
+- **MJ-24** The lightning of the relics and of Thor's hammer sets whoever it strikes on fire for eight seconds, players as well, but never the ground. *(Decision)*
+- **MJ-25** The random bolts around the impact of a thrown hammer (MJ-11) come down up to 12.5 blocks away, on top of the ground there. They hurt like every other bolt of the hammer. *(Decision)*
+- **MJ-26** Sneaking in the air after the catch dives, hammer first and faster than a fall. The dive goes where its owner looks and can be steered on the way, but it always goes down by at least 40 degrees. *(Decision)*
+- **MJ-28** A sneaking right-click with the empty hand pulls the owner to the thrown hammer, while it flies or sticks, from up to 100 blocks away (farther than that it comes back by itself): the farther, the stronger, and a little slower close to it. Whoever catches it in the air goes on by inertia and can throw it and be pulled once more before they land; out of a wall they climb onto the edge above it. After the second catch or the landing it needs the same rest as after a throw. *(Decision)*
+- **MJ-29** Coming down after a flight with the hammer in the hand looks and sounds like Thor's smash with both fists: cracks, rings, sparks, stones and dust, the faster the fall the bigger, in creative mode as well. That alone hurts nobody; the damage of a dive is MJ-5. Without the hammer in the hand, in water or after a mere hop there is no smash. All of it comes at the moment in which the player touches the ground, together with the lightning of the dive. *(Decision)*
+- **MJ-30** Whoever is pulled to the hammer (MJ-28) smashes the blocks in their way, the same ones as the hammer on its way back (MJ-12): no unbreakable blocks, no chests or shulker boxes, and nothing where the player may not build. The hole is hardly larger than the player, and the blocks right around a stuck hammer stay whole. *(Decision)*
+
+## Leviathan Axe (LA)
+
+- **LA-1** Every melee hit freezes the target; each further hit makes the freezing last longer. One hit freezes for 30 ticks (1.5 seconds). Players **and** mobs. *(Guide, Setting, Decision)*
+- **LA-2** Only hits that really land freeze; blocked or dodged ones do not. *(Decision)*
+- **LA-3** Thrown, it deals significant damage from a distance (18) and freezes the target for 200 ticks (10 seconds); for about 6 of them it is frozen through and loses health. *(Guide, Setting, Decision)*
+- **LA-4** Right-clicking with an empty main hand calls the axe back. *(Guide)*
+- **LA-5** Loyal: no other player can pick it up. *(Guide)*
+- **LA-6** It must be charged for 10 ticks to be thrown. It has no throw cooldown. *(Setting)*
+- **LA-7** On its way back it smashes blocks (except unbreakable ones, chests, shulker boxes) and hits each creature once. *(Changes)*
+- **LA-8** Never lost: death, disconnect, portal, far away (over 100 blocks it returns by itself). *(Changes, Decision)*
+- **LA-9** The return speed setting changes how fast it returns. *(Setting)*
+- **LA-10** Freezing makes enemies slower and, once frozen through, hurts them, like powder snow. *(Guide: "rendering them immobile for longer"; Minecraft)*
+- **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22). *(Decision: as in God of War)*
+- **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
+- **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
+
+## Blades of Chaos (BC)
+
+- **BC-1** Every click is one cut, five of them are a streak: 7, 7, 7, 7 and 14 damage, the last one with both blades. No cut is lost because the one before was only a moment ago. *(Setting, Decision)*
+- **BC-2** Five cuts kill a Draugr, four do not. *(Decision)*
+- **BC-3** Whoever stops the streak begins again with the first cut. Nothing new begins before the blades are in their ready position again, and only the held blades can hit. *(Decision; Minecraft)*
+- **BC-4** Holding right-click throws a blade up to 14 blocks. It holds on (6 damage) and pulls the target in front of the player. Only when it stands there the second blade cuts (17 damage) and kicks it about two blocks away again. That leaves a Draugr one normal cut. A shield stops it. *(Decision; Minecraft)*
+- **BC-5** Whoever lets go before the target arrives gets no second cut. *(Decision)*
+- **BC-6** Thor and everybody else who is large and heavy stays, and the chain pulls the player there in one low hop, also over a step in the ground. The landing does not hurt. *(Decision)*
+- **BC-7** Sneaking and holding right-click spins a wheel of fire. Let go after half a second at the earliest, it hits the ground two blocks ahead, or somebody who stands closer, and explodes; five smaller explosions run on for five more blocks. Walls stop them. They break and burn no blocks and do not hurt the owner. *(Decision; Minecraft)*
+- **BC-8** The big explosion does the damage of a whole pull (23), a small one leaves a Draugr two cuts (17). One wheel hurts everybody only once. *(Decision)*
+- **BC-9** Hel Walkers, strays, snow golems and polar bears suffer one and a half times as much from everything. *(Decision)*
+- **BC-10** The explosions melt ice and snow next to them. Ice becomes water; packed and blue ice leave none. *(Decision)*
+- **BC-11** The blades gather fire hit by hit. Two whole streaks, or one streak and one pull, charge them, but two pulls do not. A hit against the player takes all of it; a fall does not count. *(Decision)*
+- **BC-12** Charged blades do one and a half times the damage with cuts and hook. *(Decision)*
+- **BC-13** A fire wheel from charged blades does one and a half times a Draugr's health in 3 blocks around (37.5) and one and a quarter times with nine larger ones that follow (31.25). It uses the charge up. *(Decision)*
+- **BC-14** The hook rests for 2 seconds and the fire wheel for 3, from the moment the blades are ready again, and each only for itself. *(Setting, Decision)*
+- **BC-15** Teammates are safe. *(Guide: Yggdrasil Branch)*
+- **BC-16** Only the flight to a heavy target has a hop (BC-6). In all other attacks the player's feet stay on the ground. The body turns and leans only a little, like the game's own players. The view only shakes when something explodes. *(Decision)*
+- **BC-17** Next to the blades, in whichever hand they are, only the Guardian Shield can be raised, no ordinary shield. It lies on the forearm above the second blade; while it is up, that blade is on the player's back. *(Decision)*
+- **BC-18** A cut reaches 2.5 blocks, measured like Minecraft's own hits, which reach 3. With the small step ahead that belongs to it, it is still less than those. *(Setting, Decision)*
+- **BC-20** An attack holds the player only until its blow has landed: hook and flight until the second blade cuts or the button is let go, the fire wheel until the blade hits the ground. Then the player can walk, run, jump and turn, while the blades go back. *(Decision)*
+- **BC-19** If the blades hurt nobody for 5 seconds, their fire begins to go out, and after 5 more it is gone. Every new hit, also by an explosion, begins the 5 seconds anew. A wheel that is already turning keeps what is left. *(Setting, Decision)*
+
+## Draupnir Spear (DS)
+
+- **DS-1** It replicates: throwing it does not use it up; the owner can throw one spear after another. *(Guide)*
+- **DS-2** No more than 5 spears at a time. *(Guide, Setting)*
+- **DS-3** Shift + right-click detonates the thrown spears; each blast hurts enemies around it (4 blocks, 9 damage). *(Guide, Setting)*
+- **DS-4** Afterwards new spears can be thrown again. *(Guide)*
+- **DS-5** Every melee strike moves the wielder closer to the target. *(Guide)*
+- **DS-6** Rapid strikes: it attacks faster than Mjölnir and the Leviathan Axe. *(Guide, Setting)*
+- **DS-7** Loyal: no other player can pick it up. Thrown copies cannot be collected by anyone. *(Guide)*
+- **DS-8** A thrown spear deals 8 damage and must be charged for 8 ticks. *(Setting)*
+- **DS-9** Spears stick in creatures and in blocks, and also explode there. Everybody nearby sees the stuck spears, also players who arrive later. *(Changes)*
+- **DS-10** The explosions do not hurt the wielder or break blocks. *(Guide: "blast of wind that devastates enemies")*
+- **DS-11** Detonating starts a cooldown of 2 seconds per spear, plus 2: 12 seconds after five spears. *(Decision)*
+
+## Guardian Shield (GS)
+
+- **GS-1** Raised, it blocks attacks from the front like any shield, including thrown Mjölnirs and Draupnir spears, which ordinary shields cannot stop. *(Guide, Changes)*
+- **GS-2** "Any threat, be it magical or physical": it also stops magic from the front, that is potions (damage and bad effects), evoker fangs and the sonic boom. *(Guide, Decision)*
+- **GS-3** Raised at most 12 ticks before the hit, it parries: the player takes no damage and the attacker is hurt and stunned. *(Guide, Setting)*
+- **GS-4** Parrying only works against attacks from the front. *(Decision)*
+- **GS-5** Raised too long ago, it only blocks. *(Setting)*
+- **GS-6** Falling from any height while looking down with the shield raised does no damage. *(Guide)*
+- **GS-7** After a successful parry the shield is lowered, and it can be raised again right away. *(Changes)*
+- **GS-8** It opens quicker than, or as quick as, a normal shield. *(Guide: "in a heartbeat")*
+- **GS-9** With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, any shield in the off hand can be raised with its own key. *(Changes, Text)*
+- **GS-10** Arrows, potions and spells can be parried too, but the attacker only feels it if close by (up to 6 blocks). *(Decision; the 6 blocks were chosen while writing the code)*
+
+## Heimdall's Gauntlet (HG)
+
+- **HG-1** Using it gives 15 seconds of Bifrost Protection and Speed. *(Guide, Setting)*
+- **HG-2** Then it has a one minute cooldown. *(Guide, Setting)*
+- **HG-3** While protected, attacks of mobs and players are dodged (except HG-8), also the lightning of another player's Mjölnir: no damage, and the wearer is moved out of the way to a safe spot. *(Guide: "virtually invulnerable")*
+- **HG-4** Dodged projectiles fly on past the wearer. *(Changes)*
+- **HG-5** Dodging never puts the wearer into a wall, into the ground, or over a deadly drop. *(Minecraft: a protection must not kill you)*
+- **HG-6** After the 15 seconds attacks hurt again. *(Guide)*
+- **HG-7** Hidden: used from the off hand, the cooldown is 10 seconds longer, against overusing it. Not to be mentioned in the guidebook. *(Decision)*
+- **HG-8** The Draupnir Spear and Thor get through the protection. *(Decision)*
+
+## Motosignir (MO)
+
+- **MO-1** Its wave hurts and stuns (slowness, weakness, nausea) all living creatures within a 10 block radius. *(Guide, Setting)*
+- **MO-2** The closer the enemy, the greater the damage. *(Guide)*
+- **MO-3** The enemies are knocked back, away from the user. *(Setting)*
+- **MO-4** The user is not affected. *(Minecraft)*
+- **MO-5** Cooldown 200 ticks. *(Setting)*
+- **MO-6** Hidden: used from the off hand, the cooldown is twice as long, against overusing it. Not to be mentioned in the guidebook. *(Decision)*
+- **MO-7** It does nothing while its user is sneaking. *(Decision)*
+
+## Yggdrasil Branch (YB)
+
+- **YB-1** Right-clicking a creature or player makes it an ally; doing it again removes it. The player is told so in chat. *(Guide, Text)*
+- **YB-2** Allies take no damage from the owner's thrown relics, shockwaves and lightning. *(Guide)*
+- **YB-3** Ordinary melee strikes still hurt allies. *(Guide)*
+- **YB-4** The bond survives death, returning from the End and reconnecting. *(Changes: "Fixed after-death player capability issue"; Minecraft: what you own stays)*
+- **YB-5** Only the owner's relics spare the ally, not those of other players. *(Guide: "your divine relics")*
+- **YB-6** The owner's weapons and their lightning do not set allies on fire. A fire that is left burning on the ground burns everybody, allies as well. *(Decision)*
+
+## Thor (TH)
+
+- **TH-1** Right-clicking the ground with Divine Mead summons Thor and uses up the mead. *(Guide)*
+- **TH-2** On Peaceful he does not come, the player is told why, and keeps the mead. *(Text)*
+- **TH-3** While he arrives (about 27 seconds) he cannot be hurt and does not attack; a thunderstorm starts, lightning strikes all around in the distance (50 to 99 blocks away) and his boss bar fills from 0 to 100 %. *(Changes, Decision)*
+- **TH-4** Then he lands with a shockwave and fights. How that looks: TH-30. *(Changes)*
+- **TH-5** He has nine attacks: three with the hammer (from the left, from the right, both in a row), kick, thunder clap, thunder quake, hammer throw, shockwave, lightning. *(Guide, Decision)*
+- **TH-6** The kick sends enemies sprawling: it knocks back further than the hammer strike (about 5.5 against 3 blocks). *(Guide, Setting)*
+- **TH-7** Clap and quake hurt everything within reach (6 and 8 blocks); the quake reaches further and hits harder. At the edge the damage is 70 %. They call no lightning from the sky. *(Guide, Setting, Decision)*
+- **TH-8** Blocking his blows with a shield prevents the damage, but still throws the player back. *(Changes)*
+- **TH-9** After a blocked hammer strike, kick or clap the shield is forced down, without a cooldown. After a blocked ground slam it is disabled for five seconds. *(Changes)*
+- **TH-10** A Guardian Shield parry halves the throw, and the shield is neither disabled nor put on cooldown. *(Changes, Setting)*
+- **TH-11** His thrown hammer comes back to him, and he can throw it again. Nobody can take it. *(Guide, Changes)*
+- **TH-12** His hammer respects the mobGriefing game rule. *(Changes)*
+- **TH-13** He is relentless: he does not lose interest in a living player he fights. *(Guide)*
+- **TH-14** He leaves dead players, spectators, creative players and players who left through a portal alone. *(Minecraft, Decision)*
+- **TH-15** Killed by a player he drops Perfect Asgardian Steel Ingots and 2000 experience. *(Guide, Setting)*
+- **TH-16** When he dies, the boss bar, the music and the storm end. *(Changes)*
+- **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
+- **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
+- **TH-19** He has 600 health and never despawns, not even on Peaceful. *(Setting; he can only be summoned)*
+- **TH-20** Players near him hear his fight music and see his boss bar; players who come later as well. *(Changes)*
+- **TH-21** Beating him grants the "God-Killer" advancement. *(Text)*
+- **TH-22** His shockwave does big damage and throws its victims far away. It is a red attack: no shield can block or parry it, not even the Guardian Shield. Whoever steps aside is not hit. *(Decision)*
+- **TH-23** The shockwave runs over uneven ground, one block up at a time. At a wall it bursts and breaks a hole into it like an explosion, if mobGriefing is on. *(Decision)*
+- **TH-24** His lightning attack is for enemies as far away as for the hammer throw and the shockwave, never for somebody close to him. In it four red circles appear one after the other, each in the way of his enemy, and with each of his four blows lightning strikes one. If the enemy does not move, it lies right at their feet. The circles always lie on top of what covers the ground, also of snow. The strikes come exactly when they are heard in the sound of the attack. Whoever stands in it is hurt and cannot move for 1.5 seconds; a shield does not help. A strike on somebody who still cannot move does a third of the damage. *(Decision, Setting)*
+- **TH-25** Mjölnir hangs on his belt and is in his hand only when he fights with it. While it is flying he uses no attack that needs it. *(Decision)*
+- **TH-26** When he has caught his hammer after a throw and the enemy is still that far away, he mostly sends a shockwave next. *(Decision)*
+- **TH-27** Hammer throw, shockwave and lightning each begin with one sound that has the launch or the strikes in it, at the moment at which they happen; it always plays at the same speed. They are heard as far away as he uses these attacks. *(Decision)*
+- **TH-28** He is left-handed: Mjölnir comes back in a curve on his left side, right into his left hand. *(Decision)*
+- **TH-29** When he dies in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
+- **TH-30** His fight begins like this: one and a half seconds before his bar is full he shoots down out of the sky, Mjölnir raised, coming towards the nearest player. He strikes the ground exactly when the bar is full, stays down on one knee for a moment and gets up. Only then does he walk and attack; he can be hurt from the landing on. *(Decision)*
+
+## Draugr and Hel Walkers (DR, HW)
+
+- **DR-1** A Draugr attacks players and villagers on sight. *(Guide)*
+- **DR-2** Its hit burns the victim (60 ticks more), players and villagers alike. *(Setting, Decision)*
+- **DR-3** It has 25 health and 8 armor and deals 7 damage. *(Setting)*
+- **DR-4** Some of them drop a small amount of Hacksilver. *(Guide)*
+- **DR-5** Its hit lands only if the victim is still within reach when the swing connects. It stands still for 0.3 seconds when it shouts, then it runs on while it swings: whoever sprints away from it at once while it comes running escapes, but walking away is not enough. *(Changes: animation and damage match; Decision)*
+- **DR-6** Attacked Draugr call the others for help. *(Guide: "small groups, attacking any who dare disturb")*
+- **DR-7** Draugr live in taigas, Hel Walkers in snowy biomes, in small groups. They are rare: whoever walks there at night meets a group about once every 500 blocks. In caves they are rarer still. None on Peaceful. *(Guide, Decision)*
+- **DR-8** Neither of them can hit through walls. *(Decision)*
+- **HW-1** A Hel Walker attacks players and villagers on sight. *(Guide)*
+- **HW-2** Its hit freezes the victim (80 ticks more), players and villagers alike. *(Guide, Setting, Decision)*
+- **HW-3** It has 25 health and 8 armor and deals 7 damage. *(Setting)*
+- **HW-4** Some of them drop a small amount of Hacksilver. *(Guide)*
+- **HW-5** They are very fast: a chasing Hel Walker is faster than a zombie. *(Guide)*
+- **HW-6** Its hit lands only if the victim is still within reach when the swing connects. It stands still for 0.2 seconds when it shouts, then it runs on while it swings: whoever sprints away from it at once while it comes running escapes, but walking away is not enough. *(Changes, Decision)*
+
+## Brok and Sindri (BS)
+
+- **BS-1** They trade: a right-click opens their offers. *(Guide)*
+- **BS-2** They start with two offers and unlock two more per level, up to master (10). *(Changes; Minecraft)*
+- **BS-3** Together they sell everything the guidebook says can only be got from them: Motosignir, Guardian Shield, Heimdall's Gauntlet, Yggdrasil Branch, Frozen Flame, Draupnir Ring, Mjölnir (for handle and head), Draupnir Spear (for base and ring) and Asgardian Steel Ingots (from the raw steel). *(Guide)*
+- **BS-4** If they sell out by morning, they are restocked by midnight the same day, that is after 18000 ticks. *(Guide, Setting)*
+- **BS-5** The restock timer keeps running when the area is unloaded or the game restarted. *(Decision)*
+- **BS-6** Players cannot hurt them. Lightning does not change them, they never turn into zombies, never take jobs, never breed. *(Changes)*
+- **BS-7** Attacked by a mob they fight back, and the brothers help each other. *(Changes)*
+- **BS-8** They never despawn. *(Minecraft: villagers)*
+- **BS-9** Trade level and experience are kept when saved and loaded. *(Changes)*
+- **BS-10** Trading with them grants the "Trade Relations" advancement. *(Text)*
+
+## Materials, tools and recipes (MT)
+
+- **MT-1** Hacksilver Ore drops Hacksilver, 4 make one Compressed Hacksilver, which smelts into an ingot. *(Guide)*
+- **MT-2** Svartalfheim Steel Ore needs at least a diamond pickaxe. *(Guide)*
+- **MT-3** Asgardian Steel Ore can only be mined with a Svartalfheim Steel pickaxe, "impossible for tools made from any other material". *(Guide)*
+- **MT-4** Nine nuggets make raw steel, for both steels. Raw Svartalfheim Steel smelts into ingots; Raw Asgardian Steel cannot be smelted by the player. *(Guide)*
+- **MT-5** Fortune gives more Hacksilver and Svartalfheim nuggets; Silk Touch gives the ore itself. *(Minecraft)*
+- **MT-6** Every block of the mod drops something when mined with the right tool. *(Minecraft)*
+- **MT-7** Asgardian Steel tools have the most durability and damage of the mod's tools. *(Guide)*
+- **MT-8** The Svartalfheim sword strikes faster than ordinary swords. *(Guide)*
+- **MT-9** All recipes shown in the guidebook work and give the shown result. *(Guide)*
+- **MT-10** Netherite pickaxes still mine everything other mods mark as "needs netherite". *(Minecraft)*
+- **MT-11** Both steels' tools are repaired with their own ingot. *(Minecraft)*
+
+## Exploring and progress (EX)
+
+- **EX-1** New players get the guidebook, once. *(Changes, Text)*
+- **EX-2** The guidebook can be crafted from a book and Hacksilver. *(Guide recipe)*
+- **EX-3** Getting an item or finding a place grants the advancement that describes it. *(Text)*
+- **EX-4** The Dwarven Compass finds the nearest Brok and Sindri Shop or, after shift + right-click, the nearest Dwarven Mines, and tells the distance. *(Guide, Text)*
+- **EX-5** If nothing can be found, it says so instead of freezing the game or pointing anywhere. *(Text, Changes)*
+- **EX-6** All structures of the mod exist and can be generated; shops contain Brok and Sindri; mines contain Svartalfheim Steel; craters contain Asgardian Steel. *(Guide)*
+- **EX-7** Every world seed can be created. *(Decision)*
+- **EX-8** The music discs play in a jukebox. *(Minecraft)*
+- **EX-9** "Obtain Asgardian Steel" is granted for nuggets, not for raw steel. *(Decision)*
+
+## Settings (ST)
+
+- **ST-1** A setting that a player changed in `config/divinerelics-common.toml` stays that way. *(Changes: "Fixed config reset bug"; Minecraft)*
+
+## Showroom (SH)
+
+Things only a person can judge. These arenas show them in a loop; a sign says what you should see. *(Guide, Changes)*
+
+- **SH-1** Thor's nine attacks, one after the other.
+- **SH-2** Mjölnir and the Leviathan Axe flying out and back.
+- **SH-3** Draupnir spears stuck in different mobs and in blocks, then exploding.
+- **SH-4** Draugr and Hel Walker attack animations next to a dummy.
+- **SH-5** Brok and Sindri, idle.
