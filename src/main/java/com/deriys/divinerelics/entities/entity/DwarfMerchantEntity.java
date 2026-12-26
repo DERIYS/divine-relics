@@ -1,9 +1,14 @@
 package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.ai.TimedAttack;
+import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -17,6 +22,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,7 +45,6 @@ import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.core.PlayState;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.builder.ILoopType;
-import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
@@ -61,9 +66,23 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     private static final int LEVEL_UP_DELAY = 40;
     private static final byte HAPPY_PARTICLES_EVENT = 14;
 
+    /** An attack lasts as long as its animation and hits when the hammer comes down, or when Sindri's hands arrive. */
+    public static final int ATTACK_DURATION = 20;
+    public static final int ATTACK_IMPACT_TICK = 8;
+    /** Extra reach of the blow itself, so that whoever was close enough when it began cannot simply lean out of it. */
+    private static final float ATTACK_RANGE = 1.0F;
+    private static final EntityDataAccessor<Boolean> ATTACKING =
+            SynchedEntityData.defineId(DwarfMerchantEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Game time at which the current attack started on the server: clients play its animation from there. */
+    private static final EntityDataAccessor<Integer> ATTACK_START_TIME =
+            SynchedEntityData.defineId(DwarfMerchantEntity.class, EntityDataSerializers.INT);
+    /** Server: the current attack's progress (see {@link #startAttack}). */
+    private final TimedAttack attack = new TimedAttack();
+
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
     private final String walkAnimation;
     private final String idleAnimation;
+    private final String attackAnimation;
 
     private int tradeLevel = 1;
     private int tradeXp;
@@ -73,10 +92,11 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     private long lastRestockTime = 0;
     private boolean needsRestock = false;
 
-    protected DwarfMerchantEntity(EntityType<? extends DwarfMerchantEntity> entityType, Level level, String walkAnimation, String idleAnimation) {
+    protected DwarfMerchantEntity(EntityType<? extends DwarfMerchantEntity> entityType, Level level, String walkAnimation, String idleAnimation, String attackAnimation) {
         super(entityType, level);
         this.walkAnimation = walkAnimation;
         this.idleAnimation = idleAnimation;
+        this.attackAnimation = attackAnimation;
     }
 
     /** This dwarf's trades: for each level (1 to 5), the offers it unlocks. */
@@ -92,13 +112,76 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0D, false));
+        this.goalSelector.addGoal(1, new StrikeGoal(this));
         this.goalSelector.addGoal(2, new LookAtTradingPlayerGoal(this));
         this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(4, new FloatGoal(this));
-        // Brok and Sindri stand by each other.
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers(DwarfMerchantEntity.class));
+        this.targetSelector.addGoal(1, new DefendEachOtherGoal(this).setAlertOthers());
+    }
+
+    /** Strikes as often and from as far as with Minecraft's own goal, but the blow lands during the attack animation and not before it. */
+    private static final class StrikeGoal extends MeleeAttackGoal {
+        private final DwarfMerchantEntity dwarf;
+
+        private StrikeGoal(DwarfMerchantEntity dwarf) {
+            super(dwarf, 1.0D, false);
+            this.dwarf = dwarf;
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target, double distanceSqr) {
+            if (distanceSqr <= this.getAttackReachSqr(target) && this.isTimeToAttack() && !this.dwarf.attack.isRunning()) {
+                this.resetAttackCooldown();
+                this.dwarf.startAttack(target);
+            }
+        }
+    }
+
+    /** Brok and Sindri stand by each other. Minecraft's own goal only calls mobs of exactly the same kind, so Brok never called Sindri. */
+    private static final class DefendEachOtherGoal extends HurtByTargetGoal {
+        private DefendEachOtherGoal(DwarfMerchantEntity dwarf) {
+            super(dwarf);
+        }
+
+        @Override
+        protected void alertOthers() {
+            LivingEntity attacker = this.mob.getLastHurtByMob();
+            double range = this.getFollowDistance();
+            for (DwarfMerchantEntity brother : this.mob.level.getEntitiesOfClass(DwarfMerchantEntity.class, this.mob.getBoundingBox().inflate(range))) {
+                if (attacker != null && brother != this.mob && brother != attacker && brother.getTarget() == null) {
+                    this.alertOther(brother, attacker);
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- fighting
+
+    /** Starts a blow at {@code target}. It plays out to the end on its own (see {@link #tick}), so animation and hit always stay together. */
+    public void startAttack(@Nullable LivingEntity target) {
+        this.entityData.set(ATTACKING, true);
+        this.entityData.set(ATTACK_START_TIME, (int) this.level.getGameTime());
+        this.attack.start(target);
+    }
+
+    public boolean isAttacking() {
+        return this.entityData.get(ATTACKING);
+    }
+
+    private void performAttackImpact() {
+        this.swing(InteractionHand.MAIN_HAND);
+        LivingEntity target = this.attack.getTarget();
+        if (target != null && this.attack.targetInReach(this, TimedAttack.meleeRangeSqr(this, target, ATTACK_RANGE)) && this.hasLineOfSight(target)) {
+            this.doHurtTarget(target);
+        }
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(ATTACKING, false);
+        this.entityData.define(ATTACK_START_TIME, 0);
     }
 
     // ---------------------------------------------------------------- trading
@@ -186,6 +269,9 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     public void tick() {
         super.tick();
         if (!this.level.isClientSide) {
+            if (this.isAlive() && this.attack.tick(this, ATTACK_IMPACT_TICK, ATTACK_DURATION, this::performAttackImpact)) {
+                this.entityData.set(ATTACKING, false);
+            }
             long currentTime = this.level.getGameTime();
             if (this.needsRestock() && currentTime - this.lastRestockTime >= RESTOCK_INTERVAL) {
                 this.restockTrades();
@@ -226,6 +312,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         compound.putInt("TradeLevel", this.tradeLevel);
         compound.putInt("Xp", this.tradeXp);
         compound.putLong("LastRestockTime", this.lastRestockTime);
+        compound.putBoolean("NeedsRestock", this.needsRestock);
     }
 
     @Override
@@ -242,6 +329,9 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         if (compound.contains("LastRestockTime")) {
             this.lastRestockTime = compound.getLong("LastRestockTime");
         }
+        // Says that the restock timer is already running. It was not saved, so the timer started over every time the shop
+        // was reloaded, and players who came and went (or restarted the game) could wait for a restock forever.
+        this.needsRestock = compound.getBoolean("NeedsRestock");
         if (this.offers != null) {
             // Villagers could save reputation discounts; the brothers never give any.
             for (MerchantOffer offer : this.offers) {
@@ -306,6 +396,17 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     // ---------------------------------------------------------------- animation
 
     private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
+        if (this.isAttacking()) {
+            // Played from where the server is in the attack, also if it started while the dwarf was not drawn.
+            int startTime = this.entityData.get(ATTACK_START_TIME);
+            double elapsed = SyncedAnimationController.ticksSince(this.level, startTime, event.getPartialTick());
+            if (elapsed < ATTACK_DURATION) {
+                if (event.getController() instanceof SyncedAnimationController<?> controller) {
+                    controller.playSynced(this.attackAnimation, startTime, elapsed);
+                }
+                return PlayState.CONTINUE;
+            }
+        }
         String animation = event.isMoving() ? this.walkAnimation : this.idleAnimation;
         event.getController().setAnimation(new AnimationBuilder().addAnimation(animation, ILoopType.EDefaultLoopTypes.LOOP));
         return PlayState.CONTINUE;
@@ -313,7 +414,8 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
 
     @Override
     public void registerControllers(AnimationData animationData) {
-        animationData.addAnimationController(new AnimationController<>(this, "controller", 0, this::predicate));
+        animationData.addAnimationController(new SyncedAnimationController<>(this, "controller",
+                0, this::predicate).withBlending());
     }
 
     @Override

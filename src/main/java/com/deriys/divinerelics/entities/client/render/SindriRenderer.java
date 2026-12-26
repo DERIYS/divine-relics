@@ -14,15 +14,18 @@ import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 
 public class SindriRenderer extends GeoEntityRenderer<SindriEntity> {
+    // Asked for on every drawn frame, so created once instead of each time.
+    private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/sindri.png");
 
     public SindriRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new SindriModel());
         this.shadowRadius = 0.5f;
+        this.addLayer(new StuckSpearLayer<>(this));
     }
 
     @Override
     public ResourceLocation getTextureLocation(SindriEntity animatable) {
-        return new ResourceLocation(DivineRelics.MODID, "textures/entity/sindri.png");
+        return TEXTURE;
     }
 
     @Override
@@ -32,12 +35,5 @@ public class SindriRenderer extends GeoEntityRenderer<SindriEntity> {
 
         poseStack.scale(0.9f, 0.9f, 0.9f);
         return super.getRenderType(animatable, partialTick, poseStack, bufferSource, buffer, packedLight, texture);
-    }
-
-    @Override
-    public void render(SindriEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        // GeckoLib renderers never fire RenderLivingEvent, so the stuck spears are drawn here.
-        StuckSpearRenderer.render(entity, poseStack, bufferSource, packedLight, partialTick);
     }
 }

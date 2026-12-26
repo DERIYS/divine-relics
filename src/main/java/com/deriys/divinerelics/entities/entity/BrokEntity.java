@@ -57,7 +57,7 @@ public class BrokEntity extends DwarfMerchantEntity {
     }
 
     public BrokEntity(EntityType<? extends BrokEntity> entityType, Level level) {
-        super(entityType, level, "animation.brok.walk", "animation.brok.idle");
+        super(entityType, level, "animation.brok.walk", "animation.brok.idle", "animation.brok.attack");
     }
 
     @Override

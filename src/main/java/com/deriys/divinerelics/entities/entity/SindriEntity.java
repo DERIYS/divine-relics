@@ -57,7 +57,7 @@ public class SindriEntity extends DwarfMerchantEntity {
     }
 
     public SindriEntity(EntityType<? extends SindriEntity> entityType, Level level) {
-        super(entityType, level, "animation.sindri.walk", "animation.sindri.idle");
+        super(entityType, level, "animation.sindri.walk", "animation.sindri.idle", "animation.sindri.attack");
     }
 
     @Override
