@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.runic;
 
 import com.deriys.divinerelics.blades.Motion;
+import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +31,10 @@ class RunicMotionTest {
             "left own blade", "left own edge"};
     private static final double MOST_TURN = 20.5D;
     private static final double MOST_LEAN = 16.5D;
+    /** In degrees per tick. */
+    private static final double MOST_TWIST = 50.0D;
+    private static final double MOST_SWING_BACK = 50.0D;
+    private static final double PART = 0.1D;
 
     @Test
     void movesLikeTheDemo() throws IOException {
@@ -107,5 +113,61 @@ class RunicMotionTest {
             double way = attack.ahead(0.0D, attack.duration);
             assertTrue(way >= -0.11D && way < 0.5D, attack + " takes the player " + way + " blocks ahead");
         }
+    }
+
+    /** An arm that points somewhere can still turn around itself, and that must not happen all at once. From outside and through the player's own eyes. */
+    @Test
+    void armsDoNotTwist() {
+        for (RunicAttack attack : RunicAttack.values()) {
+            for (boolean right : new boolean[]{true, false}) {
+                Turn[] last = new Turn[2];
+                for (double tick = 0.0D; tick <= attack.duration; tick += PART) {
+                    Vec3 seen = arm(attack, right, tick);
+                    Vec3 fist = attack.motion().ownHand(right, tick).fist();
+                    Vec3 own = fist.subtract(PlayerPose.ownShoulder(right, fist.y)).normalize();
+                    own = new Vec3(own.x, own.y, -own.z);
+                    Turn[] now = {PlayerPose.arm(seen, PlayerPose.AHEAD), PlayerPose.arm(own, PlayerPose.AHEAD_IN_VIEW)};
+                    for (int i = 0; i < 2; i++) {
+                        double twist = last[i] == null ? 0.0D : Math.abs(twist(last[i], now[i], i == 0 ? seen : own)) / PART;
+                        assertTrue(twist < MOST_TWIST, String.format("%s twists the %s arm by %.0f degrees per tick at %.1f, seen from %s", attack, right ? "right" : "left", twist, tick, i == 0 ? "outside" : "inside"));
+                    }
+                    last = now;
+                }
+            }
+        }
+    }
+
+    /** When the player is free again, the weapon goes back into the hand calmly. */
+    @Test
+    void weaponsDoNotFlipOnTheWayBack() {
+        for (RunicAttack attack : RunicAttack.values()) {
+            for (boolean right : new boolean[]{true, false}) {
+                Vec3 last = null;
+                for (double tick = attack.free; tick <= attack.duration; tick += PART) {
+                    Vec3 way = hand(attack, right, tick).blade;
+                    double swing = last == null ? 0.0D : Math.toDegrees(Math.acos(Math.min(1.0D, way.dot(last)))) / PART;
+                    assertTrue(swing < MOST_SWING_BACK, String.format("%s swings the %s weapon by %.0f degrees per tick at %.1f", attack, right ? "right" : "left", swing, tick));
+                    last = way;
+                }
+            }
+        }
+    }
+
+    private static Motion.Hand hand(RunicAttack attack, boolean right, double tick) {
+        Motion motion = attack.motion();
+        return motion.hand(right, tick, motion.body(tick).shoulder(right), motion.stuckAt(right), 0.0D);
+    }
+
+    private static Vec3 arm(RunicAttack attack, boolean right, double tick) {
+        return right || attack.weapon == RunicAttack.Weapon.BLADES_OF_CHAOS ? hand(attack, right, tick).arm
+                : attack.motion().leftArm(tick, attack.motion().body(tick).shoulder(false), hand(attack, true, tick));
+    }
+
+    /** How far something has turned around an axis from one moment to the next, in degrees. */
+    private static double twist(Turn before, Turn after, Vec3 axis) {
+        Turn turn = after.times(new Turn(before.a(), before.d(), before.g(), before.b(), before.e(), before.h(), before.c(), before.f(), before.i()));
+        Vec3 around = new Vec3(turn.h() - turn.f(), turn.c() - turn.g(), turn.d() - turn.b()).scale(0.5D);
+        double angle = Math.toDegrees(Math.atan2(around.length(), (turn.a() + turn.e() + turn.i() - 1.0D) / 2.0D));
+        return around.length() < 1.0E-9D ? 0.0D : angle * around.normalize().dot(axis);
     }
 }

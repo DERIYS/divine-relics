@@ -260,7 +260,7 @@ final class RunicView {
             Vec3 middle = new Vec3((rightArm ? -1.0D : 1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
             Vec3 shoulder = body.shoulder(right);
             Vec3 pointing = right ? weapon.arm : motion.leftArm(tick, shoulder, weapon);
-            Turn turn = Turn.between(new Vec3(0.0D, 1.0D, 0.0D), this.mirrored(player, pointing).scale(-1.0D));
+            Turn turn = PlayerPose.arm(this.mirrored(player, pointing), PlayerPose.AHEAD);
             PlayerPose.towards(arm, this.mirrored(player, shoulder).subtract(turn.apply(middle)), turn, part);
         }
         PlayerPose.dress(model);

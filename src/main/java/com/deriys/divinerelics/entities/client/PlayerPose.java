@@ -27,6 +27,10 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /** Puts the parts of a player's model where a {@link Motion} wants them, and draws one's own arms the same way. */
 @OnlyIn(Dist.CLIENT)
 public final class PlayerPose {
+    /** Where a player looks whose feet are at 0, and where one's own eyes look in their picture. */
+    public static final Vec3 AHEAD = new Vec3(0.0D, 0.0D, 1.0D);
+    public static final Vec3 AHEAD_IN_VIEW = new Vec3(0.0D, 0.0D, -1.0D);
+    private static final Vec3 UP = new Vec3(0.0D, 1.0D, 0.0D);
     private static final double PIXEL = Motion.PIXEL;
     /** How high Minecraft puts the feet of a model above the ground, in pixels from the neck. */
     private static final double GROUND = 24.016D;
@@ -42,6 +46,16 @@ public final class PlayerPose {
 
     public static Vec3 place(ModelPart part) {
         return new Vec3(part.x * PIXEL, (GROUND - part.y) * PIXEL, -part.z * PIXEL);
+    }
+
+    /**
+     * How an arm is turned that points somewhere. It never twists around itself on the way, in no direction but straight back over the shoulder.
+     *
+     * @param ahead where the player looks
+     */
+    public static Turn arm(Vec3 pointing, Vec3 ahead) {
+        Vec3 back = ahead.scale(-1.0D);
+        return Turn.between(back, pointing.scale(-1.0D)).times(Turn.between(UP, back));
     }
 
     public static void set(ModelPart part, Vec3 place, Turn turn) {
@@ -99,7 +113,7 @@ public final class PlayerPose {
         float scale = (float) (0.9375D * OWN_ARM);
         poseStack.pushPose();
         poseStack.translate(shoulder.x, shoulder.y, shoulder.z);
-        turn(poseStack, Turn.between(new Vec3(0.0D, 1.0D, 0.0D), arm.scale(-1.0D)));
+        turn(poseStack, arm(arm, AHEAD_IN_VIEW));
         poseStack.scale(scale, scale, scale);
         poseStack.mulPose(Vector3f.XP.rotationDegrees(180.0F));
         poseStack.translate((rightArm ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) / 16.0D, 0.0D, 0.0D);

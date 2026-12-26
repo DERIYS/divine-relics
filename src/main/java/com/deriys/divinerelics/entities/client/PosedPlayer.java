@@ -4,16 +4,20 @@ import com.deriys.divinerelics.DivineRelics;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
+import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -32,6 +36,9 @@ public final class PosedPlayer {
     private static boolean drawing;
     /** Whether the game has got so far that it poses the model next. Before that others may ask for buffers as well. */
     private static boolean posing;
+    /** How the game holds the arms with what is really in the hands, if that is wanted: first the main hand. */
+    @Nullable
+    private static ArmPose[] arms;
 
     private PosedPlayer() {
     }
@@ -51,15 +58,17 @@ public final class PosedPlayer {
     /**
      * Draws the player here and now instead of where the game would have done it. What is in the main hand is left out.
      *
-     * @param other what is in the other hand meanwhile
-     * @param pose  poses the model, right after the game has done it in its own way
+     * @param other   what is in the other hand meanwhile
+     * @param holding whether the game shall hold the arms as if nothing was missing in the hands. Needed when its own pose follows without a break
+     * @param pose    poses the model, right after the game has done it in its own way
      * @return from where on something can be drawn that the player holds: at their feet, looking along +z. {@code null} if nothing of the player can be seen
      */
     @Nullable
-    public static PoseStack draw(RenderPlayerEvent.Pre event, AbstractClientPlayer player, ItemStack other, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
+    public static PoseStack draw(RenderPlayerEvent.Pre event, AbstractClientPlayer player, ItemStack other, boolean holding, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
         event.setCanceled(true); // it is drawn right here instead
         drawing = true;
         posing = false;
+        arms = holding ? new ArmPose[]{armPose(player, InteractionHand.MAIN_HAND), armPose(player, InteractionHand.OFF_HAND)} : null;
         PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
         PoseStack poseStack = event.getPoseStack();
         PoseStack[] inModel = {null};
@@ -84,6 +93,7 @@ public final class PosedPlayer {
             offhand.set(0, before);
             PlayerPose.restore(model);
             drawing = false;
+            arms = null;
         }
         PoseStack feet = inModel[0];
         if (feet != null) { // from the model, which stands on its head, to somebody who looks along +z
@@ -97,5 +107,35 @@ public final class PosedPlayer {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void beforeModel(RenderLivingEvent.Pre<?, ?> event) {
         posing = drawing;
+        if (arms != null && event.getEntity() instanceof AbstractClientPlayer player && event.getRenderer().getModel() instanceof PlayerModel<?> model) {
+            boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
+            model.rightArmPose = arms[leftHanded ? 1 : 0];
+            model.leftArmPose = arms[leftHanded ? 0 : 1];
+        }
+    }
+
+    /** The game keeps this to itself. */
+    private static ArmPose armPose(AbstractClientPlayer player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.isEmpty()) {
+            return ArmPose.EMPTY;
+        }
+        if (player.isUsingItem() && player.getUsedItemHand() == hand) {
+            switch (stack.getUseAnimation()) {
+                case BLOCK -> {
+                    return ArmPose.BLOCK;
+                }
+                case SPEAR -> {
+                    return ArmPose.THROW_SPEAR;
+                }
+                case BOW -> {
+                    return ArmPose.BOW_AND_ARROW;
+                }
+                default -> {
+                }
+            }
+        }
+        ArmPose own = IClientItemExtensions.of(stack).getArmPose(player, hand, stack);
+        return own == null ? ArmPose.ITEM : own;
     }
 }

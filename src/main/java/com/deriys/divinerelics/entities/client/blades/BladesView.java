@@ -569,7 +569,7 @@ final class BladesView {
             }
             Vec3 pointing = this.hand(right, tick, shoulder, null, partialTick).arm;
             pointing = Turn.x(right ? swing : -swing).apply(pointing);
-            Turn turn = Turn.between(new Vec3(0.0D, 1.0D, 0.0D), this.mirrored(player, pointing).scale(-1.0D));
+            Turn turn = PlayerPose.arm(this.mirrored(player, pointing), PlayerPose.AHEAD);
             double ours = right ? 1.0D : 1.0D - this.away(partialTick); // the other arm belongs to a raised shield
             PlayerPose.towards(arm, this.mirrored(player, shoulder).subtract(turn.apply(middle)), turn, ours);
         }
@@ -629,7 +629,7 @@ final class BladesView {
             Vec3 blade = this.mirrored(player, held.blade);
             Vec3 edge = this.mirrored(player, held.edge);
             if (right || !shield && away <= 0.0D) {
-                BladeModel.wraps(poseStack, buffers, this.mirrored(player, hand.shoulder), this.mirrored(player, hand.arm), hand.length, 1.0D, slim, light);
+                BladeModel.wraps(poseStack, buffers, this.mirrored(player, hand.shoulder), this.mirrored(player, hand.arm), PlayerPose.AHEAD, hand.length, 1.0D, slim, light);
                 BladeModel.chain(poseStack, buffers, chain, hand.out * (0.62D * Curves.smooth((hand.speed - 0.3D) / 1.6D) + 0.5D * glow.heat()), this.cooler(glow), light);
             } else if (away <= 0.0D) { // the shield lies where the chain would, so that one comes out below it
                 Vec3 end = grip.subtract(blade.scale(Motion.GRIP));
@@ -732,7 +732,7 @@ final class BladesView {
             boolean covered = !right && shield;
             PlayerPose.drawOwnArm(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), slim, covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
             if (!covered) {
-                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, PlayerPose.OWN_ARM, slim, light);
+                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, PlayerPose.AHEAD_IN_VIEW, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, PlayerPose.OWN_ARM, slim, light);
             }
             if (own.out <= 0.0D) {
                 Vec3 wrist = own.fist.subtract(own.arm.scale((covered ? 0.5D : 2.6D) * PIXEL));

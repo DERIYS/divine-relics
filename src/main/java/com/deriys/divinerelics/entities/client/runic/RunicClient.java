@@ -271,7 +271,7 @@ public final class RunicClient {
         float partialTick = event.getPartialTick();
         boolean slim = "slim".equals(player.getModelName());
         ItemStack other = view.share(partialTick) > 0.5D ? ItemStack.EMPTY : player.getOffhandItem(); // that hand has something else to do
-        PoseStack feet = PosedPlayer.draw(event, player, other, model -> view.pose(model, player, partialTick, slim));
+        PoseStack feet = PosedPlayer.draw(event, player, other, true, model -> view.pose(model, player, partialTick, slim));
         if (feet != null) {
             view.drawWeapon(feet, event.getMultiBufferSource(), player, partialTick, event.getPackedLight());
         }

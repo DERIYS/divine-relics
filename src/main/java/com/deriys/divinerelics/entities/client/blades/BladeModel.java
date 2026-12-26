@@ -297,9 +297,10 @@ public final class BladeModel {
      *
      * @param length how far the blade is out
      * @param arm    from the shoulder to the fist
+     * @param ahead  where the player looks
      * @param scale  how large the arm is, compared with other players' arms
      */
-    static void wraps(PoseStack poseStack, MultiBufferSource buffers, Vec3 shoulder, Vec3 arm, double length, double scale, boolean slim, int light) {
+    static void wraps(PoseStack poseStack, MultiBufferSource buffers, Vec3 shoulder, Vec3 arm, Vec3 ahead, double length, double scale, boolean slim, int light) {
         int turns = length < 0.9D ? 3 : length < 2.4D ? 2 : length < 5.0D ? 1 : 0;
         if (turns == 0) {
             return;
@@ -307,7 +308,7 @@ public final class BladeModel {
         VertexConsumer buffer = buffers.getBuffer(Sheets.cutoutBlockSheet());
         TextureAtlasSprite picture = picture();
         PoseStack.Pose pose = poseStack.last();
-        Turn frame = Turn.between(new Vec3(0.0D, 1.0D, 0.0D), arm.scale(-1.0D));
+        Turn frame = PlayerPose.arm(arm, ahead);
         double pixel = Motion.PIXEL * scale;
         double wide = (slim ? 1.9D : 2.4D) * pixel;
         double deep = 2.4D * pixel;
