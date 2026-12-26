@@ -21,7 +21,8 @@ public class HelWalkerAttackGoal extends MeleeAttackGoal {
 
     @Override
     protected void checkAndPerformAttack(LivingEntity pEnemy, double pDistToEnemySqr) {
-        if (!helWalker.isAttacking() && pDistToEnemySqr <= TimedAttack.meleeRangeSqr(helWalker, pEnemy, HelWalkerEntity.ATTACK_RANGE)) {
+        if (!helWalker.isAttacking() && pDistToEnemySqr <= TimedAttack.meleeRangeSqr(helWalker, pEnemy, HelWalkerEntity.ATTACK_RANGE)
+                && helWalker.getSensing().hasLineOfSight(pEnemy)) { // not through walls
             helWalker.startAttack(pEnemy);
         }
     }

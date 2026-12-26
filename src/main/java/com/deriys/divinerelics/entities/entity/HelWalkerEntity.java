@@ -54,9 +54,11 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
     private static final AttributeModifier SLOW_SPEED_MODIFIER = new AttributeModifier("SlowSpeed", -0.3, AttributeModifier.Operation.MULTIPLY_BASE);
     private static final AttributeModifier FAST_SPEED_MODIFIER = new AttributeModifier("FastSpeed", DivineRelicsCommonConfig.HEL_WALKER_SPEED_MODIFIER.get(), AttributeModifier.Operation.MULTIPLY_BASE);
     public static final int FREEZING_TIME = DivineRelicsCommonConfig.HEL_WALKER_FREEZING_TIME.get();
-    /** The attack lasts as long as its animations (animation.hel_walker.attack_1/2) and hits halfway through them. */
+    /** The attack lasts as long as its animations ({@link #helWalkerAttacks}) and hits halfway through them. */
     public static final int ATTACK_DURATION = 30;
     public static final int ATTACK_IMPACT_TICK = 15;
+    /** The same as for the Draugr, but shorter: a Hel Walker runs slower, so with more than 4 ticks, walking away begins to be enough. */
+    private static final int STAND_STILL_TICKS = 4;
     /** Extra reach of the attack on top of the usual melee reach. */
     public static final float ATTACK_RANGE = 2.8F;
     private static final EntityDataAccessor<Boolean> ATTACKING =
@@ -96,7 +98,8 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
 
     private final String[] helWalkerAttacks = {
             "animation.hel_walker.attack_1",
-            "animation.hel_walker.attack_2"
+            "animation.hel_walker.attack_2",
+            "animation.hel_walker.attack_3"
     };
 
     public HelWalkerEntity(EntityType<? extends HelWalkerEntity> entityType, Level level) {
@@ -125,11 +128,11 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
 
     private void performAttackImpact() {
         this.swing(InteractionHand.MAIN_HAND);
-        // The swing always happens; it only lands on a target that is still alive and within reach.
+        // The swing always happens; it only lands on a target that is still alive, within reach and not behind a wall.
         LivingEntity target = this.attack.getTarget();
         if (target != null && this.attack.targetInReach(this, TimedAttack.meleeRangeSqr(this, target, ATTACK_RANGE))
-                && this.doHurtTarget(target) && target.isAlive()
-                && target instanceof Player player && !player.getAbilities().instabuild) {
+                && this.hasLineOfSight(target) && this.doHurtTarget(target) && target.isAlive()
+                && !(target instanceof Player player && player.getAbilities().instabuild)) {
             target.setTicksFrozen(target.getTicksFrozen() + FREEZING_TIME);
         }
     }
@@ -146,9 +149,11 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
     public void tick() {
         super.tick();
 
-        if (!this.level.isClientSide && this.isAlive()
-                && this.attack.tick(this, ATTACK_IMPACT_TICK, ATTACK_DURATION, this::performAttackImpact)) {
-            this.setAttacking(false);
+        if (!this.level.isClientSide && this.isAlive()) {
+            if (this.attack.tick(this, ATTACK_IMPACT_TICK, ATTACK_DURATION, this::performAttackImpact)) {
+                this.setAttacking(false);
+            }
+            DraugrEntity.standStill(this, this.attack.hasJustStarted(STAND_STILL_TICKS));
         }
 
         LivingEntity target = this.getTarget();
@@ -165,7 +170,8 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
     protected void addBehaviourGoals() {
         this.goalSelector.addGoal(1, new HelWalkerAttackGoal(this, 1.0D, true));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
-        this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)).setAlertOthers(HelWalkerEntity.class));
+        // Calls the Hel Walkers nearby for help. The brackets have to stay empty: they are for mobs that should NOT be called.
+        this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)).setAlertOthers());
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Villager.class, true));
         this.goalSelector.addGoal(4, new FloatGoal(this));
@@ -207,7 +213,7 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
     @Override
     public void registerControllers(AnimationData animationData) {
         animationData.addAnimationController(new SyncedAnimationController<>(this, "controller",
-                0, this::predicate));
+                0, this::predicate).withBlending());
     }
 
     public SoundEvent getAttackSound() {
@@ -253,6 +259,7 @@ public class HelWalkerEntity extends Monster implements IAnimatable {
     }
 
     public static boolean canSpawn(EntityType<HelWalkerEntity> helWalkerEntityType, ServerLevelAccessor serverLevelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
-        return checkMobSpawnRules(helWalkerEntityType, serverLevelAccessor, mobSpawnType, blockPos, randomSource) && serverLevelAccessor.getDifficulty() != Difficulty.PEACEFUL;
+        return checkMobSpawnRules(helWalkerEntityType, serverLevelAccessor, mobSpawnType, blockPos, randomSource) && serverLevelAccessor.getDifficulty() != Difficulty.PEACEFUL
+                && DraugrEntity.mayAppearHere(serverLevelAccessor, mobSpawnType, blockPos);
     }
 }

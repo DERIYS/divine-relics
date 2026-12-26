@@ -14,15 +14,21 @@ import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 
 public class HelWalkerRenderer extends GeoEntityRenderer<HelWalkerEntity> {
+    // Asked for on every drawn frame, so created once instead of each time.
+    private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/hel_walker.png");
+    private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/hel_walker_glow.png");
 
     public HelWalkerRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new HelWalkerModel());
         this.shadowRadius = 0.5f;
+        this.addLayer(new StuckSpearLayer<>(this));
+        // His eyes, the marks on his arms and the ice.
+        this.addLayer(new GlowLayer<>(this, GLOW_TEXTURE));
     }
 
     @Override
     public ResourceLocation getTextureLocation(HelWalkerEntity animatable) {
-        return new ResourceLocation(DivineRelics.MODID, "textures/entity/hel_walker.png");
+        return TEXTURE;
     }
 
     @Override
@@ -33,12 +39,5 @@ public class HelWalkerRenderer extends GeoEntityRenderer<HelWalkerEntity> {
 //        poseStack.scale(1.2f, 1.2f, 1.2f);
 
         return super.getRenderType(animatable, partialTick, poseStack, bufferSource, buffer, packedLight, texture);
-    }
-
-    @Override
-    public void render(HelWalkerEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        // GeckoLib renderers never fire RenderLivingEvent, so the stuck spears are drawn here.
-        StuckSpearRenderer.render(entity, poseStack, bufferSource, packedLight, partialTick);
     }
 }

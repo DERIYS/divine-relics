@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.function.IntPredicate;
 
 /**
  * Server-side progress of a timed attack: a wind-up, the hit, then the recovery, together lasting exactly as long as
@@ -49,6 +50,11 @@ public final class TimedAttack {
         return this.tick;
     }
 
+    /** Whether an attack is running that started no more than {@code ticks} ticks ago. */
+    public boolean hasJustStarted(int ticks) {
+        return this.tick >= 0 && this.tick <= ticks;
+    }
+
     /** Whom the attack was aimed at, while it is still in the attacker's level. */
     @Nullable
     public LivingEntity getTarget() {
@@ -73,6 +79,11 @@ public final class TimedAttack {
      * @return whether the attack ended with this tick
      */
     public boolean tick(Mob attacker, int impactTick, int duration, Runnable onImpact) {
+        return this.tick(attacker, tick -> tick == impactTick, duration, onImpact);
+    }
+
+    /** The same for an attack with several blows: {@code hitsAt} says at which ticks they land. */
+    public boolean tick(Mob attacker, IntPredicate hitsAt, int duration, Runnable onImpact) {
         if (this.tick < 0) {
             return false;
         }
@@ -82,7 +93,7 @@ public final class TimedAttack {
         if (this.target != null) {
             this.lastTargetPos = this.target.position();
         }
-        if (this.tick == impactTick) {
+        if (hitsAt.test(this.tick)) {
             onImpact.run();
         }
         if (++this.tick >= duration) {

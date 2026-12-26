@@ -1,26 +1,129 @@
 package com.deriys.divinerelics.entities.client;
 
 import net.minecraft.world.level.Level;
+import org.apache.commons.lang3.tuple.Pair;
 import software.bernie.geckolib3.core.AnimationState;
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.builder.ILoopType;
 import software.bernie.geckolib3.core.controller.AnimationController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.keyframe.AnimationPoint;
+import software.bernie.geckolib3.core.keyframe.BoneAnimationQueue;
+import software.bernie.geckolib3.core.molang.MolangParser;
+import software.bernie.geckolib3.core.processor.IBone;
+import software.bernie.geckolib3.core.snapshot.BoneSnapshot;
+import software.bernie.geckolib3.core.util.MathUtil;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
 
 /**
- * An animation controller that can start an animation part-way through.
+ * An animation controller that can start an animation part-way through, and blend from one animation into the next.
  * <p>
  * GeckoLib only evaluates animations while the entity is being drawn, so an animation the server started while nobody
  * looked would begin late. {@link #playSynced} starts it at the point the server is already at instead.
+ * <p>
+ * GeckoLib's own transitions hold back the new animation until they are over, which would make every attack's swing late
+ * for its hit. With {@link #withBlending} the new animation starts at once and the old pose fades out on top of it.
  */
 public class SyncedAnimationController<T extends IAnimatable> extends AnimationController<T> {
     /** Ticks to skip at the start of the next animation, or a negative value for none. */
     private double pendingSkipTicks = -1.0D;
     /** Server start time of the attack whose animation was started last. */
     private int playingStartTime = Integer.MIN_VALUE;
+    /** Not drawn for longer than this many ticks: the last pose shown is too old to blend from. */
+    private static final double MAX_FRAME_TICKS = 10.0D;
+    private final Map<String, PoseBlend> poses = new HashMap<>();
+    private boolean blending;
+    private boolean animationChanged;
+    private double lastTick = Double.NaN;
 
     public SyncedAnimationController(T animatable, String name, float transitionLengthTicks, IAnimationPredicate<T> predicate) {
         super(animatable, name, transitionLengthTicks, predicate);
+    }
+
+    /** Makes every change of animation blend smoothly. */
+    public SyncedAnimationController<T> withBlending() {
+        this.blending = true;
+        return this;
+    }
+
+    @Override
+    public void setAnimation(AnimationBuilder builder) {
+        AnimationBuilder previous = this.currentAnimationBuilder;
+        super.setAnimation(builder);
+        // GeckoLib only takes over the builder when this is a different animation, or the same one started again.
+        this.animationChanged |= this.currentAnimationBuilder != previous;
+    }
+
+    @Override
+    public void process(double tick, AnimationEvent<T> event, List<IBone> bones,
+                        Map<String, Pair<IBone, BoneSnapshot>> snapshots, MolangParser parser, boolean crashWhenCantFindBone) {
+        super.process(tick, event, bones, snapshots, parser, crashWhenCantFindBone);
+        if (this.blending) {
+            this.blend(tick);
+        }
+    }
+
+    /** Replaces the values the animation has for this frame with the blended ones. */
+    private void blend(double tick) {
+        double ticks = tick - this.lastTick;
+        this.lastTick = tick;
+        if (!(ticks >= 0.0D && ticks <= MAX_FRAME_TICKS)) {
+            this.poses.clear();
+            ticks = 0.0D;
+        }
+        // On the frame an animation is chosen GeckoLib only shows its first pose; it runs from the next frame on.
+        boolean hold = this.getAnimationState() != AnimationState.Running;
+        boolean start = this.animationChanged && !hold;
+        if (start) {
+            this.animationChanged = false;
+        }
+
+        double[] target = new double[PoseBlend.CHANNELS];
+        for (BoneAnimationQueue queue : this.getBoneAnimationQueues().values()) {
+            PoseBlend pose = this.poses.computeIfAbsent(queue.bone().getName(), name -> new PoseBlend());
+            if (hold && pose.isKnown()) {
+                this.show(queue, pose);
+                continue;
+            }
+            // A bone the animation does not move belongs in its resting pose, which is 0 in every channel.
+            target[0] = this.valueOf(queue.rotationXQueue());
+            target[1] = this.valueOf(queue.rotationYQueue());
+            target[2] = this.valueOf(queue.rotationZQueue());
+            target[3] = this.valueOf(queue.positionXQueue());
+            target[4] = this.valueOf(queue.positionYQueue());
+            target[5] = this.valueOf(queue.positionZQueue());
+            if (start && pose.isKnown()) {
+                pose.start(target);
+            }
+            pose.next(target, ticks);
+            if (pose.isBlending()) {
+                this.show(queue, pose);
+            }
+        }
+    }
+
+    private double valueOf(Queue<AnimationPoint> queue) {
+        AnimationPoint point = queue.peek();
+        return point == null ? 0.0D : MathUtil.lerpValues(point, this.easingType, this.customEasingMethod);
+    }
+
+    private void show(BoneAnimationQueue queue, PoseBlend pose) {
+        set(queue.rotationXQueue(), pose.value(0));
+        set(queue.rotationYQueue(), pose.value(1));
+        set(queue.rotationZQueue(), pose.value(2));
+        set(queue.positionXQueue(), pose.value(3));
+        set(queue.positionYQueue(), pose.value(4));
+        set(queue.positionZQueue(), pose.value(5));
+    }
+
+    private static void set(Queue<AnimationPoint> queue, double value) {
+        queue.clear();
+        queue.add(new AnimationPoint(null, 0.0D, 0.0D, value, value));
     }
 
     /** Ticks (with the fraction of the current one) since server game time {@code startTime}, as seen by a client. */

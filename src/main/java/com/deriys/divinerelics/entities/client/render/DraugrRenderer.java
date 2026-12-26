@@ -14,15 +14,21 @@ import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 
 public class DraugrRenderer extends GeoEntityRenderer<DraugrEntity> {
+    // Asked for on every drawn frame, so created once instead of each time.
+    private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr.png");
+    private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr_glow.png");
 
     public DraugrRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new DraugrModel());
         this.shadowRadius = 0.5f;
+        this.addLayer(new StuckSpearLayer<>(this));
+        // His eyes, the hot end of his sword, and the fire that smoulders in his heart: 8 x 9 pictures, 7.2 seconds in all.
+        this.addLayer(new GlowLayer<>(this, GLOW_TEXTURE, 8, 9, 2));
     }
 
     @Override
     public ResourceLocation getTextureLocation(DraugrEntity animatable) {
-        return new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr.png");
+        return TEXTURE;
     }
 
     @Override
@@ -33,12 +39,5 @@ public class DraugrRenderer extends GeoEntityRenderer<DraugrEntity> {
         poseStack.scale(1.2f, 1.2f, 1.2f);
 
         return super.getRenderType(animatable, partialTick, poseStack, bufferSource, buffer, packedLight, texture);
-    }
-
-    @Override
-    public void render(DraugrEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        // GeckoLib renderers never fire RenderLivingEvent, so the stuck spears are drawn here.
-        StuckSpearRenderer.render(entity, poseStack, bufferSource, packedLight, partialTick);
     }
 }

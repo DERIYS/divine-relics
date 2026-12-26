@@ -1,0 +1,101 @@
+package com.deriys.divinerelics.entities.client;
+
+/**
+ * Smooths one bone over a change of animation.
+ * <p>
+ * The new animation plays at its own pace from the start, so an attack still hits when it should. Only the difference to
+ * the pose the bone was in is added on top, and fades out. It carries on at the speed the bone was moving at, so neither
+ * its position nor its speed jumps.
+ */
+final class PoseBlend {
+    /** Rotation x, y, z in radians, then position x, y, z in pixels. */
+    static final int CHANNELS = 6;
+    private static final int ROTATIONS = 3;
+    /** How fast the difference fades, per tick: about 90% of it is gone after 4 ticks. */
+    private static final double FADE = 0.95D;
+    /** The difference is too small to see after this many ticks. */
+    private static final double LENGTH = 10.0D;
+    /** Fastest movement carried over, per tick: a strike must not fling a limb far past the new pose. */
+    private static final double MAX_ROTATION_SPEED = 0.3D;
+    private static final double MAX_POSITION_SPEED = 0.6D;
+
+    private final double[] value = new double[CHANNELS];
+    private final double[] speed = new double[CHANNELS];
+    private final double[] difference = new double[CHANNELS];
+    private final double[] differenceSpeed = new double[CHANNELS];
+    private final double[] startTarget = new double[CHANNELS];
+    private boolean known;
+    /** Ticks since the new animation started, or a negative value while there is nothing to fade out. */
+    private double age = -1.0D;
+    /** Frames until the speed of the new animation itself is known: it only shows on its second frame. */
+    private int framesUntilSpeedKnown;
+
+    /** Whether this bone has been in a pose to blend from. */
+    boolean isKnown() {
+        return this.known;
+    }
+
+    /** Whether what {@link #next} returns differs from the animation itself. */
+    boolean isBlending() {
+        return this.age >= 0.0D;
+    }
+
+    double value(int channel) {
+        return this.value[channel];
+    }
+
+    /** Starts fading from the current pose to an animation that is at {@code target} now. */
+    void start(double[] target) {
+        for (int i = 0; i < CHANNELS; i++) {
+            double jump = this.value[i] - target[i];
+            this.difference[i] = i < ROTATIONS ? wrap(jump) : jump;
+            this.differenceSpeed[i] = limit(i, this.speed[i]);
+            this.startTarget[i] = target[i];
+        }
+        this.age = 0.0D;
+        this.framesUntilSpeedKnown = 2;
+    }
+
+    /** Moves on by {@code ticks} to where the animation is at {@code target}; {@link #value} is the pose to show. */
+    void next(double[] target, double ticks) {
+        if (!this.known) {
+            System.arraycopy(target, 0, this.value, 0, CHANNELS);
+            this.known = true;
+            return;
+        }
+        if (this.age >= 0.0D) {
+            this.age += ticks;
+            if (this.age > LENGTH) {
+                this.age = -1.0D;
+            } else if (this.framesUntilSpeedKnown > 0 && ticks > 0.0D && --this.framesUntilSpeedKnown == 0) {
+                for (int i = 0; i < CHANNELS; i++) {
+                    double moved = target[i] - this.startTarget[i];
+                    double speedOfAnimation = (i < ROTATIONS ? wrap(moved) : moved) / ticks;
+                    this.differenceSpeed[i] = limit(i, this.differenceSpeed[i] - speedOfAnimation);
+                }
+            }
+        }
+        double fade = this.age >= 0.0D ? Math.exp(-FADE * this.age) : 0.0D;
+        for (int i = 0; i < CHANNELS; i++) {
+            // A critically damped spring: the quickest way to settle without swinging back and forth.
+            double left = fade == 0.0D ? 0.0D
+                    : (this.difference[i] + (this.differenceSpeed[i] + FADE * this.difference[i]) * this.age) * fade;
+            double shown = target[i] + left;
+            if (ticks > 1.0E-4D) {
+                double moved = shown - this.value[i];
+                this.speed[i] = (i < ROTATIONS ? wrap(moved) : moved) / ticks;
+            }
+            this.value[i] = shown;
+        }
+    }
+
+    private static double limit(int channel, double speed) {
+        double max = channel < ROTATIONS ? MAX_ROTATION_SPEED : MAX_POSITION_SPEED;
+        return Math.max(-max, Math.min(max, speed));
+    }
+
+    /** The same angle between -half a turn and half a turn: the short way round. */
+    private static double wrap(double angle) {
+        return angle - 2.0D * Math.PI * Math.rint(angle / (2.0D * Math.PI));
+    }
+}

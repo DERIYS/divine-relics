@@ -6,18 +6,23 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
 
 public class DraugrModel extends AnimatedGeoModel<DraugrEntity> {
+	// Asked for on every drawn frame, so created once instead of each time.
+	private static final ResourceLocation MODEL = new ResourceLocation(DivineRelics.MODID, "geo/draugr.geo.json");
+	private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr.png");
+	private static final ResourceLocation ANIMATIONS = new ResourceLocation(DivineRelics.MODID, "animations/draugr.animation.json");
+
 	@Override
 	public ResourceLocation getModelResource(DraugrEntity draugrEntity) {
-		return new ResourceLocation(DivineRelics.MODID, "geo/draugr.geo.json");
+		return MODEL;
 	}
 
 	@Override
 	public ResourceLocation getTextureResource(DraugrEntity draugrEntity) {
-		return new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr.png");
+		return TEXTURE;
 	}
 
 	@Override
 	public ResourceLocation getAnimationResource(DraugrEntity draugrEntity) {
-		return new ResourceLocation(DivineRelics.MODID, "animations/draugr.animation.json");
+		return ANIMATIONS;
 	}
 }

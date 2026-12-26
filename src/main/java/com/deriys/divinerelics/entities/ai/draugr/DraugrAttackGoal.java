@@ -20,7 +20,8 @@ public class DraugrAttackGoal extends MeleeAttackGoal {
 
     @Override
     protected void checkAndPerformAttack(LivingEntity pEnemy, double pDistToEnemySqr) {
-        if (!draugr.isAttacking() && pDistToEnemySqr <= TimedAttack.meleeRangeSqr(draugr, pEnemy, DraugrEntity.ATTACK_RANGE)) {
+        if (!draugr.isAttacking() && pDistToEnemySqr <= TimedAttack.meleeRangeSqr(draugr, pEnemy, DraugrEntity.ATTACK_RANGE)
+                && draugr.getSensing().hasLineOfSight(pEnemy)) { // not through walls
             draugr.startAttack(pEnemy);
         }
     }
