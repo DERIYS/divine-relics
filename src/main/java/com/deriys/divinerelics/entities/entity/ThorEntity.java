@@ -1,10 +1,6 @@
 package com.deriys.divinerelics.entities.entity;
 
-import com.deriys.divinerelics.capabilities.thor.FightsThorProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
-import com.deriys.divinerelics.core.networking.DRMessages;
-import com.deriys.divinerelics.core.networking.packets.ThorPlayMusicS2CPacket;
-import com.deriys.divinerelics.core.networking.packets.ThorStopMusicS2CPacket;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.ai.thor.FireIgnoringPathNavigation;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackGoal;
@@ -13,18 +9,16 @@ import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
-import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.Motosignir;
+import com.deriys.divinerelics.thor.ThorBlows;
+import com.deriys.divinerelics.thor.ThorFall;
+import com.deriys.divinerelics.thor.ThorMusic;
+import com.deriys.divinerelics.thor.ThorSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -35,8 +29,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -57,7 +51,6 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -85,7 +78,6 @@ import static com.deriys.divinerelics.entities.entity.ThrownMjolnir.*;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThorEntity extends Monster implements IAnimatable {
-    public static final int INTRO_MUSIC_DURATION = 549;
     private AnimationFactory factory = GeckoLibUtil.createFactory(this);
     private static final AttributeModifier SLOW_SPEED_MODIFIER = new AttributeModifier("SlowSpeed", 0, AttributeModifier.Operation.MULTIPLY_BASE);
     private static final AttributeModifier FAST_SPEED_MODIFIER = new AttributeModifier("FastSpeed", DivineRelicsCommonConfig.THOR_SPEED_MODIFIER.get(), AttributeModifier.Operation.MULTIPLY_BASE);
@@ -117,14 +109,9 @@ public class ThorEntity extends Monster implements IAnimatable {
     /** So long before he falls he is already brought to the ground and turned to the nearest player, while nobody can see him. */
     private static final int TICKS_BEFORE_FALL = 10;
     /** How far his landing strikes. */
-    private static final int LANDING_REACH = 12;
-    /** Sounds that belong to his far attacks are heard within so many times 16 blocks: he throws at enemies much farther away than 16. */
-    private static final float FAR_SOUND = 4.0F;
-    /** Client: how long lightning runs over him after his landing, and how long one sees the tail of light behind him. */
-    private static final int CRACKLE_TICKS = 34;
+    public static final int LANDING_REACH = 12;
+    /** Client: how long one sees the tail of light behind him after his landing. */
     private static final double TAIL_TICKS = 13.0D;
-    /** Client: when more ticks than this were missed at once, the blows in them are not made up for. */
-    private static final int LONGEST_GAP = 5;
     public DamageSource thorDamageSource = DamageSource.mobAttack(this);
     public UUID thrownMjolnirUUID = null;
     /** Thor gives up on a thrown hammer that did not come back in time (removed, stuck in a non-ticking chunk...). */
@@ -148,11 +135,12 @@ public class ThorEntity extends Monster implements IAnimatable {
             DRSounds.THOR_AMBIENT_8.get(),
             DRSounds.THOR_AMBIENT_9.get(),
     };
-    private List<UUID> needMusicReplay = new ArrayList<>();
-    private List<UUID> initialPlayersNearby = new ArrayList<>();
 
     /** Server: the current attack's progress (see {@link #startAttack}). */
     private final TimedAttack attack = new TimedAttack();
+    private final ThorMusic music = new ThorMusic(this);
+    /** Client: what is seen of his blows. */
+    private final ThorBlows blows = new ThorBlows(this);
     /** How long he still holds Mjölnir after catching it, before it goes back to his belt. */
     private static final int HOLD_AFTER_CATCH_TICKS = 8;
     /** How long after catching Mjölnir he is eager to send a shockwave after it. */
@@ -177,12 +165,6 @@ public class ThorEntity extends Monster implements IAnimatable {
     private boolean wasWithoutMjolnir;
     private int holdsCaughtMjolnir;
     private int followUpTicks;
-
-    /** Client: the attack whose effects are being shown, and up to which of its ticks they have been. */
-    private int shownAttack = Integer.MIN_VALUE;
-    private int shownTick;
-    /** Client: the fall for which the flash up in the sky has been shown. */
-    private int skyOpenedFor = Integer.MIN_VALUE;
 
     public ThorEntity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -283,7 +265,7 @@ public class ThorEntity extends Monster implements IAnimatable {
 
     /** What happens while he winds up: he turns to his target, steps towards it, shouts, and red circles appear on the ground. */
     private void prepareBlow(ThorAttackState state, int tick) {
-        this.playAttackSound(state, tick);
+        ThorSounds.play(this, state, tick);
         int untilHit = state.ticksUntilHit(tick);
         LivingEntity target = this.attack.getTarget();
         if (state == ThorAttackState.LIGHTNING_ATTACK) {
@@ -521,21 +503,7 @@ public class ThorEntity extends Monster implements IAnimatable {
                 }
             }
 
-            if (this.tickCount >= INTRO_MUSIC_DURATION && !this.needMusicReplay.isEmpty()) {
-                ServerLevel serverLevel = (ServerLevel) level;
-                List<UUID> copyList = List.copyOf(this.needMusicReplay);
-                for (UUID playerUUID: copyList) {
-                    if (serverLevel.getEntity(playerUUID) instanceof ServerPlayer player) {
-                        stopSoundForPlayer(player, DRSounds.THOR_FIGHT_MUSIC.get(), SoundSource.RECORDS);
-                        stopSoundForPlayer(player, DRSounds.THOR_FIGHT_MUSIC_LOOP.get(), SoundSource.RECORDS);
-                        playSoundForPlayer(player, DRSounds.THOR_FIGHT_MUSIC_LOOP.get(), this.getOnPos());
-                        if (!initialPlayersNearby.contains(playerUUID)) {
-                            this.addInitialPlayersNearby(player);
-                        }
-                        this.needMusicReplay.remove(playerUUID);
-                    }
-                }
-            }
+            this.music.tick();
         }
 
         if (!this.level.isClientSide && this.waitsForMjolnir()) {
@@ -565,10 +533,17 @@ public class ThorEntity extends Monster implements IAnimatable {
 
         // After the goals ran, so an attack started this tick counts this tick as its first (tick 0).
         if (this.level.isClientSide) {
-            this.showBlows();
+            this.blows.tick();
         } else if (this.isAlive()) {
             this.tickAttack();
         }
+    }
+
+    /** He is called into this world: a storm comes up, and he does nothing until he has landed. */
+    public void beginSummoning() {
+        this.setNoAi(true);
+        ((ServerLevel) this.level).setWeatherParameters(0, 60000, true, true);
+        this.music.begin();
     }
 
     void tickSummoning() {
@@ -586,14 +561,14 @@ public class ThorEntity extends Monster implements IAnimatable {
         } else if (untilLanding == ThorFall.TICKS) {
             this.startAttack(ThorAttackState.ARRIVAL, null);
             this.level.playSound(null, this.getOnPos(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 6.0F, 0.55F);
-            this.level.playSound(null, this.getOnPos(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, FAR_SOUND, 0.5F);
+            this.level.playSound(null, this.getOnPos(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.5F);
         } else if (untilLanding == 0) {
             BlockPos impactPos = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, this.blockPosition());
             spawnLightning(this.level, impactPos, this);
             onHitLighnting(this.level, this, impactPos, this, this.thorDamageSource, 10f, 2f, LANDING_REACH,
                     null, null, true);
-            this.level.playSound(null, this.getOnPos(), DRSounds.MJOLNIR_IMPACT.get(), SoundSource.HOSTILE, FAR_SOUND, 0.8F);
-            this.level.playSound(null, this.getOnPos(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, FAR_SOUND, 0.6F);
+            this.level.playSound(null, this.getOnPos(), DRSounds.MJOLNIR_IMPACT.get(), SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.8F);
+            this.level.playSound(null, this.getOnPos(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.6F);
             this.setSummoningComplete(true);
             this.setNoAi(false);
             this.updateControlFlags();
@@ -711,17 +686,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
         this.setWaitsForMjolnir(compoundTag.getBoolean("WaitsForMjolnir"));
 
-        ListTag needMusicReplayList = compoundTag.getList("NeedMusicReplay", 8);
-        this.needMusicReplay = new ArrayList<>();
-        for (int i = 0; i < needMusicReplayList.size(); i++) {
-            this.needMusicReplay.add(UUID.fromString(needMusicReplayList.getString(i)));
-        }
-
-        ListTag initialPlayerNearbyList = compoundTag.getList("initialPlayersNearby", 8);
-        this.initialPlayersNearby = new ArrayList<>();
-        for (int i = 0; i < initialPlayerNearbyList.size(); i++) {
-            this.initialPlayersNearby.add(UUID.fromString(initialPlayerNearbyList.getString(i)));
-        }
+        this.music.load(compoundTag);
     }
 
     @Override
@@ -739,16 +704,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         if (this.thrownMjolnirUUID != null) {
             compoundTag.putUUID("ThrownMjolnirUUID", this.thrownMjolnirUUID);
         }
-        ListTag needMusicReplayList = new ListTag();
-        for (UUID uuid : this.needMusicReplay) {
-            needMusicReplayList.add(StringTag.valueOf(uuid.toString()));
-        }
-        compoundTag.put("NeedMusicReplay", needMusicReplayList);
-        ListTag initialPlayersNearbyList = new ListTag();
-        for (UUID uuid : this.initialPlayersNearby) {
-            initialPlayersNearbyList.add(StringTag.valueOf(uuid.toString()));
-        }
-        compoundTag.put("initialPlayersNearby", initialPlayersNearbyList);
+        this.music.save(compoundTag);
     }
 
     /**
@@ -768,24 +724,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         } else {
             this.bossEvent.addPlayer(serverPlayer);
         }
-
-        UUID playerUUID = serverPlayer.getUUID();
-        boolean containsInInitialList = this.initialPlayersNearby.contains(playerUUID);
-        if (!containsInInitialList && !this.needMusicReplay.contains(playerUUID)) { // if the player sees thor for the first time (should be after the summoning is complete)
-            this.needMusicReplay.add(playerUUID);
-        } else if (containsInInitialList && !this.needMusicReplay.contains(playerUUID)) { // if the player saw thor, died and spawned far away, logged out and now sees him again
-            serverPlayer.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fightsThor -> {
-                List<String> thorList = fightsThor.getThorList();
-                if (!thorList.isEmpty()) {
-                    for (String thorStringUUID: thorList) {
-                        if (UUID.fromString(thorStringUUID).equals(this.getUUID()) && fightsThor.hasLoggedOut()) {
-                            this.needMusicReplay.add(playerUUID);
-                            fightsThor.setHasLoggedOut(false);
-                        }
-                    }
-                }
-            });
-        }
+        this.music.seenBy(serverPlayer);
     }
 
     @Override
@@ -794,48 +733,6 @@ public class ThorEntity extends Monster implements IAnimatable {
         this.bossEvent.removePlayer(serverPlayer);
         // Otherwise a player who left during the summoning stays referenced and is added to the boss bar afterwards.
         this.trackingPlayers.remove(serverPlayer);
-    }
-
-    public void startPlayingBossMusic() {
-        List<Player> playersNearby = Motosignir.getEntitiesInAreaOfClass(Player.class, this.level, this, 50);
-        if (!playersNearby.isEmpty()) {
-            for (Player player: playersNearby) {
-                this.addInitialPlayersNearby(player);
-            }
-        }
-        ItemStack musicDisc = new ItemStack(DRItems.THOR_FIGHT_MUSIC_DISC.get());
-        BlockPos onPos = this.getOnPos();
-        level.levelEvent(null, 1010, onPos, Item.getId(musicDisc.getItem()));
-    }
-
-    private void addInitialPlayersNearby(Player player) {
-        if (this.initialPlayersNearby.contains(player.getUUID())) {
-            return; // the arrival restarts when the world is reloaded during it, which listed the same players again
-        }
-        player.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fightsThor -> {
-            fightsThor.addThor(this.getStringUUID());
-        });
-        this.initialPlayersNearby.add(player.getUUID());
-    }
-
-    public void stopPlayingBossMusic() {
-        if (!this.initialPlayersNearby.isEmpty()) {
-            ServerLevel serverLevel = (ServerLevel) this.level;
-            for (UUID playerUUID: initialPlayersNearby) {
-                if (serverLevel.getEntity(playerUUID) instanceof ServerPlayer serverPlayer) {
-                    stopSoundForPlayer(serverPlayer, DRSounds.THOR_FIGHT_MUSIC.get(), SoundSource.RECORDS);
-                    stopSoundForPlayer(serverPlayer, DRSounds.THOR_FIGHT_MUSIC_LOOP.get(), SoundSource.RECORDS);
-                }
-            }
-        }
-    }
-
-    public static void playSoundForPlayer(ServerPlayer player, SoundEvent soundEvent, BlockPos blockPos) {
-        DRMessages.sendToPlayer(new ThorPlayMusicS2CPacket(soundEvent.getLocation(), blockPos.getX(), blockPos.getY(), blockPos.getZ()), player);
-    }
-
-    public static void stopSoundForPlayer(ServerPlayer player, SoundEvent soundEvent, SoundSource soundSource) {
-        DRMessages.sendToPlayer(new ThorStopMusicS2CPacket(soundEvent.getLocation(), soundSource), player);
     }
 
     @Override
@@ -852,35 +749,14 @@ public class ThorEntity extends Monster implements IAnimatable {
             }
         }
 
-        this.silenceAttack();
+        ThorSounds.silence(this);
         super.die(damageSource);
         this.bossEvent.setVisible(false);
 
         if (this.level instanceof ServerLevel serverLevel) {
-            removeThorFromPlayerCapability(serverLevel);
             serverLevel.setWeatherParameters(0, 0, false, false);
-            stopPlayingBossMusic();
+            this.music.end();
             this.level.playSound(null, this.getOnPos(), DRSounds.THOR_DEATH_SOUND.get(), SoundSource.HOSTILE, 2.0f, 1.0f);
-        }
-    }
-
-    /** The sound of a far attack has all of its blows in it. They must not be heard any more if he dies before them. */
-    private void silenceAttack() {
-        SoundEvent sound = this.isAttacking() ? wholeSound(this.getAttackState()) : null;
-        if (sound != null && this.level instanceof ServerLevel serverLevel) {
-            serverLevel.getChunkSource().broadcast(this, new ClientboundStopSoundPacket(sound.getLocation(), SoundSource.HOSTILE));
-        }
-    }
-
-    private void removeThorFromPlayerCapability(ServerLevel serverLevel) {
-        if (!this.initialPlayersNearby.isEmpty()) {
-            for (UUID playerUUID: this.initialPlayersNearby) {
-                if (serverLevel.getEntity(playerUUID) instanceof Player player) {
-                    player.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fightsThor -> {
-                        fightsThor.removeThor(this.getStringUUID());
-                    });
-                }
-            }
         }
     }
 
@@ -910,121 +786,6 @@ public class ThorEntity extends Monster implements IAnimatable {
             event.getController().setAnimation(new AnimationBuilder().addAnimation("animation.thor.idle", ILoopType.EDefaultLoopTypes.LOOP));
         }
         return PlayState.CONTINUE;
-    }
-
-    /** Every recording starts so long before the blow that its own blow is heard exactly then. */
-    private void playAttackSound(ThorAttackState state, int tick) {
-        int untilHit = state.ticksUntilHit(tick);
-        boolean starts = tick == 0;
-        switch (state) {
-            case MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT -> this.playAttackSound(untilHit == 12, DRSounds.THOR_MELEE_ATTACK.get());
-            case LEG_ATTACK -> this.playAttackSound(starts, DRSounds.THOR_LEG_ATTACK.get());
-            case CLAP_ATTACK -> this.playAttackSound(starts, DRSounds.THOR_CLAP_ATTACK.get());
-            case GROUND_ATTACK -> this.playAttackSound(starts, DRSounds.THOR_GROUND_ATTACK.get());
-            case MJOLNIR_THROW, SHOCKWAVE, LIGHTNING_ATTACK -> this.playWholeAttackSound(starts, wholeSound(state));
-            default -> {
-            }
-        }
-    }
-
-    @Nullable
-    private static SoundEvent wholeSound(ThorAttackState state) {
-        return switch (state) {
-            case MJOLNIR_THROW -> DRSounds.THOR_MJOLNIR_THROW_ATTACK.get();
-            case SHOCKWAVE -> DRSounds.THOR_SHOCKWAVE_ATTACK.get();
-            case LIGHTNING_ATTACK -> DRSounds.THOR_LIGHTNING_ATTACK.get();
-            default -> null;
-        };
-    }
-
-    /** For a sound that has everything in it, from the first movement to the blow: it always plays at the same speed, or the two would drift apart. */
-    private void playWholeAttackSound(boolean now, SoundEvent sound) {
-        if (now) {
-            this.level.playSound(null, this.getOnPos(), sound, SoundSource.HOSTILE, FAR_SOUND, 1.0F);
-        }
-    }
-
-    private void playAttackSound(boolean now, SoundEvent sound) {
-        if (now) {
-            this.level.playSound(null, this.getOnPos(), sound, SoundSource.HOSTILE, 1.0f, RAND.nextFloat() * 0.1F + 0.95F);
-        }
-    }
-
-    /**
-     * Client: shows the blows at the moment at which they land in the animation. The client knows which attack is on and since when, so the
-     * server does not have to send anything for them.
-     */
-    private void showBlows() {
-        ThorAttackState state = this.getAttackState();
-        if (!this.isAttacking() || state == ThorAttackState.NONE || !this.isAlive()) {
-            return; // when he dies, his animation still goes on for a moment, but his blows do nothing any more
-        }
-        int tick = (int) this.level.getGameTime() - this.getAttackStartTime();
-        if (this.shownAttack != this.getAttackStartTime() || tick - this.shownTick > LONGEST_GAP) {
-            this.shownAttack = this.getAttackStartTime();
-            this.shownTick = tick - 1; // what happened before he could be seen is not made up for, or all of it would burst out at once
-        }
-        // The clock of a client sometimes jumps by a tick; no blow may be left out or shown twice because of that.
-        while (this.shownTick < Math.min(tick, state.getDurationTicks())) {
-            this.showBlow(state, ++this.shownTick);
-        }
-    }
-
-    private void showBlow(ThorAttackState state, int tick) {
-        Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
-        if (state == ThorAttackState.ARRIVAL) {
-            int ticksLeft = state.getImpactTick() - tick;
-            if (ticksLeft > 0) {
-                this.showFall(ticksLeft);
-            } else if (ticksLeft > -CRACKLE_TICKS) {
-                this.level.addParticle(DRParticles.THOR_CRACKLE.get(), true, this.getX(), this.getY(), this.getZ(), 1.0D + (double) ticksLeft / CRACKLE_TICKS, 0.0D, 0.0D);
-            }
-        }
-        if ((state == ThorAttackState.SHOCKWAVE || state == ThorAttackState.LIGHTNING_ATTACK) && tick == state.getImpactTick() - 14) {
-            this.level.addParticle(DRParticles.THOR_WARNING.get(), true, this.getX(), this.getY() + 1.7D, this.getZ(), 0.0D, 0.0D, 0.0D);
-        }
-        if (!state.hitsAt(tick)) {
-            return;
-        }
-        switch (state) {
-            case MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT -> this.showBlow(DRParticles.THOR_STRIKE.get(), forward, 1.9D, 1.4D, 1.0D);
-            case LEG_ATTACK -> {
-                for (int i = 0; i < 8; i++) {
-                    this.level.addParticle(ParticleTypes.CLOUD, this.getX() + forward.x * 1.8D, this.getY() + 1.4D, this.getZ() + forward.z * 1.8D,
-                            forward.x * 0.2D + 0.12D * this.random.nextGaussian(), 0.08D * this.random.nextGaussian(), forward.z * 0.2D + 0.12D * this.random.nextGaussian());
-                }
-            }
-            case CLAP_ATTACK -> this.showBlow(DRParticles.THOR_CLAP.get(), forward, 1.35D, 1.65D, DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get());
-            case GROUND_ATTACK -> this.showBlow(DRParticles.THOR_QUAKE.get(), forward, 1.5D, 0.05D, DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get());
-            case LIGHTNING_ATTACK -> {
-                // The four blows land a little to his left, to his right, farther to his left, and in the middle.
-                double reach = tick == 58 ? 3.5D : 2.6D; // the last one is the hardest
-                double left = tick == 27 ? 0.4D : tick == 37 ? -0.3D : tick == 48 ? 0.53D : 0.0D;
-                this.level.addParticle(DRParticles.THOR_SLAM.get(), true, this.getX() + forward.x * 1.4D + forward.z * left, this.getY() + 0.05D,
-                        this.getZ() + forward.z * 1.4D - forward.x * left, forward.x * reach, 0.0D, forward.z * reach);
-            }
-            case SHOCKWAVE -> this.showBlow(DRParticles.THOR_SLAM.get(), forward, 1.0D, 0.05D, 1.6D);
-            case ARRIVAL -> this.showBlow(DRParticles.THOR_LANDING.get(), forward, 1.2D, 0.05D, LANDING_REACH);
-            default -> {
-            }
-        }
-    }
-
-    private void showFall(int ticksLeft) {
-        Vec3 middle = this.position().add(0.0D, 1.6D, 0.0D);
-        Vec3 place = middle.add(ThorFall.offset(ticksLeft, this.getYRot()));
-        if (this.skyOpenedFor != this.getAttackStartTime()) {
-            this.skyOpenedFor = this.getAttackStartTime();
-            if (ticksLeft > ThorFall.TICKS - LONGEST_GAP) { // not for somebody who only comes when he is almost down
-                this.level.addParticle(DRParticles.THOR_FALL.get(), true, place.x, place.y, place.z, 0.0D, 0.0D, 0.0D);
-            }
-        }
-        Vec3 way = middle.add(ThorFall.offset(ticksLeft - 1, this.getYRot())).subtract(place);
-        this.level.addParticle(DRParticles.THOR_FALL.get(), true, place.x, place.y, place.z, way.x, way.y, way.z);
-    }
-
-    private void showBlow(ParticleOptions effect, Vec3 forward, double ahead, double height, double reach) {
-        this.level.addParticle(effect, true, this.getX() + forward.x * ahead, this.getY() + height, this.getZ() + forward.z * ahead, forward.x * reach, 0.0D, forward.z * reach);
     }
 
     @Override

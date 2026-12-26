@@ -3,7 +3,7 @@ package com.deriys.divinerelics.entities.client.render;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
-import com.deriys.divinerelics.entities.entity.ThorFall;
+import com.deriys.divinerelics.thor.ThorFall;
 import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;

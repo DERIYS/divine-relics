@@ -3,7 +3,7 @@ package com.deriys.divinerelics.items;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.StopShieldUseS2CPacket;
-import com.deriys.divinerelics.event.DREvents;
+import com.deriys.divinerelics.event.DRGameEvents;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
@@ -142,7 +142,7 @@ class ShieldReactionsTest {
         ShieldBlockEvent event = new ShieldBlockEvent(player, DamageSource.mobAttack(mock(LivingEntity.class)), 10.0F);
         try (MockedStatic<GuardianShield> guardian = mockStatic(GuardianShield.class)) {
             guardian.when(() -> GuardianShield.isParrying(player)).thenReturn(true);
-            DREvents.ForgeEvents.onShieldBlocked(event);
+            DRGameEvents.onShieldBlocked(event);
         }
         verify(player, never()).stopUsingItem();
         ShieldReactions.finishParry(player);
@@ -155,7 +155,7 @@ class ShieldReactionsTest {
     void ordinaryBlockDoesNotQueueGlobalParryRelease() {
         ShieldBlockEvent event = new ShieldBlockEvent(player, DamageSource.mobAttack(mock(LivingEntity.class)), 10.0F);
         try (MockedStatic<GuardianShield> guardian = mockStatic(GuardianShield.class)) {
-            DREvents.ForgeEvents.onShieldBlocked(event);
+            DRGameEvents.onShieldBlocked(event);
         }
         ShieldReactions.finishParry(player);
         verify(player, never()).stopUsingItem();
@@ -199,11 +199,11 @@ class ShieldReactionsTest {
         ThrownMjolnir hammer = mock(ThrownMjolnir.class);
         DamageSource source = DamageSource.trident(hammer, mock(LivingEntity.class));
         ShieldBlockEvent ordinary = new ShieldBlockEvent(player, source, 10.0F);
-        DREvents.ForgeEvents.onShieldBlock(ordinary);
+        DRGameEvents.onShieldBlock(ordinary);
         assertTrue(ordinary.isCanceled());
         when(offhand.getItem()).thenReturn(mock(GuardianShield.class));
         ShieldBlockEvent guardian = new ShieldBlockEvent(player, source, 10.0F);
-        DREvents.ForgeEvents.onShieldBlock(guardian);
+        DRGameEvents.onShieldBlock(guardian);
         assertFalse(guardian.isCanceled());
     }
 

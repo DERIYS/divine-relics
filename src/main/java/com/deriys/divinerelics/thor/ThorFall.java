@@ -1,4 +1,4 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.thor;
 
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import net.minecraft.world.phys.Vec3;

@@ -11,7 +11,7 @@ import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.items.Motosignir;
-import com.deriys.divinerelics.event.DRClientEvents;
+import com.deriys.divinerelics.event.DRClientGameEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -41,7 +41,7 @@ public final class DRClientPacketHandler {
     }
 
     public static void handleStopShieldUse() {
-        DRClientEvents.ForgeClientEvents.interruptShieldUse();
+        DRClientGameEvents.interruptShieldUse();
     }
 
     public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {

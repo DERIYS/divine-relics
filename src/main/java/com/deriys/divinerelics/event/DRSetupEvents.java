@@ -1,12 +1,7 @@
 package com.deriys.divinerelics.event;
 
-
 import com.deriys.divinerelics.DivineRelics;
-import com.deriys.divinerelics.capabilities.leviathan.LeviathanBinding;
-import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBinding;
-import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpears;
-import com.deriys.divinerelics.capabilities.teammates.Teammates;
-import com.deriys.divinerelics.capabilities.thor.FightsThor;
+import com.deriys.divinerelics.capabilities.DRCapabilities;
 import com.deriys.divinerelics.entities.entity.BrokEntity;
 import com.deriys.divinerelics.entities.entity.DraugrEntity;
 import com.deriys.divinerelics.entities.entity.HelWalkerEntity;
@@ -21,8 +16,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
+/** What the mod registers when the game starts. */
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
-public class DRModEventBusEvents {
+public class DRSetupEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(DREntitiyTypes.DRAUGR.get(), DraugrEntity.createAttributes().build());
@@ -44,13 +40,8 @@ public class DRModEventBusEvents {
         });
     }
 
-    /** Lived in DREvents before, which listens to the game's events; this one is only sent to the mod's own event bus. */
     @SubscribeEvent
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-        event.register(MjolnirBinding.class);
-        event.register(Teammates.class);
-        event.register(LeviathanBinding.class);
-        event.register(StuckSpears.class);
-        event.register(FightsThor.class);
+        DRCapabilities.register(event);
     }
 }

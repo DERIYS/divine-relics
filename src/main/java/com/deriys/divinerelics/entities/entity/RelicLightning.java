@@ -1,13 +1,22 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.effects.BifrostDodge;
 import com.deriys.divinerelics.init.DRParticles;
+import com.deriys.divinerelics.init.DRTags;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -16,10 +25,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
+
+import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
 
 /**
  * Lightning called down by a relic or by Thor. It strikes like Minecraft's: it hurts creatures and sets them on fire. But it does not set the
@@ -101,5 +113,38 @@ public class RelicLightning extends LightningBolt {
         Vec3 place = this.position().add(0.0D, 0.05D, 0.0D);
         BlockHitResult below = this.level.clip(new ClipContext(place, place.add(0.0D, -DOWN, 0.0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
         return below.getType() == HitResult.Type.MISS ? OptionalDouble.empty() : OptionalDouble.of(below.getLocation().y);
+    }
+
+    /** Lightning, of any kind, strikes something: whom it spares, and whom it sets on fire. */
+    public static void strike(EntityStruckByLightningEvent event) {
+        ServerPlayer cause = event.getLightning().getCause();
+        Entity entity = event.getEntity();
+        if (entity instanceof LivingEntity hitEntity) {
+            if (cause != null && (cause == hitEntity || hasTeammate(cause, hitEntity)) || entity instanceof ThorEntity || hitEntity.isBlocking()) {
+                event.setCanceled(true);
+            }
+            // Lightning has no attacker, so the gauntlet did not know it for an attack: the wearer dodged Mjölnir, and its lightning still hit
+            // when the dodge was a short one. Who has already jumped aside does not have to do it again.
+            if (cause != null && BifrostDodge.canDodge(hitEntity, cause, event.getLightning())) {
+                event.setCanceled(true);
+            }
+        }
+        if (entity instanceof ExperienceOrb && event.getLightning().getTags().contains(ThrownMjolnir.RELIC_LIGHTNING_TAG)) {
+            // The lightning that Mjölnir calls down on its victim destroyed the experience the victim had just dropped, with Thor
+            // all 2000 points. Neither the lightning nor the fire it leaves may hurt it.
+            entity.setInvulnerable(true);
+            event.setCanceled(true);
+        }
+        if (entity instanceof ItemEntity itemEntity) {
+            if (itemEntity.getItem().is(DRTags.Items.CANT_BE_DESTROYED_BY_LIGHTNING)) {
+                event.setCanceled(true);
+            }
+        }
+        if (!event.isCanceled() && event.getLightning() instanceof RelicLightning && entity instanceof LivingEntity victim
+                && !(victim instanceof Player player && player.getAbilities().invulnerable)) {
+            // By itself lightning only sets creatures on fire that happen to move, and players hardly ever. The burning ground did the
+            // rest, but this lightning does not light it.
+            victim.setSecondsOnFire(RelicLightning.SECONDS_ON_FIRE);
+        }
     }
 }

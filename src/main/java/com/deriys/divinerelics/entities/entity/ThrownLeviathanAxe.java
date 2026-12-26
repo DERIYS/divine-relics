@@ -2,7 +2,7 @@ package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
-import com.deriys.divinerelics.event.DREvents;
+import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntitiyTypes;
 import com.deriys.divinerelics.init.DRItems;
@@ -549,7 +549,7 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
         }
         // An owner who is offline or in another dimension cannot be found, so "no owner" does not mean that the axe is free: the
         // item itself remembers whom it is loyal to.
-        if (this.ownedBy(p_37580_) || this.getOwner() == null && DREvents.ForgeEvents.getOwner(this.leviathanItem).isEmpty()) {
+        if (this.ownedBy(p_37580_) || this.getOwner() == null && WeaponOwner.of(this.leviathanItem).isEmpty()) {
             super.playerTouch(p_37580_);
         }
     }

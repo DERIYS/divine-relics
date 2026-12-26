@@ -4,7 +4,7 @@ import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
-import com.deriys.divinerelics.event.DREvents;
+import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.init.DREntitiyTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.flight.FlightPath;
@@ -710,7 +710,7 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
         }
         // An owner who is offline or in another dimension cannot be found, so "no owner" does not mean that the hammer is free: the
         // item itself remembers whom it is loyal to. Thor's hammer is never up for grabs either, even while Thor is not loaded.
-        if (this.ownedBy(p_37580_) || this.getOwner() == null && !this.thrownByThor && DREvents.ForgeEvents.getOwner(this.mjolnirItem).isEmpty()) {
+        if (this.ownedBy(p_37580_) || this.getOwner() == null && !this.thrownByThor && WeaponOwner.of(this.mjolnirItem).isEmpty()) {
             super.playerTouch(p_37580_);
         }
     }

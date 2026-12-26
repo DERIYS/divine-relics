@@ -3,7 +3,7 @@ package com.deriys.divinerelics.entities.client.render;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.model.ThorModel;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
-import com.deriys.divinerelics.entities.entity.ThorFall;
+import com.deriys.divinerelics.thor.ThorFall;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;

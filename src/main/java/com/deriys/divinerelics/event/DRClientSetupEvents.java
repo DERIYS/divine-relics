@@ -1,15 +1,16 @@
 package com.deriys.divinerelics.event;
 
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import com.deriys.divinerelics.entities.client.render.HammerInHandModel;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.blades.BladeModel;
 import com.deriys.divinerelics.entities.client.blades.BladesHud;
+import com.deriys.divinerelics.entities.client.render.HammerInHandModel;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.entities.client.render.WeaponRunes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRKeyBindings;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
@@ -20,8 +21,9 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+/** What the mod registers on the clients when the game starts. */
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-public class DREventBusClientEvents {
+public class DRClientSetupEvents {
     @SubscribeEvent
     public static void onItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(WeaponRunes.MJOLNIR::color, DRItems.MJOLNIR.get());

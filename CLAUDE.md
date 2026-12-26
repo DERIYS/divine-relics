@@ -55,7 +55,7 @@ Don't mix tidying up with a change in behaviour: make two commits.
 - **Players are moved by their own game.** The server works out their movement too and is a step ahead, so a landing only counts once
   the player's game reports it. `moved wrongly!` in the log is the sign of getting this wrong.
 - **Network packets:** raise `PROTOCOL_VERSION` in `DRMessages` whenever a packet is added, removed or changed.
-- **Registry names are stored in players' worlds.** Don't rename them. If one has to go, handle it in `DREvents.onMissingMappings`.
+- **Registry names are stored in players' worlds.** Don't rename them. If one has to go, handle it in `DRGameEvents.onMissingMappings`.
 - **Settings are read when the game starts**, so a changed value needs a restart.
 
 ## Models, textures and animations

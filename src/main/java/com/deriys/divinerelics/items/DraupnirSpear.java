@@ -47,8 +47,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import static com.deriys.divinerelics.effects.BifrostProtection.findNormVec;
-import static com.deriys.divinerelics.event.DREvents.ForgeEvents.bindItemToEntity;
-import static com.deriys.divinerelics.event.DREvents.ForgeEvents.getOwner;
 
 public class DraupnirSpear extends SwordItem {
     public static final int THROW_THRESHOLD_TIME = DivineRelicsCommonConfig.DRAUPNIR_SPEAR_THROW_THRESHOLD.get();
@@ -211,8 +209,8 @@ public class DraupnirSpear extends SwordItem {
     @Override
     public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int p_41407_, boolean p_41408_) {
         // Binding is server state; doing it on the client only produced a temporary NBT desync.
-        if (!level.isClientSide && getOwner(itemStack).isEmpty()) {
-            bindItemToEntity(entity, itemStack);
+        if (!level.isClientSide && WeaponOwner.of(itemStack).isEmpty()) {
+            WeaponOwner.bind(entity, itemStack);
         }
 
         int delayTicks = getDelayTicks(itemStack);

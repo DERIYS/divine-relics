@@ -36,9 +36,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Consumer;
 
-import static com.deriys.divinerelics.event.DREvents.ForgeEvents.bindItemToEntity;
-import static com.deriys.divinerelics.event.DREvents.ForgeEvents.getOwner;
-
 public class Mjolnir extends AxeItem {
     public static final int THROW_THRESHOLD_TIME = DivineRelicsCommonConfig.MJOLNIR_THROW_THRESHOLD.get();
     public static final double BASE_DAMAGE = DivineRelicsCommonConfig.MJOLNIR_DAMAGE.get();
@@ -99,8 +96,8 @@ public class Mjolnir extends AxeItem {
     @Override
     public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int p_41407_, boolean p_41408_) {
         // Binding is server state; doing it on the client only produced a temporary NBT desync.
-        if (!level.isClientSide && getOwner(itemStack).isEmpty()) {
-            bindItemToEntity(entity, itemStack);
+        if (!level.isClientSide && WeaponOwner.of(itemStack).isEmpty()) {
+            WeaponOwner.bind(entity, itemStack);
         }
         super.inventoryTick(itemStack, level, entity, p_41407_, p_41408_);
     }

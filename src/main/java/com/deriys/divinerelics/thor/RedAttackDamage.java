@@ -1,4 +1,4 @@
-package com.deriys.divinerelics.entities.entity;
+package com.deriys.divinerelics.thor;
 
 import net.minecraft.world.damagesource.IndirectEntityDamageSource;
 import net.minecraft.world.entity.Entity;
