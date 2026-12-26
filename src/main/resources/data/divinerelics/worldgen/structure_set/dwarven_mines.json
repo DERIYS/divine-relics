@@ -21,10 +21,9 @@
     // The kind of placement to use. The other kind is ring based like strongholds use.
     "type": "minecraft:random_spread",
 
-    "exclusion_zone": {
-      "chunk_count": 7,
-      "other_set": "divinerelics:asgardian_crater"
-    },
+    // Do NOT add an "exclusion_zone" here. Craters avoid taverns, taverns avoid the shop and the shop avoids the mines;
+    // if the mines also avoided craters, the rules would form a circle. Minecraft follows such a circle forever and
+    // crashes with a StackOverflowError, which made about 3% of all seeds impossible to create.
 
     "frequency": 0.4,
     "frequency_reduction_method": "legacy_type_1"

@@ -16,6 +16,12 @@ public class DRTags {
         public static final TagKey<Block> NEEDS_ASGARDIAN_STEEL_TOOL
                 = tag("needs_asgardian_steel_tool");
 
+        /**
+         * Blocks only the legendary weapons could mine. Intentionally empty (there is no tag file): the weapons rank above
+         * netherite, and every tier below a rank is refused the blocks in that rank's tag.
+         */
+        public static final TagKey<Block> NEEDS_RELIC_WEAPON
+                = tag("needs_relic_weapon");
         private static TagKey<Block> tag(String name) {
             return BlockTags.create(new ResourceLocation(DivineRelics.MODID, name));
         }

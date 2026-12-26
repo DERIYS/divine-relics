@@ -1,15 +1,10 @@
 package com.deriys.divinerelics.event;
 
 import com.deriys.divinerelics.DivineRelics;
-import com.deriys.divinerelics.capabilities.leviathan.LeviathanBinding;
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
-import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBinding;
 import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
-import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpears;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
-import com.deriys.divinerelics.capabilities.teammates.Teammates;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
-import com.deriys.divinerelics.capabilities.thor.FightsThor;
 import com.deriys.divinerelics.capabilities.thor.FightsThorProvider;
 import com.deriys.divinerelics.entities.entity.*;
 import com.deriys.divinerelics.init.*;
@@ -49,7 +44,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -253,15 +247,6 @@ public class DREvents {
                     event.addCapability(new ResourceLocation(DivineRelics.MODID, "fightsthor"), new FightsThorProvider());
                 }
             }
-        }
-
-        @SubscribeEvent
-        public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-            event.register(MjolnirBinding.class);
-            event.register(Teammates.class);
-            event.register(LeviathanBinding.class);
-            event.register(StuckSpears.class);
-            event.register(FightsThor.class);
         }
 
         @SubscribeEvent

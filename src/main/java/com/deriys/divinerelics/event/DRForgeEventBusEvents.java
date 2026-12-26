@@ -48,9 +48,14 @@ public class DRForgeEventBusEvents {
 
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof LivingEntity) {
-            LivingEntity entity = (LivingEntity) event.getTarget();
-            entity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> DRMessages.sendToPlayer(new StuckSpearsS2CPacket(entity.getId(), cap.getSpears()), (ServerPlayer) event.getEntity()));
+        if (event.getTarget() instanceof LivingEntity entity) {
+            entity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> {
+                // A client starts out without spears for a new entity, so there is only something to tell it if there are
+                // any. This was sent for every cow, zombie and player that came into view, almost always empty.
+                if (!cap.getSpears().isEmpty()) {
+                    DRMessages.sendToPlayer(new StuckSpearsS2CPacket(entity.getId(), cap.getSpears()), (ServerPlayer) event.getEntity());
+                }
+            });
         }
     }
 

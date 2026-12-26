@@ -7,6 +7,11 @@ import com.deriys.divinerelics.init.*;
 import com.deriys.divinerelics.init.DRItemProperties;
 import com.deriys.divinerelics.world.feature.DRConfiguredFeatures;
 import com.deriys.divinerelics.world.feature.DRPlacedFeatures;
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.file.FileNotFoundAction;
+import com.electronwill.nightconfig.core.io.ParsingException;
+import com.electronwill.nightconfig.core.io.ParsingMode;
+import com.electronwill.nightconfig.toml.TomlParser;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -14,7 +19,6 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ConfigTracker;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -22,8 +26,6 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
 import software.bernie.geckolib3.GeckoLib;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.nio.file.Path;
 
 @Mod(DivineRelics.MODID)
@@ -38,21 +40,7 @@ public class DivineRelics
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, DivineRelicsCommonConfig.SPEC);
 
-        // TurtyWurty's code for initializing config before other registries
-        ModConfig commonConfig = ConfigTracker.INSTANCE.configSets().get(ModConfig.Type.COMMON)
-                .stream()
-                .filter(modConfig -> modConfig.getModId().equals(MODID))
-                .findFirst()
-                .orElseThrow(IllegalStateException::new);
-        Method openConfig;
-        try {
-            openConfig = ConfigTracker.INSTANCE.getClass().getDeclaredMethod("openConfig", ModConfig.class, Path.class);
-            openConfig.setAccessible(true);
-            openConfig.invoke(ConfigTracker.INSTANCE, commonConfig, FMLPaths.CONFIGDIR.get());
-            openConfig.setAccessible(false);
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException exception) {
-            throw new RuntimeException(exception);
-        }
+        readSettingsEarly();
 
         DRItems.register(modEventBus);
         DRBlocks.register(modEventBus);
@@ -66,6 +54,24 @@ public class DivineRelics
         GeckoLib.initialize();
 
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    /**
+     * Items, blocks and ores need the settings while they are being created, which is before Forge loads the settings file. So the
+     * file is only read here, never opened for good: Forge opens it itself a moment later. Opening it twice made the two get in
+     * each other's way, and every start of the game reset all settings to their normal values.
+     */
+    private static void readSettingsEarly() {
+        CommentedConfig settings = CommentedConfig.inMemory();
+        Path file = FMLPaths.CONFIGDIR.get().resolve(MODID + "-common.toml");
+        try {
+            new TomlParser().parse(file, settings, ParsingMode.REPLACE, FileNotFoundAction.READ_NOTHING);
+        } catch (ParsingException exception) {
+            // A typing error in the file. Forge reports it properly when it loads the file; until then the normal values are used.
+            settings = CommentedConfig.inMemory();
+        }
+        DivineRelicsCommonConfig.SPEC.correct(settings); // fills in whatever is missing, without touching the file
+        DivineRelicsCommonConfig.SPEC.setConfig(settings);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

@@ -14,21 +14,27 @@
     "trade": {
       "trigger": "minecraft:villager_trade",
       "conditions": {
-        "villager": {
-          "condition": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "type": "minecraft:or",
-            "predicates": [
+        "villager": [
+          {
+            "condition": "minecraft:alternative",
+            "terms": [
               {
-                "type": "divinerelics:sindri"
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "divinerelics:sindri"
+                }
               },
               {
-                "type": "divinerelics:brok"
+                "condition": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "type": "divinerelics:brok"
+                }
               }
             ]
           }
-        }
+        ]
       }
     }
   }

@@ -41,7 +41,7 @@ public class DRItems {
             () -> new GuardianShield(new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
     public static final RegistryObject<Item> YGGDRASIL_BRANCH = ITEMS.register("yggdrasil_branch",
-            () -> new YggdrasilBranch(new Item.Properties().stacksTo(1).tab(DRCreativeTab.MAINTAB)));
+            () -> new YggdrasilBranch(new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
     public static final RegistryObject<Item> LEVIATHAN_HANDLE = ITEMS.register("leviathan_handle",
             () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
