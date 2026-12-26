@@ -20,6 +20,7 @@ import com.deriys.divinerelics.runic.RunicServer;
 import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.Whirlwind;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
+import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -438,15 +439,14 @@ public class RunicAttacksTests {
     // ---------------------------------------------------------------- Leviathan Axe
 
     /**
-     * WHAT: The beam goes through everybody in line and lasts as long as the button is held; let go early, it ends with the blast right away.
+     * WHAT: The beam lasts as long as the button is held; let go early, it ends with the blast right away.
      * WHY: RU-10 (Decision).
-     * HOW: Two husks one behind the other. One player holds the button, another one lets go after half a second of the beam.
+     * HOW: A husk each for two players. One of them holds the button, the other one lets go after half a second of the beam.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
     public static void runicAttacks_theBeamLastsAsLongAsTheButton(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Husk near = arena.dummy(-8, 0, 3, MUCH);
-        Husk far = arena.dummy(-8, 0, 7, MUCH);
+        Husk whole = arena.dummy(-8, 0, 3, MUCH);
         Husk brief = arena.dummy(8, 0, 3, MUCH);
         RunicPlayer holds = RunicPlayer.of(arena, arena.player("holds", -8, 0, 0), WRATH_OF_THE_FROST_ANCIENT);
         RunicPlayer letsGo = RunicPlayer.of(arena, arena.player("letsGo", 8, 0, 0), WRATH_OF_THE_FROST_ANCIENT);
@@ -454,9 +454,39 @@ public class RunicAttacksTests {
             letsGo.begin(WRATH_OF_THE_FROST_ANCIENT);
             arena.when(() -> letsGo.time() == 32, letsGo::letGo);
             holds.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
-                arena.expectNear(lost(near), 64, 0.5, "Damage to the first husk");
-                arena.expectNear(lost(far), 64, 0.5, "Damage to the one behind it");
+                arena.expectNear(lost(whole), 64, 0.5, "Damage of the whole beam");
                 arena.expectNear(lost(brief), 28, 4.1, "Damage of a beam that ends early");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: The beam stops at the first enemy it meets, also for the eye. Whoever stands behind is only hit once that one is dead.
+     * WHY: RU-10 (Decision: "the ice beam should stop going further if it hits someone").
+     * HOW: Two husks one behind the other, for two players each. The first husk of the second player has so little health that it dies in the beam.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_theBeamStopsAtWhomItHits(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk strong = arena.dummy(-8, 0, 3, MUCH);
+        Husk behindStrong = arena.dummy(-8, 0, 7, MUCH);
+        Husk weak = arena.dummy(8, 0, 3, 10);
+        Husk behindWeak = arena.dummy(8, 0, 7, MUCH);
+        TestPlayer first = arena.player("first", -8, 0, 0);
+        RunicPlayer one = RunicPlayer.of(arena, first, WRATH_OF_THE_FROST_ANCIENT);
+        RunicPlayer two = RunicPlayer.of(arena, arena.player("second", 8, 0, 0), WRATH_OF_THE_FROST_ANCIENT);
+        arena.after(READY, () -> {
+            two.begin(WRATH_OF_THE_FROST_ANCIENT);
+            arena.when(() -> one.time() == 40, () -> {
+                double far = WrathOfTheFrostAncient.reach(first);
+                arena.expect(far > 2.0 && far < 4.0, "The beam should be drawn as far as the first husk, but it is " + about(far) + " blocks long");
+            });
+            one.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
+                arena.expectNear(lost(strong), 64, 0.5, "Damage to the first husk");
+                arena.expectNear(lost(behindStrong), 0, 0.01, "Damage to the one behind it");
+                arena.expect(!weak.isAlive(), "The weak husk should die in the beam");
+                arena.expect(lost(behindWeak) >= 40 && lost(behindWeak) < 60, "After that the beam should reach the one behind it, but that one lost " + about(lost(behindWeak)));
                 arena.succeed();
             });
         });
