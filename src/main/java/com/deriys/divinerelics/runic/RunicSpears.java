@@ -33,6 +33,8 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID)
 public final class RunicSpears {
     private static final String LEFT = "RunicSpears";
+    /** The game lets a body lie for 20 ticks. One less, and a spear that is just about to explode does not lose its place. */
+    private static final int BODY_VANISHES = 19;
 
     private record Left(Wielder wielder, ItemStack spear) {
     }
@@ -54,7 +56,7 @@ public final class RunicSpears {
     }
 
     private static void leaveIn(Wielder wielder, ItemStack stack, LivingEntity target, Vec3 way, boolean whole) {
-        if (!(stack.getItem() instanceof DraupnirSpear spear) || !target.isAlive()) {
+        if (!(stack.getItem() instanceof DraupnirSpear spear) || target.isRemoved()) {
             return;
         }
         target.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuck -> {
@@ -63,7 +65,12 @@ public final class RunicSpears {
             ThrownDraupnirSpear.stick(target, stuck, middle.subtract(way.scale(2.0D)), way, 360.0F * wielder.random().nextFloat(), whole);
             DRMessages.sendToTrackingEntityAndSelf(new StuckSpearsS2CPacket(target.getId(), stuck.getSpears()), target);
             spear.addThrownSpear(stack, target.getUUID());
-            VICTIMS.computeIfAbsent(target, key -> new ArrayList<>()).add(new Left(wielder, stack));
+            Left left = new Left(wielder, stack);
+            if (target.isAlive()) {
+                VICTIMS.computeIfAbsent(target, key -> new ArrayList<>()).add(left);
+            } else {
+                waitForTheEnd(left, target); // this very blow has killed them
+            }
         });
     }
 
@@ -75,12 +82,6 @@ public final class RunicSpears {
             wielder.level().addFreshEntity(planted);
             spear.addThrownSpear(stack, planted.getUUID());
         }
-    }
-
-    /** Somebody has died of it: the spear stands in the ground there. */
-    public static void drop(Wielder wielder, ItemStack stack, LivingEntity dead) {
-        Vec3 place = dead.position().add(wielder.both() * 0.3D, 0.0D, wielder.both() * 0.3D);
-        plant(wielder, stack, wielder.onGround(place), new Vec3(wielder.both() * 0.35D, -1.0D, wielder.both() * 0.35D).normalize());
     }
 
     /** There is one more, and the oldest one that a runic attack has left vanishes if there are too many. Which ones those are is written down in the weapon. */
@@ -115,20 +116,38 @@ public final class RunicSpears {
         VICTIMS.clear();
     }
 
-    /** Whoever dies drops the spears that runic attacks have left in them: they stand in the ground there and can still explode. */
+    /**
+     * Whoever dies keeps the spears that runic attacks have left in them, and these can still explode there, until the body vanishes. Then they stand in the ground in its
+     * place.
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
-        List<Left> spears = event.getEntity().level.isClientSide ? null : VICTIMS.remove(event.getEntity());
-        if (spears == null) {
-            return;
+        LivingEntity dying = event.getEntity();
+        List<Left> spears = dying.level.isClientSide ? null : VICTIMS.remove(dying);
+        if (spears != null) {
+            spears.forEach(left -> waitForTheEnd(left, dying));
         }
-        for (Left left : spears) {
-            if (left.spear.getItem() instanceof DraupnirSpear spear) {
-                List<UUID> all = spear.getThrownSpears(left.spear);
-                if (all.remove(event.getEntity().getUUID())) { // or it has exploded before
-                    spear.setThrownSpears(left.spear, all);
-                    drop(left.wielder, left.spear, event.getEntity());
-                }
+    }
+
+    private static void waitForTheEnd(Left left, LivingEntity dying) {
+        Lasting.start(left.wielder, () -> {
+            if (dying.deathTime < BODY_VANISHES && !dying.isRemoved()) {
+                return true;
+            }
+            letGo(left, dying);
+            return false;
+        });
+    }
+
+    private static void letGo(Left left, LivingEntity dead) {
+        if (left.spear.getItem() instanceof DraupnirSpear spear) {
+            List<UUID> all = spear.getThrownSpears(left.spear);
+            if (all.remove(dead.getUUID())) { // or it has exploded before
+                spear.setThrownSpears(left.spear, all);
+                DraupnirSpear.takeOut(dead);
+                Wielder wielder = left.wielder;
+                Vec3 place = dead.position().add(wielder.both() * 0.3D, 0.0D, wielder.both() * 0.3D);
+                plant(wielder, left.spear, wielder.onGround(place), new Vec3(wielder.both() * 0.35D, -1.0D, wielder.both() * 0.35D).normalize());
             }
         }
     }

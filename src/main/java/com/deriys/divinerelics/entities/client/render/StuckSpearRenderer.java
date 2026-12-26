@@ -53,7 +53,7 @@ public final class StuckSpearRenderer {
 
     /** Draws the spears stuck in {@code entity}; {@code poseStack} must be at the entity's position (renderer origin). */
     public static void render(LivingEntity entity, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick) {
-        if (!entity.isAlive() || entity.isInvisible()) {
+        if (entity.isInvisible()) {
             return;
         }
         // Runs for every rendered living entity every frame: no capturing lambda, bail out early without spears.
@@ -67,6 +67,7 @@ public final class StuckSpearRenderer {
             poseStack.pushPose();
             // Spears are recorded in the entity's body frame, so they turn along with the body.
             poseStack.mulPose(Vector3f.YP.rotationDegrees(-bodyYaw));
+            poseStack.mulPose(Vector3f.ZP.rotationDegrees(-fallen(entity, partialTick)));
             // The model sits where the spear went in, along its flight direction, with the tip buried in the entity.
             Vec3 origin = stuckSpear.modelOrigin();
             poseStack.translate(origin.x, origin.y, origin.z);
@@ -83,7 +84,7 @@ public final class StuckSpearRenderer {
      * must be in the space of that model (as it is for layers).
      */
     static void renderOnModel(LivingEntity entity, Supplier<GeoModel> modelSupplier, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        if (!entity.isAlive() || entity.isInvisible()) {
+        if (entity.isInvisible()) {
             return;
         }
         StuckSpears cap = entity.getCapability(StuckSpearsProvider.STUCK_SPEARS).orElse(null);
@@ -125,6 +126,11 @@ public final class StuckSpearRenderer {
             ThrownSpearDrawing.draw(poseStack, buffer, packedLight, secondsSinceHit(stuckSpear));
             poseStack.popPose();
         }
+    }
+
+    /** How far a dying body has fallen over, in degrees, as the game's own renderer turns it. */
+    private static float fallen(LivingEntity entity, float partialTick) {
+        return entity.deathTime <= 0 ? 0.0F : 90.0F * Math.min(1.0F, Mth.sqrt((entity.deathTime + partialTick - 1.0F) / 20.0F * 1.6F));
     }
 
     /** In ticks. */

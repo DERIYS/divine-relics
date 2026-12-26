@@ -11,6 +11,7 @@ import com.deriys.divinerelics.gametest.support.RunicPlayer;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.DraupnirSpear;
 import com.deriys.divinerelics.runic.Frozen;
 import com.deriys.divinerelics.runic.IceField;
@@ -24,6 +25,7 @@ import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -632,6 +634,11 @@ public class RunicAttacksTests {
         return ((DraupnirSpear) spear.getItem()).getThrownSpears(spear).size();
     }
 
+    /** How many spears the player has heard exploding. */
+    private static long bursts(TestPlayer player) {
+        return player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound() == DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get()).count();
+    }
+
     private static int stuckIn(LivingEntity target) {
         return target.getCapability(StuckSpearsProvider.STUCK_SPEARS).map(spears -> spears.getSpears().size()).orElse(0);
     }
@@ -671,9 +678,9 @@ public class RunicAttacksTests {
     }
 
     /**
-     * WHAT: If a runic attack kills somebody, its spear stands in the ground there afterwards.
-     * WHY: RU-17 (Decision, from the demo).
-     * HOW: Huldra Charge against a Draugr, who does not survive it.
+     * WHAT: If a runic attack kills somebody, its spear stays in the body until that vanishes. Then it stands in the ground there and can still explode.
+     * WHY: RU-17 (Decision: "after the enemy dies the stuck spears instantly drop on the floor for some reason").
+     * HOW: Huldra Charge against a Draugr, who does not survive it. The blow on the ground comes after the body has vanished.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void runicAttacks_theDeadDropTheirSpears(GameTestHelper helper) {
@@ -681,11 +688,45 @@ public class RunicAttacksTests {
         Mob draugr = arena.passive(DREntityTypes.DRAUGR.get(), 0, 0, 5);
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, HULDRA_CHARGE);
-        arena.after(READY, () -> runes.perform(HULDRA_CHARGE, () -> {
-            arena.expect(!draugr.isAlive(), "The charge should kill a Draugr");
-            List<ThrownDraupnirSpear> spears = arena.find(ThrownDraupnirSpear.class);
-            arena.expect(spears.size() == 1 && spearsOf(player.getMainHandItem()) == 1, "One spear should stand in the ground, but there are " + spears.size());
-            arena.succeed();
+        arena.after(READY, () -> runes.begin(HULDRA_CHARGE));
+        arena.when(() -> draugr.deathTime == 10, () -> {
+            arena.expect(stuckIn(draugr) == 1 && arena.find(ThrownDraupnirSpear.class).isEmpty(), "The spear should still be in the body");
+            arena.when(draugr::isRemoved, () -> arena.after(3, () -> {
+                int standing = arena.find(ThrownDraupnirSpear.class).size();
+                arena.expect(standing == 1 && spearsOf(player.getMainHandItem()) == 1, "One spear should stand in the ground, but there are " + standing);
+                player.setShiftKeyDown(true);
+                player.rightClick();
+                arena.after(30, () -> {
+                    arena.expect(bursts(player) == 1 && arena.find(ThrownDraupnirSpear.class).isEmpty(), "It should explode there, but " + bursts(player) + " did");
+                    arena.succeed();
+                });
+            }));
+        });
+    }
+
+    /**
+     * WHAT: If the first of several spears kills their victim, all the others explode in the dying body as well. None of them is left over.
+     * WHY: RU-17 (Decision, the same report).
+     * HOW: A husk that survives the Thrust of a Thousand Soldiers with a little health left, and then the blow on the ground.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_allSpearsExplodeInTheDying(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 2.6, 72);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, THRUST_OF_A_THOUSAND_SOLDIERS);
+        boolean[] early = {false};
+        arena.after(READY, () -> runes.perform(THRUST_OF_A_THOUSAND_SOLDIERS, () -> {
+            arena.expect(husk.isAlive() && stuckIn(husk) == 4, "The husk should be alive with four spears in it");
+            player.setShiftKeyDown(true);
+            player.rightClick();
+            arena.everyTick(() -> early[0] |= !arena.find(ThrownDraupnirSpear.class).isEmpty());
+            arena.after(60, () -> {
+                arena.expect(!husk.isAlive(), "The explosions should kill the husk");
+                arena.expect(bursts(player) == 4, "All four spears should explode, but " + bursts(player) + " did");
+                arena.expect(!early[0] && spearsOf(player.getMainHandItem()) == 0, "No spear should be left over");
+                arena.succeed();
+            });
         }));
     }
 

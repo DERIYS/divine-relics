@@ -72,11 +72,7 @@ public final class HuldraCharge extends Strike {
         this.act.lands();
         this.wielder.tell(RunicEvent.Kind.LUNGE_HITS, target, ahead, 0);
         if (this.wielder.hit(target, RunicSettings.HULDRA_LUNGE.get(), Wielder.Element.WIND, ahead.scale(1.05D).add(0.0D, 0.34D, 0.0D))) { // a shield stops the spear as well
-            if (target.isAlive()) {
-                RunicSpears.pierce(this.wielder, this.weapon, target, ahead);
-            } else {
-                RunicSpears.drop(this.wielder, this.weapon, target);
-            }
+            RunicSpears.pierce(this.wielder, this.weapon, target, ahead);
         }
         for (LivingEntity other : this.wielder.around(target.position(), 1.8D)) {
             if (other != target) {

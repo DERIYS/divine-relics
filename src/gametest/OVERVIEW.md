@@ -1,6 +1,6 @@
 # All arena tests
 
-361 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+362 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,7 +10,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 25 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
-| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 35 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 36 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
@@ -198,7 +198,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_spikesOfIceExplode` | The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds. | RU-12 RU-13 |
 | ✔ | `runicAttacks_theBlizzardRagesAllAround` | The Breath of Thamur hurts everybody around, also behind the player, and its last gust throws them back. | RU-14 |
 | ✔ | `runicAttacks_theChargeRunsSomebodyThrough` | The Huldra Charge takes the player to the first enemy in the way. The spear goes right through and stays, and the player is free at once. | RU-5 RU-15 RU-17 |
-| ✔ | `runicAttacks_theDeadDropTheirSpears` | If a runic attack kills somebody, its spear stands in the ground there afterwards. | RU-17 |
+| ✔ | `runicAttacks_theDeadDropTheirSpears` | If a runic attack kills somebody, its spear stays in the body until that vanishes. Then it stands in the ground there and can still explode. | RU-17 |
+| ✔ | `runicAttacks_allSpearsExplodeInTheDying` | If the first of several spears kills their victim, all the others explode in the dying body as well. None of them is left over. | RU-17 |
 | ✔ | `runicAttacks_aShieldStopsTheCharge` | A raised shield stops the charge, and the spear with it. | RU-15 |
 | ✔ | `runicAttacks_leaveEightSpearsAtMost` | Runic attacks leave eight spears at most. The oldest one makes room, but never one that was thrown. | RU-17 |
 | ✔ | `runicAttacks_thrustsLeaveFourSpears` | The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust. | RU-16 |
