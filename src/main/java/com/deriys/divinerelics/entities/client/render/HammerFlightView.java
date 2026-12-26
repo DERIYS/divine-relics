@@ -6,7 +6,6 @@ import com.deriys.divinerelics.flight.FlightPath;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -14,6 +13,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -39,12 +40,8 @@ import java.util.WeakHashMap;
 public final class HammerFlightView {
     private static final HumanoidModel.ArmPose POSE = HumanoidModel.ArmPose.create("DIVINERELICS_HAMMER_FLIGHT", false, HammerFlightView::poseModel);
     private static final Map<Player, HammerFlightView> VIEWS = new WeakHashMap<>();
-    /** Half the height of a player, where the body turns when it lies down in the air, and how high it lies then. */
-    private static final double WAIST = 0.95D;
-    private static final double LYING_HEIGHT = 0.4D;
-    /** How far the body leans forward in a dive straight down, and how much more in the flattest one, both as a part of lying. */
-    private static final float DIVE_LEAN = 0.35F;
-    private static final float DIVE_LEAN_FORWARD = 0.35F;
+    /** So much lower Minecraft draws a sneaking player. */
+    private static final double SNEAKING_OFFSET = 0.125D;
     @Nullable
     private static HammerFlightView drawn;
     private static float drawnTick;
@@ -58,8 +55,10 @@ public final class HammerFlightView {
     private Vec3 heading = new Vec3(0.0D, 0.0D, 1.0D);
     private Vec3 oldHeading = this.heading;
     private boolean pushed;
+    private final DiveLightning lightning = new DiveLightning();
+    /** The tilt with which the player is being drawn. */
     @Nullable
-    private Vec3 lastTip;
+    private FlightTilt tilt;
 
     /** A number that is drawn between its values in the last tick and in this one. */
     private static final class Value {
@@ -117,16 +116,22 @@ public final class HammerFlightView {
         if (flight != null) {
             this.heading = flight.heading();
         }
-        this.lying.approach(powered ? 1.0F : kind == HammerFlight.Kind.SAIL ? 0.3F : 0.0F, powered ? 0.4F : 0.2F);
-        this.reach.approach(powered ? 1.0F : 0.0F, powered ? 0.5F : 0.25F);
         boolean dives = kind == HammerFlight.Kind.DIVE;
+        boolean headFirst = powered || dives;
+        boolean landed = !dives && this.isLedByHammer(); // nearly upside down in the ground, so the player is on their feet again at once
+        this.lying.approach(headFirst ? 1.0F : kind == HammerFlight.Kind.SAIL ? 0.3F : 0.0F, headFirst ? 0.4F : landed ? 0.5F : 0.2F);
+        this.reach.approach(headFirst ? 1.0F : 0.0F, headFirst || landed ? 0.5F : 0.25F);
         this.diving.approach(dives ? 1.0F : 0.0F, dives ? 0.35F : 0.5F);
         this.swing(player, dives);
-        if (this.lying.now > 0.1F && powered && this.heading.horizontalDistanceSqr() > 0.01D) {
+        if (this.lying.now > 0.1F && headFirst && this.heading.horizontalDistanceSqr() > 0.01D) {
             player.yBodyRot = Mth.rotLerp(0.6F, player.yBodyRot, yaw(this.heading));
         }
-        this.crackle(player, flight, ownEyes);
-        return flight != null || this.lying.now > 0.01F || this.reach.now > 0.01F || this.diving.now > 0.01F;
+        FlightTilt now = FlightTilt.along(this.heading, player.yBodyRot, this.lying.now, this.diving.now);
+        this.lightning.tick(dives && flight.age() > 1 ? player.position().add(now.hammer(player.yBodyRot, player.getMainArm())) : null);
+        if (ownEyes && headFirst) {
+            this.rushPast(player);
+        }
+        return flight != null || this.lying.now > 0.01F || this.reach.now > 0.01F || this.diving.now > 0.01F || this.lightning.isVisible();
     }
 
     /** The dive needs a moment to go where the player looks. As long as there is a difference, the hammer pulls to that side. */
@@ -144,40 +149,19 @@ public final class HammerFlightView {
         this.swingDown.approach(down, 0.4F);
     }
 
-    /** The flatter the dive, the farther the body leans forward, as a part of lying. */
-    private static float diveLean(Vec3 heading) {
-        return DIVE_LEAN + DIVE_LEAN_FORWARD * (float) Math.min(1.0D, heading.horizontalDistance() / 0.77D);
-    }
-
     private static float yaw(Vec3 way) {
         return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
-    /** Lightning around the hammer. Through one's own eyes, bolts rush past instead: they show how fast it goes. */
-    private void crackle(Player player, @Nullable HammerFlight flight, boolean ownEyes) {
+    /** Through one's own eyes, bolts rush past: they show how fast it goes. */
+    private void rushPast(Player player) {
         double speed = player.position().distanceTo(new Vec3(player.xo, player.yo, player.zo));
-        Vec3 tip = null;
-        if (flight != null && flight.kind() == HammerFlight.Kind.DIVE && flight.age() > 3) {
-            double lean = Math.toRadians(90.0D) * diveLean(this.heading);
-            Vec3 ahead = Vec3.directionFromRotation(0.0F, player.yBodyRot);
-            tip = player.position().add(0.0D, WAIST + 1.45D * Math.cos(lean), 0.0D).add(ahead.scale(1.45D * Math.sin(lean)));
-        }
-        if (tip != null && !ownEyes) {
-            // In turns: one bolt that stays in the air behind the hammer, and a small one around its head.
-            if (player.tickCount % 2 == 0) {
-                if (this.lastTip != null && this.lastTip.distanceToSqr(tip) < 25.0D) {
-                    bolt(player, this.lastTip, tip.subtract(this.lastTip).add(random(player, 0.2D)));
-                }
-            } else {
-                bolt(player, tip, random(player, 0.5D + 0.4D * player.level.random.nextDouble()));
-            }
-        } else if (ownEyes && flight != null && flight.kind() != HammerFlight.Kind.SAIL && speed > 0.8D) {
+        if (speed > 0.8D) {
             Vec3 side = random(player, 1.0D);
             side = side.subtract(this.heading.scale(side.dot(this.heading))).normalize();
             Vec3 place = player.getEyePosition().add(this.heading.scale(speed * 3.0D + 4.0D)).add(side.scale(2.0D + 2.5D * player.level.random.nextDouble()));
             bolt(player, place, this.heading.scale(-0.8D - speed * 0.5D));
         }
-        this.lastTip = tip;
     }
 
     private static Vec3 random(Player player, double length) {
@@ -209,17 +193,17 @@ public final class HammerFlightView {
         } else {
             model.leftArmPose = POSE;
         }
+        if (view.isLedByHammer() && model.crouching) {
+            // Diving players hold the key for sneaking. Minecraft would bend their back and push their legs aside, and it has already lowered them.
+            model.crouching = false;
+            poseStack.translate(0.0D, SNEAKING_OFFSET, 0.0D);
+        }
         float lying = view.lying.at(partialTick);
         Vec3 heading = view.oldHeading.lerp(view.heading, partialTick).normalize();
-        float leaning = Math.max(lying, diveLean(heading) * view.diving.at(partialTick));
-        if (leaning > 0.001F) {
-            float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
-            // Pulled downwards the head goes first. In a dive it is the hammer above the head, so the body never tips over.
-            double up = lying > 0.01F ? heading.y : 0.0D;
-            float rise = (float) Math.asin(Mth.clamp(up, view.diving.at(partialTick) > 0.0F ? 0.0D : -1.0D, 1.0D)) * Mth.RAD_TO_DEG;
-            poseStack.translate(0.0D, Mth.lerp(lying, WAIST, LYING_HEIGHT), 0.0D);
-            poseStack.mulPose(new Quaternion(new Vector3f(Mth.cos(bodyYaw), 0.0F, Mth.sin(bodyYaw)), (90.0F - rise) * leaning, true));
-            poseStack.translate(0.0D, -WAIST, 0.0D);
+        float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        view.tilt = FlightTilt.along(heading, bodyYaw, lying, view.diving.at(partialTick));
+        if (lying > 0.001F) {
+            view.tilt.apply(poseStack);
         }
     }
 
@@ -227,8 +211,20 @@ public final class HammerFlightView {
     public static void afterPlayer(RenderPlayerEvent.Post event) {
         HammerFlightView view = VIEWS.get(event.getEntity());
         if (view != null && view.pushed) {
-            event.getPoseStack().popPose();
+            Player player = event.getEntity();
+            float partialTick = event.getPartialTick();
+            PoseStack poseStack = event.getPoseStack();
+            poseStack.popPose();
             view.pushed = false;
+            if (view.lightning.isVisible() && view.tilt != null) {
+                double lowered = player.isCrouching() ? SNEAKING_OFFSET : 0.0D;
+                Vec3 heading = view.oldHeading.lerp(view.heading, partialTick).normalize();
+                Vec3 hammer = view.tilt.hammer(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), player.getMainArm());
+                poseStack.pushPose();
+                poseStack.translate(0.0D, lowered, 0.0D);
+                view.lightning.render(poseStack, event.getMultiBufferSource(), player.getPosition(partialTick), hammer, heading, partialTick);
+                poseStack.popPose();
+            }
         }
         drawn = null;
     }
@@ -244,14 +240,11 @@ public final class HammerFlightView {
         float time = entity.tickCount + drawnTick;
         float lying = view.lying.at(drawnTick);
         float reach = view.reach.at(drawnTick);
-        float diving = view.diving.at(drawnTick);
         turn(hammerArm, reach, -Mth.PI, side * 0.04F);
         turn(otherArm, lying, 0.3F, -side * 0.38F);
-        turn(hammerArm, diving, -2.85F, -side * 0.12F);
-        turn(otherArm, diving, -2.75F, side * 0.2F);
         // The legs trail behind and move a little in the wind.
-        turn(model.rightLeg, Math.max(lying, diving), 0.12F + 0.10F * Mth.sin(time * 0.75F), 0.04F);
-        turn(model.leftLeg, Math.max(lying, diving), 0.20F - 0.09F * Mth.sin(time * 0.62F), -0.04F);
+        turn(model.rightLeg, lying, 0.12F + 0.10F * Mth.sin(time * 0.75F), 0.04F);
+        turn(model.leftLeg, lying, 0.20F - 0.09F * Mth.sin(time * 0.62F), -0.04F);
         // The head looks ahead, not at the ground.
         model.head.xRot = Mth.lerp(lying, model.head.xRot, -1.05F);
         model.head.yRot = Mth.lerp(lying, model.head.yRot, 0.0F);
@@ -292,10 +285,12 @@ public final class HammerFlightView {
     /** Puts the hammer into the hand, which is the origin, for everybody who sees the player. */
     void transformInHand(PoseStack poseStack) {
         float reach = this.reach.at(Minecraft.getInstance().getFrameTime());
-        // From the usual grip to one in line with the arm: the head leads the way.
+        // From the usual grip to one in line with the arm: the head leads the way, and its wide sides look to the left and to the right,
+        // as in front of the player's own eyes.
         poseStack.translate(0.0D, 0.0D, 0.125D * (1.0F - reach));
         poseStack.mulPose(Vector3f.YP.rotationDegrees(90.0F * (1.0F - reach)));
         poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F * reach));
+        poseStack.mulPose(Vector3f.YP.rotationDegrees(90.0F * reach));
         poseStack.scale(0.8F, 0.8F, 0.8F);
         poseStack.translate(0.0D, 0.3D * reach, 0.0D);
     }
@@ -308,6 +303,17 @@ public final class HammerFlightView {
         float pitch = Minecraft.getInstance().player.getViewXRot(partialTick);
         float lower = Math.max(0.0F, FlightPath.FLATTEST_DIVE - pitch);
         return Hold.inDive(lower + this.swingDown.at(partialTick), this.swingAside.at(partialTick), side);
+    }
+
+    /** The lightning in front of the player's own eyes, before their hand is drawn. */
+    @SubscribeEvent
+    public static void beforeHand(RenderHandEvent event) {
+        Player player = Minecraft.getInstance().player;
+        HammerFlightView view = event.getHand() == InteractionHand.MAIN_HAND && player != null ? VIEWS.get(player) : null;
+        if (view != null && view.isLedByHammer()) {
+            Hold hold = view.pullingDown(event.getPartialTick(), player.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F);
+            view.lightning.renderInFront(event.getPoseStack(), event.getMultiBufferSource(), hold.head(), event.getPartialTick());
+        }
     }
 
     // ---------------------------------------------------------------- the view

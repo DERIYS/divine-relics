@@ -59,6 +59,13 @@ record Hold(Vec3 place, Quaternion turn, float scale) {
         return new Hold(this.place.lerp(other.place, share), between, Mth.lerp(share, this.scale, other.scale));
     }
 
+    /** Where the head of the hammer is. */
+    Vec3 head() {
+        Vector3f up = new Vector3f(0.0F, 0.3F * this.scale, 0.0F);
+        up.transform(this.turn);
+        return this.place.add(up.x(), up.y(), up.z());
+    }
+
     void apply(PoseStack poseStack) {
         poseStack.translate(this.place.x, this.place.y, this.place.z);
         poseStack.mulPose(this.turn);
