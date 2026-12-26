@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.render;
 
 import com.mojang.math.Vector3f;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -49,6 +50,20 @@ class FlightTiltTest {
             double waist = FlightTilt.along(heading, 0.0F, 1.0F, 1.0F).waist();
             assertEquals(-0.05D, waist + heading.y * FlightTilt.TO_HAMMER, 0.001D, "the hammer in a dive at " + pitch + " degrees");
             assertTrue(waist + heading.y * FlightTilt.STANDING > 0.2D, "the head in a dive at " + pitch + " degrees");
+        }
+    }
+
+    @Test
+    void hammerLeadsTheWay() {
+        for (HumanoidArm hand : HumanoidArm.values()) {
+            for (int pitch = 40; pitch <= 90; pitch += 10) {
+                Vec3 heading = Vec3.directionFromRotation(pitch, 130.0F);
+                FlightTilt tilt = FlightTilt.along(heading, 130.0F, 1.0F, 1.0F);
+                Vec3 fromWaist = tilt.hammer(130.0F, hand).subtract(0.0D, tilt.waist(), 0.0D);
+                assertEquals(FlightTilt.TO_HAMMER, fromWaist.dot(heading), 0.001D, "how far it is ahead");
+                double right = fromWaist.dot(Vec3.directionFromRotation(0.0F, 220.0F));
+                assertTrue(hand == HumanoidArm.RIGHT ? right > 0.2D : right < -0.2D, "the hammer in the " + hand + " hand is " + right + " blocks to the right");
+            }
         }
     }
 }

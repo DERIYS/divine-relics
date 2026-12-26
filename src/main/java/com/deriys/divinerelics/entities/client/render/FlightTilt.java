@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -22,6 +23,8 @@ record FlightTilt(Vector3f axis, float degrees, double waist) {
     private static final double PULLED = 0.4D;
     /** From the waist to the head of the hammer in the outstretched hand. */
     static final double TO_HAMMER = 1.45D;
+    /** How far the hand is from the middle of the body. */
+    private static final double HAND_ASIDE = 0.33D;
     /** A dive ends with this much of the hammer in the ground: the player is somewhere above it, and not in the ground themselves. */
     private static final double INTO_GROUND = 0.05D;
 
@@ -46,6 +49,20 @@ record FlightTilt(Vector3f axis, float degrees, double waist) {
 
     Quaternion turn() {
         return new Quaternion(this.axis, this.degrees, true);
+    }
+
+    /** Where a place on the upright body is now, both seen from the feet. */
+    Vec3 place(Vec3 upright) {
+        Vector3f fromWaist = new Vector3f(upright.subtract(0.0D, STANDING, 0.0D));
+        fromWaist.transform(this.turn());
+        return new Vec3(fromWaist).add(0.0D, this.waist, 0.0D);
+    }
+
+    /** Where the head of the hammer in the outstretched hand is. */
+    Vec3 hammer(float bodyYaw, HumanoidArm hand) {
+        double side = hand == HumanoidArm.RIGHT ? -HAND_ASIDE : HAND_ASIDE;
+        float yaw = bodyYaw * Mth.DEG_TO_RAD;
+        return this.place(new Vec3(Mth.cos(yaw) * side, STANDING + TO_HAMMER, Mth.sin(yaw) * side));
     }
 
     void apply(PoseStack poseStack) {
