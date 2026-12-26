@@ -4,7 +4,6 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DREffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -57,34 +56,4 @@ public class HeimdallGauntlet extends Item {
         }
         return InteractionResultHolder.success(player.getItemInHand(interactionHand));
     }
-
-    public static void addTeleportParticles(Level level, double pX, double pY, double pZ, double tpX, double tpZ) {
-        for (int i = 0; i < 70; i++) {
-            double rX = RAND.nextFloat() - 0.5;
-            double rZ = RAND.nextFloat() - 0.5;
-
-            level.addParticle(ParticleTypes.PORTAL,
-                    pX + rX,
-                    pY + (double) i / 97,
-                    pZ + rZ,
-                    0, 0, 0);
-            level.addParticle(ParticleTypes.PORTAL,
-                    tpX + rX,
-                    pY + (double) i / 97,
-                    tpZ + rZ,
-                    0, 0, 0);
-        }
-    }
-//        public static void drawTPArea(Level level, Vec2 normVector, Vec3 entityPos, double length) {
-//            for (int i = -45; i <= 225; i++) {
-//                double vectorAngle = Math.PI * i / 180;
-//
-//                Vec3 vector = rotateVector(normVector, vectorAngle, length);
-//                for (int j = 0; j <= 10; j++) {
-//                    Vec3 end = entityPos.add(vector.scale((double) j / 10));
-//
-//                    level.addParticle(ParticleTypes.FLAME, end.x, entityPos.y + 1, end.z, 0.0D, 0.0D, 0.0D);
-//                }
-//            }
-//        }
 }

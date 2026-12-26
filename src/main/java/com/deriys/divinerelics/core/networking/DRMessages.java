@@ -12,8 +12,9 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class DRMessages {
-    /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos). */
-    private static final String PROTOCOL_VERSION = "1.6";
+    /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos,
+     * 1.7: without the gauntlet's particles). */
+    private static final String PROTOCOL_VERSION = "1.7";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -56,12 +57,6 @@ public class DRMessages {
                 .decoder(MotosignirParticleS2CPacket::new)
                 .encoder(MotosignirParticleS2CPacket::toBytes)
                 .consumerMainThread(MotosignirParticleS2CPacket::handle)
-                .add();
-
-        net.messageBuilder(GauntletParticleS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-                .decoder(GauntletParticleS2CPacket::new)
-                .encoder(GauntletParticleS2CPacket::toBytes)
-                .consumerMainThread(GauntletParticleS2CPacket::handle)
                 .add();
 
         net.messageBuilder(SpearExplosionParticleS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)

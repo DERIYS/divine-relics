@@ -537,7 +537,6 @@ public class ThrownLeviathanAxe extends AbstractArrow implements ReturningWeapon
             return true;
         }
         return false;
-//        return super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
     }
 
     protected SoundEvent getDefaultHitGroundSoundEvent() {

@@ -117,8 +117,6 @@ public class DRSounds {
             registerSoundEvent("mjolnir_ground_impact");
     public static final RegistryObject<SoundEvent> MJOLNIR_RETURN =
             registerSoundEvent("mjolnir_return");
-    public static final RegistryObject<SoundEvent> MJOLNIR_RIPTIDE =
-            registerSoundEvent("mjolnir_riptide");
     public static final RegistryObject<SoundEvent> MJOLNIR_PIERCE =
             registerSoundEvent("mjolnir_pierce");
     public static final RegistryObject<SoundEvent> MJOLNIR_THUNDER =

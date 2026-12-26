@@ -154,11 +154,6 @@ public class DraupnirSpear extends SwordItem {
         setExplosionState(itemStack, false);
     }
 
-    public void clearThrownSpears(ItemStack stack) {
-        CompoundTag tag = stack.getOrCreateTag();
-        tag.put("ThrownSpears", new ListTag());
-    }
-
     public boolean isNBTReset(ItemStack stack) {
         return !getExplosionState(stack) && getThrownCount(stack) == 0 && getDelayTicks(stack) == 0 && getThrownSpearsCount(stack) == 0;
     }

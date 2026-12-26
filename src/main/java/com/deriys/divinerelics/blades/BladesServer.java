@@ -7,7 +7,6 @@ import com.deriys.divinerelics.core.networking.packets.BladesActionS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.BladesChargeS2CPacket;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;

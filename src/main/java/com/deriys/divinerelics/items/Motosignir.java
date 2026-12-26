@@ -36,7 +36,6 @@ import java.util.List;
 
 import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
 
-
 public class Motosignir extends Item {
     public static final MobEffect[] STUN_EFFECTS = {
             MobEffects.CONFUSION,
@@ -50,7 +49,6 @@ public class Motosignir extends Item {
     public Motosignir(Properties p_41383_) {
         super(p_41383_);
     }
-
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> components, TooltipFlag flag) {
@@ -104,7 +102,6 @@ public class Motosignir extends Item {
             }
         }
     }
-
 
     private void releaseSoundWave(Level level, Player player, double playerX, double playerY, double playerZ) {
         level.playSound(null, player.getOnPos(), DRSounds.MOTOSIGNIR_SOUND_WAVE.get(), SoundSource.PLAYERS,
@@ -173,8 +170,6 @@ public class Motosignir extends Item {
 
                 float distanceFactor = (1f - (distanceToEnemy -1.5f) / (distanceToEnemy + 6.5f));
 
-//                owner.sendSystemMessage(Component.literal("Dealt " + Math.floor(Math.min(adjustedDamage, adjustedDamage * distanceFactor)*100)/100 + " damage to " + livingEntity.getDisplayName().getString() + " at " + Math.floor(distanceToEnemy*100)/100 + " distance"));
-
                 boolean calibratedThorAttack = owner instanceof ThorEntity && thorAttack != null;
                 boolean falloff = thorAttack == ThorAttackState.CLAP_ATTACK || thorAttack == ThorAttackState.GROUND_ATTACK;
                 float damage = calibratedThorAttack
@@ -208,7 +203,6 @@ public class Motosignir extends Item {
         }
     }
 
-
     public static void hurtAndKnockbackEntites (List<LivingEntity> entities, Player player, MobEffect[] mobEffects, double baseDamage, double force, int amplifier, int duration) {
         for(LivingEntity livingEntity: entities) {
             if (livingEntity != player && (!(livingEntity instanceof Player && ((Player) livingEntity).isCreative())) && !hasTeammate(player, livingEntity)) {
@@ -229,8 +223,6 @@ public class Motosignir extends Item {
                 float distanceToEnemy = (float) livingEntity.position().subtract(player.position()).length();
 
                 float distanceFactor = (1f - (distanceToEnemy -1.5f) / (distanceToEnemy + 6.5f));
-
-//                player.sendSystemMessage(Component.literal("Dealt " + Math.floor(Math.min(adjustedDamage, adjustedDamage * distanceFactor)*100)/100 + " damage to " + livingEntity.getDisplayName().getString() + " at " + Math.floor(distanceToEnemy*100)/100 + " distance"));
 
                 livingEntity.hurt(damageSource, Math.min(adjustedDamage, adjustedDamage * distanceFactor));
 

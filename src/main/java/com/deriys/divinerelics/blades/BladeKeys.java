@@ -48,8 +48,6 @@ final class BladeKeys {
     /** The throw of the right blade, up to the moment it sticks. */
     static final double[][] THROW_ARM = {{0, -13, -60}, {3.5, -49.3, 54}, {6.5, -5.1, 3.6}, {10, -3.4, -1.8}};
     static final double[][] THROW_BLADE = {{0, -3, -6}, {2.2, -18.4, 55.1, 0.5}, {3.8, -29.44, 106.4}, {5.2, -6.44, 19}};
-    static final double[][] THROW_OWN_HAND = {{0, 0.68, -0.49, 0.86}, {3.5, 0.76, 0.2, 0.48}, {6.3, 0.22, -0.12, 1}, {9.6, 0.27, -0.22, 0.88}};
-    static final double[][] THROW_OWN_BLADE = {{0, 3, 44}, {2.2, -10, 72, 0.5}, {3.7, -34, 108}, {5.2, -2, 24}, {6.2, 4, 6}};
 
     /** Hook and pull. */
     static final double[][] PULL_AHEAD = {{0, 0}, {2.8, -0.06}, {7, 0.24}, {12.8, 0.336}, {16.6, -0.096}, {19.6, -0.072}, {23.4, 0.312}, {46, 0.312}};

@@ -24,15 +24,9 @@ public class ThorAttackGoal extends MeleeAttackGoal {
     /** Age of Thor at which he may call lightning into red circles again. */
     private int nextLightning;
 
-    public static double CLAP_ATTACK_DAMAGE = DivineRelicsCommonConfig.THOR_CLAP_DAMAGE.get();
     public static double CLAP_ATTACK_FORCE = DivineRelicsCommonConfig.THOR_CLAP_FORCE.get();
-    public static double CLAP_ATTACK_RADUIS = DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get();
-
-    public static double GROUND_ATTACK_DAMAGE = DivineRelicsCommonConfig.THOR_GROUND_DAMAGE.get();
     public static double GROUND_ATTACK_FORCE = DivineRelicsCommonConfig.THOR_GROUND_FORCE.get();
-    public static double GROUND_ATTACK_RADUIS = DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get();
 
-    public static final double LEG_ATTACK_FORCE = 1.8D;
     /** Extra reach of Thor's close attacks on top of the usual melee reach. */
     private static final float CLOSE_ATTACK_RANGE = 2.8F;
     /** His hammer throw, his shockwave and his lightning are for enemies farther away than this many times his close range (squared): about 8 blocks. */

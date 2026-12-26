@@ -15,7 +15,6 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class DRForgeEventBusEvents {
 
@@ -58,15 +57,4 @@ public class DRForgeEventBusEvents {
             });
         }
     }
-
-//    @SubscribeEvent
-//    public static void thorChangeTargetEvent(LivingChangeTargetEvent event) {
-//        Entity entity = event.getEntity();
-//
-//        if (entity instanceof ThorEntity && event.getNewTarget() == null) {
-//            if (event.getOriginalTarget() instanceof Player player && player.isAlive()) {
-//                event.setCanceled(true);
-//            }
-//        }
-//    }
 }

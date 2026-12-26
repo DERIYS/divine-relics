@@ -53,12 +53,6 @@
         "divinerelics:mjolnir_return"
       ]
     },
-    "mjolnir_riptide": {
-      "subtitle": "sounds.divinerelics.mjolnir_riptide",
-      "sounds": [
-        "divinerelics:mjolnir_riptide"
-      ]
-    },
     "mjolnir_throw": {
       "subtitle": "sounds.divinerelics.mjolnir_throw",
       "sounds": [

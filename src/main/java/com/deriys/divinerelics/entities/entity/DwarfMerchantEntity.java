@@ -186,10 +186,6 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
 
     // ---------------------------------------------------------------- trading
 
-    public int getTradeLevel() {
-        return this.tradeLevel;
-    }
-
     @Override
     public int getVillagerXp() {
         return this.tradeXp;

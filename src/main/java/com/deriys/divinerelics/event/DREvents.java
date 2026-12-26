@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -79,7 +80,6 @@ import static com.deriys.divinerelics.effects.BifrostProtection.findNormVec;
 import static com.deriys.divinerelics.effects.BifrostProtection.getTPVector;
 import static com.deriys.divinerelics.entities.entity.ThorEntity.stopSoundForPlayer;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
-
 
 public class DREvents {
     @Mod.EventBusSubscriber(modid = DivineRelics.MODID)
@@ -173,7 +173,6 @@ public class DREvents {
 
         /** Re-entrancy guard for the Guardian Shield parry (only touched on the server thread). */
         private static boolean isParrying = false;
-
 
         @SubscribeEvent
         public static void onShieldBlock(ShieldBlockEvent event) {
@@ -439,9 +438,16 @@ public class DREvents {
                     mapping.ignore();
                 }
             }
+            for (MissingMappingsEvent.Mapping<SoundEvent> mapping : event.getMappings(ForgeRegistries.Keys.SOUND_EVENTS, DivineRelics.MODID)) {
+                if (mapping.getKey().getPath().equals(REMOVED_SOUND)) {
+                    mapping.ignore();
+                }
+            }
         }
 
         private static final Set<String> REMOVED_PROFESSIONS = Set.of("brok_master", "sindri_master");
+        /** Mjölnir's flight with Riptide, which is gone. */
+        private static final String REMOVED_SOUND = "mjolnir_riptide";
 
         @SubscribeEvent
         public static void onPlayerLogOut(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -622,10 +628,6 @@ public class DREvents {
 
             hurtEntity.teleportTo(tpVector.x, tpVector.y, tpVector.z);
 
-//            if (level instanceof ServerLevel) {
-//                GauntletParticleS2CPacket packet = new GauntletParticleS2CPacket(entityX, entityY, entityZ, tpVector.x, tpVector.z);
-//                DRMessages.sendToChunk(packet, level.getChunkAt(hurtEntity.blockPosition()));
-//            }
         }
     }
 }

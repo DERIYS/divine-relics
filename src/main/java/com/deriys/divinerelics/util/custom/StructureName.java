@@ -8,8 +8,8 @@ import java.util.Objects;
  * and managed using their path and name attributes.
  */
 public class StructureName {
-    private String path;
-    private String name;
+    private final String path;
+    private final String name;
 
     public StructureName(String path, String name) {
         this.path = path;
@@ -19,16 +19,8 @@ public class StructureName {
         return path;
     }
 
-    public void setPath(String path) {
-        this.path = path;
-    }
-
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     @Override

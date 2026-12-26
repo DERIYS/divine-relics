@@ -680,10 +680,6 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
         return false;
     }
 
-    public boolean isChanneling() {
-        return EnchantmentHelper.hasChanneling(this.mjolnirItem);
-    }
-
     protected boolean tryPickup(Player player) {
         if ((this.isReturning() || this.caught) && this.pickup != Pickup.CREATIVE_ONLY ? ReturnFlight.putIntoHand(player, this.getPickupItem())
                 : super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem())) {
@@ -693,11 +689,6 @@ public class ThrownMjolnir extends AbstractArrow implements ReturningWeapon {
             return true;
         }
         return false;
-//        return super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
-    }
-
-    public void shootMjolnirAtTarget(LivingEntity shooter, LivingEntity target) {
-        this.shootMjolnirAt(shooter, target.position().add(0, target.getEyeHeight() / 1.5f, 0));
     }
 
     public void shootMjolnirAt(LivingEntity shooter, Vec3 targetPos) {

@@ -10,8 +10,6 @@ import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2C
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
-import com.deriys.divinerelics.items.DraupnirSpear;
-import com.deriys.divinerelics.items.HeimdallGauntlet;
 import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.event.DRClientEvents;
 import net.minecraft.client.Minecraft;
@@ -85,13 +83,6 @@ public final class DRClientPacketHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null) {
             Motosignir.addSoundWaveParticles(level, playerX, playerY, playerZ, viewVectorX, viewVectorZ);
-        }
-    }
-
-    public static void handleGauntletParticles(double playerX, double playerY, double playerZ, double tpX, double tpZ) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            HeimdallGauntlet.addTeleportParticles(level, playerX, playerY, playerZ, tpX, tpZ);
         }
     }
 

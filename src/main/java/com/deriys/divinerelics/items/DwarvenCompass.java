@@ -69,17 +69,9 @@ public class DwarvenCompass extends Item {
         return tag == null ? new StructureName("", "") : new StructureName(tag.getString(TAG_PATH), tag.getString(TAG_NAME));
     }
 
-    public void setStructureX(ItemStack stack, int x) {
-        stack.getOrCreateTag().putInt(TAG_X, x);
-    }
-
     public int getStructureX(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         return tag == null ? 0 : tag.getInt(TAG_X);
-    }
-
-    public void setStructureZ(ItemStack stack, int z) {
-        stack.getOrCreateTag().putInt(TAG_Z, z);
     }
 
     public int getStructureZ(ItemStack stack) {

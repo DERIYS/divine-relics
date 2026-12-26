@@ -190,10 +190,6 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     public void setAttacking(boolean attacking) {
-//        Player nearestPlayer = this.level.getNearestPlayer(this, 30D);
-//        if (nearestPlayer != null) {
-//            nearestPlayer.sendSystemMessage(Component.literal("Attacking: " + attacking));
-//        }
         this.entityData.set(ATTACKING, attacking);
     }
 
@@ -202,10 +198,6 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     public void setAttackState(ThorAttackState state) {
-//        Player nearestPlayer = this.level.getNearestPlayer(this, 30D);
-//        if (nearestPlayer != null) {
-//            nearestPlayer.sendSystemMessage(Component.literal("Changed attack state to: " + state));
-//        }
         this.entityData.set(ATTACK_STATE, (byte) state.ordinal());
     }
 
@@ -226,10 +218,6 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     public void setWaitsForMjolnir(boolean waitsForMjolnir) {
-//        Player nearestPlayer = this.level.getNearestPlayer(this, 30D);
-//        if (nearestPlayer != null) {
-//            nearestPlayer.sendSystemMessage(Component.literal("WAITS FOR MJOLNIR: " + waitsForMjolnir));
-//        }
         this.entityData.set(WAITS_FOR_MJOLNIR, waitsForMjolnir);
     }
 
@@ -1099,11 +1087,6 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
         return super.hurt(p_21016_, p_21017_);
     }
-
-//    @Override
-//    public boolean isNoAi() {
-//        return !this.isSummoningComplete();
-//    }
 
     @Override
     public boolean fireImmune() {

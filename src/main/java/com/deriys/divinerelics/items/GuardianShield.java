@@ -27,9 +27,6 @@ import java.util.List;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class GuardianShield extends ShieldItem {
-    public static final int EFFECTIVE_BLOCK_DELAY = 5;
-    public static final float MINIMUM_DURABILITY_DAMAGE = 3.0F;
-    public static final String TAG_BASE_COLOR = "Base";
     /** Attackers who shoot or cast from further away than this many blocks are not hurt by a parry. */
     public static final double PARRY_REACH = 6.0D;
 
