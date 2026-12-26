@@ -95,6 +95,8 @@ public class DivineRelics
                 EntityRenderers.register(DREntitiyTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
                 EntityRenderers.register(DREntitiyTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
                 EntityRenderers.register(DREntitiyTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);
+                EntityRenderers.register(DREntitiyTypes.THOR_SHOCKWAVE.get(), ThorShockwaveRenderer::new);
+                EntityRenderers.register(DREntitiyTypes.THOR_LIGHTNING_TRAP.get(), ThorLightningTrapRenderer::new);
                 EntityRenderers.register(DREntitiyTypes.THROWN_LEVIATHAN.get(), ThrownLeviathanRenderer::new);
                 DRItemProperties.addCustomItemProperties();
             });

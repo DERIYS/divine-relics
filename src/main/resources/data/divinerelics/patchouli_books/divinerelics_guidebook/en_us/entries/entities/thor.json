@@ -10,7 +10,15 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Thor is capable of performing various attacks:$(li)$(l)Melee Attack with Mjölnir:$() A strike with the hammer, delivering blows that shatter bones and spirits alike.$(li)$(l)Melee Attack with a Kick:$() A powerful kick that sends enemies sprawling.$(li)$(l)Thunder Clap:$() With a mighty clap, he creates a shockwave, accompanied by lightning that strikes all within its reach.$(li)$(l)Thunder Quake:$() An enhanced version of Thunder Clap, this attack devastates a larger area with unparalleled force.$(li)$(l)Throwing Mjölnir:$() Thor hurls his hammer with incomparable force, striking distant targets with deadly precision. $(br2)Note: It is $(#CC0000)highly inadvisable$() to engage him in combat with armor that is not enchanted for maximum $(l)Protection$() and $(l)Unbreaking$(), for his destructive blows will shake even the strongest and most shock-resistant armor."
+      "text": "Thor is capable of performing various attacks:$(li)$(l)Melee Attack with Mjölnir:$() A strike with the hammer from either side, or two in a row, delivering blows that shatter bones and spirits alike.$(li)$(l)Melee Attack with a Kick:$() A powerful kick that sends enemies sprawling.$(li)$(l)Thunder Clap:$() With a mighty clap, he creates a thunderous shockwave that strikes all within its reach.$(li)$(l)Thunder Quake:$() An enhanced version of Thunder Clap, this attack devastates a larger area with unparalleled force.$(li)$(l)Throwing Mjölnir:$() Thor hurls his hammer with incomparable force, striking distant targets with deadly precision."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Red attacks$() are announced by a red ring around him. $(#CC0000)No shield can block or parry them$(), so get out of the way:$(li)$(l)Shockwave:$() Thor rips a wave of lightning out of the ground. It climbs over the terrain and bursts at walls, tearing them open. He likes to send it right after catching his hammer.$(li)$(l)Lightning:$() From a distance he smashes the ground with Mjölnir four times, and each time lightning strikes a red circle right in your way. Whoever is struck cannot move for a moment."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "While $(l)Mjölnir$() is still flying, Thor has to fight without it: he kicks, claps and smashes the ground with his fists. $(br2)Note: It is $(#CC0000)highly inadvisable$() to engage him in combat with armor that is not enchanted for maximum $(l)Protection$() and $(l)Unbreaking$(), for his destructive blows will shake even the strongest and most shock-resistant armor."
     },
     {
       "type": "patchouli:crafting",

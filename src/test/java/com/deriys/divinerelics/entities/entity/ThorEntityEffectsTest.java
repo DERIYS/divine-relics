@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.init.DREntitiyTypes;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
@@ -30,6 +32,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.RegisterEvent;
+import net.minecraftforge.registries.RegistryObject;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -39,11 +42,11 @@ import org.mockito.MockedStatic;
 import org.mockito.MockedConstruction;
 import org.mockito.ArgumentCaptor;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -94,6 +97,7 @@ class ThorEntityEffectsTest {
                 return null;
             }).when(event).register(eq(ForgeRegistries.Keys.SOUND_EVENTS), any(ResourceLocation.class), any());
             new DeferredRegister.EventDispatcher(DRSounds.SOUND_EVENTS).handleEvent(event);
+            registerRelicLightning(EntityType.LIGHTNING_BOLT);
             // JUnit has no Forge transformer to fill CapabilityToken.getType().
             try (MockedStatic<CapabilityManager> capabilities = mockStatic(CapabilityManager.class)) {
                 capabilities.when(() -> CapabilityManager.get(any())).thenAnswer(invocation -> fixture.teammatesCapability);
@@ -102,8 +106,16 @@ class ThorEntityEffectsTest {
         }
     }
 
+    /** Entity types cannot be registered without the game. The relics' lightning differs from Minecraft's only in how it is drawn. */
+    private static void registerRelicLightning(EntityType<LightningBolt> type) throws Exception {
+        Field value = RegistryObject.class.getDeclaredField("value");
+        value.setAccessible(true);
+        value.set(DREntitiyTypes.RELIC_LIGHTNING, type);
+    }
+
     @AfterAll
-    static void unloadConfig() {
+    static void unloadConfig() throws Exception {
+        registerRelicLightning(null);
         DivineRelicsCommonConfig.SPEC.setConfig(null);
     }
 
@@ -210,19 +222,27 @@ class ThorEntityEffectsTest {
     }
 
     @Test
-    void arrivalUsesPostDescentPositionAndGroundsItsShockwaveBolts() {
+    void isBroughtToTheGroundOnceBeforeHeFalls() {
+        ThorEntity thor = thor(false);
+        when(thor.getX()).thenReturn(10.0D);
+        when(thor.getY()).thenReturn(74.5D);
+        when(thor.getZ()).thenReturn(20.0D);
+        try (MockedStatic<ThrownMjolnir> lightning = mockStatic(ThrownMjolnir.class)) {
+            for (thor.tickCount = ThorEntity.INVULNERABLE_TICKS - 60; thor.tickCount < ThorEntity.INVULNERABLE_TICKS; thor.tickCount++) {
+                thor.tickSummoning();
+            }
+        }
+        verify(thor, times(1)).teleportTo(10.0D, 64.5D, 20.0D);
+        verify(thor, times(1)).startAttack(ThorAttackState.ARRIVAL, null);
+        verify(thor, never()).setSummoningComplete(true);
+    }
+
+    @Test
+    void landingStrikesOnTheGroundAndStartsTheFight() {
         ThorEntity thor = thor(false);
         thor.tickCount = ThorEntity.INVULNERABLE_TICKS;
-        AtomicReference<Vec3> position = new AtomicReference<>(new Vec3(10, 74.5D, 20));
-        when(thor.getX()).thenAnswer(invocation -> position.get().x);
-        when(thor.getY()).thenAnswer(invocation -> position.get().y);
-        when(thor.getZ()).thenAnswer(invocation -> position.get().z);
-        when(thor.blockPosition()).thenAnswer(invocation -> new BlockPos(position.get()));
-        doAnswer(invocation -> {
-            position.set(new Vec3(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2)));
-            return null;
-        }).when(thor).teleportTo(anyDouble(), anyDouble(), anyDouble());
         BlockPos landedPos = new BlockPos(10, 64, 20);
+        when(thor.blockPosition()).thenReturn(landedPos);
         when(thor.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, landedPos)).thenReturn(landedPos);
         try (MockedStatic<ThrownMjolnir> lightning = mockStatic(ThrownMjolnir.class)) {
             thor.tickSummoning();
@@ -230,8 +250,7 @@ class ThorEntityEffectsTest {
             lightning.verify(() -> ThrownMjolnir.onHitLighnting(thor.level, thor, landedPos, thor,
                     thor.thorDamageSource, 10f, 2f, 12, null, null, true));
         }
-        verify(thor).teleportTo(10.0D, 64.5D, 20.0D);
-        verify(thor.level).getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, landedPos);
+        verify(thor, never()).teleportTo(anyDouble(), anyDouble(), anyDouble());
         verify(thor).setSummoningComplete(true);
         verify(thor).setNoAi(false);
     }

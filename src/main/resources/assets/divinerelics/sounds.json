@@ -262,6 +262,18 @@
         "divinerelics:thor_ground_attack"
       ]
     },
+    "thor_lightning_attack": {
+      "subtitle": "sounds.divinerelics.thor_lightning_attack",
+      "sounds": [
+        "divinerelics:thor_lightning_attack"
+      ]
+    },
+    "thor_mjolnir_shockwave_attack": {
+      "subtitle": "sounds.divinerelics.thor_mjolnir_shockwave_attack",
+      "sounds": [
+        "divinerelics:thor_mjolnir_shockwave_attack"
+      ]
+    },
     "thor_mjolnir_throw_attack": {
       "subtitle": "sounds.divinerelics.thor_mjolnir_throw_attack",
       "sounds": [

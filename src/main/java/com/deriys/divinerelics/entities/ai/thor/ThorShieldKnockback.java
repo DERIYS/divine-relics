@@ -60,7 +60,7 @@ public final class ThorShieldKnockback {
 
     private static Launch launchFor(ThorAttackState attack) {
         return switch (attack) {
-            case MELEE_ATTACK -> new Launch(DivineRelicsCommonConfig.THOR_MELEE_KNOCKBACK_DISTANCE.get(),
+            case MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT -> new Launch(DivineRelicsCommonConfig.THOR_MELEE_KNOCKBACK_DISTANCE.get(),
                     DivineRelicsCommonConfig.THOR_MELEE_SHIELD_KNOCKBACK_DISTANCE.get(),
                     DivineRelicsCommonConfig.THOR_MELEE_KNOCKBACK_HEIGHT.get());
             case LEG_ATTACK -> new Launch(DivineRelicsCommonConfig.THOR_LEG_KNOCKBACK_DISTANCE.get(),
@@ -75,12 +75,23 @@ public final class ThorShieldKnockback {
             case MJOLNIR_THROW -> new Launch(DivineRelicsCommonConfig.THOR_MJOLNIR_KNOCKBACK_DISTANCE.get(),
                     DivineRelicsCommonConfig.THOR_MJOLNIR_SHIELD_KNOCKBACK_DISTANCE.get(),
                     DivineRelicsCommonConfig.THOR_MJOLNIR_KNOCKBACK_HEIGHT.get());
+            // No shield stops these two, so there is only one distance.
+            case SHOCKWAVE -> new Launch(DivineRelicsCommonConfig.THOR_SHOCKWAVE_KNOCKBACK_DISTANCE.get(),
+                    DivineRelicsCommonConfig.THOR_SHOCKWAVE_KNOCKBACK_DISTANCE.get(),
+                    DivineRelicsCommonConfig.THOR_SHOCKWAVE_KNOCKBACK_HEIGHT.get());
+            case LIGHTNING_ATTACK -> new Launch(0.0D, 0.0D, 0.0D); // it nails its victims to the spot
             default -> throw new IllegalArgumentException("No knockback profile for " + attack);
         };
     }
 
     /** Applies a calibrated launch after hurt, replacing rather than stacking with vanilla damage knockback. */
     public static boolean hurtWithKnockback(LivingEntity target, Entity source, ThorAttackState attack, double radius,
+                                            BooleanSupplier hurt) {
+        return hurtWithKnockback(target, source, source.position(), attack, radius, hurt);
+    }
+
+    /** @param from the target flies away from here */
+    public static boolean hurtWithKnockback(LivingEntity target, Entity source, Vec3 from, ThorAttackState attack, double radius,
                                             BooleanSupplier hurt) {
         Launch launch = launchFor(attack);
         Item shield = target.getUseItem().getItem();
@@ -110,13 +121,16 @@ public final class ThorShieldKnockback {
                         DivineRelicsCommonConfig.THOR_CLOSE_KNOCKBACK_MULTIPLIER.get());
             }
             double multiplier = parried ? DivineRelicsCommonConfig.THOR_PARRY_KNOCKBACK_MULTIPLIER.get() : 1.0D;
-            launch(target, source.position(), distance, launch.height, multiplier);
+            launch(target, from, distance, launch.height, multiplier);
+            if (!blocked && (attack == ThorAttackState.SHOCKWAVE || attack == ThorAttackState.LIGHTNING_ATTACK) && target instanceof Player player && player.isBlocking()) {
+                ShieldReactions.interruptBlocking(player); // it strikes right through the shield
+            }
             if (blocked && target instanceof Player player) {
                 if (parried) {
                     ShieldReactions.releaseParry(player, shield);
                 } else if (attack == ThorAttackState.GROUND_ATTACK) {
                     ShieldReactions.disableBlocking(player, shield);
-                } else if (attack == ThorAttackState.MELEE_ATTACK || attack == ThorAttackState.LEG_ATTACK
+                } else if (attack.isMelee() || attack == ThorAttackState.LEG_ATTACK
                         || attack == ThorAttackState.CLAP_ATTACK) {
                     ShieldReactions.interruptBlocking(player);
                 }

@@ -65,6 +65,13 @@ public class DRSounds {
             registerSoundEvent("thor_clap_attack");
     public static final RegistryObject<SoundEvent> THOR_GROUND_ATTACK =
             registerSoundEvent("thor_ground_attack");
+    /** Its four strikes are heard 1.33, 1.87, 2.38 and 2.90 seconds after it starts, and the attack is built around that. */
+    public static final RegistryObject<SoundEvent> THOR_LIGHTNING_ATTACK =
+            registerSoundEvent("thor_lightning_attack");
+    /** The wave breaks loose 1.25 seconds after it starts, exactly when it does in the attack. */
+    public static final RegistryObject<SoundEvent> THOR_SHOCKWAVE_ATTACK =
+            registerSoundEvent("thor_mjolnir_shockwave_attack");
+    /** The hammer leaves his hand 1.2 seconds after it starts. */
     public static final RegistryObject<SoundEvent> THOR_MJOLNIR_THROW_ATTACK =
             registerSoundEvent("thor_mjolnir_throw_attack");
     public static final RegistryObject<SoundEvent> THOR_AMBIENT_1 =

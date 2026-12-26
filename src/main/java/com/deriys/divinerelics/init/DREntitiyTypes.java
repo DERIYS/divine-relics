@@ -74,6 +74,30 @@ public class DREntitiyTypes {
                             .updateInterval(Integer.MAX_VALUE)
                             .build(new ResourceLocation(DivineRelics.MODID, "relic_lightning").toString()));
 
+    /** The wave of lightning that Thor sends over the ground. The clients move it themselves, so no positions are sent. */
+    public static final RegistryObject<EntityType<ThorShockwave>> THOR_SHOCKWAVE =
+            ENTITY_TYPES.register("thor_shockwave",
+                    () -> EntityType.Builder.<ThorShockwave>of(ThorShockwave::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(8)
+                            .updateInterval(Integer.MAX_VALUE)
+                            .build(new ResourceLocation(DivineRelics.MODID, "thor_shockwave").toString()));
+
+    /** A red circle on the ground that lightning is about to strike. */
+    public static final RegistryObject<EntityType<ThorLightningTrap>> THOR_LIGHTNING_TRAP =
+            ENTITY_TYPES.register("thor_lightning_trap",
+                    () -> EntityType.Builder.<ThorLightningTrap>of(ThorLightningTrap::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.5F, 0.1F)
+                            .clientTrackingRange(8)
+                            .updateInterval(Integer.MAX_VALUE)
+                            .build(new ResourceLocation(DivineRelics.MODID, "thor_lightning_trap").toString()));
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);
     }

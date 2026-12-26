@@ -77,8 +77,11 @@
   "entity.divinerelics.thrown_draupnir_spear": "Thrown Draupnir Spear",
   "entity.divinerelics.thrown_mjolnir": "Thrown Mjolnir",
   "entity.divinerelics.relic_lightning": "Relic Lightning",
+  "entity.divinerelics.thor_shockwave": "Thor's Shockwave",
+  "entity.divinerelics.thor_lightning_trap": "Thor's Lightning",
 
   "effect.divinerelics.bifrost_protection": "Bifrost Protection",
+  "effect.divinerelics.zapped": "Zapped",
 
   "key.category.divinerelics.main": "Divine Relics",
   "key.category.divinerelics.use_guardian_shield": "Use Offhand Shield with Relic Weapon",
@@ -122,6 +125,8 @@
   "sounds.divinerelics.thor_leg_attack": "Thor's leg attack",
   "sounds.divinerelics.thor_clap_attack": "Thor's clap attack",
   "sounds.divinerelics.thor_ground_attack": "Thor's ground attack",
+  "sounds.divinerelics.thor_lightning_attack": "Thor calls down lightning",
+  "sounds.divinerelics.thor_mjolnir_shockwave_attack": "Thor unleashes a shockwave",
   "sounds.divinerelics.thor_mjolnir_throw_attack": "Thor throws the Mjölnir",
 
   "sounds.divinerelics.thor_ambient_1": "\"Now show me this god-killer I've heard so much about!\"",
@@ -134,6 +139,7 @@
   "sounds.divinerelics.thor_ambient_8": "\"You should be better than this!\"",
   "sounds.divinerelics.thor_ambient_9": "\"Now we got us a fight.\"",
   "sounds.divinerelics.thor_ambient_dumbass": "Thor taunts",
+  "sounds.divinerelics.thor_death_sound": "Thor dies",
 
   "sounds.divinerelics.harmony": "Jagex - Harmony",
   "sounds.divinerelics.scape_theme": "Jagex - Scape Theme",

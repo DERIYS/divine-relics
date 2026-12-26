@@ -61,6 +61,7 @@ import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -110,7 +111,7 @@ public class DREvents {
                 return; // dodged, so it never reaches the shield: the same attack was dodged and parried at once before
             }
 
-            if (hurtEntity instanceof Player player && !player.getLevel().isClientSide) {
+            if (hurtEntity instanceof Player player && !player.getLevel().isClientSide && !(damageSource instanceof RedAttackDamage)) {
                 boolean parried = GuardianShield.isParrying(player, damageSource);
                 boolean magicStopped = GuardianShield.stopsMagic(player, damageSource);
                 if (parried && !isParrying && attacker instanceof LivingEntity livingAttacker) {
@@ -177,6 +178,10 @@ public class DREvents {
         @SubscribeEvent
         public static void onShieldBlock(ShieldBlockEvent event) {
             LivingEntity entity = event.getEntity();
+            if (event.getDamageSource() instanceof RedAttackDamage) {
+                event.setCanceled(true); // the shield does not block, so all of the damage gets through
+                return;
+            }
             Entity attacker = event.getDamageSource().getDirectEntity();
             if (attacker instanceof ThrownMjolnir || attacker instanceof ThrownDraupnirSpear) {
                 if (!(entity.getUseItem().getItem() instanceof GuardianShield)) {
@@ -193,6 +198,13 @@ public class DREvents {
                 if (parried && event.getEntity() instanceof Player player) {
                     ShieldReactions.queueParryRelease(player);
                 }
+            }
+        }
+
+        @SubscribeEvent
+        public static void onShockwaveBursts(ExplosionEvent.Detonate event) {
+            if (event.getExplosion().getDamageSource().getDirectEntity() instanceof ThorShockwave wave) {
+                event.getAffectedEntities().removeIf(wave::hasStruck);
             }
         }
 

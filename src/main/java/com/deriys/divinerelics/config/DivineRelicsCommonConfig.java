@@ -93,6 +93,15 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.DoubleValue THOR_MJOLNIR_KNOCKBACK_DISTANCE;
     public static final ForgeConfigSpec.DoubleValue THOR_MJOLNIR_SHIELD_KNOCKBACK_DISTANCE;
     public static final ForgeConfigSpec.DoubleValue THOR_MJOLNIR_KNOCKBACK_HEIGHT;
+    public static final ForgeConfigSpec.DoubleValue THOR_SHOCKWAVE_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue THOR_SHOCKWAVE_RANGE;
+    public static final ForgeConfigSpec.DoubleValue THOR_SHOCKWAVE_EXPLOSION;
+    public static final ForgeConfigSpec.DoubleValue THOR_SHOCKWAVE_KNOCKBACK_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue THOR_SHOCKWAVE_KNOCKBACK_HEIGHT;
+    public static final ForgeConfigSpec.DoubleValue THOR_LIGHTNING_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue THOR_LIGHTNING_REPEAT_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue THOR_LIGHTNING_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue THOR_LIGHTNING_STUN;
     public static final ForgeConfigSpec.DoubleValue THOR_AREA_MIN_DAMAGE_FACTOR;
     public static final ForgeConfigSpec.DoubleValue THOR_AREA_MIN_KNOCKBACK_FACTOR;
     public static final ForgeConfigSpec.DoubleValue THOR_CLOSE_KNOCKBACK_RANGE;
@@ -281,6 +290,24 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Thor Mjolnir Shield Knockback Distance", 5.0D, 0.0D, 30.0D);
         THOR_MJOLNIR_KNOCKBACK_HEIGHT = BUILDER.comment("Peak thrown Mjolnir launch height in blocks, for blocked and unblocked hits.")
                 .defineInRange("Thor Mjolnir Knockback Height", 1.0D, 0.0D, 5.0D);
+        THOR_SHOCKWAVE_DAMAGE = BUILDER.comment("Damage of the wave of lightning that Thor rips out of the ground. No shield blocks or parries it, armor helps.")
+                .defineInRange("Thor Shockwave Damage", 32.0D, 0.0D, 1000.0D);
+        THOR_SHOCKWAVE_RANGE = BUILDER.comment("How far that wave runs, in blocks.")
+                .defineInRange("Thor Shockwave Range", 40.0D, 1.0D, 64.0D);
+        THOR_SHOCKWAVE_EXPLOSION = BUILDER.comment("Strength of the explosion when that wave runs against a wall (creeper 3, TNT 4). 0 turns it off. It only breaks blocks if the game rule mobGriefing is on.")
+                .defineInRange("Thor Shockwave Explosion", 3.0D, 0.0D, 10.0D);
+        THOR_SHOCKWAVE_KNOCKBACK_DISTANCE = BUILDER.comment("How far that wave throws its victims, in blocks.")
+                .defineInRange("Thor Shockwave Knockback Distance", 14.0D, 0.0D, 30.0D);
+        THOR_SHOCKWAVE_KNOCKBACK_HEIGHT = BUILDER.comment("How high that wave throws its victims, in blocks.")
+                .defineInRange("Thor Shockwave Knockback Height", 1.8D, 0.0D, 5.0D);
+        THOR_LIGHTNING_DAMAGE = BUILDER.comment("Damage of one lightning strike into the red circles that Thor puts in his enemy's way. No shield blocks or parries it, armor helps.")
+                .defineInRange("Thor Lightning Attack Damage", 24.0D, 0.0D, 1000.0D);
+        THOR_LIGHTNING_REPEAT_DAMAGE = BUILDER.comment("Part of that damage for a strike on somebody who still cannot move because of the last one. 1 = all strikes hurt equally.")
+                .defineInRange("Thor Lightning Attack Repeat Damage", 0.33D, 0.0D, 1.0D);
+        THOR_LIGHTNING_RADIUS = BUILDER.comment("Radius of those red circles in blocks.")
+                .defineInRange("Thor Lightning Attack Radius", 1.9D, 0.5D, 8.0D);
+        THOR_LIGHTNING_STUN = BUILDER.comment("How long somebody who is struck in a red circle cannot move, in seconds.")
+                .defineInRange("Thor Lightning Attack Stun Seconds", 1.5D, 0.0D, 30.0D);
         THOR_AREA_MIN_DAMAGE_FACTOR = BUILDER.comment("Minimum damage fraction at the edge of clap/ground range. Falloff is linear from Thor's hitbox surface.")
                 .defineInRange("Thor Area Minimum Damage Factor", 0.7D, 0.0D, 1.0D);
         THOR_AREA_MIN_KNOCKBACK_FACTOR = BUILDER.comment("Minimum horizontal knockback fraction at the edge of clap/ground range.")

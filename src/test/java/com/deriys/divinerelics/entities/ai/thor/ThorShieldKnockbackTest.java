@@ -98,7 +98,8 @@ class ThorShieldKnockbackTest {
 
     @ParameterizedTest
     @CsvSource({"MELEE_ATTACK,3,1.5,0.2", "LEG_ATTACK,5.5,5,0.2", "CLAP_ATTACK,17,17,1",
-            "GROUND_ATTACK,28.9,25.5,2.5", "MJOLNIR_THROW,6,5,1"})
+            "GROUND_ATTACK,28.9,25.5,2.5", "MJOLNIR_THROW,6,5,1", "MELEE_ATTACK_LEFT,3,1.5,0.2", "MELEE_ATTACK_RIGHT,3,1.5,0.2",
+            "SHOCKWAVE,14,14,1.8"})
     void configuredProfilesApplyToUnblockedAndBlockedHits(ThorAttackState attack, double unblocked,
                                                         double blocked, double height) {
         try (MockedStatic<GuardianShield> shield = mockStatic(GuardianShield.class)) {

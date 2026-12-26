@@ -214,6 +214,9 @@ public final class ReturnFlight {
 
     /** Where the hand is that catches the weapon: a little in front of the owner, below the eyes and to the side. */
     public static Vec3 hand(LivingEntity owner, float partialTick) {
+        if (owner instanceof ThorEntity thor) {
+            return thor.catchingHand(partialTick);
+        }
         double size = owner.getBbWidth() / 0.6D;
         return owner.getEyePosition(partialTick).add(owner.getViewVector(partialTick).scale(0.85D * size)).add(right(owner, partialTick).scale(0.5D * size))
                 .add(0.0D, -0.5D * size, 0.0D);
