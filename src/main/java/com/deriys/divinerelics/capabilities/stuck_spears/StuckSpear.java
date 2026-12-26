@@ -12,6 +12,16 @@ import java.util.Objects;
  * way it faces, origin at its feet), so the spear turns along with the body.
  */
 public class StuckSpear {
+    /** How long a stuck spear is. */
+    public enum Form {
+        /** It was thrown: it comes at its full length and becomes short when it hits. */
+        FOLDS,
+        /** It was stabbed in: it is short from the first moment, or it would look as if it had been thrown. */
+        FOLDED,
+        /** It went right through and keeps its full length. */
+        WHOLE
+    }
+
     /** Scale the spear model is drawn at: the same as in the air, so a spear gets shorter when it hits, but not smaller. */
     public static final float RENDER_SCALE = 1.0F;
     /** Height of the tip in the thrown_draupnir_spear_item model (the blade points up), relative to the model's centre. */
@@ -39,14 +49,13 @@ public class StuckSpear {
     public final float depth;
     /** Twist around the spear's own axis, in degrees. */
     public final float roll;
-    /** Whether it went right through and still has its full length. Otherwise it became short when it hit. */
-    public final boolean whole;
+    public final Form form;
 
     public StuckSpear(double x, double y, double z, float dirX, float dirY, float dirZ, float depth, float roll) {
-        this(x, y, z, dirX, dirY, dirZ, depth, roll, false);
+        this(x, y, z, dirX, dirY, dirZ, depth, roll, Form.FOLDS);
     }
 
-    public StuckSpear(double x, double y, double z, float dirX, float dirY, float dirZ, float depth, float roll, boolean whole) {
+    public StuckSpear(double x, double y, double z, float dirX, float dirY, float dirZ, float depth, float roll, Form form) {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -55,7 +64,11 @@ public class StuckSpear {
         this.dirZ = dirZ;
         this.depth = depth;
         this.roll = roll;
-        this.whole = whole;
+        this.form = form;
+    }
+
+    public boolean isWhole() {
+        return this.form == Form.WHOLE;
     }
 
     /**
@@ -108,11 +121,11 @@ public class StuckSpear {
         return this == other || other instanceof StuckSpear spear
                 && this.x == spear.x && this.y == spear.y && this.z == spear.z
                 && this.dirX == spear.dirX && this.dirY == spear.dirY && this.dirZ == spear.dirZ
-                && this.depth == spear.depth && this.roll == spear.roll && this.whole == spear.whole;
+                && this.depth == spear.depth && this.roll == spear.roll && this.form == spear.form;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.x, this.y, this.z, this.dirX, this.dirY, this.dirZ, this.depth, this.roll, this.whole);
+        return Objects.hash(this.x, this.y, this.z, this.dirX, this.dirY, this.dirZ, this.depth, this.roll, this.form);
     }
 }

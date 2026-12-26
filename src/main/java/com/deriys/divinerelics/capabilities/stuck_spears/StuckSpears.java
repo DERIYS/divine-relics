@@ -13,9 +13,9 @@ public class StuckSpears {
         return stuckSpears;
     }
 
-    public void addSpear(Vec3 entry, Vec3 direction, float depth, float roll, boolean whole) {
+    public void addSpear(Vec3 entry, Vec3 direction, float depth, float roll, StuckSpear.Form form) {
         this.stuckSpears.add(new StuckSpear(entry.x, entry.y, entry.z,
-                (float) direction.x, (float) direction.y, (float) direction.z, depth, roll, whole));
+                (float) direction.x, (float) direction.y, (float) direction.z, depth, roll, form));
     }
 
     public void removeSpear() {
@@ -41,7 +41,7 @@ public class StuckSpears {
                 compound.putFloat("dirZ", stuckSpear.dirZ);
                 compound.putFloat("depth", stuckSpear.depth);
                 compound.putFloat("roll", stuckSpear.roll);
-                compound.putBoolean("whole", stuckSpear.whole);
+                compound.putBoolean("whole", stuckSpear.isWhole()); // the others have long been short when somebody loads them
                 listTag.add(compound);
             }
             nbt.put("stuck_spears", listTag);
@@ -63,7 +63,7 @@ public class StuckSpears {
                         compound.getFloat("dirZ"),
                         compound.getFloat("depth"),
                         compound.getFloat("roll"),
-                        compound.getBoolean("whole")
+                        compound.getBoolean("whole") ? StuckSpear.Form.WHOLE : StuckSpear.Form.FOLDED
                 ) : legacySpear(compound));
             }
         }

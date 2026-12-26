@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.runic;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
@@ -47,22 +48,22 @@ public final class RunicSpears {
 
     /** A whole spear right through somebody. */
     public static void pierce(Wielder wielder, ItemStack spear, LivingEntity target, Vec3 way) {
-        leaveIn(wielder, spear, target, way.add(0.0D, -0.1D, 0.0D).normalize(), true);
+        leaveIn(wielder, spear, target, way.add(0.0D, -0.1D, 0.0D).normalize(), StuckSpear.Form.WHOLE);
     }
 
-    /** A spear that sticks in somebody like a thrown one. */
+    /** A spear that was stabbed into somebody. */
     public static void stick(Wielder wielder, ItemStack spear, LivingEntity target, Vec3 way) {
-        leaveIn(wielder, spear, target, way, false);
+        leaveIn(wielder, spear, target, way, StuckSpear.Form.FOLDED);
     }
 
-    private static void leaveIn(Wielder wielder, ItemStack stack, LivingEntity target, Vec3 way, boolean whole) {
+    private static void leaveIn(Wielder wielder, ItemStack stack, LivingEntity target, Vec3 way, StuckSpear.Form form) {
         if (!(stack.getItem() instanceof DraupnirSpear spear) || target.isRemoved()) {
             return;
         }
         target.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuck -> {
             makeRoom(wielder.level(), stack, spear, target.getUUID());
             Vec3 middle = target.position().add(0.0D, target.getBbHeight() * (0.55D + 0.1D * wielder.both()), 0.0D);
-            ThrownDraupnirSpear.stick(target, stuck, middle.subtract(way.scale(2.0D)), way, 360.0F * wielder.random().nextFloat(), whole);
+            ThrownDraupnirSpear.stick(target, stuck, middle.subtract(way.scale(2.0D)), way, 360.0F * wielder.random().nextFloat(), form);
             DRMessages.sendToTrackingEntityAndSelf(new StuckSpearsS2CPacket(target.getId(), stuck.getSpears()), target);
             spear.addThrownSpear(stack, target.getUUID());
             Left left = new Left(wielder, stack);

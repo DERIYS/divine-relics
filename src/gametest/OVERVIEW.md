@@ -202,7 +202,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_allSpearsExplodeInTheDying` | If the first of several spears kills their victim, all the others explode in the dying body as well. None of them is left over. | RU-17 |
 | ✔ | `runicAttacks_aShieldStopsTheCharge` | A raised shield stops the charge, and the spear with it. | RU-15 |
 | ✔ | `runicAttacks_leaveEightSpearsAtMost` | Runic attacks leave eight spears at most. The oldest one makes room, but never one that was thrown. | RU-17 |
-| ✔ | `runicAttacks_thrustsLeaveFourSpears` | The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust. | RU-16 |
+| ✔ | `runicAttacks_thrustsLeaveFourSpears` | The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust. The spears do not fold when they appear. | RU-16 |
 | ✔ | `runicAttacks_theAreaFollowsItsTarget` | The area of the Artillery locks on somebody in front, follows them until the first spear falls, and then stays. Eight spears stay standing and explode later; the player can still throw five. | RU-17 RU-18 |
 | ✔ | `runicAttacks_nobodyFarAwayIsLockedOn` | Without anybody in reach the area is where the player looks, and nobody more than 12 blocks away is locked on. | RU-18 |
 | ✔ | `runicAttacks_theWhirlwindCarriesAndCanBeHitInto` | The whirlwind lifts a husk, carries it along and throws it out. An ordinary hit hurts it but does not free it. | RU-19 |

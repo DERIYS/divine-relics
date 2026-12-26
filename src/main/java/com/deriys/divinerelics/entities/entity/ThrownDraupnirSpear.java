@@ -246,15 +246,15 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     private Vec3 stickInto(LivingEntity target, StuckSpears spears) {
         Vec3 motion = this.getDeltaMovement();
         Vec3 direction = (motion.lengthSqr() > 1.0E-7D ? motion : target.getBoundingBox().getCenter().subtract(this.position())).normalize();
-        return stick(target, spears, this.position(), direction, StuckSpear.rollInFlight(this.spin(0.0F), this.getYRot(), target.yBodyRot), false);
+        return stick(target, spears, this.position(), direction, StuckSpear.rollInFlight(this.spin(0.0F), this.getYRot(), target.yBodyRot), StuckSpear.Form.FOLDS);
     }
 
     /**
      * The same for any spear that comes along a line.
      *
-     * @param whole whether it goes right through and keeps its full length
+     * @param form a whole one goes right through
      */
-    public static Vec3 stick(LivingEntity target, StuckSpears spears, Vec3 from, Vec3 direction, float roll, boolean whole) {
+    public static Vec3 stick(LivingEntity target, StuckSpears spears, Vec3 from, Vec3 direction, float roll, StuckSpear.Form form) {
         AABB box = target.getBoundingBox();
         Vec3 center = box.getCenter();
         // Hitboxes are often much wider than the model (an iron golem's is 1.4 blocks, its head half a block), so the
@@ -270,9 +270,9 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         core = new Vec3(core.x, Mth.clamp(core.y, box.minY + height * CORE_MIN_HEIGHT, box.minY + height * CORE_MAX_HEIGHT), core.z);
         Vec3 entry = box.clip(core.subtract(direction.scale(16.0D)), core).orElse(core);
         // The tip goes in as far as the core, unless that would bury too much of the spear to still see it.
-        float depth = (float) (whole ? 2.0D * entry.distanceTo(core) + StuckSpear.OUT_AT_THE_BACK : Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH));
+        float depth = (float) (form == StuckSpear.Form.WHOLE ? 2.0D * entry.distanceTo(core) + StuckSpear.OUT_AT_THE_BACK : Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH));
         float bodyYaw = target.yBodyRot * Mth.DEG_TO_RAD;
-        spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth, roll, whole);
+        spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth, roll, form);
         return entry;
     }
 

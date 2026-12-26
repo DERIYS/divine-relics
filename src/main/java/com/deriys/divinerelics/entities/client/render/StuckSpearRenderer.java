@@ -139,7 +139,7 @@ public final class StuckSpearRenderer {
     }
 
     private static double secondsSinceHit(StuckSpear spear) {
-        if (spear.whole) {
+        if (spear.isWhole()) {
             return 0.0D;
         }
         Double hitAt = HIT_AT.get(spear);
@@ -150,7 +150,7 @@ public final class StuckSpearRenderer {
     public static void onSpearsChanged(LivingEntity entity, List<StuckSpear> before, List<StuckSpear> spears) {
         if (entity.tickCount >= JUST_SEEN_TICKS) {
             for (StuckSpear spear : spears) {
-                if (!before.contains(spear)) {
+                if (spear.form == StuckSpear.Form.FOLDS && !before.contains(spear)) {
                     HIT_AT.put(spear, now());
                 }
             }

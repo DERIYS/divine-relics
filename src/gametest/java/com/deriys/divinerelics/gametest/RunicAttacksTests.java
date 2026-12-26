@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.core.networking.packets.RunicRestS2CPacket;
@@ -781,8 +782,8 @@ public class RunicAttacksTests {
     }
 
     /**
-     * WHAT: The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust.
-     * WHY: RU-16 (Decision).
+     * WHAT: The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust. The spears do not fold when they appear.
+     * WHY: RU-16 (Decision: "because otherwise it looks like they are thrown").
      * HOW: A husk right in front of the player.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
@@ -794,6 +795,7 @@ public class RunicAttacksTests {
         arena.after(READY, () -> runes.perform(THRUST_OF_A_THOUSAND_SOLDIERS, () -> {
             arena.expectNear(lost(husk), 66, 0.5, "Damage of eight stabs and the last thrust");
             arena.expect(stuckIn(husk) == 4, "Four spears should stick in the husk, but there are " + stuckIn(husk));
+            husk.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuck -> arena.expect(stuck.getSpears().stream().allMatch(spear -> spear.form == StuckSpear.Form.FOLDED), "They should be short from the first moment"));
             arena.expect(husk.distanceTo(player) > 4, "The last thrust should throw the husk back, but it is " + about(husk.distanceTo(player)) + " blocks away");
             arena.succeed();
         }));
