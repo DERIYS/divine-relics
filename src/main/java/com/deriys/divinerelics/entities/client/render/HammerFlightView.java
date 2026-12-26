@@ -6,7 +6,6 @@ import com.deriys.divinerelics.flight.FlightPath;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Quaternion;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -39,12 +38,8 @@ import java.util.WeakHashMap;
 public final class HammerFlightView {
     private static final HumanoidModel.ArmPose POSE = HumanoidModel.ArmPose.create("DIVINERELICS_HAMMER_FLIGHT", false, HammerFlightView::poseModel);
     private static final Map<Player, HammerFlightView> VIEWS = new WeakHashMap<>();
-    /** Half the height of a player, where the body turns when it lies down in the air, and how high it lies then. */
-    private static final double WAIST = 0.95D;
-    private static final double LYING_HEIGHT = 0.4D;
-    /** How far the body leans forward in a dive straight down, and how much more in the flattest one, both as a part of lying. */
-    private static final float DIVE_LEAN = 0.35F;
-    private static final float DIVE_LEAN_FORWARD = 0.35F;
+    /** So much lower Minecraft draws a sneaking player. */
+    private static final double SNEAKING_OFFSET = 0.125D;
     @Nullable
     private static HammerFlightView drawn;
     private static float drawnTick;
@@ -117,12 +112,14 @@ public final class HammerFlightView {
         if (flight != null) {
             this.heading = flight.heading();
         }
-        this.lying.approach(powered ? 1.0F : kind == HammerFlight.Kind.SAIL ? 0.3F : 0.0F, powered ? 0.4F : 0.2F);
-        this.reach.approach(powered ? 1.0F : 0.0F, powered ? 0.5F : 0.25F);
         boolean dives = kind == HammerFlight.Kind.DIVE;
+        boolean headFirst = powered || dives;
+        boolean landed = !dives && this.isLedByHammer(); // nearly upside down in the ground, so the player is on their feet again at once
+        this.lying.approach(headFirst ? 1.0F : kind == HammerFlight.Kind.SAIL ? 0.3F : 0.0F, headFirst ? 0.4F : landed ? 0.5F : 0.2F);
+        this.reach.approach(headFirst ? 1.0F : 0.0F, headFirst || landed ? 0.5F : 0.25F);
         this.diving.approach(dives ? 1.0F : 0.0F, dives ? 0.35F : 0.5F);
         this.swing(player, dives);
-        if (this.lying.now > 0.1F && powered && this.heading.horizontalDistanceSqr() > 0.01D) {
+        if (this.lying.now > 0.1F && headFirst && this.heading.horizontalDistanceSqr() > 0.01D) {
             player.yBodyRot = Mth.rotLerp(0.6F, player.yBodyRot, yaw(this.heading));
         }
         this.crackle(player, flight, ownEyes);
@@ -144,11 +141,6 @@ public final class HammerFlightView {
         this.swingDown.approach(down, 0.4F);
     }
 
-    /** The flatter the dive, the farther the body leans forward, as a part of lying. */
-    private static float diveLean(Vec3 heading) {
-        return DIVE_LEAN + DIVE_LEAN_FORWARD * (float) Math.min(1.0D, heading.horizontalDistance() / 0.77D);
-    }
-
     private static float yaw(Vec3 way) {
         return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
     }
@@ -158,9 +150,7 @@ public final class HammerFlightView {
         double speed = player.position().distanceTo(new Vec3(player.xo, player.yo, player.zo));
         Vec3 tip = null;
         if (flight != null && flight.kind() == HammerFlight.Kind.DIVE && flight.age() > 3) {
-            double lean = Math.toRadians(90.0D) * diveLean(this.heading);
-            Vec3 ahead = Vec3.directionFromRotation(0.0F, player.yBodyRot);
-            tip = player.position().add(0.0D, WAIST + 1.45D * Math.cos(lean), 0.0D).add(ahead.scale(1.45D * Math.sin(lean)));
+            tip = player.position().add(0.0D, FlightTilt.waistInDive(this.heading), 0.0D).add(this.heading.scale(FlightTilt.TO_HAMMER));
         }
         if (tip != null && !ownEyes) {
             // In turns: one bolt that stays in the air behind the hammer, and a small one around its head.
@@ -209,17 +199,16 @@ public final class HammerFlightView {
         } else {
             model.leftArmPose = POSE;
         }
+        if (view.isLedByHammer() && model.crouching) {
+            // Diving players hold the key for sneaking. Minecraft would bend their back and push their legs aside, and it has already lowered them.
+            model.crouching = false;
+            poseStack.translate(0.0D, SNEAKING_OFFSET, 0.0D);
+        }
         float lying = view.lying.at(partialTick);
         Vec3 heading = view.oldHeading.lerp(view.heading, partialTick).normalize();
-        float leaning = Math.max(lying, diveLean(heading) * view.diving.at(partialTick));
-        if (leaning > 0.001F) {
-            float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
-            // Pulled downwards the head goes first. In a dive it is the hammer above the head, so the body never tips over.
-            double up = lying > 0.01F ? heading.y : 0.0D;
-            float rise = (float) Math.asin(Mth.clamp(up, view.diving.at(partialTick) > 0.0F ? 0.0D : -1.0D, 1.0D)) * Mth.RAD_TO_DEG;
-            poseStack.translate(0.0D, Mth.lerp(lying, WAIST, LYING_HEIGHT), 0.0D);
-            poseStack.mulPose(new Quaternion(new Vector3f(Mth.cos(bodyYaw), 0.0F, Mth.sin(bodyYaw)), (90.0F - rise) * leaning, true));
-            poseStack.translate(0.0D, -WAIST, 0.0D);
+        if (lying > 0.001F) {
+            float bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+            FlightTilt.along(heading, bodyYaw, lying, view.diving.at(partialTick)).apply(poseStack);
         }
     }
 
@@ -244,14 +233,11 @@ public final class HammerFlightView {
         float time = entity.tickCount + drawnTick;
         float lying = view.lying.at(drawnTick);
         float reach = view.reach.at(drawnTick);
-        float diving = view.diving.at(drawnTick);
         turn(hammerArm, reach, -Mth.PI, side * 0.04F);
         turn(otherArm, lying, 0.3F, -side * 0.38F);
-        turn(hammerArm, diving, -2.85F, -side * 0.12F);
-        turn(otherArm, diving, -2.75F, side * 0.2F);
         // The legs trail behind and move a little in the wind.
-        turn(model.rightLeg, Math.max(lying, diving), 0.12F + 0.10F * Mth.sin(time * 0.75F), 0.04F);
-        turn(model.leftLeg, Math.max(lying, diving), 0.20F - 0.09F * Mth.sin(time * 0.62F), -0.04F);
+        turn(model.rightLeg, lying, 0.12F + 0.10F * Mth.sin(time * 0.75F), 0.04F);
+        turn(model.leftLeg, lying, 0.20F - 0.09F * Mth.sin(time * 0.62F), -0.04F);
         // The head looks ahead, not at the ground.
         model.head.xRot = Mth.lerp(lying, model.head.xRot, -1.05F);
         model.head.yRot = Mth.lerp(lying, model.head.yRot, 0.0F);

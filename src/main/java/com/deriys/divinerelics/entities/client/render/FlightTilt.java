@@ -1,0 +1,56 @@
+package com.deriys.divinerelics.entities.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Quaternion;
+import com.mojang.math.Vector3f;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+/**
+ * How the body of a player lies in the air who flies with Mjölnir: along the flight, head first.
+ *
+ * @param axis    around which the upright body tilts, at the waist
+ * @param degrees how far it tilts: 90 lies flat, 180 is upside down
+ * @param waist   how high the waist is above the player's feet
+ */
+@OnlyIn(Dist.CLIENT)
+record FlightTilt(Vector3f axis, float degrees, double waist) {
+    /** The waist of somebody who stands, and of somebody who is pulled along. */
+    static final double STANDING = 0.95D;
+    private static final double PULLED = 0.4D;
+    /** From the waist to the head of the hammer in the outstretched hand. */
+    static final double TO_HAMMER = 1.45D;
+    /** A dive ends with this much of the hammer in the ground: the player is somewhere above it, and not in the ground themselves. */
+    private static final double INTO_GROUND = 0.05D;
+
+    /**
+     * @param heading where the flight goes, one block long
+     * @param bodyYaw where the body faces, in degrees; it only matters straight up or down, where the flight has no side to tilt to
+     * @param share   how much of the way from standing the body has already tilted
+     * @param diving  how much this is a dive, and not a pull
+     */
+    static FlightTilt along(Vec3 heading, float bodyYaw, float share, float diving) {
+        double level = heading.horizontalDistance();
+        float yaw = bodyYaw * Mth.DEG_TO_RAD;
+        Vector3f axis = level > 0.1D ? new Vector3f((float) (heading.z / level), 0.0F, (float) (-heading.x / level)) : new Vector3f(Mth.cos(yaw), 0.0F, Mth.sin(yaw));
+        float degrees = 90.0F - (float) Math.asin(Mth.clamp(heading.y, -1.0D, 1.0D)) * Mth.RAD_TO_DEG;
+        return new FlightTilt(axis, degrees * share, Mth.lerp(share, STANDING, Mth.lerp(diving, PULLED, waistInDive(heading))));
+    }
+
+    /** The steeper the dive, the higher is the body above the hammer. */
+    static double waistInDive(Vec3 heading) {
+        return Math.max(PULLED, -heading.y * TO_HAMMER - INTO_GROUND);
+    }
+
+    Quaternion turn() {
+        return new Quaternion(this.axis, this.degrees, true);
+    }
+
+    void apply(PoseStack poseStack) {
+        poseStack.translate(0.0D, this.waist, 0.0D);
+        poseStack.mulPose(this.turn());
+        poseStack.translate(0.0D, -STANDING, 0.0D);
+    }
+}
