@@ -11,6 +11,15 @@ archivesBaseName = 'divinerelics'
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// Arena tests (Minecraft's GameTest), see src/gametest/README.md. They have their own source folder, so they are available
+// in the development runs below but never end up in the released mod.
+sourceSets {
+    gametest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
@@ -55,6 +64,7 @@ minecraft {
             mods {
                 divinerelics {
                     source sourceSets.main
+                    source sourceSets.gametest
                 }
             }
         }
@@ -73,6 +83,7 @@ minecraft {
             mods {
                 divinerelics {
                     source sourceSets.main
+                    source sourceSets.gametest
                 }
             }
         }
@@ -81,7 +92,13 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
-            workingDirectory project.file('run')
+            // Its own folder, so it never touches the worlds and settings in 'run'
+            workingDirectory project.file('build/gametest-run')
+            // Otherwise ForgeGradle shuts Gradle down after the run, which then reports an error although all tests passed
+            forceExit false
+            // Without limits Java takes a quarter of the memory and starts threads for every core. The tests need neither: they
+            // run in one thread, one tick after the other.
+            jvmArgs '-Xmx1536m', '-XX:+UseSerialGC', '-XX:ActiveProcessorCount=3'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
 
@@ -94,6 +111,7 @@ minecraft {
             mods {
                 divinerelics {
                     source sourceSets.main
+                    source sourceSets.gametest
                 }
             }
         }
@@ -167,6 +185,29 @@ test {
     workingDir = layout.buildDirectory.dir('test-run').get().asFile
     doFirst {
         mkdir workingDir
+    }
+}
+
+// Every run of the arena tests starts with a new, empty and flat world.
+tasks.matching { it.name == 'prepareRunGameTestServer' }.configureEach {
+    doFirst {
+        def folder = file('build/gametest-run')
+        delete new File(folder, 'world')
+        folder.mkdirs()
+        new File(folder, 'server.properties').text = """\
+            level-type=minecraft\\:flat
+            level-seed=1
+            difficulty=normal
+            spawn-protection=0
+            online-mode=false
+            server-port=0
+            max-tick-time=-1
+            """.stripIndent()
+        // One setting changed by hand: SettingsTests checks that it is still there after the start.
+        def settings = new File(folder, 'config/divinerelics-common.toml')
+        settings.parentFile.mkdirs()
+        // The other lines are leftovers from an earlier version, as in every player's file: they must not have any effect.
+        settings.text = '["Common config for Divine Relics"]\n\t"NoWaterNearby Distance" = 41\n\t"Melee Freeze Time" = 60\n\t"Thrown Hit Freeze Time" = 400\n'
     }
 }
 

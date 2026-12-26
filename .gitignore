@@ -26,3 +26,6 @@ run
 
 # Files from Forge MDK
 forge*changelog.txt
+
+# Blockbench projects recovered from the mod assets
+/blockbench/
