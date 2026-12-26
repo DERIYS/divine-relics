@@ -1022,23 +1022,36 @@ public class RunicAttacksTests {
     }
 
     /**
-     * WHAT: The meteors fall on whoever stands in front of the player, not behind. The blades hurt whoever stands where they hit the ground, also behind.
-     * WHY: RU-23 (Decision).
-     * HOW: One husk in front, one right where a blade comes down behind the player, one farther behind.
+     * WHAT: The meteors fall on whoever stands in front of the player, not behind. Behind, the blades hit twice: where they come down, and when they are torn out again. That
+     * also hits whoever is between them and the player, and throws all of them back.
+     * WHY: RU-23 (Decision: "make the pulling back hit and knockback the entity as well").
+     * HOW: One husk in front, one right where a blade comes down behind the player, one between the blades and the player, one farther behind.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
     public static void runicAttacks_meteorsOnlyFallAhead(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Husk ahead = arena.dummy(0, 0, 6, MUCH);
         Husk behind = arena.dummy(1.3, 0, -3.5, MUCH);
-        Husk farBehind = arena.dummy(-1, 0, -7.5, MUCH);
+        Husk between = arena.dummy(-0.6, 0, -1.6, MUCH);
+        Husk farBehind = arena.dummy(-1, 0, -9.5, MUCH);
         RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), METEORIC_SLAM);
-        arena.after(READY, () -> runes.perform(METEORIC_SLAM, () -> arena.after(20, () -> {
-            arena.expect(lost(ahead) >= 90 && lost(ahead) < 100, "Three meteors should hit the husk ahead, but it lost " + about(lost(ahead)));
-            arena.expect(lost(behind) >= 18 && lost(behind) < 24, "Only the blade should hit the husk behind the player, but it lost " + about(lost(behind)));
-            arena.expectNear(lost(farBehind), 0, 0.01, "Damage farther behind the player");
-            arena.succeed();
-        })));
+        double[] before = {0, 0};
+        arena.after(READY, () -> {
+            arena.when(() -> runes.time() == 36, () -> {
+                arena.expect(lost(behind) >= 18 && lost(behind) < 24, "The blade should hit the husk behind the player where it comes down, but that lost " + about(lost(behind)));
+                arena.expectNear(lost(between), 0, 0.01, "Damage in between so far");
+                before[0] = arena.relative(behind.position()).z;
+                before[1] = arena.relative(between.position()).z;
+            });
+            runes.perform(METEORIC_SLAM, () -> arena.after(20, () -> {
+                arena.expect(lost(ahead) >= 90 && lost(ahead) < 100, "Three meteors should hit the husk ahead, but it lost " + about(lost(ahead)));
+                arena.expect(lost(behind) >= 36 && lost(behind) < 46, "The blades should hit the husk behind the player twice, but it lost " + about(lost(behind)));
+                arena.expect(lost(between) >= 18 && lost(between) < 24, "And the one in between once, but it lost " + about(lost(between)));
+                arena.expect(arena.relative(behind.position()).z < before[0] - 2 && arena.relative(between.position()).z < before[1] - 2, "Both should be thrown back");
+                arena.expectNear(lost(farBehind), 0, 0.01, "Damage farther behind the player");
+                arena.succeed();
+            }));
+        });
     }
 
     /**

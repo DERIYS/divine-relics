@@ -123,7 +123,7 @@ All numbers are for the default settings.
 - **RU-20** *Cyclone of Chaos*: both blades circle around the player, who can walk slowly all the time. The same enemy is hit three times at most, and once more by the last turn. *(Decision, Setting)*
 - **RU-21** *Helios Flare*: a ball of fire flies up to 24 blocks, bites into the first one it meets and explodes a moment later. *(Decision)*
 - **RU-22** *Nemean Crush*: everything between the two blades is crushed, and burning pieces come down all around. *(Decision)*
-- **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. *(Decision, Setting)*
+- **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. But the blades hit whoever stands behind twice: when they come down, and once more when they are torn out again, which also throws them back. *(Decision, Setting)*
 
 ## Guardian Shield (GS)
 

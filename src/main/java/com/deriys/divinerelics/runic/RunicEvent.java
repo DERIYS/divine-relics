@@ -35,7 +35,9 @@ public record RunicEvent(Kind kind, int target, Vec3 place, Vec3 way, int number
         /** A stone comes out of the ground: way is how high it rises, how large it is and how long it waits. */
         STONE_RISES,
         /** It falls to a place. */
-        STONE_FALLS
+        STONE_FALLS,
+        /** The blades hit somebody when they are torn out of the ground. */
+        BLADES_TEAR
     }
 
     public static RunicEvent read(FriendlyByteBuf buf) {

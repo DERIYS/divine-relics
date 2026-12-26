@@ -210,7 +210,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_theChainPullsOutOfTheWhirlwind` | The chain of the Blades of Chaos pulls somebody out of the whirlwind. | RU-19 |
 | ✔ | `runicAttacks_theCycloneHitsThreeTimes` | The Cyclone hits everybody around three times at most and once more with the last turn. | RU-20 |
 | ✔ | `runicAttacks_theFlareBitesAndBursts` | The Helios Flare flies far, hits only the first one in its way, and explodes a moment later around it. | RU-21 |
-| ✔ | `runicAttacks_meteorsOnlyFallAhead` | The meteors fall on whoever stands in front of the player, not behind. The blades hurt whoever stands where they hit the ground, also behind. | RU-23 |
+| ✔ | `runicAttacks_meteorsOnlyFallAhead` | The meteors fall on whoever stands in front of the player, not behind. Behind, the blades hit twice: where they come down, and when they are torn out again. That also hits whoever is between them and the player, and throws all of them back. | RU-23 |
 | ✔ | `runicAttacks_theCrushHitsAhead` | The Nemean Crush hurts everybody in front of the player, and its burning pieces come down around it. | RU-22 |
 | ✔ | `runicAttacks_thorStandsFirm` | Thor can be hit by runic attacks but neither lifted nor frozen. | RU-8 RU-19 |
 

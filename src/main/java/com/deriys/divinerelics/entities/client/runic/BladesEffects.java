@@ -613,7 +613,7 @@ final class BladesEffects implements AttackEffects {
         Entity entity = event.target() < 0 ? null : player.level.getEntity(event.target());
         LivingEntity target = entity instanceof LivingEntity living ? living : null;
         switch (event.kind()) {
-            case CYCLONE_HITS -> {
+            case CYCLONE_HITS, BLADES_TEAR -> {
                 Vec3 middle = target == null ? event.place() : middle(target);
                 BladesFire.sparks(middle, event.way().scale(0.7D), 12);
                 sparkBall(middle, 1.4D, 34, Tone.FIRE, event.way(), 8.0D);

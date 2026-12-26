@@ -10,16 +10,19 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Both blades are flung over the head and stick in the ground behind the player. Stones come loose in front and rise, glowing hotter and hotter; when the blades are heaved
- * back over the head and hit the ground, the stones fall.
+ * Both blades are flung over the head and stick in the ground behind the player. Stones come loose in front and rise, glowing hotter and hotter; when the blades are torn out
+ * and heaved back over the head, they hit whoever stands behind once more, and when they hit the ground in front, the stones fall.
  */
 public final class MeteoricSlam extends Strike {
     public static final int STICKS = 16;
     public static final int HEAVES = 38;
+    private static final int TEARS_OUT = HEAVES + 1;
     public static final int SLAMS = 46;
     public static final double BEHIND = 3.5D;
     public static final double APART = 1.3D;
@@ -44,20 +47,46 @@ public final class MeteoricSlam extends Strike {
         Vec3 ahead = this.ahead();
         if (x == STICKS) {
             for (int side = -1; side <= 1; side += 2) {
-                this.blade(this.wielder.onGround(this.untilWall(bladeBehind(Vec3.ZERO, ahead, side))), 1.5D);
+                for (LivingEntity target : this.wielder.around(this.behind(side), 1.5D)) { // they do not get far: the blades are still there
+                    this.blade(target, Wielder.away(this.behind(side), target, ahead).scale(0.08D).add(0.0D, 0.16D, 0.0D));
+                }
             }
             this.loosen(ahead);
+        } else if (x == TEARS_OUT) {
+            this.tearOut(ahead);
         } else if (x == SLAMS) {
-            this.blade(this.groundAhead(SLAMS_AHEAD), 2.4D);
+            Vec3 place = this.groundAhead(SLAMS_AHEAD);
+            for (LivingEntity target : this.wielder.around(place, 2.4D)) {
+                this.blade(target, Wielder.away(place, target, ahead).scale(0.3D).add(0.0D, 0.26D, 0.0D));
+            }
         }
     }
 
-    private void blade(Vec3 place, double reach) {
-        for (LivingEntity target : this.wielder.around(place, reach)) {
-            Vec3 away = Wielder.away(place, target, this.ahead());
-            if (this.wielder.hit(target, RunicSettings.METEORIC_BLADES.get(), Wielder.Element.FIRE, away.scale(0.3D).add(0.0D, 0.26D, 0.0D))) {
-                target.setSecondsOnFire(2);
+    private Vec3 behind(int side) {
+        return this.wielder.onGround(this.untilWall(bladeBehind(Vec3.ZERO, this.ahead(), side)));
+    }
+
+    /** The blades come out of the ground again, and whoever stands there or between them and the player is thrown away. */
+    private void tearOut(Vec3 ahead) {
+        Vec3 feet = this.feet();
+        Set<LivingEntity> targets = new LinkedHashSet<>();
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 place = this.behind(side);
+            targets.addAll(this.wielder.around(place, 1.9D));
+            targets.addAll(this.wielder.around(place.lerp(feet, 0.5D), 1.1D));
+        }
+        for (LivingEntity target : targets) {
+            Vec3 away = Wielder.away(feet, target, ahead.scale(-1.0D));
+            if (away.dot(ahead) < 0.0D) {
+                this.blade(target, away.scale(0.55D).add(0.0D, 0.34D, 0.0D));
+                this.wielder.tell(RunicEvent.Kind.BLADES_TEAR, target, away, 0);
             }
+        }
+    }
+
+    private void blade(LivingEntity target, Vec3 push) {
+        if (this.wielder.hit(target, RunicSettings.METEORIC_BLADES.get(), Wielder.Element.FIRE, push)) {
+            target.setSecondsOnFire(2);
         }
     }
 

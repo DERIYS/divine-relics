@@ -98,7 +98,7 @@ public final class RunicSettings {
         NEMEAN_CRUSH = damage(builder, "Nemean Crush Damage", "Damage of the explosion between the two blades.", 84.0D);
         NEMEAN_PIECE = damage(builder, "Nemean Crush Burning Piece Damage", "Damage of each burning piece that comes down around it.", 14.0D);
         rest(builder, RunicAttack.METEORIC_SLAM, "Meteoric Slam", 50);
-        METEORIC_BLADES = damage(builder, "Meteoric Slam Blades Damage", "Damage of the blades where they hit the ground, behind the player and then in front of them.", 18.0D);
+        METEORIC_BLADES = damage(builder, "Meteoric Slam Blades Damage", "Damage of the blades: where they hit the ground behind the player, when they are torn out of it again, and where they hit the ground in front.", 18.0D);
         METEORIC_METEOR = damage(builder, "Meteoric Slam Meteor Damage", "Damage of each falling meteor.", 30.0D);
         METEORIC_MOST = builder.comment("How many meteors can hit the same enemy.").defineInRange("Meteoric Slam Hits", 3, 0, 100);
     }
