@@ -1,6 +1,6 @@
 # All arena tests
 
-362 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+363 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,7 +10,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 25 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
-| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 36 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 37 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
@@ -193,6 +193,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_frozenPlayersCanDoNothing` | Another player who is frozen solid can neither jump nor hit nor begin a runic attack. | RU-8 |
 | ✔ | `runicAttacks_theBeamLastsAsLongAsTheButton` | The beam lasts as long as the button is held; let go early, it ends with the blast right away. | RU-10 |
 | ✔ | `runicAttacks_theBeamStopsAtWhomItHits` | The beam stops at the first enemy it meets, also for the eye. Whoever stands behind is only hit once that one is dead. | RU-10 |
+| ✔ | `runicAttacks_onlyEnemiesAheadStopTheBeam` | Neither a teammate in the way nor an enemy who presses against the player's back stops the beam. | RU-7 RU-10 |
 | ✔ | `runicAttacks_crescentsOnlyGoAhead` | The crescents of the Strike of the Utgard reach everybody in front of the player and nobody behind. | RU-11 |
 | ✔ | `runicAttacks_theAnvilFreezesAndThrows` | The first wave of Ivaldi's Anvil freezes a Draugr in the air, so that he neither walks nor hits; the second one throws him away from the player, also from right in front of them. An iron golem is too heavy to be frozen. | RU-8 RU-12 |
 | ✔ | `runicAttacks_spikesOfIceExplode` | The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds. | RU-12 RU-13 |

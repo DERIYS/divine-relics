@@ -15,6 +15,8 @@ public record RunicEvent(Kind kind, int target, Vec3 place, Vec3 way, int number
     public enum Kind {
         /** Somebody can not move for a number of ticks. */
         FROZEN,
+        /** Whom the beam of ice meets from now on, or nobody. Clients know neither teammates nor whether players may hurt each other. */
+        BEAM_MEETS,
         BEAM_HITS, BEAM_BLAST, CRESCENT_HITS,
         /** Spikes of ice grow around a place: way is where the player looks, number the seed; the second time they are more and larger. */
         ICE_GROWS, MORE_ICE_GROWS,

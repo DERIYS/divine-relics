@@ -28,25 +28,42 @@ public final class WrathOfTheFrostAncient extends Strike {
     private static final int COLD_ENOUGH = 34;
     private static final int FREEZES = 45;
 
+    private static final int NOBODY = -1;
+
     private final Map<Integer, Integer> cold = new HashMap<>();
+    private int met = NOBODY;
 
     /** Whom the beam meets first. */
     @Nullable
-    private static LivingEntity target(Player player) {
-        return BladesTargets.aim(player, REACH, WIDE);
+    private LivingEntity target() {
+        LivingEntity target = BladesTargets.aim(this.player, REACH, WIDE);
+        int id = target == null ? NOBODY : target.getId();
+        if (id != this.met) {
+            this.met = id;
+            this.wielder.tell(new RunicEvent(RunicEvent.Kind.BEAM_MEETS, id, this.feet(), Vec3.ZERO, 0));
+        }
+        return target;
     }
 
-    /** How far the beam gets, until it meets somebody or a wall. */
-    public static double reach(Player player) {
+    /**
+     * How far the beam gets, until it meets somebody or a wall.
+     *
+     * @param met whom the server says it meets. They may have stepped aside since
+     */
+    public static double reach(Player player, @Nullable LivingEntity met) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        LivingEntity target = target(player);
-        if (target != null) {
-            AABB body = target.getBoundingBox();
-            double beside = body.getCenter().subtract(eye).dot(look); // the beam only touches them
-            return body.contains(eye) ? INTO_THE_BODY : body.clip(eye, eye.add(look.scale(REACH + 1.0D))).map(place -> place.distanceTo(eye) + INTO_THE_BODY).orElse(beside);
+        double wall = player.level.clip(new ClipContext(eye, eye.add(look.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation().distanceTo(eye);
+        if (met == null || !met.isAlive()) {
+            return wall;
         }
-        return player.level.clip(new ClipContext(eye, eye.add(look.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation().distanceTo(eye);
+        AABB body = met.getBoundingBox();
+        if (body.contains(eye)) {
+            return INTO_THE_BODY;
+        }
+        Vec3 end = eye.add(look.scale(REACH + 1.0D));
+        double beside = body.getCenter().subtract(eye).dot(look); // the beam only touches them
+        return body.clip(eye, end).map(place -> place.distanceTo(eye) + INTO_THE_BODY).orElse(beside > 0.0D && body.inflate(WIDE).clip(eye, end).isPresent() ? beside : wall);
     }
 
     @Override
@@ -54,7 +71,7 @@ public final class WrathOfTheFrostAncient extends Strike {
         if (x >= BEGINS && x <= RunicAct.BEAM_ENDS) {
             boolean pulse = x > BEGINS + 1 && (x - BEGINS) % PULSE == 0;
             Vec3 look = this.player.getLookAngle();
-            LivingEntity target = target(this.player);
+            LivingEntity target = this.target();
             if (target == null) {
                 return;
             }
@@ -76,8 +93,8 @@ public final class WrathOfTheFrostAncient extends Strike {
 
     private void blast() {
         Vec3 look = this.player.getLookAngle();
-        LivingEntity target = target(this.player);
-        Vec3 place = target == null ? this.player.getEyePosition().add(look.scale(Math.min(9.0D, reach(this.player)))) : target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
+        LivingEntity target = this.target();
+        Vec3 place = target == null ? this.player.getEyePosition().add(look.scale(Math.min(9.0D, reach(this.player, null)))) : target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
         this.wielder.tell(RunicEvent.Kind.BEAM_BLAST, place, look, 0);
         if (target != null && this.wielder.hit(target, RunicSettings.WRATH_BLAST.get(), Wielder.Element.FROST, new Vec3(look.x * 0.34D, 0.22D, look.z * 0.34D))) {
             Frozen.slow(target, 60);

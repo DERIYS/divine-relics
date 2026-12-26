@@ -110,7 +110,7 @@ All numbers are for the default settings.
 - **RU-7** Runic attacks hurt neither their owner nor teammates, and do not go through walls. Other players take half the damage. *(Decision, Setting)*
 - **RU-8** Whoever is frozen solid can neither walk nor hit. Thor and everybody else who is large and heavy is only slowed down. *(Decision)*
 - **RU-9** Taking another item into the hand ends the attack at once. *(Decision)*
-- **RU-10** *Wrath of the Frost Ancient*: a beam of ice for up to three seconds, as long as the button is held. It stops at the first enemy it meets and only gets to the ones behind when that one is dead or out of the way. At its end the ice explodes. *(Decision)*
+- **RU-10** *Wrath of the Frost Ancient*: a beam of ice for up to three seconds, as long as the button is held. It stops at the first enemy it meets and only gets to the ones behind when that one is dead or out of the way. Teammates, and whoever only stands close behind the player, do not stop it. At its end the ice explodes. *(Decision)*
 - **RU-11** *Strike of the Utgard*: two crescents of frost in front of the player, the second one stronger. Nobody behind the player is hit. *(Decision)*
 - **RU-12** *Ivaldi's Anvil*: the ice and both shockwaves begin where the axe hits the ground, right in front of the player. The first wave freezes everybody around in the air, the second one, when the axe is pulled out, throws them away. *(Decision)*
 - **RU-13** Its spikes of ice stay for about 8 seconds. Whoever steps on one makes it explode: 4 damage and 3 more seconds frozen solid, but never more than 5. *(Decision, Setting)*

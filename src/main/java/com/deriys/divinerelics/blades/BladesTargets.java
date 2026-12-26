@@ -140,7 +140,8 @@ public final class BladesTargets {
         for (Entity entity : player.level.getEntities(player, player.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0D + margin), other -> true)) {
             Entity whole = entity instanceof PartEntity<?> part ? part.getParent() : entity;
             AABB box = entity.getBoundingBox().inflate(margin);
-            double distance = box.contains(eye) ? 0.0D : box.clip(eye, end).map(eye::distanceTo).orElse(Double.POSITIVE_INFINITY);
+            boolean behind = box.contains(eye) && !entity.getBoundingBox().contains(eye) && box.getCenter().subtract(eye).dot(look) <= 0.0D; // they only stand close by
+            double distance = behind ? Double.POSITIVE_INFINITY : box.contains(eye) ? 0.0D : box.clip(eye, end).map(eye::distanceTo).orElse(Double.POSITIVE_INFINITY);
             if (distance < nearest && canHit(player, whole)) {
                 nearest = distance;
                 best = (LivingEntity) whole;

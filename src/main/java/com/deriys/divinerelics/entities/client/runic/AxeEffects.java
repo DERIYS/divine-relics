@@ -53,6 +53,8 @@ final class AxeEffects implements AttackEffects {
 
     private final Map<Player, List<Standing>> spikes = new WeakHashMap<>();
     private final Map<LivingEntity, Crust> crusts = new WeakHashMap<>();
+    /** Whom each player's beam of ice meets. */
+    private final Map<Player, Integer> met = new WeakHashMap<>();
     /** Where the axe is in the ground. */
     private final Map<Player, Vec3> hits = new WeakHashMap<>();
 
@@ -90,6 +92,7 @@ final class AxeEffects implements AttackEffects {
         if (x < WrathOfTheFrostAncient.BEGINS) {
             freezeHead(performer, x / 20.0D, x < 8 ? 2 : 4, 1.0D + 0.4D * some());
             if (x == 1) {
+                this.met.remove(performer.player());
                 RunicEffects.sound(feet, SoundEvents.POWDER_SNOW_STEP, 1.2D, 0.6D);
             }
             if (x == 8 || x == 15) {
@@ -114,7 +117,7 @@ final class AxeEffects implements AttackEffects {
             return;
         }
         Vec3 eye = performer.player().getEyePosition();
-        double far = WrathOfTheFrostAncient.reach(performer.player());
+        double far = this.beamReaches(performer.player());
         if (x % 6 == 0) {
             RunicEffects.sound(feet, SoundEvents.POWDER_SNOW_PLACE, 1.0D, 1.5D);
             RunicEffects.sound(eye.add(look.scale(far * 0.7D)), SoundEvents.GLASS_BREAK, 0.25D, 1.6D);
@@ -136,8 +139,12 @@ final class AxeEffects implements AttackEffects {
         }
     }
 
+    private double beamReaches(Player player) {
+        return WrathOfTheFrostAncient.reach(player, player.level.getEntity(this.met.getOrDefault(player, -1)) instanceof LivingEntity living ? living : null);
+    }
+
     /** The beam: a bright core, streaming frost around it, and lines that wind along. */
-    private static void beam(Performer performer, Canvas canvas, double x) {
+    private void beam(Performer performer, Canvas canvas, double x) {
         Performer.Held axe = performer.shown(canvas, true);
         boolean own = performer.isSeenByThemself(canvas);
         Vec3 from = axe.along(own ? 0.69D : 0.64D);
@@ -145,7 +152,7 @@ final class AxeEffects implements AttackEffects {
         Vec3 eye = player.getEyePosition(canvas.partialTick);
         Vec3 look = player.getViewVector(canvas.partialTick);
         double part = Math.min(1.0D, (x - WrathOfTheFrostAncient.BEGINS + 0.4D) / 2.4D);
-        Vec3 to = from.lerp(eye.add(look.scale(WrathOfTheFrostAncient.reach(player))), part);
+        Vec3 to = from.lerp(eye.add(look.scale(this.beamReaches(player))), part);
         Vec3 whole = to.subtract(from);
         double length = whole.length();
         if (length < 0.2D) {
@@ -485,7 +492,7 @@ final class AxeEffects implements AttackEffects {
     @Override
     public void draw(Performer performer, RunicAttack attack, Canvas canvas, double x) {
         if (attack == RunicAttack.WRATH_OF_THE_FROST_ANCIENT && x >= WrathOfTheFrostAncient.BEGINS - 0.4D && x < RunicAct.BEAM_ENDS + 0.5D) {
-            beam(performer, canvas, x);
+            this.beam(performer, canvas, x);
         }
     }
 
@@ -502,6 +509,7 @@ final class AxeEffects implements AttackEffects {
                     this.freeze(target, event.number());
                 }
             }
+            case BEAM_MEETS -> this.met.put(player, event.target());
             case BEAM_HITS -> {
                 sparkBall(middle.subtract(event.way().scale(0.4D)), 0.6D, 12, Tone.FROST, event.way().scale(-1.0D), 7.0D);
                 iceBurst(middle, 0.25D, 2);

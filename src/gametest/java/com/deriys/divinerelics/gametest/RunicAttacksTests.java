@@ -478,11 +478,12 @@ public class RunicAttacksTests {
         Husk behindWeak = arena.dummy(8, 0, 7, MUCH);
         TestPlayer first = arena.player("first", -8, 0, 0);
         RunicPlayer one = RunicPlayer.of(arena, first, WRATH_OF_THE_FROST_ANCIENT);
-        RunicPlayer two = RunicPlayer.of(arena, arena.player("second", 8, 0, 0), WRATH_OF_THE_FROST_ANCIENT);
+        TestPlayer second = arena.player("second", 8, 0, 0);
+        RunicPlayer two = RunicPlayer.of(arena, second, WRATH_OF_THE_FROST_ANCIENT);
         arena.after(READY, () -> {
             two.begin(WRATH_OF_THE_FROST_ANCIENT);
             arena.when(() -> one.time() == 40, () -> {
-                double far = WrathOfTheFrostAncient.reach(first);
+                double far = WrathOfTheFrostAncient.reach(first, last(arena, beamMeets(one, first)));
                 arena.expect(far > 2.0 && far < 4.0, "The beam should be drawn as far as the first husk, but it is " + about(far) + " blocks long");
             });
             one.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
@@ -490,6 +491,44 @@ public class RunicAttacksTests {
                 arena.expectNear(lost(behindStrong), 0, 0.01, "Damage to the one behind it");
                 arena.expect(!weak.isAlive(), "The weak husk should die in the beam");
                 arena.expect(lost(behindWeak) >= 40 && lost(behindWeak) < 60, "After that the beam should reach the one behind it, but that one lost " + about(lost(behindWeak)));
+                arena.expect(beamMeets(two, second).equals(List.of(weak.getId(), behindWeak.getId())), "The player's game should be told whom the beam meets");
+                arena.succeed();
+            });
+        });
+    }
+
+    /** Whom the player's own beam met, one after the other, as their game was told. It hears about the beams of others as well. */
+    private static List<Integer> beamMeets(RunicPlayer runes, TestPlayer player) {
+        return runes.told(RunicEvent.Kind.BEAM_MEETS).stream().filter(event -> event.place().distanceTo(player.position()) < 1.0D).map(RunicEvent::target).toList();
+    }
+
+    private static LivingEntity last(Arena arena, List<Integer> met) {
+        return met.isEmpty() ? null : (LivingEntity) arena.level().getEntity(met.get(met.size() - 1));
+    }
+
+    /**
+     * WHAT: Neither a teammate in the way nor an enemy who presses against the player's back stops the beam.
+     * WHY: RU-7, RU-10 (Decision).
+     * HOW: A teammate stands between a player and a husk, and another husk right behind the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void runicAttacks_onlyEnemiesAheadStopTheBeam(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("kratos", 0, 0, 0);
+        TestPlayer friend = arena.player("friend", 0, 0, 3);
+        Husk ahead = arena.dummy(0, 0, 7, MUCH);
+        Husk behind = arena.dummy(0, 0, -0.65, MUCH);
+        player.getCapability(TeammatesProvider.TEAMMATES).ifPresent(team -> team.addTeammate(friend.getUUID().toString()));
+        RunicPlayer runes = RunicPlayer.of(arena, player, WRATH_OF_THE_FROST_ANCIENT);
+        arena.everyTick(() -> behind.setPos(player.getX(), player.getY(), player.getZ() - 0.65D)); // it keeps pressing
+        arena.after(READY, () -> {
+            arena.when(() -> runes.time() == 40, () -> {
+                double far = WrathOfTheFrostAncient.reach(player, last(arena, beamMeets(runes, player)));
+                arena.expect(far > 5.5 && far < 8, "The beam should be drawn as far as the husk ahead, but it is " + about(far) + " blocks long");
+            });
+            runes.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
+                arena.expectNear(lost(ahead), 64, 0.5, "Damage to the husk ahead");
+                arena.expectNear(lost(friend) + lost(behind), 0, 0.01, "Damage to the teammate and to the husk behind");
                 arena.succeed();
             });
         });
