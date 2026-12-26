@@ -4,6 +4,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
 import com.deriys.divinerelics.items.Motosignir;
@@ -325,7 +326,19 @@ class ThorEntityEffectsTest {
         when(thor.getVoicePitch()).thenReturn(1.0F);
         doCallRealMethod().when(thor).readAdditionalSaveData(any(CompoundTag.class));
         doCallRealMethod().when(thor).tickSummoning();
+        giveMusic(thor);
         return thor;
+    }
+
+    /** A mock is made without its fields, but Thor reads the players in his fight from the saved world as well. */
+    private static void giveMusic(ThorEntity thor) {
+        try {
+            Field music = ThorEntity.class.getDeclaredField("music");
+            music.setAccessible(true);
+            music.set(thor, new ThorMusic(thor));
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     private static class TestThor extends ThorEntity {
