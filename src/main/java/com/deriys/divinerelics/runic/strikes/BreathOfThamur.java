@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.runic.strikes;
 
 import com.deriys.divinerelics.runic.Frozen;
+import com.deriys.divinerelics.runic.IceSheet;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.RunicSettings;
 import com.deriys.divinerelics.runic.Strike;
@@ -18,6 +19,7 @@ public final class BreathOfThamur extends Strike {
     public static final int LETS_GO = 97;
     public static final double REACH = 7.5D;
     public static final Wave.Shape GUST = new Wave.Shape(1.2D, REACH, 1.2D, 180.0D, 5.0D);
+    public static final IceSheet ICE = IceSheet.round(5.6D, 132.0D);
     private static final int PULSE = 10;
     private static final double SWIRL = 0.034D;
     /** With the sixth blow of the storm somebody freezes solid. */
@@ -28,6 +30,9 @@ public final class BreathOfThamur extends Strike {
 
     @Override
     public void tick(int x) {
+        if (x == BEGINS) {
+            ICE.lay(this.wielder, this.feet(), this.ahead());
+        }
         if (x >= BEGINS && x < LETS_GO) {
             for (LivingEntity target : this.wielder.around(this.feet(), REACH, 5.0D)) {
                 Vec3 away = Wielder.away(this.feet(), target, this.ahead());

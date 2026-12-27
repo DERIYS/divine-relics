@@ -2,6 +2,7 @@ package com.deriys.divinerelics.runic.strikes;
 
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.runic.Frozen;
+import com.deriys.divinerelics.runic.IceSheet;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.RunicSettings;
@@ -21,6 +22,14 @@ import java.util.Map;
 public final class WrathOfTheFrostAncient extends Strike {
     public static final int BEGINS = 20;
     public static final double REACH = 12.0D;
+    /** Every so often the ground freezes over where the beam ends, if it gets close to it. */
+    public static final int FREEZES_GROUND = 6;
+    public static final double CLOSE_TO_GROUND = 0.3D;
+    public static final IceSheet ICE_AT_THE_END = IceSheet.round(1.05D, 60.0D);
+    public static final IceSheet ICE_AT_FEET = IceSheet.round(1.3D, 56.0D);
+    public static final IceSheet ICE_OF_THE_BLAST = IceSheet.round(1.9D, 80.0D);
+    /** The blast freezes the ground only if it is not higher above it. */
+    public static final double BLAST_ABOVE_GROUND = 2.4D;
     private static final int PULSE = 5;
     private static final double WIDE = 0.4D;
     private static final double INTO_THE_BODY = 0.2D;
@@ -72,6 +81,9 @@ public final class WrathOfTheFrostAncient extends Strike {
             boolean pulse = x > BEGINS + 1 && (x - BEGINS) % PULSE == 0;
             Vec3 look = this.player.getLookAngle();
             LivingEntity target = this.target();
+            if (x % FREEZES_GROUND == 2) {
+                this.freezeGround(this.player.getEyePosition().add(look.scale(reach(this.player, target))), ICE_AT_THE_END, CLOSE_TO_GROUND);
+            }
             if (target == null) {
                 return;
             }
@@ -84,10 +96,18 @@ public final class WrathOfTheFrostAncient extends Strike {
                         this.wielder.freeze(target, FREEZES);
                     }
                     this.wielder.tell(RunicEvent.Kind.BEAM_HITS, target, look, 0);
+                    ICE_AT_FEET.lay(this.wielder, this.wielder.onGround(target.position()), look);
                 }
             }
         } else if (x == RunicAct.BEAM_ENDS + 1) {
             this.blast();
+        }
+    }
+
+    private void freezeGround(Vec3 place, IceSheet ice, double highest) {
+        Vec3 ground = this.wielder.onGround(place);
+        if (place.y - ground.y < highest) {
+            ice.lay(this.wielder, ground, this.ahead());
         }
     }
 
@@ -96,6 +116,7 @@ public final class WrathOfTheFrostAncient extends Strike {
         LivingEntity target = this.target();
         Vec3 place = target == null ? this.player.getEyePosition().add(look.scale(Math.min(9.0D, reach(this.player, null)))) : target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
         this.wielder.tell(RunicEvent.Kind.BEAM_BLAST, place, look, 0);
+        this.freezeGround(place, ICE_OF_THE_BLAST, BLAST_ABOVE_GROUND);
         if (target != null && this.wielder.hit(target, RunicSettings.WRATH_BLAST.get(), Wielder.Element.FROST, new Vec3(look.x * 0.34D, 0.22D, look.z * 0.34D))) {
             Frozen.slow(target, 60);
             this.wielder.freeze(target, FREEZES);

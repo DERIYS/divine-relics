@@ -124,6 +124,7 @@ All numbers are for the default settings.
 - **RU-21** *Helios Flare*: a ball of fire flies up to 24 blocks, bites into the first one it meets and explodes a moment later. *(Decision)*
 - **RU-22** *Nemean Crush*: everything between the two blades is crushed, and burning pieces come down all around. *(Decision)*
 - **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. But the blades hit whoever stands behind twice: when they come down, and once more when they are torn out again, which also throws them back. *(Decision, Setting)*
+- **RU-24** The ice of the runic attacks breaks the grass, ferns and flowers it grows over, but no crops and no saplings. If the block under a piece of ice or a spike is broken, it falls onto the next block below and goes on there. *(Decision)*
 
 ## Guardian Shield (GS)
 

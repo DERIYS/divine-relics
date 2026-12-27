@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.runic.strikes;
 
 import com.deriys.divinerelics.runic.Frozen;
+import com.deriys.divinerelics.runic.IceSheet;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.RunicSettings;
 import com.deriys.divinerelics.runic.Strike;
@@ -15,6 +16,11 @@ public final class StrikeOfTheUtgard extends Strike {
     public static final Wave.Shape FIRST_WAVE = new Wave.Shape(1.5D, 8.6D, 1.05D, HALF, 2.4D);
     public static final Wave.Shape SECOND_WAVE = new Wave.Shape(1.5D, 10.0D, 1.05D, HALF, 2.4D);
 
+    /** What a crescent leaves on the ground behind it. */
+    public static IceSheet ice(Wave.Shape shape) {
+        return new IceSheet(shape.far() - 0.4D, 92.0D, shape.half());
+    }
+
     @Override
     public void tick(int x) {
         if (x == FIRST) {
@@ -25,6 +31,7 @@ public final class StrikeOfTheUtgard extends Strike {
     }
 
     private void crescent(Wave.Shape shape, double damage, double strong) {
+        ice(shape).lay(this.wielder, this.feet(), this.ahead());
         Wave.start(this.wielder, this.feet(), this.ahead(), shape, (target, away) -> {
             if (this.wielder.hit(target, damage, Wielder.Element.FROST, away.scale(0.34D * strong).add(0.0D, 0.17D, 0.0D))) {
                 Frozen.slow(target, 80);

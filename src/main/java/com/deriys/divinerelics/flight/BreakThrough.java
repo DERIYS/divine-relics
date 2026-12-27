@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.function.BiConsumer;
 
 /** Whoever is pulled along by Mjölnir smashes the blocks in their way, the same ones as the hammer itself when it flies back. */
-final class BreakThrough {
+public final class BreakThrough {
     /** How many ticks the server is ahead of the player: the blocks have to be gone on their screen before they get there. */
     private static final double TICKS_AHEAD = 4.0D;
     private static final double LEAST_AHEAD = 2.0D;
@@ -49,16 +49,26 @@ final class BreakThrough {
                 }
                 return;
             }
-            boolean drops = !player.getAbilities().instabuild;
-            if (bursts[0]++ < BURSTS_PER_TICK) {
-                level.destroyBlock(pos, drops, player);
-                return;
-            }
-            if (drops) {
-                Block.dropResources(state, level, pos, state.hasBlockEntity() ? level.getBlockEntity(pos) : null, player, ItemStack.EMPTY);
-            }
-            level.removeBlock(pos, false);
+            smash(player, pos, state, bursts);
         });
+    }
+
+    /**
+     * Breaks one block for a player who may do that.
+     *
+     * @param bursts how many have burst with particles and a sound in this tick
+     */
+    public static void smash(ServerPlayer player, BlockPos pos, BlockState state, int[] bursts) {
+        Level level = player.level;
+        boolean drops = !player.getAbilities().instabuild;
+        if (bursts[0]++ < BURSTS_PER_TICK) {
+            level.destroyBlock(pos, drops, player);
+            return;
+        }
+        if (drops) {
+            Block.dropResources(state, level, pos, state.hasBlockEntity() ? level.getBlockEntity(pos) : null, player, ItemStack.EMPTY);
+        }
+        level.removeBlock(pos, false);
     }
 
     /** The player's own client does not wait for the server if that is slow, or they would get stuck. The server has the last word. */

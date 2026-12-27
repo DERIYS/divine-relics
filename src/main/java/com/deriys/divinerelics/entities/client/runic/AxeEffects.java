@@ -5,6 +5,7 @@ import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.runic.IceField;
+import com.deriys.divinerelics.runic.LooseIce;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicEvent;
@@ -35,14 +36,23 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 final class AxeEffects implements AttackEffects {
     static final AxeEffects INSTANCE = new AxeEffects();
     private static final double SPIKE_GROWS = 2.2D;
+    /** In ticks, a little more than any spike stands. */
+    private static final int LONGEST_SPIKE = 190;
 
     /** A spike of ice on this client. It does not know whether anybody will step on it until the server says so. */
     private static final class Standing {
         private final IceField.Spike spike;
+        private final LooseIce ice;
         private boolean gone;
 
         private Standing(IceField.Spike spike) {
             this.spike = spike;
+            this.ice = new LooseIce(spike.place());
+        }
+
+        /** So far up from the ground to its tip. */
+        private Vec3 along(double part) {
+            return this.ice.place().add(this.spike.lean().scale(this.spike.height() * part));
         }
     }
 
@@ -128,10 +138,10 @@ final class AxeEffects implements AttackEffects {
         }
         Vec3 end = eye.add(look.scale(far));
         Vec3 ground = RunicEffects.onGround(end);
-        if (end.y - ground.y < 0.3D) {
+        if (end.y - ground.y < WrathOfTheFrostAncient.CLOSE_TO_GROUND) {
             mist(end, new Vec3(both() * 0.04D, 0.02D, both() * 0.04D), 0.25D);
-            if (x % 6 == 2) {
-                FrostGround.freeze(ground, 0.9D + 0.3D * some(), 60.0D, null);
+            if (x % WrathOfTheFrostAncient.FREEZES_GROUND == 2) {
+                FrostGround.freeze(ground, WrathOfTheFrostAncient.ICE_AT_THE_END, look);
             }
         }
         if (some() < 0.6D) {
@@ -229,7 +239,7 @@ final class AxeEffects implements AttackEffects {
             Vec3 out = new Vec3(Math.sin(angle), 0.0D, Math.cos(angle));
             mist(feet.add(0.0D, 0.5D + some(), 0.0D).add(out.scale(1.4D + some())), out.scale(0.26D + 0.2D * some()), 0.6D + 0.4D * some());
         }
-        FrostGround.freeze(feet, shape.far() - 0.4D, 92.0D, new FrostGround.Slice(ahead, StrikeOfTheUtgard.HALF));
+        FrostGround.freeze(feet, StrikeOfTheUtgard.ice(shape), ahead);
         wave(feet, ahead, shape, Tone.FROST, 1.75D * strong, 0.98D, 1.35D, 1.0D, 7);
     }
 
@@ -260,7 +270,7 @@ final class AxeEffects implements AttackEffects {
             crown(hit, Tone.FROST, 46, 4.6D, 0.14D, 0.5D, 0.05D, 1.2D, 10.0D);
             iceBurst(hit.add(0.0D, 0.2D, 0.0D), 1.6D, 10);
             lumps(hit, 14, 0.28D, 0.40D, 0.15D, 0.6D, Canvas.ICE);
-            FrostGround.freeze(hit, 5.1D, 150.0D, null);
+            FrostGround.freeze(hit, IvaldisAnvil.FIRST_ICE, ahead);
             wave(hit, ahead, IvaldisAnvil.FIRST_WAVE, Tone.FROST, 1.15D, 0.0D, 1.0D, 1.0D, 8);
             windRing(hit.add(0.0D, 0.5D, 0.0D), UP, 0.6D, 5.8D, 9.0D, 0.0D, 0xD6F3FA);
         } else if (x > 27 && x < IvaldisAnvil.PULLS) { // strength gathers in the axe again, the ice hums and trembles
@@ -286,7 +296,7 @@ final class AxeEffects implements AttackEffects {
             lights(hit, 7.4D, COLD, 18.0D, 1.0D);
             crown(hit, Tone.FROST, 120, 4.2D, 0.75D, 0.7D, 0.06D, 1.5D, 13.0D);
             crown(hit, Tone.FROST, 50, 5.6D, 0.12D, 0.8D, 0.055D, 1.4D, 11.0D);
-            FrostGround.freeze(hit, 7.0D, 196.0D, null);
+            FrostGround.freeze(hit, IvaldisAnvil.SECOND_ICE, ahead);
             iceBurst(hit.add(0.0D, 0.4D, 0.0D), 1.8D, 12);
             lumps(hit, 16, 0.26D, 0.46D, 0.19D, 1.0D, Canvas.ICE);
             windRing(hit.add(0.0D, 0.9D, 0.0D), UP, 0.6D, 7.0D, 8.0D, 0.0D, 0xD6F3FA);
@@ -306,18 +316,19 @@ final class AxeEffects implements AttackEffects {
             RunicEffects.solid(spike.life(), spike.late(), (canvas, age, part) -> {
                 if (!standing.gone) {
                     double grown = Curves.smooth(age / SPIKE_GROWS) * (1.0D + 0.12D * Math.max(0.0D, 1.0D - Math.abs(age - 2.4D) / 1.2D));
-                    canvas.pillar(spike.place(), spike.lean(), spike.height() * grown, spike.width() * (spike.life() - age < 1.2D ? 0.8D : 1.0D), spike.seed());
+                    canvas.pillar(standing.ice.place(canvas.partialTick), spike.lean(), spike.height() * grown, spike.width() * (spike.life() - age < 1.2D ? 0.8D : 1.0D), spike.seed());
                 }
             });
             RunicEffects.after(spike.late() + spike.life(), () -> {
                 if (!standing.gone) {
                     for (int i = 0; i < many(3.0D); i++) {
-                        shard(spike.place().add(spike.lean().scale(spike.height() * (0.2D + 0.7D * some()))), new Vec3(both() * 0.07D, 0.05D + 0.06D * some(), both() * 0.07D));
+                        shard(standing.along(0.2D + 0.7D * some()), new Vec3(both() * 0.07D, 0.05D + 0.06D * some(), both() * 0.07D));
                     }
-                    flake(spike.place().add(spike.lean().scale(spike.height() * 0.6D)), new Vec3(0.0D, 0.01D, 0.0D));
+                    flake(standing.along(0.6D), new Vec3(0.0D, 0.01D, 0.0D));
                 }
             });
         }
+        RunicEffects.every(LONGEST_SPIKE, age -> all.forEach(standing -> standing.ice.tick(player.level)));
         boolean second = event.kind() == RunicEvent.Kind.MORE_ICE_GROWS;
         radiate(event.place(), all, second ? 6.4D : 4.6D, second ? 175 : 20);
         List<Standing> old = this.spikes.put(player, all);
@@ -347,8 +358,7 @@ final class AxeEffects implements AttackEffects {
 
     /** A wisp that rises from the tip of a spike and is gone after a second and a half. */
     private static void vapour(Standing standing) {
-        IceField.Spike spike = standing.spike;
-        Vec3 tip = spike.place().add(spike.lean().scale(spike.height() * (0.7D + 0.3D * some())));
+        Vec3 tip = standing.along(0.7D + 0.3D * some());
         double turned = some() * Mth.TWO_PI;
         double high = 0.55D + 0.5D * some();
         double wide = 0.05D + 0.05D * some();
@@ -370,7 +380,7 @@ final class AxeEffects implements AttackEffects {
 
     private void burst(Player player, RunicEvent event) {
         for (Standing standing : this.spikes.getOrDefault(player, List.of())) {
-            if (standing.spike.number() == event.number() && standing.spike.place().distanceToSqr(event.place()) < 4.0D) {
+            if (standing.spike.number() == event.number() && standing.spike.place().subtract(event.place()).horizontalDistance() < 2.0D) {
                 standing.gone = true;
             }
         }
@@ -410,7 +420,7 @@ final class AxeEffects implements AttackEffects {
             curtains(feet, 1.25D, 14, 4.6D, Tone.FROST, 30.0D);
             wave(feet, performer.ahead(), new Wave.Shape(1.0D, far + 0.6D, 1.05D, 180.0D, 5.0D), Tone.FROST, 1.5D, 0.0D, 1.0D, 1.0D, 9);
             iceBurst(feet.add(0.0D, 0.3D, 0.0D), 1.6D, 12);
-            FrostGround.freeze(feet, 5.6D, 132.0D, null);
+            FrostGround.freeze(feet, BreathOfThamur.ICE, performer.ahead());
             windRing(feet.add(0.0D, 0.4D, 0.0D), UP, 0.5D, far, 11.0D, 0.0D, 0xD6F3FA);
         }
         if (x == BreathOfThamur.LETS_GO) { // everything flies outwards once more
@@ -514,7 +524,7 @@ final class AxeEffects implements AttackEffects {
                 sparkBall(middle.subtract(event.way().scale(0.4D)), 0.6D, 12, Tone.FROST, event.way().scale(-1.0D), 7.0D);
                 iceBurst(middle, 0.25D, 2);
                 if (target != null) {
-                    FrostGround.freeze(RunicEffects.onGround(target.position()), 1.1D + 0.4D * some(), 56.0D, null);
+                    FrostGround.freeze(RunicEffects.onGround(target.position()), WrathOfTheFrostAncient.ICE_AT_FEET, event.way());
                 }
             }
             case BEAM_BLAST -> {
@@ -523,9 +533,9 @@ final class AxeEffects implements AttackEffects {
                 iceBurst(event.place(), 1.2D, 6);
                 sparkBall(event.place(), 2.3D, 90, Tone.FROST, Vec3.ZERO, 10.0D);
                 wheel(event.place(), event.way(), 1.9D, Tone.FROST, 8.0D, 26);
-                if (event.place().y - ground.y < 2.4D) {
+                if (event.place().y - ground.y < WrathOfTheFrostAncient.BLAST_ABOVE_GROUND) {
                     lights(ground, 3.4D, COLD, 12.0D, 0.9D);
-                    FrostGround.freeze(ground, 1.9D, 80.0D, null);
+                    FrostGround.freeze(ground, WrathOfTheFrostAncient.ICE_OF_THE_BLAST, event.way());
                 }
                 RunicEffects.shake(event.place(), 0.35D);
                 RunicEffects.sound(event.place(), SoundEvents.GLASS_BREAK, 1.3D, 0.6D);

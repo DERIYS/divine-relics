@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * The spikes of ice that Ivaldi's Anvil leaves behind. Whoever steps on one makes it explode: a little damage, and frozen solid for a while. Server and clients work out the
- * same spikes from the same number, so nobody has to send them.
+ * same spikes from the same number, so nobody has to send them. If the block below one is broken, it falls, see {@link LooseIce}.
  */
 public final class IceField {
     /** They hurt nobody before they have grown. */
@@ -49,6 +49,7 @@ public final class IceField {
 
     private final Wielder wielder;
     private final List<Spike> spikes;
+    private final List<LooseIce> ice;
     private final boolean[] gone;
     private final Map<Integer, Integer> steppedOn = new HashMap<>();
     private int age;
@@ -56,6 +57,7 @@ public final class IceField {
     private IceField(Wielder wielder, List<Spike> spikes) {
         this.wielder = wielder;
         this.spikes = spikes;
+        this.ice = spikes.stream().map(spike -> new LooseIce(spike.place)).toList();
         this.gone = new boolean[spikes.size()];
     }
 
@@ -114,14 +116,16 @@ public final class IceField {
                 continue;
             }
             more = true;
-            if (this.age < spike.late + GROWS) {
+            LooseIce ice = this.ice.get(i);
+            ice.tick(this.wielder.level());
+            if (this.age < spike.late + GROWS || ice.isGone()) {
                 continue;
             }
-            for (LivingEntity target : this.wielder.around(spike.place, spike.reach(), LOW)) {
+            for (LivingEntity target : this.wielder.around(ice.place(), spike.reach(), LOW)) {
                 if (this.steppedOn.getOrDefault(target.getId(), -BETWEEN_TWO) + BETWEEN_TWO <= this.age) {
                     this.steppedOn.put(target.getId(), this.age);
                     this.gone[i] = true;
-                    this.burst(spike, target);
+                    this.burst(spike, ice.place(), target);
                     break;
                 }
             }
@@ -129,8 +133,8 @@ public final class IceField {
         return more;
     }
 
-    private void burst(Spike spike, LivingEntity target) {
-        this.wielder.tell(new RunicEvent(RunicEvent.Kind.SPIKE_BURSTS, target.getId(), spike.place, spike.lean, spike.number));
+    private void burst(Spike spike, Vec3 place, LivingEntity target) {
+        this.wielder.tell(new RunicEvent(RunicEvent.Kind.SPIKE_BURSTS, target.getId(), place, spike.lean, spike.number));
         if (this.wielder.blast(target, RunicSettings.ICE_SPIKE.get(), Wielder.Element.FROST, new Vec3(0.0D, 0.1D, 0.0D))) {
             Frozen.freezeMore(this.wielder, target, RunicSettings.ICE_SPIKE_FREEZES.get());
         }

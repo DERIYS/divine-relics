@@ -6,13 +6,17 @@ import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
 import com.deriys.divinerelics.entities.client.blades.GroundPatches;
+import com.deriys.divinerelics.runic.IceSheet;
+import com.deriys.divinerelics.runic.LooseIce;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -31,14 +35,30 @@ import java.util.concurrent.CompletableFuture;
  */
 @OnlyIn(Dist.CLIENT)
 final class FrostGround {
-    /** Only a slice of a circle, in front of the player: where it goes and how wide it is, in degrees. */
-    record Slice(Vec3 ahead, double half) {
+    /** The part of it on one block. It falls when that is broken. */
+    private static final class Piece {
+        private final GroundPatches.Patch patch;
+        private final LooseIce ice;
+        private int light;
+
+        private Piece(GroundPatches.Patch patch) {
+            this.patch = patch;
+            this.ice = new LooseIce(new Vec3((patch.fromX() + patch.toX()) / 2.0D, patch.height(), (patch.fromZ() + patch.toZ()) / 2.0D));
+            this.light = patch.light();
+        }
+
+        /** @return whether there is nothing left of it: as everywhere, no ice lies on water */
+        private boolean tick(ClientLevel level) {
+            if (this.ice.tick(level)) {
+                Vec3 place = this.ice.place();
+                this.light = LevelRenderer.getLightColor(level, new BlockPos(place.x, place.y + 0.5D, place.z));
+                return !level.getFluidState(new BlockPos(place.x, place.y - 0.01D, place.z)).isEmpty();
+            }
+            return this.ice.isGone();
+        }
     }
 
-    private static final double GROWS = 5.0D;
     private static final double MELTS = 20.0D;
-    private static final double SLICE_SPEED = 1.05D;
-    private static final double SLICE_FROM = 1.3D;
     /** Pixels with less alpha are not drawn. */
     private static final double LEAST = 0.1D;
     private static final int[] FROST = {0xF5FCFF, 0xCCEBFA, 0xA8D6F0, 0x8CC2E6};
@@ -48,12 +68,12 @@ final class FrostGround {
     private static int number;
 
     private final double born;
-    private final double life;
-    private final double grows;
+    private final IceSheet sheet;
+    private final ClientLevel level;
     private final double lift;
     private final int size;
     private final Vec3 middle;
-    private final List<GroundPatches.Patch> patches;
+    private final List<Piece> pieces;
     private final CompletableFuture<int[]> painted;
     @Nullable
     private ResourceLocation picture;
@@ -62,25 +82,24 @@ final class FrostGround {
     @Nullable
     private RenderType type;
 
-    private FrostGround(ClientLevel level, Vec3 place, double radius, double life, @Nullable Slice slice) {
+    private FrostGround(ClientLevel level, Vec3 place, IceSheet sheet, Vec3 ahead) {
+        this.level = level;
         this.middle = new Vec3(Math.round(place.x * 16.0D) / 16.0D, place.y, Math.round(place.z * 16.0D) / 16.0D);
         this.born = BladesFire.now();
-        this.life = life;
-        this.grows = slice == null ? GROWS : (radius - SLICE_FROM) / SLICE_SPEED;
+        this.sheet = sheet;
         this.lift = 0.012D + 0.0008D * Shapes.random().nextInt(8);
-        this.size = Mth.ceil(radius * 1.25D * 16.0D) * 2;
-        this.patches = GroundPatches.around(level, this.middle, this.size / 32.0D, radius * 1.25D);
+        this.size = Mth.ceil(sheet.radius() * 1.25D * 16.0D) * 2;
+        this.pieces = new ArrayList<>(GroundPatches.around(level, this.middle, this.size / 32.0D, sheet.radius() * 1.25D).stream().map(Piece::new).toList());
         double seed = Shapes.some() * 50.0D;
         int pixels = this.size;
-        double grown = this.grows;
-        this.painted = CompletableFuture.supplyAsync(() -> paint(pixels, radius, seed, slice, grown), Util.backgroundExecutor());
+        this.painted = CompletableFuture.supplyAsync(() -> paint(pixels, seed, sheet, ahead), Util.backgroundExecutor());
     }
 
-    /** @param life how long it lies there, in ticks */
-    static void freeze(Vec3 place, double radius, double life, @Nullable Slice slice) {
+    /** @param ahead where the slice goes, if it is no whole circle */
+    static void freeze(Vec3 place, IceSheet sheet, Vec3 ahead) {
         ClientLevel level = RunicEffects.level();
         if (level != null && ALL.size() < MOST) {
-            ALL.add(new FrostGround(level, place, radius, life, slice));
+            ALL.add(new FrostGround(level, place, sheet, ahead));
         }
     }
 
@@ -96,9 +115,10 @@ final class FrostGround {
     }
 
     /** Two pictures side by side: one for growing, one for melting. */
-    private static int[] paint(int size, double radius, double seed, @Nullable Slice slice, double grows) {
+    private static int[] paint(int size, double seed, IceSheet sheet, Vec3 way) {
+        double radius = sheet.radius();
         int[] pixels = new int[size * 2 * size];
-        double ahead = slice == null ? 0.0D : Mth.atan2(slice.ahead.x, slice.ahead.z);
+        double ahead = Mth.atan2(way.x, way.z);
         Random random = new Random((long) (seed * 1000.0D));
         for (int row = 0; row < size; row++) {
             for (int column = 0; column < size; column++) {
@@ -107,12 +127,12 @@ final class FrostGround {
                 double pixel = random.nextDouble();
                 double far = Math.sqrt(x * x + z * z);
                 double noise = FireColors.noise(x * 2.3D + seed, z * 2.3D + seed) * 0.6D + FireColors.noise(x * 6.0D + seed * 3.0D, z * 6.0D + seed) * 0.4D;
-                double appears = far / radius + (noise - 0.5D) * 0.55D + pixel * 0.1D;
-                if (slice != null) {
+                double appears = sheet.appears(far) + (noise - 0.5D) * 0.55D + pixel * 0.1D;
+                if (sheet.isSlice()) {
                     double angle = Math.abs(Mth.wrapDegrees((Mth.atan2(x, z) - ahead) * Mth.RAD_TO_DEG)) * Mth.DEG_TO_RAD;
-                    boolean outside = angle > slice.half * Mth.DEG_TO_RAD - (1.0D - noise) * 0.24D - pixel * 0.03D || far < 1.1D + noise * 0.7D || far > radius - noise * 1.5D
+                    boolean outside = angle > sheet.half() * Mth.DEG_TO_RAD - (1.0D - noise) * 0.24D - pixel * 0.03D || far < 1.1D + noise * 0.7D || far > radius - noise * 1.5D
                             || noise * 0.6D + pixel * 0.55D < 0.30D + 0.10D * far / radius;
-                    appears = outside ? 2.0D : (far - SLICE_FROM) / (SLICE_SPEED * grows);
+                    appears = outside ? 2.0D : sheet.appears(far);
                 }
                 if (appears > 1.0D) {
                     continue;
@@ -163,7 +183,8 @@ final class FrostGround {
 
     static void tick() {
         ALL.removeIf(ground -> {
-            boolean over = BladesFire.now() > ground.born + ground.life + 1.0D;
+            ground.pieces.removeIf(piece -> piece.tick(ground.level));
+            boolean over = BladesFire.now() > ground.born + ground.sheet.life() + 1.0D;
             if (over) {
                 ground.close();
             }
@@ -181,23 +202,25 @@ final class FrostGround {
 
     private void draw(Canvas canvas) {
         double age = canvas.now() - this.born;
-        if (age < 0.0D || age >= this.life) {
+        if (age < 0.0D || age >= this.sheet.life()) {
             return;
         }
-        double melting = (this.life - age) / MELTS;
+        double melting = (this.sheet.life() - age) / MELTS;
         boolean melts = melting < 1.0D;
-        float alpha = shown(melts ? melting : this.grows > GROWS ? age / this.grows : Mth.lerp(Curves.smooth(age / this.grows), 0.15D, 1.0D));
+        double grown = age / this.sheet.grows();
+        float alpha = shown(melts ? melting : this.sheet.isSlice() ? grown : Mth.lerp(Curves.smooth(grown), 0.15D, 1.0D));
         VertexConsumer buffer = canvas.buffers().getBuffer(this.type);
         float shift = melts ? 0.5F : 0.0F;
-        for (GroundPatches.Patch patch : this.patches) {
-            double y = patch.height() + this.lift;
+        for (Piece piece : this.pieces) {
+            GroundPatches.Patch patch = piece.patch;
+            double y = piece.ice.place(canvas.partialTick).y + this.lift;
             for (int corner = 0; corner < 4; corner++) {
                 double x = corner < 2 ? patch.fromX() : patch.toX();
                 double z = corner == 0 || corner == 3 ? patch.fromZ() : patch.toZ();
                 float u = (float) ((x - this.middle.x) * 16.0D + this.size / 2.0D) / (this.size * 2.0F) + shift;
                 float v = (float) ((z - this.middle.z) * 16.0D + this.size / 2.0D) / this.size;
                 Vec3 place = new Vec3(x, y, z).subtract(canvas.view.eye);
-                buffer.vertex(canvas.view.pose, (float) place.x, (float) place.y, (float) place.z).uv(u, v).color(255, 255, 255, (int) Math.ceil(255.0F * alpha)).uv2(Canvas.icy(patch.light())).endVertex();
+                buffer.vertex(canvas.view.pose, (float) place.x, (float) place.y, (float) place.z).uv(u, v).color(255, 255, 255, (int) Math.ceil(255.0F * alpha)).uv2(Canvas.icy(piece.light)).endVertex();
             }
         }
     }

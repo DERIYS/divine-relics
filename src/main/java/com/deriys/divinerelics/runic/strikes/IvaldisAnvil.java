@@ -2,6 +2,7 @@ package com.deriys.divinerelics.runic.strikes;
 
 import com.deriys.divinerelics.runic.Frozen;
 import com.deriys.divinerelics.runic.IceField;
+import com.deriys.divinerelics.runic.IceSheet;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.RunicSettings;
 import com.deriys.divinerelics.runic.Strike;
@@ -17,6 +18,8 @@ public final class IvaldisAnvil extends Strike {
     public static final int PULLS = 47;
     public static final Wave.Shape FIRST_WAVE = new Wave.Shape(0.9D, 5.2D, 1.0D, 180.0D, 2.4D);
     public static final Wave.Shape SECOND_WAVE = new Wave.Shape(0.8D, 6.4D, 1.15D, 180.0D, 6.0D);
+    public static final IceSheet FIRST_ICE = IceSheet.round(5.1D, 150.0D);
+    public static final IceSheet SECOND_ICE = IceSheet.round(7.0D, 196.0D);
     private static final int FREEZES = 70;
     private static final int HANGS = 30;
     private static final double CLOSE = 2.0D;
@@ -29,6 +32,7 @@ public final class IvaldisAnvil extends Strike {
     public void tick(int x) {
         if (x == SLAMS) {
             this.place = this.groundAhead(AHEAD);
+            FIRST_ICE.lay(this.wielder, this.place, this.ahead());
             IceField.grow(this.wielder, this.place, this.act.yaw(), false);
             Wave.start(this.wielder, this.place, this.ahead(), FIRST_WAVE, (target, away) -> {
                 if (this.wielder.hit(target, RunicSettings.ANVIL_SLAM.get(), Wielder.Element.FROST, away.scale(0.1D).add(0.0D, 0.5D, 0.0D))) {
@@ -38,6 +42,7 @@ public final class IvaldisAnvil extends Strike {
                 }
             });
         } else if (x == PULLS) {
+            SECOND_ICE.lay(this.wielder, this.place, this.ahead());
             IceField.grow(this.wielder, this.place, this.act.yaw(), true);
             Wave.start(this.wielder, this.place, this.ahead(), SECOND_WAVE, (target, away) -> {
                 this.wielder.breakIce(target, 16);

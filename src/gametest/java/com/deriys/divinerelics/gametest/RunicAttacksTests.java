@@ -23,6 +23,7 @@ import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.Whirlwind;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
 import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -36,13 +37,17 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,7 +57,7 @@ import java.util.function.Function;
 import static com.deriys.divinerelics.runic.RunicAttack.*;
 
 /**
- * The runic attacks of the Leviathan Axe, the Draupnir Spear and the Blades of Chaos (promises RU-1 to RU-23). The tests play with the keys of a real client, see
+ * The runic attacks of the Leviathan Axe, the Draupnir Spear and the Blades of Chaos (promises RU-1 to RU-24). The tests play with the keys of a real client, see
  * {@link RunicPlayer}.
  */
 @GameTestHolder("divinerelics")
@@ -642,6 +647,98 @@ public class RunicAttacksTests {
                 Husk late = arena.dummy(-4, 0, 0, MUCH);
                 arena.after(30, () -> {
                     arena.expectNear(lost(late), 0, 0.01, "Damage after the spikes are gone");
+                    arena.succeed();
+                });
+            });
+        }));
+    }
+
+    /**
+     * WHAT: The ice breaks grass, ferns and flowers where it grows, but neither crops nor saplings, and nothing beyond it. Whoever may not break blocks does not break them with ice either.
+     * WHY: RU-24 (Decision: "ice effects (icy ground, etc.) break grass").
+     * HOW: Ivaldi's Anvil and the Strike of the Utgard in the middle of plants, and the anvil of a player who may not build.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_iceBreaksGrass(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Map<String, BlockPos> broken = new LinkedHashMap<>();
+        Map<String, BlockPos> stays = new LinkedHashMap<>();
+        broken.put("grass in front of the anvil", plant(arena, -8, 7, Blocks.GRASS));
+        broken.put("a fern beside the anvil", plant(arena, -13, 5, Blocks.FERN));
+        broken.put("tall grass at the edge of the ice", plant(arena, -10, 11, Blocks.TALL_GRASS));
+        broken.put("a flower behind the player", plant(arena, -10, 1, Blocks.DANDELION));
+        stays.put("wheat", plant(arena, -12, 8, Blocks.WHEAT));
+        stays.put("a sapling", plant(arena, -7, 4, Blocks.OAK_SAPLING));
+        stays.put("grass beyond the ice", plant(arena, -10, 15, Blocks.GRASS));
+        broken.put("grass in front of the crescents", plant(arena, 10, 10, Blocks.GRASS));
+        stays.put("grass behind the crescents", plant(arena, 10, 1, Blocks.GRASS));
+        stays.put("grass of somebody who may not build", plant(arena, 0, -11, Blocks.GRASS));
+        TestPlayer anvil = arena.player("anvil", -10, 0, 4);
+        TestPlayer crescents = arena.player("crescents", 10, 0, 4);
+        TestPlayer guest = arena.player("guest", 0, 0, -14);
+        guest.getAbilities().mayBuild = false;
+        RunicPlayer first = RunicPlayer.of(arena, anvil, IVALDIS_ANVIL);
+        RunicPlayer second = RunicPlayer.of(arena, crescents, STRIKE_OF_THE_UTGARD);
+        RunicPlayer third = RunicPlayer.of(arena, guest, IVALDIS_ANVIL);
+        arena.after(READY, () -> {
+            second.begin(STRIKE_OF_THE_UTGARD);
+            third.begin(IVALDIS_ANVIL);
+            first.perform(IVALDIS_ANVIL, () -> {
+                broken.forEach((what, pos) -> arena.expect(arena.level().getBlockState(pos).isAir() && arena.level().getBlockState(pos.above()).isAir(), "The ice should have broken " + what));
+                stays.forEach((what, pos) -> arena.expect(!arena.level().getBlockState(pos).isAir(), "The ice should not have broken " + what));
+                arena.succeed();
+            });
+        });
+    }
+
+    /** Puts a plant into the arena, on the ground that it needs. */
+    private static BlockPos plant(Arena arena, int x, int z, Block plant) {
+        arena.setBlock(x, -1, z, plant == Blocks.WHEAT ? Blocks.FARMLAND : Blocks.GRASS_BLOCK);
+        BlockPos pos = arena.block(x, 0, z);
+        if (plant instanceof DoublePlantBlock) {
+            DoublePlantBlock.placeAt(arena.level(), plant.defaultBlockState(), pos, Block.UPDATE_ALL);
+        } else {
+            arena.setBlock(x, 0, z, plant);
+        }
+        return pos;
+    }
+
+    /**
+     * WHAT: If the blocks under the ice are broken, it falls onto the ones below and breaks the grass there, and its spikes explode there under whoever steps on them.
+     * WHY: RU-24 (Decision: "make them fall on block under if the block they were on is broken").
+     * HOW: Ivaldi's Anvil on a layer of stone. Then some of it is taken away under the spikes, there is grass below, and a husk walks into the hole.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_iceFallsWithItsGround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
+                arena.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        TestPlayer player = arena.player("kratos", 0, 1, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, IVALDIS_ANVIL);
+        arena.after(READY, () -> runes.perform(IVALDIS_ANVIL, () -> {
+            RunicEvent grown = runes.told(RunicEvent.Kind.MORE_ICE_GROWS).get(0);
+            List<IceField.Spike> spikes = IceField.spikes(arena.level(), grown.place(), (float) grown.way().x, grown.number(), true);
+            Vec3 spike = arena.relative(spikes.get(spikes.size() - 1).place());
+            arena.expectNear(spike.y, 1, 0.01, "Height of the ice on the stone");
+            int middleX = (int) Math.round(spike.x);
+            int middleZ = (int) Math.round(spike.z);
+            List<BlockPos> grass = new ArrayList<>();
+            for (int x = middleX - 1; x <= middleX + 1; x++) {
+                for (int z = middleZ - 1; z <= middleZ + 1; z++) {
+                    grass.add(plant(arena, x, z, Blocks.GRASS)); // in the place of the stone
+                }
+            }
+            arena.after(12, () -> {
+                BlockPos below = arena.block(middleX, 0, middleZ);
+                arena.expect(arena.level().getBlockState(below).isAir(), "The ice should have fallen into the hole and broken the grass there");
+                Husk husk = arena.dummy(spike.x, 0, spike.z, MUCH);
+                arena.after(12, () -> {
+                    List<RunicEvent> bursts = runes.told(RunicEvent.Kind.SPIKE_BURSTS);
+                    arena.expect(!bursts.isEmpty() && lost(husk) > 0, "The spike should explode under the husk in the hole");
+                    bursts.forEach(burst -> arena.expectNear(arena.relative(burst.place()).y, 0, 0.01, "Height of the spike that exploded"));
                     arena.succeed();
                 });
             });

@@ -1,24 +1,24 @@
 # All arena tests
 
-363 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+365 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
 | Area | Tests | Known mismatches |
 |---|---|---|
-| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 41 |  |
+| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 25 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
-| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 37 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 39 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
-| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 35 |  |
-| [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 15 |  |
-| [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 15 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 37 |  |
+| [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
+| [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -197,6 +197,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_crescentsOnlyGoAhead` | The crescents of the Strike of the Utgard reach everybody in front of the player and nobody behind. | RU-11 |
 | ✔ | `runicAttacks_theAnvilFreezesAndThrows` | The first wave of Ivaldi's Anvil freezes a Draugr in the air, so that he neither walks nor hits; the second one throws him away from the player, also from right in front of them. An iron golem is too heavy to be frozen. | RU-8 RU-12 |
 | ✔ | `runicAttacks_spikesOfIceExplode` | The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds. | RU-12 RU-13 |
+| ✔ | `runicAttacks_iceBreaksGrass` | The ice breaks grass, ferns and flowers where it grows, but neither crops nor saplings, and nothing beyond it. Whoever may not break blocks does not break them with ice either. | RU-24 |
+| ✔ | `runicAttacks_iceFallsWithItsGround` | If the blocks under the ice are broken, it falls onto the ones below and breaks the grass there, and its spikes explode there under whoever steps on them. | RU-24 |
 | ✔ | `runicAttacks_theBlizzardRagesAllAround` | The Breath of Thamur hurts everybody around, also behind the player, and its last gust throws them back. | RU-14 |
 | ✔ | `runicAttacks_theChargeRunsSomebodyThrough` | The Huldra Charge takes the player to the first enemy in the way. The spear goes right through and stays, and the player is free at once. | RU-5 RU-15 RU-17 |
 | ✔ | `runicAttacks_theDeadDropTheirSpears` | If a runic attack kills somebody, its spear stays in the body until that vanishes. Then it stands in the ground there and can still explode. | RU-17 |
