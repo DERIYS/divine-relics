@@ -98,6 +98,7 @@ All numbers are for the default settings.
 - **DS-9** Spears stick in creatures and in blocks, and also explode there. Everybody nearby sees the stuck spears, also players who arrive later. *(Changes)*
 - **DS-10** The explosions do not hurt the wielder or break blocks. *(Guide: "blast of wind that devastates enemies")*
 - **DS-11** Detonating starts a cooldown of 2 seconds per spear, plus 2: 12 seconds after five spears. *(Decision)*
+- **DS-14** Left-handed players have the spear in the left hand, also when they throw it, and everybody sees it there. *(Minecraft)*
 
 ## Runic attacks (RU)
 
