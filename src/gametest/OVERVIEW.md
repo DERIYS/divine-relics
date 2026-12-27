@@ -179,10 +179,10 @@ This list was made from the comments of the tests. If the two ever differ, the c
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `runicAttacks_damageOfTheLightOnes` | Every light runic attack does between 44 and 70 damage to one enemy without armor. All heavy ones do more, see the next test. | RU-3 |
-| ✔ | `runicAttacks_damageOfTheHeavyOnes` | Every heavy runic attack does between 85 and 140 damage to one enemy without armor. | RU-3 |
-| ✔ | `runicAttacks_lightOnesAgainstArmor` | Behind Thor's armor no light runic attack does more than 56 damage. All heavy ones do more, see the next test. | RU-3 |
-| ✔ | `runicAttacks_heavyOnesAgainstArmor` | Behind Thor's armor every heavy runic attack still does more than 56 damage. | RU-3 |
+| ✔ | `runicAttacks_damageOfTheLightOnes` | Every light runic attack does between 26 and 40 damage to one enemy without armor. All heavy ones do more, see the next test. | RU-3 |
+| ✔ | `runicAttacks_damageOfTheHeavyOnes` | Every heavy runic attack does between 50 and 85 damage to one enemy without armor. | RU-3 |
+| ✔ | `runicAttacks_lightOnesAgainstArmor` | Behind Thor's armor no light runic attack does more than 25 damage. All heavy ones do more, see the next test. | RU-3 |
+| ✔ | `runicAttacks_heavyOnesAgainstArmor` | Behind Thor's armor every heavy runic attack still does more than 25 damage. | RU-3 |
 | ✔ | `runicAttacks_sparePlayersAndTeammates` | Another player takes half the damage, a teammate and the owner none. | RU-7 |
 | ✔ | `runicAttacks_wallsStopThem` | Runic attacks do not go through walls. | RU-7 |
 | ✔ | `runicAttacks_lowWallsStopThem` | A wall that is only two blocks high stops them as well: nothing begins on top of it. | RU-7 |
@@ -198,7 +198,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_onlyEnemiesAheadStopTheBeam` | Neither a teammate in the way nor an enemy who presses against the player's back stops the beam. | RU-7 RU-10 |
 | ✔ | `runicAttacks_crescentsOnlyGoAhead` | The crescents of the Strike of the Utgard reach everybody in front of the player and nobody behind. | RU-11 |
 | ✔ | `runicAttacks_theAnvilFreezesAndThrows` | The first wave of Ivaldi's Anvil freezes a Draugr in the air, so that he neither walks nor hits; the second one throws him away from the player, also from right in front of them. An iron golem is too heavy to be frozen. | RU-8 RU-12 |
-| ✔ | `runicAttacks_spikesOfIceExplode` | The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds. | RU-12 RU-13 |
+| ✔ | `runicAttacks_spikesOfIceExplode` | The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: a heart of damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds. | RU-12 RU-13 |
 | ✔ | `runicAttacks_iceBreaksGrass` | The ice breaks grass, ferns and flowers where it grows, but neither crops nor saplings, and nothing beyond it. Whoever may not break blocks does not break them with ice either. | RU-24 |
 | ✔ | `runicAttacks_iceFallsWithItsGround` | If the blocks under the ice are broken, it falls onto the ones below and breaks the grass there, and its spikes explode there under whoever steps on them. | RU-24 |
 | ✔ | `runicAttacks_theBlizzardRagesAllAround` | The Breath of Thamur hurts everybody around, also behind the player, and its last gust throws them back. | RU-14 |

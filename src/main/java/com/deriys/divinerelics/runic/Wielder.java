@@ -132,6 +132,7 @@ public final class Wielder {
     /**
      * A blow. Every one counts, also right after another one.
      *
+     * @param damage as in the settings, before {@link RunicSettings#STRENGTH} and the others that hold for all attacks
      * @param push where it throws the target, in blocks per tick; {@link Vec3#ZERO} leaves their movement alone
      * @return whether it really hurt
      */
@@ -145,7 +146,10 @@ public final class Wielder {
     }
 
     private boolean hit(LivingEntity target, double damage, Element element, Vec3 push, DamageSource source) {
-        double whole = target instanceof Player ? damage * RunicSettings.AGAINST_PLAYERS.get() : damage;
+        double whole = damage * RunicSettings.STRENGTH.get();
+        if (target instanceof Player) {
+            whole *= RunicSettings.AGAINST_PLAYERS.get();
+        }
         if (element == Element.FROST && BladesTargets.isIcy(target)) {
             whole *= RunicSettings.FROST_AGAINST_ICE.get();
         }

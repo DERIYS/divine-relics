@@ -11,6 +11,7 @@ import java.util.Map;
 public final class RunicSettings {
     private static final Map<RunicAttack, IntValue> COOLDOWNS = new EnumMap<>(RunicAttack.class);
 
+    public static DoubleValue STRENGTH;
     public static DoubleValue AGAINST_PLAYERS;
     public static DoubleValue FROST_AGAINST_ICE;
 
@@ -52,6 +53,7 @@ public final class RunicSettings {
 
     /** Adds them to the settings of the mod. */
     public static void define(ForgeConfigSpec.Builder builder) {
+        STRENGTH = damage(builder, "Runic Attack Strength", "How much of the damages below runic attacks really do: 1 is all of it, 0.5 half. Makes all of them stronger or weaker at once.", 0.6D);
         AGAINST_PLAYERS = damage(builder, "Runic Attacks Against Players", "How much of their damage runic attacks do to other players: 1 is all of it, 0.5 half.", 0.5D);
         FROST_AGAINST_ICE = damage(builder, "Runic Frost Against Creatures Of Ice", "How much of their damage the runic attacks of the Leviathan Axe do to Hel Walkers and other creatures of ice.", 0.5D);
 
@@ -60,7 +62,7 @@ public final class RunicSettings {
         WRATH_BLAST = damage(builder, "Wrath of the Frost Ancient Blast Damage", "Damage of the last blast at the end of the beam.", 20.0D);
         rest(builder, RunicAttack.STRIKE_OF_THE_UTGARD, "Strike of the Utgard", 12);
         UTGARD_FIRST = damage(builder, "Strike of the Utgard First Damage", "Damage of the first crescent of frost.", 26.0D);
-        UTGARD_SECOND = damage(builder, "Strike of the Utgard Second Damage", "Damage of the second crescent of frost.", 42.0D);
+        UTGARD_SECOND = damage(builder, "Strike of the Utgard Second Damage", "Damage of the second crescent of frost.", 38.0D);
         rest(builder, RunicAttack.IVALDIS_ANVIL, "Ivaldi's Anvil", 30);
         ANVIL_SLAM = damage(builder, "Ivaldi's Anvil Slam Damage", "Damage of the first shockwave, which freezes everybody in the air.", 26.0D);
         ANVIL_WAVE = damage(builder, "Ivaldi's Anvil Second Wave Damage", "Damage of the second shockwave, when the axe is pulled out of the ground.", 84.0D);
@@ -84,7 +86,7 @@ public final class RunicSettings {
         rest(builder, RunicAttack.FINGER_OF_RUIN, "Finger of Ruin", 60);
         FINGER_ERUPTION = damage(builder, "Finger of Ruin Eruption Damage", "Damage where the whirlwind breaks out of the ground.", 30.0D);
         FINGER_WHIRL = damage(builder, "Finger of Ruin Whirlwind Damage", "Damage to whoever is whirled around, twice a second.", 8.0D);
-        FINGER_WHIRL_HEAVY = damage(builder, "Finger of Ruin Heavy Damage", "The same for those who are too heavy to be lifted.", 16.0D);
+        FINGER_WHIRL_HEAVY = damage(builder, "Finger of Ruin Heavy Damage", "The same for those who are too heavy to be lifted.", 18.0D);
         FINGER_LANDING = damage(builder, "Finger of Ruin Landing Damage", "Damage when somebody hits the ground after the whirlwind has thrown them out.", 12.0D);
 
         rest(builder, RunicAttack.CYCLONE_OF_CHAOS, "Cyclone of Chaos", 15);

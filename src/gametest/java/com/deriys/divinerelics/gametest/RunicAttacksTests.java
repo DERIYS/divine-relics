@@ -72,6 +72,11 @@ public class RunicAttacksTests {
         return target.getMaxHealth() - target.getHealth();
     }
 
+    /** What is left of a damage from the settings, because the strength of all runic attacks is set to 0.6. */
+    private static double really(double damage) {
+        return 0.6D * damage;
+    }
+
     private static String about(double number) {
         return String.format(Locale.ROOT, "%.1f", number);
     }
@@ -126,47 +131,47 @@ public class RunicAttacksTests {
     // ---------------------------------------------------------------- damage
 
     /**
-     * WHAT: Every light runic attack does between 44 and 70 damage to one enemy without armor. All heavy ones do more, see the next test.
+     * WHAT: Every light runic attack does between 26 and 40 damage to one enemy without armor. All heavy ones do more, see the next test.
      * WHY: RU-3 (Decision: "make sure that the heavy ones are more powerful than the light ones").
      * HOW: The six light attacks, one after the other, each against a husk with a lot of health right in front.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_damageOfTheLightOnes(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        tryAll(arena, false, attack -> arena.dummy(0, 0, inFront(attack), MUCH), damage -> expectDamage(arena, damage, 43, 72));
+        tryAll(arena, false, attack -> arena.dummy(0, 0, inFront(attack), MUCH), damage -> expectDamage(arena, damage, 26, 42));
     }
 
     /**
-     * WHAT: Every heavy runic attack does between 85 and 140 damage to one enemy without armor.
+     * WHAT: Every heavy runic attack does between 50 and 85 damage to one enemy without armor.
      * WHY: RU-3 (Decision).
      * HOW: The same with the six heavy attacks. Fire on the victim may add a little.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_damageOfTheHeavyOnes(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        tryAll(arena, true, attack -> arena.dummy(0, 0, inFront(attack), MUCH), damage -> expectDamage(arena, damage, 84, 150));
+        tryAll(arena, true, attack -> arena.dummy(0, 0, inFront(attack), MUCH), damage -> expectDamage(arena, damage, 50, 90));
     }
 
     /**
-     * WHAT: Behind Thor's armor no light runic attack does more than 56 damage. All heavy ones do more, see the next test.
+     * WHAT: Behind Thor's armor no light runic attack does more than 25 damage. All heavy ones do more, see the next test.
      * WHY: RU-3 (Decision).
      * HOW: The six light attacks against an iron golem with the health and armor of Thor.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_lightOnesAgainstArmor(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        tryAll(arena, false, attack -> armored(arena, attack), damage -> expectDamage(arena, damage, 15, 56));
+        tryAll(arena, false, attack -> armored(arena, attack), damage -> expectDamage(arena, damage, 8, 25));
     }
 
     /**
-     * WHAT: Behind Thor's armor every heavy runic attack still does more than 56 damage.
+     * WHAT: Behind Thor's armor every heavy runic attack still does more than 25 damage.
      * WHY: RU-3 (Decision).
      * HOW: The same with the six heavy attacks.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_heavyOnesAgainstArmor(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        tryAll(arena, true, attack -> armored(arena, attack), damage -> expectDamage(arena, damage, 56.01, 130));
+        tryAll(arena, true, attack -> armored(arena, attack), damage -> expectDamage(arena, damage, 25.01, 70));
     }
 
     /**
@@ -189,8 +194,8 @@ public class RunicAttacksTests {
         player.getCapability(TeammatesProvider.TEAMMATES).ifPresent(team -> team.addTeammate(friend.getUUID().toString()));
         RunicPlayer runes = RunicPlayer.of(arena, player, STRIKE_OF_THE_UTGARD);
         arena.after(READY, () -> runes.perform(STRIKE_OF_THE_UTGARD, () -> {
-            arena.expectNear(lost(husk), 68, 0.5, "Damage to the husk");
-            arena.expectNear(lost(other), 34, 0.5, "Damage to another player");
+            arena.expectNear(lost(husk), really(64), 0.5, "Damage to the husk");
+            arena.expectNear(lost(other), really(32), 0.5, "Damage to another player");
             arena.expectNear(lost(friend), 0, 0.01, "Damage to a teammate");
             arena.expectNear(lost(player), 0, 0.01, "Damage to the owner");
             arena.succeed();
@@ -333,7 +338,7 @@ public class RunicAttacksTests {
                 player.hold(Items.STICK);
                 arena.after(30, () -> {
                     arena.expect(runes.onServer().act() == null, "The attack should be over");
-                    arena.expect(lost(husk) < 40, "The second wave should not come any more, but the husk lost " + about(lost(husk)));
+                    arena.expect(lost(husk) < really(40), "The second wave should not come any more, but the husk lost " + about(lost(husk)));
                     arena.succeed();
                 });
             });
@@ -462,8 +467,8 @@ public class RunicAttacksTests {
             letsGo.begin(WRATH_OF_THE_FROST_ANCIENT);
             arena.when(() -> letsGo.time() == 32, letsGo::letGo);
             holds.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
-                arena.expectNear(lost(whole), 64, 0.5, "Damage of the whole beam");
-                arena.expectNear(lost(brief), 28, 4.1, "Damage of a beam that ends early");
+                arena.expectNear(lost(whole), really(64), 0.5, "Damage of the whole beam");
+                arena.expectNear(lost(brief), really(28), really(4.1), "Damage of a beam that ends early");
                 arena.succeed();
             });
         });
@@ -492,10 +497,10 @@ public class RunicAttacksTests {
                 arena.expect(far > 2.0 && far < 4.0, "The beam should be drawn as far as the first husk, but it is " + about(far) + " blocks long");
             });
             one.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
-                arena.expectNear(lost(strong), 64, 0.5, "Damage to the first husk");
+                arena.expectNear(lost(strong), really(64), 0.5, "Damage to the first husk");
                 arena.expectNear(lost(behindStrong), 0, 0.01, "Damage to the one behind it");
                 arena.expect(!weak.isAlive(), "The weak husk should die in the beam");
-                arena.expect(lost(behindWeak) >= 40 && lost(behindWeak) < 60, "After that the beam should reach the one behind it, but that one lost " + about(lost(behindWeak)));
+                arena.expect(lost(behindWeak) >= really(40) && lost(behindWeak) < really(60), "After that the beam should reach the one behind it, but that one lost " + about(lost(behindWeak)));
                 arena.expect(beamMeets(two, second).equals(List.of(weak.getId(), behindWeak.getId())), "The player's game should be told whom the beam meets");
                 arena.succeed();
             });
@@ -532,7 +537,7 @@ public class RunicAttacksTests {
                 arena.expect(far > 5.5 && far < 8, "The beam should be drawn as far as the husk ahead, but it is " + about(far) + " blocks long");
             });
             runes.perform(WRATH_OF_THE_FROST_ANCIENT, () -> {
-                arena.expectNear(lost(ahead), 64, 0.5, "Damage to the husk ahead");
+                arena.expectNear(lost(ahead), really(64), 0.5, "Damage to the husk ahead");
                 arena.expectNear(lost(friend) + lost(behind), 0, 0.01, "Damage to the teammate and to the husk behind");
                 arena.succeed();
             });
@@ -552,8 +557,8 @@ public class RunicAttacksTests {
         Husk behind = arena.dummy(0, 0, -3, MUCH);
         RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), STRIKE_OF_THE_UTGARD);
         arena.after(READY, () -> runes.perform(STRIKE_OF_THE_UTGARD, () -> {
-            arena.expect(lost(ahead) >= 42, "The husk far ahead should be hit by the second crescent, but lost " + about(lost(ahead)));
-            arena.expectNear(lost(aslant), 68, 0.5, "Damage aslant ahead");
+            arena.expect(lost(ahead) >= really(38), "The husk far ahead should be hit by the second crescent, but lost " + about(lost(ahead)));
+            arena.expectNear(lost(aslant), really(64), 0.5, "Damage aslant ahead");
             arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
             arena.succeed();
         }));
@@ -593,7 +598,7 @@ public class RunicAttacksTests {
                 arena.expect(highest[0] > 0.8, "The wave should lift the Draugr, but he was only " + about(highest[0]) + " blocks high");
                 double walked = Math.hypot(draugr.getX() - frozenAt[0], draugr.getZ() - frozenAt[1]);
                 arena.expect(walked < 0.5, "Frozen solid he should stay where he is, but he moved " + about(walked) + " blocks");
-                arena.expect(lost(draugr) > 0 && lost(draugr) < 26, "Only the first wave should have hurt him, but he lost " + about(lost(draugr)));
+                arena.expect(lost(draugr) > 0 && lost(draugr) < really(26), "Only the first wave should have hurt him, but he lost " + about(lost(draugr)));
             });
             arena.when(() -> runes.time() == 70, () -> {
                 double farther = draugr.distanceTo(player) - before[0];
@@ -604,7 +609,7 @@ public class RunicAttacksTests {
     }
 
     /**
-     * WHAT: The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: 4 damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds.
+     * WHAT: The ice grows from where the axe hits the ground. Whoever walks into its spikes makes one explode: a heart of damage and three seconds frozen solid. Never more than five seconds at once. They are gone after about eight seconds.
      * WHY: RU-12, RU-13 (Decision: "let the center of the ice area be the place the axe hits, not the player's position"; "they must explode make small damage and add 3 seconds of freezing (stacks to max 5s)").
      * HOW: After the attack a husk is put onto five spikes, one after the other, and another husk stands there after ten seconds.
      */
@@ -638,9 +643,9 @@ public class RunicAttacksTests {
             });
             arena.after(110, () -> {
                 int burst = runes.told(RunicEvent.Kind.SPIKE_BURSTS).size();
-                arena.expectNear(first[0], 4, 0.01, "Damage of the first spike");
+                arena.expectNear(first[0], really(4), 0.01, "Damage of the first spike");
                 arena.expect(burst >= 5, "At least five spikes should have exploded, but there were " + burst);
-                arena.expectNear(lost(husk), 4 * burst, 0.01, "Damage of " + burst + " spikes");
+                arena.expectNear(lost(husk), really(4) * burst, 0.01, "Damage of " + burst + " spikes");
                 arena.expect(longest[0] > 60 && longest[0] <= 100, "Nobody should be frozen for more than 100 ticks, but it were " + longest[0]);
             });
             arena.after(200, () -> {
@@ -758,7 +763,7 @@ public class RunicAttacksTests {
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, BREATH_OF_THAMUR);
         arena.after(READY, () -> runes.perform(BREATH_OF_THAMUR, () -> {
-            arena.expectNear(lost(behind), 136, 0.5, "Damage behind the player");
+            arena.expectNear(lost(behind), really(136), 0.5, "Damage behind the player");
             arena.expect(behind.distanceTo(player) > 5, "The last gust should throw the husk back, but it is " + about(behind.distanceTo(player)) + " blocks away");
             arena.expectNear(lost(outside), 0, 0.01, "Damage 12 blocks away");
             arena.succeed();
@@ -800,7 +805,7 @@ public class RunicAttacksTests {
             }
         });
         arena.after(READY, () -> runes.perform(HULDRA_CHARGE, () -> {
-            arena.expectNear(lost(husk), 44, 0.5, "Damage of the charge");
+            arena.expectNear(lost(husk), really(44), 0.5, "Damage of the charge");
             arena.expect(way[0] > 3 && way[0] < 5, "The player should stop right in front of the husk, but went " + about(way[0]) + " blocks");
             arena.expect(freeAt[0] >= 15 && freeAt[0] <= 20, "The player should be free as soon as the charge ends, but it was after " + freeAt[0] + " ticks");
             arena.expect(stuckIn(husk) == 1 && spearsOf(player.getMainHandItem()) == 1, "One spear should stick in the husk, but there are " + stuckIn(husk));
@@ -808,7 +813,7 @@ public class RunicAttacksTests {
             player.setShiftKeyDown(true);
             player.rightClick();
             arena.after(40, () -> {
-                arena.expect(stuckIn(husk) == 0 && lost(husk) > 48, "The spear should explode, but " + stuckIn(husk) + " still stick in the husk, which lost " + about(lost(husk)));
+                arena.expect(stuckIn(husk) == 0 && lost(husk) > really(44) + 4, "The spear should explode, but " + stuckIn(husk) + " still stick in the husk, which lost " + about(lost(husk)));
                 arena.succeed();
             });
         }));
@@ -817,12 +822,13 @@ public class RunicAttacksTests {
     /**
      * WHAT: If a runic attack kills somebody, its spear stays in the body until that vanishes. Then it stands in the ground there and can still explode.
      * WHY: RU-17 (Decision: "after the enemy dies the stuck spears instantly drop on the floor for some reason").
-     * HOW: Huldra Charge against a Draugr, who does not survive it. The blow on the ground comes after the body has vanished.
+     * HOW: Huldra Charge against a wounded Draugr, who does not survive it. The blow on the ground comes after the body has vanished.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void runicAttacks_theDeadDropTheirSpears(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Mob draugr = arena.passive(DREntityTypes.DRAUGR.get(), 0, 0, 5);
+        draugr.setHealth(20);
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, HULDRA_CHARGE);
         arena.after(READY, () -> runes.begin(HULDRA_CHARGE));
@@ -849,7 +855,7 @@ public class RunicAttacksTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void runicAttacks_allSpearsExplodeInTheDying(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Husk husk = arena.dummy(0, 0, 2.6, 72);
+        Husk husk = arena.dummy(0, 0, 2.6, really(66) + 6);
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, THRUST_OF_A_THOUSAND_SOLDIERS);
         boolean[] early = {false};
@@ -929,7 +935,7 @@ public class RunicAttacksTests {
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, THRUST_OF_A_THOUSAND_SOLDIERS);
         arena.after(READY, () -> runes.perform(THRUST_OF_A_THOUSAND_SOLDIERS, () -> {
-            arena.expectNear(lost(husk), 66, 0.5, "Damage of eight stabs and the last thrust");
+            arena.expectNear(lost(husk), really(66), 0.5, "Damage of eight stabs and the last thrust");
             arena.expect(stuckIn(husk) == 4, "Four spears should stick in the husk, but there are " + stuckIn(husk));
             husk.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuck -> arena.expect(stuck.getSpears().stream().allMatch(spear -> spear.form == StuckSpear.Form.FOLDED), "They should be short from the first moment"));
             arena.expect(husk.distanceTo(player) > 4, "The last thrust should throw the husk back, but it is " + about(husk.distanceTo(player)) + " blocks away");
@@ -970,7 +976,7 @@ public class RunicAttacksTests {
                 arena.expect(stopped.size() == 1 && Math.abs(stopped.get(0).place().x - stays[0]) < 0.6, "The area should be at the husk when the first spear falls: " + stopped + ", husk at " + stays[0]);
                 arena.expect(falling.size() == 44, "44 spears should fall, but there were " + falling.size());
                 arena.expect(falling.stream().allMatch(spear -> spear.place().subtract(stopped.get(0).place()).horizontalDistance() < ArtilleryOfTheAncients.WIDE + 1.2), "All spears should fall into the area");
-                arena.expect(lost(husk) >= 20 && lost(husk) <= 100, "The husk should be hit by one to five spears, but lost " + about(lost(husk)));
+                arena.expect(lost(husk) >= really(20) && lost(husk) <= really(100), "The husk should be hit by one to five spears, but lost " + about(lost(husk)));
                 int standing = arena.find(ThrownDraupnirSpear.class).size();
                 arena.expect(standing == 8 && spearsOf(player.getMainHandItem()) == 8, "Eight spears should stay standing, but there are " + standing);
                 player.holdRightClickFor(12, () -> arena.after(20, () -> {
@@ -1044,7 +1050,7 @@ public class RunicAttacksTests {
                 arena.expect(highest[0] > 1.5, "The husk should be lifted, but was only " + about(highest[0]) + " blocks high");
                 arena.after(40, () -> {
                     arena.expect(arena.relative(husk.position()).y < 0.1, "The husk should be back on the ground");
-                    arena.expectNear(lost(husk) - thrownOut[0], 12, 0.5, "Damage of the landing");
+                    arena.expectNear(lost(husk) - thrownOut[0], really(12), 0.5, "Damage of the landing");
                     arena.expect(husk.position().subtract(thrownFrom[0]).horizontalDistance() > 2, "The husk should be thrown out, but only got " + about(husk.position().subtract(thrownFrom[0]).horizontalDistance()) + " blocks far");
                     arena.succeed();
                 });
@@ -1132,7 +1138,7 @@ public class RunicAttacksTests {
         RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), CYCLONE_OF_CHAOS);
         arena.after(READY, () -> runes.perform(CYCLONE_OF_CHAOS, () -> {
             arena.expect(runes.told(RunicEvent.Kind.CYCLONE_HITS).size() == 3, "The blades should hit three times, but did " + runes.told(RunicEvent.Kind.CYCLONE_HITS).size());
-            arena.expect(lost(golem) >= 3 * 18 + 14, "Damage should be at least " + (3 * 18 + 14) + ", but was " + about(lost(golem)));
+            arena.expect(lost(golem) >= really(3 * 18 + 14), "Damage should be at least " + about(really(3 * 18 + 14)) + ", but was " + about(lost(golem)));
             arena.succeed();
         }));
     }
@@ -1152,8 +1158,8 @@ public class RunicAttacksTests {
         player.face(arena.at(0, 1.2, 4));
         RunicPlayer runes = RunicPlayer.of(arena, player, HELIOS_FLARE);
         arena.after(READY, () -> runes.perform(HELIOS_FLARE, () -> arena.after(10, () -> {
-            arena.expect(lost(first) >= 48, "The first husk should take the flare and the explosion, but lost " + about(lost(first)));
-            arena.expect(lost(next) >= 30 && lost(next) < 48, "The one next to it should only take the explosion, but lost " + about(lost(next)));
+            arena.expect(lost(first) >= really(48), "The first husk should take the flare and the explosion, but lost " + about(lost(first)));
+            arena.expect(lost(next) >= really(30) && lost(next) < really(48), "The one next to it should only take the explosion, but lost " + about(lost(next)));
             arena.expectNear(lost(beyond), 0, 0.01, "Damage far behind them");
             arena.succeed();
         })));
@@ -1176,15 +1182,15 @@ public class RunicAttacksTests {
         double[] before = {0, 0};
         arena.after(READY, () -> {
             arena.when(() -> runes.time() == 36, () -> {
-                arena.expect(lost(behind) >= 18 && lost(behind) < 24, "The blade should hit the husk behind the player where it comes down, but that lost " + about(lost(behind)));
+                arena.expect(lost(behind) >= really(18) && lost(behind) < really(24), "The blade should hit the husk behind the player where it comes down, but that lost " + about(lost(behind)));
                 arena.expectNear(lost(between), 0, 0.01, "Damage in between so far");
                 before[0] = arena.relative(behind.position()).z;
                 before[1] = arena.relative(between.position()).z;
             });
             runes.perform(METEORIC_SLAM, () -> arena.after(20, () -> {
-                arena.expect(lost(ahead) >= 90 && lost(ahead) < 100, "Three meteors should hit the husk ahead, but it lost " + about(lost(ahead)));
-                arena.expect(lost(behind) >= 36 && lost(behind) < 46, "The blades should hit the husk behind the player twice, but it lost " + about(lost(behind)));
-                arena.expect(lost(between) >= 18 && lost(between) < 24, "And the one in between once, but it lost " + about(lost(between)));
+                arena.expect(lost(ahead) >= really(90) && lost(ahead) < really(100), "Three meteors should hit the husk ahead, but it lost " + about(lost(ahead)));
+                arena.expect(lost(behind) >= really(36) && lost(behind) < really(46), "The blades should hit the husk behind the player twice, but it lost " + about(lost(behind)));
+                arena.expect(lost(between) >= really(18) && lost(between) < really(24), "And the one in between once, but it lost " + about(lost(between)));
                 arena.expect(arena.relative(behind.position()).z < before[0] - 2 && arena.relative(between.position()).z < before[1] - 2, "Both should be thrown back");
                 arena.expectNear(lost(farBehind), 0, 0.01, "Damage farther behind the player");
                 arena.succeed();
@@ -1205,7 +1211,7 @@ public class RunicAttacksTests {
         Husk behind = arena.dummy(0, 0, -4.5, MUCH);
         RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), NEMEAN_CRUSH);
         arena.after(READY, () -> runes.perform(NEMEAN_CRUSH, () -> {
-            arena.expect(lost(left) >= 84 && lost(right) >= 84, "Both husks should be crushed, but lost " + about(lost(left)) + " and " + about(lost(right)));
+            arena.expect(lost(left) > really(84) - 0.1 && lost(right) > really(84) - 0.1, "Both husks should be crushed, but lost " + about(lost(left)) + " and " + about(lost(right)));
             arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
             arena.expect(runes.told(RunicEvent.Kind.PIECE_FLIES).size() == 8, "Eight burning pieces should fly, but there were " + runes.told(RunicEvent.Kind.PIECE_FLIES).size());
             arena.succeed();
@@ -1238,7 +1244,7 @@ public class RunicAttacksTests {
             player.teleportTo(front.x, front.y, front.z);
             runes.take(IVALDIS_ANVIL);
             runes.perform(IVALDIS_ANVIL, () -> {
-                arena.expect(lost(thor) > lost + 40, "The anvil should hurt Thor, but he only lost " + about(lost(thor) - lost));
+                arena.expect(lost(thor) > lost + 30, "The anvil should hurt Thor, but he only lost " + about(lost(thor) - lost));
                 arena.expect(!frozen[0], "Thor should neither be frozen solid nor carried away");
                 arena.expect(highest[0] < 1.0, "Thor should stay on the ground, but was " + about(highest[0]) + " blocks high");
                 arena.succeed();
