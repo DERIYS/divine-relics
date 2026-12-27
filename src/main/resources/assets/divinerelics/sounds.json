@@ -97,7 +97,7 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_return",
-          "volume": 0.35,
+          "volume": 0.04375,
           "attenuation_distance": 128
         }
       ]

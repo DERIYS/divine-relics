@@ -16,7 +16,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
-| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 39 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
@@ -343,6 +343,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorQuake_disablesBlockingShieldForFiveSeconds` | Who blocks the ground slam (quake) cannot use the shield for five seconds. | TH-9 |
 | ✔ | `thorBlows_parryHalvesThrow` | Parrying with the Guardian Shield halves the throw, costs no health, and the shield is ready again at once, even after the ground slam. | TH-10 |
 | ✔ | `thorAttacks_beginWithTheirWholeSound` | Hammer throw, shockwave and lightning each begin with a sound of their own, which always plays at the same speed. No other of his sounds plays over it. They are heard far away as well, because he uses these attacks from afar. | TH-27 |
+| ✔ | `thorVoice_isHeardFarAway` | What Thor says is also heard far away in the fight, and his death even farther. | TH-31 |
 | ✔ | `thorShockwave_goesThroughEveryShield` | The shockwave costs much health and throws its victim far away. No shield helps against it, not even a parry with the Guardian Shield. | TH-22 |
 | ✔ | `thorShockwave_followsTheTerrain` | The shockwave runs up and down over the terrain, one block at a time, and over ditches. Whoever steps aside is not hit. | TH-22, TH-23 |
 | ✔ | `thorShockwave_crossesDitchesAtAnyAngle` | A wave of lightning crosses a ditch at any angle, as long as its way over it is not longer than two and a half blocks. | TH-22 |

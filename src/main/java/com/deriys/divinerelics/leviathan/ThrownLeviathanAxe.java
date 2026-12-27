@@ -150,24 +150,10 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         return DRSounds.LEVIATHAN_AXE_RETURN.get();
     }
 
-    /**
-     * As far as one hears a trident: that is played with 10, but Minecraft's sounds.json takes a fifth off. The distance of 128 blocks in our sounds.json
-     * belongs to it, so that the subtitle is shown to everybody who hears the axe.
-     */
+    /** 128 blocks, as far as one hears a trident. How loud it is: 8 times the 0.04375 in sounds.json, which is 0.35. */
     @Override
     protected float returningVolume() {
         return 8.0F;
-    }
-
-    /** Only its own sounds need {@link AxeSounds}, a splash does not. */
-    @Override
-    public void playSound(SoundEvent sound, float volume, float pitch) {
-        boolean isOwn = sound == this.returningSound() || sound == this.getDefaultHitGroundSoundEvent();
-        if (isOwn && this.level instanceof ServerLevel world && !this.isSilent()) {
-            AxeSounds.play(world, this.position(), sound, this.getSoundSource(), volume, pitch);
-        } else {
-            super.playSound(sound, volume, pitch);
-        }
     }
 
     @Override

@@ -61,7 +61,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     protected abstract SoundEvent returningSound();
 
-    /** Above 1 it is not louder, but can be heard from farther away: 16 blocks times this. */
+    /** How far away one can hear it: 16 blocks times this. */
     protected float returningVolume() {
         return 15.0F;
     }

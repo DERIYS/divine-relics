@@ -599,11 +599,15 @@ public class LeviathanAxeTests {
         arena.expect(played.size() > which, "The owner of the axe should hear " + sound.getLocation() + " more than " + which + " times");
         Vec3 place = new Vec3(played.get(which).getX(), played.get(which).getY(), played.get(which).getZ());
         double distance = listener.getEyePosition().distanceTo(place);
-        // Minecraft lets recordings in mono fade to nothing on so many blocks, those in stereo not at all.
-        double expected = quieter * Math.min(1.0, trident) * Math.max(0.0, 1.0 - distance / (16.0 * Math.max(1.0, trident)));
+        double expected = quieter * loudness(trident, 16.0, distance);
         double heard = sounds(arena, listener, sound).stream().filter(packet -> place.distanceTo(new Vec3(packet.getX(), packet.getY(), packet.getZ())) < 0.01)
-                .mapToDouble(packet -> Math.min(1.0, packet.getVolume() * volumeInSoundsJson(sound))).findAny().orElse(0.0);
+                .mapToDouble(packet -> loudness(packet.getVolume() * inSoundsJson(sound, "volume", 1.0), inSoundsJson(sound, "attenuation_distance", 16.0), distance)).findAny().orElse(0.0);
         arena.expectNear(heard, expected, 0.03, "How loud " + sound.getLocation() + " is for the player '" + listener.getName().getString() + "', " + blocks(distance) + " away");
+    }
+
+    /** How loud Minecraft plays a sound, from 0 to 1: a volume above 1 only lets it reach farther. Recordings in stereo fade as well, see StereoSounds. */
+    private static double loudness(double volume, double reach, double distance) {
+        return Math.min(1.0, volume) * Math.max(0.0, 1.0 - distance / (reach * Math.max(1.0, volume)));
     }
 
     /** The volume the server has sent this sound with. */
@@ -620,11 +624,11 @@ public class LeviathanAxeTests {
                 .filter(packet -> packet.getSound() == sound && arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())).toList();
     }
 
-    /** The volume that the player's own game multiplies this sound with. */
-    private static double volumeInSoundsJson(SoundEvent sound) {
+    /** What the player's own game reads about this sound. */
+    private static double inSoundsJson(SoundEvent sound, String what, double otherwise) {
         try (Reader reader = Files.newBufferedReader(ModList.get().getModFileById("divinerelics").getFile().findResource("assets", "divinerelics", "sounds.json"))) {
             JsonElement recording = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject(sound.getLocation().getPath()).getAsJsonArray("sounds").get(0);
-            return recording.isJsonObject() && recording.getAsJsonObject().has("volume") ? recording.getAsJsonObject().get("volume").getAsDouble() : 1.0;
+            return recording.isJsonObject() && recording.getAsJsonObject().has(what) ? recording.getAsJsonObject().get(what).getAsDouble() : otherwise;
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

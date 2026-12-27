@@ -383,7 +383,7 @@ public class ThorEntity extends Monster implements IAnimatable {
             this.hasTauntedReturningMjolnirHit = true;
             if (!this.isSilent()) {
                 SoundEvent sound = DRSounds.THOR_AMBIENT_DUMBASS.get();
-                float volume = this.getSoundVolume();
+                float volume = ThorSounds.VOICE;
                 float pitch = this.getVoicePitch();
                 this.level.playSound(player, this.getX(), this.getY(), this.getZ(), sound, SoundSource.HOSTILE, volume, pitch);
                 // A return hit can happen outside Thor's sound radius; notify its victim locally, exactly once.
@@ -498,7 +498,7 @@ public class ThorEntity extends Monster implements IAnimatable {
                     this.resetAmbientInterval();
                     // floorMod on the array length: the persisted short used to overflow into a negative index.
                     this.ambientSoundCount = (short) Math.floorMod(this.ambientSoundCount + 1, AMBIENT_SOUNDS.length);
-                    this.playSound(AMBIENT_SOUNDS[this.ambientSoundCount], this.getSoundVolume(), this.getVoicePitch());
+                    this.playSound(AMBIENT_SOUNDS[this.ambientSoundCount], ThorSounds.VOICE, this.getVoicePitch());
                 }
             }
 
@@ -755,7 +755,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         if (this.level instanceof ServerLevel serverLevel) {
             serverLevel.setWeatherParameters(0, 0, false, false);
             this.music.end();
-            this.level.playSound(null, this.getOnPos(), DRSounds.THOR_DEATH_SOUND.get(), SoundSource.HOSTILE, 2.0f, 1.0f);
+            this.level.playSound(null, this.getOnPos(), DRSounds.THOR_DEATH_SOUND.get(), SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 1.0f);
         }
     }
 
