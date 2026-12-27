@@ -22,7 +22,7 @@ public final class Curves {
     }
 
     /** The value of a table at any moment. */
-    static double at(float[] table, double tick) {
+    public static double at(float[] table, double tick) {
         double place = Mth.clamp(tick * STEPS, 0.0D, table.length - 1.0D);
         int entry = Math.min(table.length - 2, (int) place);
         return table[entry] + (table[entry + 1] - table[entry]) * (place - entry);
@@ -111,7 +111,7 @@ public final class Curves {
     }
 
     /** A curve that never goes beyond its keys, for lengths and places; rounded off a little so that nothing starts or stops dead. */
-    static float[] track(double[][] keys, int entries, int column, double blur) {
+    public static float[] track(double[][] keys, int entries, int column, double blur) {
         int count = keys.length;
         float[] table = new float[entries];
         if (count == 1) {

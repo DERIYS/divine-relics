@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.core.networking.packets.SpearStrikeS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.gametest.support.Arena;
@@ -10,6 +11,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +31,7 @@ import java.util.List;
 /**
  * The Draupnir Spear: throwing copies of it, at most five at a time, blowing them up with shift + right-click, spears that
  * stick in creatures and blocks, the lunge of its melee strikes, its speed, and that nobody can steal it (promises DS-1 to
- * DS-10).
+ * DS-10), and that everybody sees the blow on the ground (DS-13).
  */
 @GameTestHolder("divinerelics")
 @PrefixGameTestTemplate(false)
@@ -303,6 +305,41 @@ public class DraupnirSpearTests {
                 }));
             }));
         }
+    }
+
+    /**
+     * WHAT: Everybody nearby sees how the wielder strikes the ground to detonate, and the first spear explodes 10 ticks after the click.
+     * WHY: DS-13 (Decision).
+     * HOW: A player throws a spear, hits the air and detonates. The test reads what the clients of the wielder, of an onlooker and of somebody
+     * 200 blocks away were told: the onlooker about exactly one blow, by the wielder and at the moment of the click, the others about none.
+     * The wielder's own game does it by itself. Then it measures when the spear explodes.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH)
+    public static void draupnirSpear_everybodySeesTheBlowOnTheGround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wielder = wielder(arena, 0, -5);
+        TestPlayer onlooker = arena.player("onlooker", 6, 0, -6);
+        TestPlayer traveller = arena.player("traveller", 0, 30, -200);
+        traveller.setNoGravity(true); // hovers far away
+        throwSpears(arena, wielder, arena.at(0, 0, 3), 1, () -> arena.after(10, () -> {
+            wielder.swing(InteractionHand.MAIN_HAND);
+            arena.expect(onlooker.messages(SpearStrikeS2CPacket.class).isEmpty(), "Neither a throw nor a hit is a blow on the ground");
+            wielder.setShiftKeyDown(true);
+            arena.after(2, () -> {
+                wielder.rightClick();
+                int click = arena.time();
+                wielder.release();
+                wielder.setShiftKeyDown(false);
+                List<SpearStrikeS2CPacket> seen = onlooker.messages(SpearStrikeS2CPacket.class);
+                arena.expect(seen.size() == 1 && seen.get(0).playerId() == wielder.getId(), "The onlooker should see one blow by the wielder at the moment of the click, but was told about " + seen.size());
+                arena.expect(wielder.messages(SpearStrikeS2CPacket.class).isEmpty(), "The wielder's own game strikes by itself and should not be told, or it would do it twice");
+                arena.expect(traveller.messages(SpearStrikeS2CPacket.class).isEmpty(), "Nobody 200 blocks away needs to know");
+                arena.when(() -> thrownSpears(arena).isEmpty(), () -> {
+                    arena.expectNear(arena.time() - click, 10, 0, "Ticks from the click to the first explosion");
+                    arena.succeed();
+                });
+            });
+        }));
     }
 
     /**

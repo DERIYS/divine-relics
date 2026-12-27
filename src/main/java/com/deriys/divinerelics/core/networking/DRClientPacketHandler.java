@@ -9,6 +9,7 @@ import com.deriys.divinerelics.entities.client.particle.SpearBlast;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
+import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.items.Motosignir;
@@ -114,9 +115,15 @@ public final class DRClientPacketHandler {
         if (level != null) {
             switch (kind) {
                 case BLAST -> SpearBlast.burst(level, place);
-                case STRIKE -> SpearBlast.strike(level, place);
                 case HIT -> SpearBlast.hit(level, place, direction);
             }
+        }
+    }
+
+    public static void handleSpearStrike(int playerId) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            SpearClient.strikes(player);
         }
     }
 

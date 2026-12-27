@@ -5,8 +5,10 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
+import com.deriys.divinerelics.core.networking.packets.SpearStrikeS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
 import com.deriys.divinerelics.entities.client.render.DraupnirSpearItemRenderer;
+import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.runic.RunicTooltip;
@@ -36,9 +38,10 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -46,8 +49,6 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.Consumer;
-
-import static com.deriys.divinerelics.effects.BifrostProtection.findNormVec;
 
 public class DraupnirSpear extends SwordItem {
     public static final int THROW_THRESHOLD_TIME = DivineRelicsCommonConfig.DRAUPNIR_SPEAR_THROW_THRESHOLD.get();
@@ -169,13 +170,12 @@ public class DraupnirSpear extends SwordItem {
             if (thrownCount == THROWN_SPEARS_THRESHOLD - 1) { setDelayTicks(itemStack, 15); }
             return InteractionResultHolder.pass(itemStack);
         } else if (delayTicks == 0 || isShiftDown){
-            BlockPos playerOnPos = player.getOnPos();
-            level.playSound(null, playerOnPos, DRSounds.DRAUPNIR_SPEAR_EXPLOSION_HIT.get(), SoundSource.PLAYERS, 2.0F, getRandomPitch());
             setDelayTicks(itemStack, 10);
             setExplosionState(itemStack, true);
-            if (!level.isClientSide) {
-                Vec2 normVec = findNormVec(player.getLookAngle());
-                showExplosion(level, SpearExplosionParticleS2CPacket.Kind.STRIKE, new Vec3(player.getX() + normVec.x * 0.7, player.getY() + 0.08D, player.getZ() + normVec.y * 0.7), Vec3.ZERO);
+            if (level.isClientSide) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SpearClient.strikes(player));
+            } else {
+                DRMessages.sendToTrackingEntity(new SpearStrikeS2CPacket(player.getId()), player);
             }
             player.getCooldowns().addCooldown(this, 40 * (Math.max(thrownCount, getThrownSpearsCount(itemStack)) + 1));
             return InteractionResultHolder.consume(itemStack);
