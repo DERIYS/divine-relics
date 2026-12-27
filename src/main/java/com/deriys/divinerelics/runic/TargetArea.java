@@ -1,6 +1,5 @@
 package com.deriys.divinerelics.runic;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -70,7 +69,10 @@ public final class TargetArea {
     private Vec3 lookedAt() {
         Vec3 eye = this.strike.player.getEyePosition();
         HitResult hit = this.strike.player.level.clip(new ClipContext(eye, eye.add(this.strike.player.getLookAngle().scale(REACH + 2.0D)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.strike.player));
-        double far = Mth.clamp(hit.getLocation().subtract(eye).horizontalDistance(), LEAST_FAR, REACH);
+        double far = Math.min(hit.getLocation().subtract(eye).horizontalDistance(), REACH);
+        if (far < LEAST_FAR) { // they look at their own feet, or at a wall
+            return this.strike.groundAhead(LEAST_FAR);
+        }
         return this.strike.wielder.onGround(this.strike.feet().add(Wielder.ahead(this.strike.player.getYRot()).scale(far)));
     }
 }

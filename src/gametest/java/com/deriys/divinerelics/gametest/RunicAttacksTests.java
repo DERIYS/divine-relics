@@ -1017,6 +1017,31 @@ public class RunicAttacksTests {
     }
 
     /**
+     * WHAT: Whoever stands right in front of a wall does not get the area behind it.
+     * WHY: RU-7, RU-18 (Decision).
+     * HOW: The Artillery of the Ancients in front of a high wall, with a husk behind it.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theAreaStaysBeforeWalls(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -12; x <= 12; x++) {
+            for (int y = 0; y <= 5; y++) {
+                arena.setBlock(x, y, 2, Blocks.STONE);
+            }
+        }
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("kratos", 0, 0, 0), ARTILLERY_OF_THE_ANCIENTS);
+        arena.dummy(0, 0, 5, MUCH);
+        arena.after(READY, () -> {
+            runes.begin(ARTILLERY_OF_THE_ANCIENTS);
+            arena.after(60, () -> {
+                double z = arena.relative(runes.told(RunicEvent.Kind.AREA_STAYS).get(0).place()).z;
+                arena.expect(z < 2, "The area should be in front of the wall, but is " + about(z) + " blocks ahead");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
      * WHAT: The whirlwind lifts a husk, carries it along and throws it out. An ordinary hit hurts it but does not free it.
      * WHY: RU-19 (Decision: "make sure ... that the whirled mobs and players compatible with hits from mjolnir and other weapons").
      * HOW: A second player hits the husk while it is in the air.
