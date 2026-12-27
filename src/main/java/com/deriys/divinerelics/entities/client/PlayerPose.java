@@ -36,6 +36,8 @@ public final class PlayerPose {
     private static final double PIXEL = Motion.PIXEL;
     /** How high Minecraft puts the feet of a model above the ground, in pixels from the neck. */
     private static final double GROUND = 24.016D;
+    /** Where Minecraft puts the feet of a swimmer, before it lays them down. */
+    private static final Vec3 SWIMS = new Vec3(0.0D, -1.0D, -0.3D);
     /** How far a leg is from the middle, in pixels. */
     private static final double HIP = 1.98D;
     /** So much lower Minecraft draws a sneaking player. */
@@ -46,6 +48,17 @@ public final class PlayerPose {
     public static final double OWN_ARM = 0.74D;
 
     private PlayerPose() {
+    }
+
+    /** How the game lays the player down who swims. Whoever stands is not turned at all. */
+    public static Turn lying(Player player, float partialTick) {
+        float swims = player.getSwimAmount(partialTick);
+        return swims <= 0.0F ? Turn.NONE : Turn.x(swims * (player.isInWater() ? 90.0F + player.getXRot() : 90.0F));
+    }
+
+    /** The same for a place, seen from the player's feet. */
+    public static Vec3 lying(Player player, Turn lying, Vec3 place) {
+        return lying.apply(player.isVisuallySwimming() ? place.add(SWIMS) : place);
     }
 
     public static Turn turn(ModelPart part) {

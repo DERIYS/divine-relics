@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.Wielder;
@@ -49,7 +50,9 @@ record Performer(Player player, RunicAct act, RunicView view) {
         double tick = this.tick(partialTick);
         Motion motion = this.act.motion();
         Motion.Hand hand = motion.hand(right, tick, motion.body(tick).upright(this.view.walks(partialTick)).shoulder(right), motion.stuckAt(right), 0.0D);
-        return new Held(place.add(this.turned(hand.grip, yaw)), this.turned(hand.blade, yaw), this.turned(hand.edge, yaw), part -> place.add(this.turned(hand.link((int) (part * Motion.LINKS)), yaw)));
+        Turn lying = PlayerPose.lying(this.player, partialTick);
+        return new Held(place.add(this.turned(PlayerPose.lying(this.player, lying, hand.grip), yaw)), this.turned(lying.apply(hand.blade), yaw), this.turned(lying.apply(hand.edge), yaw),
+                part -> place.add(this.turned(PlayerPose.lying(this.player, lying, hand.link((int) (part * Motion.LINKS))), yaw)));
     }
 
     /** The weapon as everybody else sees it, in this tick. */
