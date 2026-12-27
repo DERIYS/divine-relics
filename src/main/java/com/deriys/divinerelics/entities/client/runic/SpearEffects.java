@@ -32,15 +32,6 @@ final class SpearEffects implements AttackEffects {
     private static final double TIP = 1.3D;
     private static final int WARM = 0xFFF2CC;
 
-    /** Where spears will fall, on this client. */
-    private static final class Area {
-        private LivingEntity target;
-        private Vec3 place;
-        private Vec3 before;
-        private boolean stays;
-        private int age;
-    }
-
     /** A whirlwind on this client. The server says every now and then where it really is. */
     private static final class Whirl {
         private Vec3 place;
@@ -59,7 +50,8 @@ final class SpearEffects implements AttackEffects {
         }
     }
 
-    private final Map<Player, Area> areas = new WeakHashMap<>();
+    /** Where spears will fall. */
+    private final AreaSigns areas = new AreaSigns(ArtilleryOfTheAncients.WIDE, 105, SUN, GOLD, AIR);
     private final Map<Player, Whirl> whirls = new WeakHashMap<>();
 
     @Override
@@ -233,59 +225,6 @@ final class SpearEffects implements AttackEffects {
             sparkBall(sky, 4.2D, 90, Tone.WIND, new Vec3(0.0D, -0.4D, 0.0D), 14.0D);
             flare(sky, 5.5D, SUN, 12.0D, 1.0D);
             RunicEffects.sound(sky, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 2.0D, 0.7D);
-        });
-    }
-
-    private void lock(Player player, RunicEvent event, LivingEntity target) {
-        Area area = this.areas.get(player);
-        boolean stays = event.kind() == RunicEvent.Kind.AREA_STAYS;
-        if (area == null || area.stays || area.age > 60) {
-            if (stays) {
-                return;
-            }
-            area = new Area();
-            area.place = event.place();
-            area.before = event.place();
-            this.areas.put(player, area);
-            this.show(area);
-        }
-        area.target = target;
-        if (stays) {
-            area.stays = true;
-            area.place = event.place();
-        } else if (target == null) {
-            area.place = event.place();
-        }
-    }
-
-    /** Rings on the ground, and arrows that point to the middle as long as the area still moves. */
-    private void show(Area area) {
-        RunicEffects.every(110, age -> {
-            area.age = age;
-            area.before = area.place;
-            if (!area.stays && area.target != null && area.target.isAlive()) {
-                area.place = area.place.lerp(RunicEffects.onGround(area.target.position()), ArtilleryOfTheAncients.FOLLOWS);
-            }
-        });
-        float[] flat = new float[24];
-        double wide = ArtilleryOfTheAncients.WIDE;
-        RunicEffects.light(105.0D, 0.0D, (canvas, age, part) -> {
-            Vec3 middle = area.before.lerp(area.place, canvas.partialTick);
-            double now = canvas.now();
-            double strong = Curves.smooth(age / 10.0D) * Curves.smooth((1.0D - part) * 4.0D);
-            canvas.shine(middle, wide * 1.25D, area.stays ? RunicEffects.heights(middle, wide * 1.25D) : flat, SUN, 0.26D * strong * (area.stays ? 1.0D : 0.55D + 0.25D * Math.sin(now * 0.8D)));
-            for (int k = 0; k < 3; k++) {
-                Vec3[] ring = new Vec3[17];
-                for (int i = 0; i < ring.length; i++) {
-                    ring[i] = canvas.ground(middle.add(around(now * 0.15D + k * Mth.TWO_PI / 3.0D + i / 16.0D * 1.45D).scale(wide)), middle.y).add(0.0D, 0.08D, 0.0D);
-                }
-                canvas.ribbon(ring, 0.045D, k % 2 == 1 ? AIR : GOLD, 0.8D * strong, false);
-            }
-            for (int k = 0; !area.stays && k < 4; k++) {
-                Vec3 out = around(k * Mth.TWO_PI / 4.0D - now * 0.10D);
-                double inner = wide * (0.42D + 0.05D * Math.sin(now * 0.5D));
-                canvas.dart(canvas.ground(middle.add(out.scale(inner + 0.7D)), middle.y).add(0.0D, 0.09D, 0.0D), canvas.ground(middle.add(out.scale(inner)), middle.y).add(0.0D, 0.09D, 0.0D), 0.07D, SUN, 0.9D * strong);
-            }
         });
     }
 
@@ -578,7 +517,7 @@ final class SpearEffects implements AttackEffects {
                 RunicEffects.sound(front, DRSounds.DRAUPNIR_SPEAR_HIT.get(), 0.6D, 1.1D + 0.05D * stab);
             }
             case LAST_THRUST_HITS -> burst(middle, event.way(), 1.05D);
-            case AREA, AREA_STAYS -> this.lock(player, event, target);
+            case AREA, AREA_STAYS -> this.areas.hear(player, event, event.kind() == RunicEvent.Kind.AREA_STAYS, target);
             case SPEAR_FALLS -> fall(event.place(), event.way(), event.number() == 1);
             case SPEAR_HITS -> {
                 sparkBall(middle, 1.4D, 34, Tone.WIND, new Vec3(0.0D, 0.6D, 0.0D), 9.0D);
