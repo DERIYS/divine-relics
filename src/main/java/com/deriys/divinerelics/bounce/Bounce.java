@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The way of a thrown weapon off what it has hit and into the ground, worked out beforehand. {@link BounceFlight} moves the weapon along it. */
 public interface Bounce {
-    /** How long it stays where it hit before it comes off, in ticks. */
+    /** How long it stays where it hit before it comes off, in ticks. With 0 it comes off in the moment in which it hits, also between two ticks. */
     int hold();
 
     /** From coming off to the ground, in ticks. */

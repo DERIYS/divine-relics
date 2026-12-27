@@ -70,6 +70,21 @@ public final class ThorEffects {
         smash(level, place, UP, 5.0D * power, power, 0.0D);
     }
 
+    /** A thrown Mjölnir comes down after it has bounced off: a ring of light, short bolts over the ground, a few pieces of it. The view stays still, nothing explodes. */
+    private static void thud(ClientLevel level, Vec3 place) {
+        RandomSource random = level.random;
+        double amount = FrostParticle.amount();
+        ring(level, place, ShockRingParticle.Plane.GROUND, UP, 0.3D, 1.8D, 0.13D, ShockRingParticle.LIGHT_BLUE, 6, 0);
+        for (int i = 0; i < 9 * amount; i++) {
+            double angle = Mth.TWO_PI * (i + 0.7D * random.nextDouble()) / (9.0D * amount);
+            Vec3 way = new Vec3(Math.cos(angle), 0.0D, Math.sin(angle));
+            bolt(level, place.add(way.scale(0.2D + 0.5D * random.nextDouble())).add(0.0D, 0.07D, 0.0D), way.scale(0.8D + 1.1D * random.nextDouble()).add(0.0D, 0.16D * random.nextDouble(), 0.0D),
+                    0.024D, 3 + random.nextInt(4), random.nextInt(4));
+        }
+        stones(level, place, 0.2D, (int) (10 * amount), 0.10D, 0.24D);
+        smokeAround(level, place, 0.25D, 8, 0.10D);
+    }
+
     /**
      * @param power 1 for Thor's fists; everything but the rings grows with it
      * @param aside how far the two blows land to the left and to the right of the middle
@@ -341,6 +356,10 @@ public final class ThorEffects {
             });
             event.register(DRParticles.HAMMER_LANDING.get(), (options, level, x, y, z, xWay, yWay, zWay) -> {
                 landing(level, new Vec3(x, y, z), new Vec3(xWay, yWay, zWay).length());
+                return null;
+            });
+            event.register(DRParticles.HAMMER_THUD.get(), (options, level, x, y, z, xWay, yWay, zWay) -> {
+                thud(level, new Vec3(x, y, z));
                 return null;
             });
             event.register(DRParticles.THOR_SLAM.get(), (options, level, x, y, z, xWay, yWay, zWay) -> {

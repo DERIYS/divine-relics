@@ -5,7 +5,10 @@ import com.deriys.divinerelics.recall.ReturningWeapon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
@@ -33,7 +36,9 @@ public final class BounceFlight {
     private final EntityDataAccessor<CompoundTag> syncedPath;
     @Nullable
     private Bounce path;
-    private int age;
+    private double age;
+    /** How it flew in the tick in which it hit. */
+    private Vec3 movement = Vec3.ZERO;
     /** This bounce is over: called back, or the ground is gone. */
     private boolean over;
     /** How it leaned and twisted when it was called back in the middle of a bounce. The way back begins like that. */
@@ -45,15 +50,28 @@ public final class BounceFlight {
         this.syncedPath = syncedPath;
     }
 
-    /** The server's part, when the weapon has hit something. @param bounce the way it takes, or {@code null}: then it just falls */
-    public void begin(@Nullable Bounce bounce) {
+    /**
+     * The server's part, when the weapon has hit something.
+     *
+     * @param bounce   the way it takes, or {@code null}: then it just falls
+     * @param movement how it flew in the tick in which it hit
+     * @param left     which part of that tick (0 to 1) was left then: the bounce has already begun, on the server as on the screens
+     */
+    public void begin(@Nullable Bounce bounce, Vec3 movement, double left) {
         this.path = bounce;
         this.over = bounce == null;
         if (bounce != null) {
-            this.age = -bounce.hold();
+            this.age = left - bounce.hold();
+            this.movement = movement;
             CompoundTag tag = bounce.save();
+            ReturnPath.put(tag, "Movement", movement);
             tag.putLong("Since", this.weapon.level.getGameTime());
             this.weapon.getEntityData().set(this.syncedPath, tag);
+            if (bounce.hold() == 0 && this.weapon.level instanceof ServerLevel level) {
+                // Minecraft would only say so at the beginning of the next tick, but of a hole that an explosion has torn at once. For that long
+                // the weapon would fly on into the hole on every screen, and then jump back.
+                level.getChunkSource().broadcast(this.weapon, new ClientboundSetEntityDataPacket(this.weapon.getId(), this.weapon.getEntityData(), false));
+            }
         }
     }
 
@@ -89,22 +107,35 @@ public final class BounceFlight {
         int elapsed = (int) (this.weapon.level.getGameTime() - tag.getLong("Since"));
         // Whoever has seen it fly also sees the whole bounce, even if the message was slow or the clocks do not agree.
         boolean late = elapsed > LATE && this.weapon.tickCount <= 1;
+        Vec3 hit = ReturnPath.get(tag, "Start");
         WeaponPose start = null;
         if (!late) {
             // Usually the news is faster than the weapon on this screen. Then it first flies the rest of the way, during the tick in which it is held.
-            Vec3 hit = ReturnPath.get(tag, "Start");
             boolean isThere = this.weapon.position().distanceToSqr(hit) < SAME_PLACE * SAME_PLACE;
             start = new WeaponPose(isThere ? this.weapon.position() : hit, this.weapon.getYRot(), 0.0F, this.weapon.angleAtTheHit(), 0.0F);
         }
         this.path = this.weapon.loadBounce(tag, start);
+        this.movement = ReturnPath.get(tag, "Movement");
         this.age = (late ? elapsed - 1 : 0) - this.path.hold();
+        if (!late && this.path.hold() == 0) {
+            // There is no pause that could hide the rest of the way. So it flies on as before and comes off when it gets there.
+            double ticksLeft = hit.subtract(this.weapon.position()).dot(this.movement) / Math.max(1.0E-6D, this.movement.lengthSqr());
+            this.age = -Mth.clamp(ticksLeft, 0.0D, LATE);
+        } else if (this.hasLanded()) {
+            this.weapon.setPos(this.path.still().position()); // all of it is over, and this client has seen nothing of it
+        }
         return true;
+    }
+
+    /** Whether this client follows a bounce, or has heard of one and will do so in its next tick. */
+    public boolean isKnown() {
+        return this.path != null || !this.over && this.weapon.getEntityData().get(this.syncedPath).contains("Since");
     }
 
     /** The movement of the weapon in this tick. Only while it {@link #isFlying}. */
     public Vec3 step() {
         this.age++;
-        return this.path.pose(this.age).position().subtract(this.weapon.position());
+        return this.at(this.age).position().subtract(this.weapon.position());
     }
 
     /** The time goes on for a weapon that still quivers as well. */
@@ -155,7 +186,19 @@ public final class BounceFlight {
 
     /** How the weapon is turned {@code partialTick} after the last tick. */
     public WeaponPose pose(float partialTick) {
-        return this.path.pose(this.time(partialTick));
+        return this.at(this.time(partialTick));
+    }
+
+    /** Before it comes off, it is still on its way to what it hits. */
+    private WeaponPose at(double age) {
+        WeaponPose pose = this.path.pose(age);
+        return age >= 0.0D ? pose : new WeaponPose(pose.position().add(this.movement.scale(age)), pose.yaw(), pose.lean(), pose.angle(), pose.twist());
+    }
+
+    /** The way it follows, or {@code null} if it does not bounce, or this client has not heard of it. */
+    @Nullable
+    public Bounce path() {
+        return this.path;
     }
 
     /** How it was turned before that, for the streaks behind it. */
@@ -175,7 +218,7 @@ public final class BounceFlight {
 
     /** How the weapon is turned after this tick. */
     public WeaponPose current() {
-        return this.hasLanded() ? this.path.still() : this.path.pose(this.age);
+        return this.hasLanded() ? this.path.still() : this.at(this.age);
     }
 
     /** How it leans and twists in case it is called back now. */

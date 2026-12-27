@@ -9,9 +9,9 @@ decisions. All tests are listed in [OVERVIEW.md](OVERVIEW.md).
 
 | | |
 |---|---|
-| Tests | 379, in 19 classes |
-| Promises covered | 213 of 215. Missing: LA-9, the axe's return speed setting, because settings are only read when the game starts, and RU-6, how calm the body stays, because that is up to the player's own game (RunicMotionTest and PlayerPoseTest check it) |
-| As intended | all 379 |
+| Tests | 386, in 19 classes |
+| Promises covered | 214 of 216. Missing: LA-9, the axe's return speed setting, because settings are only read when the game starts, and RU-6, how calm the body stays, because that is up to the player's own game (RunicMotionTest and PlayerPoseTest check it) |
+| As intended | all 386 |
 | Known mismatches | none |
 
 None of this is part of the released mod file.

@@ -1,12 +1,12 @@
 # All arena tests
 
-379 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+386 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
 | Area | Tests | Known mismatches |
 |---|---|---|
-| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
+| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 58 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
@@ -16,7 +16,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
-| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 39 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
@@ -33,8 +33,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnir_strikesEverybodyWithinFiveBlocks` | Where the thrown hammer lands, everybody within 5 blocks is hurt and thrown back, much further than by a normal blow, and lightning strikes. Who stands further away is left alone. | MJ-1 |
 | ✔ | `mjolnir_strikeReachesBehindTheVictim` | The strike reaches equally far to all sides of the creature that was hit, also behind it. | MJ-1 |
 | ✔ | `mjolnir_restsQuietlyOnTheScreen` | After the impact the hammer rests quietly on the player's screen, wherever it is stuck. | MJ-20 |
-| ✔ | `mjolnir_neverEndsUpInsideOfBlocks` | The hammer smashes the first block it hits and then sticks out of the next one. It never ends up inside of blocks, where it could hardly be seen. | MJ-21 |
-| ✔ | `mjolnir_fallsWhenItsBlockIsGone` | When the blocks around the resting hammer are gone, it falls down and lies on the ground. It does not float. | MJ-21 |
+| ✔ | `mjolnir_neverEndsUpInsideOfBlocks` | Wherever the hammer hits, it ends up standing on a block. It never ends up inside of blocks, where it could hardly be seen. | MJ-21 |
+| ✔ | `mjolnir_fallsWhenItsBlockIsGone` | When the ground under the hammer is gone, it falls down and lies on the next one. It does not float. | MJ-21 |
+| ✔ | `mjolnir_bouncesOffTheBlocksItHits` | A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a pause, gets slower and slower on its way up, falls like a bolt and stands on the ground on its head. The owner sees all of that, without jumps, and it is no second blow. | MJ-31 |
+| ✔ | `mjolnir_everyBounceIsDifferent` | No two bounces are the same. | MJ-31 |
+| ✔ | `mjolnir_bouncesInsideANarrowTunnel` | Where there is no room, the bounce is smaller: the hammer does not end up in a wall or on the other side of it. | MJ-31 |
+| ✔ | `mjolnir_canBeCalledInTheMiddleOfABounce` | The hammer can be called back at any moment of the bounce, and flies off from there without a jump. | MJ-3 MJ-31 |
+| ✔ | `mjolnir_isNotLostInTheMiddleOfABounce` | A hammer that is saved and loaded again in the middle of a bounce is not lost: it falls to the ground and can be called. | MJ-15 MJ-31 |
+| ✔ | `mjolnir_pullsItsOwnerInTheMiddleOfABounce` | The hammer also pulls its owner while it bounces: they catch it and land unhurt. | MJ-28 MJ-31 |
 | ✔ | `mjolnir_hitsEverybodyInItsPath` | The flying hammer goes through everybody in its way and hits each of them. | MJ-2 MJ-10 |
 | ✔ | `mjolnir_fourLightningBoltsOnALonelyTarget` | Four lightning bolts come down when the hammer hits a single creature. | MJ-11 |
 | ✔ | `mjolnir_fourLightningBoltsOnTheGround` | Four lightning bolts come down when the hammer hits the ground. | MJ-11 |
@@ -65,7 +71,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnir_canBeThrownTwiceBeforeTheLanding` | Whoever has been pulled to the hammer and caught it in the air can throw it once more and be pulled again before they land. After the second catch it needs its rest. | MJ-28 |
 | ✔ | `mjolnir_pullsItsOwnerFromFarAway` | The hammer can pull its owner from as far away as it can be, almost 100 blocks, and does not turn back while it does so. | MJ-28, MJ-15 |
 | ✔ | `mjolnir_comesBackInTheMiddleOfAPull` | Whoever is pulled along can also call the hammer back. That ends the pull, and with the hammer in the hand they still land unhurt. | MJ-28, MJ-6 |
-| ✔ | `mjolnir_pullsItsOwnerOntoTheWall` | The hammer also pulls its owner when it sticks in a wall, and they climb onto the edge above it. | MJ-28 |
+| ✔ | `mjolnir_pullsItsOwnerOntoTheWall` | While the hammer pulls its owner, it does not bounce off the wall it hits: it sticks there, and they climb onto the edge above it. | MJ-28 |
 | ✔ | `mjolnir_pullBreaksThroughBlocks` | Whoever is pulled to the hammer smashes the blocks in their way, but not chests, and nothing where they are not allowed to build. | MJ-30 |
 | ✔ | `mjolnir_landingSmashesTheGround` | Whoever comes down after a pull with the hammer smashes the ground like Thor, the faster the harder, in creative mode as well. | MJ-29 |
 | ✔ | `mjolnir_sneakingDiverIsNotPutBackUp` | Whoever dives and still sneaks when they reach the ground lands at once: they are not put back up, and effects and lightning come together. | MJ-29 |
@@ -356,6 +362,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thor_sendsShockwaveAfterCatchingHisHammer` | When Thor has caught his hammer after a throw and the enemy is still far away, he mostly sends a shockwave next. | TH-26 |
 | ✔ | `thorHammer_returnsAndIsThrownAgain` | Thor's thrown hammer hits far targets and comes back to him, and he can throw it again and again. | TH-11 |
 | ✔ | `thorHammer_comesBackIntoHisLeftHand` | Thor is left-handed: his hammer comes back in a curve on his left side, right into his left hand. | TH-28 |
+| ✔ | `thorHammer_doesNotBounceOff` | Thor's hammer does not bounce off like a player's: at a wall as well it turns back to him at once. | MJ-31 TH-11 |
 | ✔ | `thorHammer_cannotBeTaken` | Nobody can take Thor's hammer: not by touching it, not by calling it, not even in creative mode. | TH-11 |
 | ✔ | `thorHammer_cannotBeTakenAfterHisDeath` | Nobody gets Thor's hammer either when he dies while it is flying. | TH-11 |
 | ✔ | `thorHammer_respectsMobGriefing` | Thor's hammer smashes blocks on its way back, but not when the game rule mobGriefing is off. | TH-12 |

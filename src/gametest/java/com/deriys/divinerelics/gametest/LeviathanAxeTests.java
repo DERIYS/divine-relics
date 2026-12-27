@@ -1,11 +1,8 @@
 package com.deriys.divinerelics.gametest;
 
-import com.deriys.divinerelics.entities.client.render.ReturnPose;
-import com.deriys.divinerelics.bounce.WeaponPose;
-import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.gametest.support.Arena;
-import com.deriys.divinerelics.gametest.support.ClientCopy;
+import com.deriys.divinerelics.gametest.support.BounceWatch;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.gametest.support.WayBack;
 import com.deriys.divinerelics.init.DREffects;
@@ -19,7 +16,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -36,7 +32,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
-import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -44,7 +39,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -626,7 +620,7 @@ public class LeviathanAxeTests {
         List<Husk> bystanders = List.of(arena.dummy(-1.4, 0, 2.6, 200), arena.dummy(1.4, 0, 2.6, 200));
         owner.hold(axe());
         throwAt(arena, owner, victim.position().add(0, 1.3, 0), () -> followBounce(arena, owner, 10, bounce -> {
-            Vec3 end = arena.relative(bounce.axe.position());
+            Vec3 end = arena.relative(bounce.weapon.position());
             arena.expect(victim.getHealth() < 200, "Set-up: the axe should have hit the husk");
             arena.expect(bounce.highest > 2.3, "It should bounce up, but got only " + bounce.highest + " blocks high");
             arena.expect(end.y > -0.2 && end.y < 0, "Its head should be in the ground, but it is at " + end);
@@ -636,11 +630,11 @@ public class LeviathanAxeTests {
             arena.expect(bounce.farthestJump < 0.4, "It should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
             arena.expect(bounce.farthestFromServer < 0.6, "Client and server should agree where it is, but are " + bounce.farthestFromServer + " blocks apart");
             arena.expect(bystanders.stream().allMatch(husk -> husk.getHealth() == 200), "It should only hurt the husk it was thrown at");
-            Vec3 there = bounce.axe.position();
-            BlockPos light = new BlockPos(bounce.axe.getLightProbePosition(1.0F));
+            Vec3 there = bounce.weapon.position();
+            BlockPos light = new BlockPos(bounce.weapon.getLightProbePosition(1.0F));
             arena.expect(!arena.level().getBlockState(light).isSolidRender(arena.level(), light), "It should not be drawn dark, as if it were inside a block");
             arena.after(40, () -> {
-                arena.expect(bounce.axe.position().equals(there), "It should stay where it landed, but is at " + arena.relative(bounce.axe.position()));
+                arena.expect(bounce.weapon.position().equals(there), "It should stay where it landed, but is at " + arena.relative(bounce.weapon.position()));
                 arena.expect(bounce.screen.entity().position().distanceTo(there) < 0.01, "It should stay there on the screen as well");
                 owner.rightClickWithEmptyHand();
                 arena.after(50, () -> {
@@ -703,7 +697,7 @@ public class LeviathanAxeTests {
             owner.hold(axe());
             Vec3 middle = arena.relative(victim.position());
             throwAt(arena, owner, victim.position().add(0, 1.4, 0), () -> followBounce(arena, owner, 0, bounce -> {
-                Vec3 end = arena.relative(bounce.axe.position());
+                Vec3 end = arena.relative(bounce.weapon.position());
                 arena.expect(victim.getHealth() < 200, "Set-up: the axe should have hit the husk");
                 arena.expect(Math.abs(end.x - middle.x) < 0.5 && end.z < 4 && end.z > -4 && end.y > -0.2 && end.y < 0, "It should land inside the tunnel, on its head, but is at " + end);
                 arena.expect(bounce.farthestJump < 0.4, "It should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
@@ -797,93 +791,14 @@ public class LeviathanAxeTests {
     }
 
     /** Follows the thrown axe of this player, on the server and on their screen, until it has landed. */
-    private static void followBounce(Arena arena, TestPlayer owner, int clockAhead, Consumer<Bounce> afterLanding) {
+    private static void followBounce(Arena arena, TestPlayer owner, int clockAhead, Consumer<BounceWatch<ThrownLeviathanAxe>> afterLanding) {
         watch(arena, owner, clockAhead, bounce -> arena.when(() -> bounce.landed, () -> arena.after(20, () -> afterLanding.accept(bounce))));
     }
 
-    /**
-     * Follows the thrown axe of this player as soon as they can see it.
-     *
-     * @param clockAhead by how many ticks the clock of the player's game differs from the one of the server
-     */
-    private static void watch(Arena arena, TestPlayer owner, int clockAhead, Consumer<Bounce> asSoonAsItFlies) {
+    /** Follows the thrown axe of this player as soon as they can see it. @param clockAhead by how many ticks the clock of the player's game differs from the one of the server */
+    private static void watch(Arena arena, TestPlayer owner, int clockAhead, Consumer<BounceWatch<ThrownLeviathanAxe>> asSoonAsItFlies) {
         ThrownLeviathanAxe axe = thrownAxes(arena).stream().filter(thrown -> thrown.getOwner() == owner).findFirst().orElseThrow();
-        arena.when(() -> ClientCopy.of(owner, axe) != null, () -> {
-            Bounce bounce = new Bounce(arena, owner, axe, clockAhead);
-            arena.everyTick(bounce::tick);
-            asSoonAsItFlies.accept(bounce);
-        });
-    }
-
-    private static final class Bounce {
-        /** The end of the handle, where a jump can be seen best. */
-        private static final double HANDLE_ALONG = 0.356D;
-        private static final double HANDLE_UP = 1.75D;
-
-        private final Arena arena;
-        private final TestPlayer owner;
-        private final ThrownLeviathanAxe axe;
-        private final ClientCopy<ThrownLeviathanAxe> screen;
-        private final int clockAhead;
-        private final List<String> jumps = new ArrayList<>();
-        private Vec3 onServer;
-        private double highest;
-        private double farthestJump;
-        private double farthestFromServer;
-        private int ticks;
-        private int ticksShown;
-        private boolean landed;
-
-        private Bounce(Arena arena, TestPlayer owner, ThrownLeviathanAxe axe, int clockAhead) {
-            this.clockAhead = clockAhead;
-            this.arena = arena;
-            this.owner = owner;
-            this.axe = axe;
-            this.screen = ClientCopy.of(owner, axe);
-            this.onServer = axe.position();
-        }
-
-        private void tick() {
-            if (this.axe.isRemoved()) {
-                return;
-            }
-            WeaponPose before = this.drawn(1.0F);
-            boolean wasFlying = this.axe.dealtDamage;
-            ServerLevelData clock = (ServerLevelData) this.arena.level().getLevelData();
-            clock.setGameTime(clock.getGameTime() + this.clockAhead);
-            this.screen.tick();
-            clock.setGameTime(clock.getGameTime() - this.clockAhead);
-            WeaponPose after = this.drawn(0.0F);
-            double jump = after.point(HANDLE_ALONG, HANDLE_UP).distanceTo(before.point(HANDLE_ALONG, HANDLE_UP));
-            if (wasFlying && jump > 0.05D) {
-                this.jumps.add(String.format(Locale.ROOT, "%.2f in tick %d, from %s to %s", jump, this.ticks, before, after));
-                this.farthestJump = Math.max(this.farthestJump, jump);
-            }
-            if (this.axe.dealtDamage && !this.landed) {
-                this.ticks++;
-                this.ticksShown += this.screen.entity().bounce().isShown() ? 1 : 0;
-                this.highest = Math.max(this.highest, this.arena.relative(this.axe.position()).y);
-                // A client only knows what the server did one tick ago.
-                this.farthestFromServer = Math.max(this.farthestFromServer, Math.min(this.screen.entity().position().distanceTo(this.onServer), this.screen.entity().position().distanceTo(this.axe.position())));
-                this.landed = this.axe.isOnGround;
-            }
-            this.onServer = this.axe.position();
-        }
-
-        /** How the axe is drawn, {@code partialTick} after the last tick. */
-        private WeaponPose drawn(float partialTick) {
-            ThrownLeviathanAxe shown = this.screen.entity();
-            ReturnFlight flight = shown.returnFlight();
-            if (flight.path() != null) {
-                double age = Math.max(0.0D, flight.age() - 1 + partialTick);
-                ReturnPose pose = ReturnPose.axe(flight.path(), age, ReturnFlight.hand(this.owner, 1.0F), flight.restYaw(), flight.restAngle());
-                float bounced = (float) Math.max(0.0D, 1.0D - flight.path().time(age) / 0.25D);
-                bounced = bounced * bounced * (3.0F - 2.0F * bounced);
-                return new WeaponPose(pose.position(), pose.yaw(), shown.bounce().restLean() * bounced, pose.angle(), shown.bounce().restTwist() * bounced);
-            }
-            return shown.bounce().isShown() ? shown.bounce().pose(partialTick)
-                    : new WeaponPose(shown.getPosition(partialTick), Mth.rotLerp(partialTick, shown.yRotO, shown.getYRot()), 0.0F, shown.restingAngle(partialTick), 0.0F);
-        }
+        BounceWatch.start(arena, owner, axe, thrown -> thrown.dealtDamage, clockAhead, asSoonAsItFlies);
     }
 
     // ---------------------------------------------------------------- loyal and never lost

@@ -349,7 +349,8 @@ public final class HammerFlight {
 
     private Vec3 pulled(Player player, Vec3 movement) {
         if (this.momentum == null) {
-            this.momentum = movement;
+            // Whoever stands on the ground does not fall. Gravity would lead the first moment of the pull into it, and they would dig a hole.
+            this.momentum = player.isOnGround() ? movement.multiply(1.0D, 0.0D, 1.0D) : movement;
         }
         ThrownMjolnir hammer = this.hammer(player);
         // A client may not know the hammer (yet), because it is too far away. Then it flies on to where the hammer should be, until the server
@@ -376,7 +377,8 @@ public final class HammerFlight {
         }
         this.momentum = FlightPath.pull(this.momentum, way, this.hammerMotion);
         this.heading = way.normalize();
-        double farthest = this.hammerPlace.distanceTo(centre(player)) - (this.hammerStuck ? SPARED_AROUND_HAMMER : 0.0D);
+        boolean comesDown = hammer != null && hammer.bounce().isFlying(); // the ground it will stand on has to stay as well
+        double farthest = this.hammerPlace.distanceTo(centre(player)) - (this.hammerStuck || comesDown ? SPARED_AROUND_HAMMER : 0.0D);
         if (player instanceof ServerPlayer serverPlayer) {
             BreakThrough.smash(serverPlayer, this.momentum, farthest);
         } else if (player.isLocalPlayer()) {

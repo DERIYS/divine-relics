@@ -203,6 +203,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     /** Ends the way back where it is now. */
     protected void drop() {
+        this.bounce.cancel();
         this.setReturning(false);
         this.setNoPhysics(false);
         this.setNoGravity(false);

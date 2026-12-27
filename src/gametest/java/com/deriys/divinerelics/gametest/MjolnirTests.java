@@ -1,8 +1,11 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.bounce.HammerBounce;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.BounceWatch;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.HammerPull;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
@@ -61,6 +64,8 @@ import java.util.stream.Collectors;
 @GameTestHolder("divinerelics")
 @PrefixGameTestTemplate(false)
 public class MjolnirTests {
+    /** For tests that watch the hammer on a player's screen, see {@link LeviathanAxeTests}. */
+    private static final String ON_SCREENS = "mjolnirOnScreens";
     /** A little longer than the 13 ticks the hammer has to be charged. */
     private static final int FULL_CHARGE = 15;
     /** With this charge the flight lasts as long as it can. */
@@ -204,12 +209,11 @@ public class MjolnirTests {
     }
 
     /**
-     * WHAT: The hammer smashes the first block it hits and then sticks out of the next one. It never ends up inside of blocks,
-     * where it could hardly be seen.
+     * WHAT: Wherever the hammer hits, it ends up standing on a block. It never ends up inside of blocks, where it could hardly be seen.
      * WHY: MJ-21 (Decision: the hammer sometimes disappeared in the ground).
      * HOW: Eight hammers are thrown at once: at the stone ground, at thick walls of dirt, stone, obsidian and netherite blocks, up
-     * against a stone ceiling, and at two stone walls with a husk or a team mate right in front of them. As soon as a hammer lies
-     * still, neither its head nor the middle of its handle may be inside of a block, and the head has to touch one.
+     * against a stone ceiling, and at two stone walls with a husk or a team mate right in front of them. In front of the dirt wall the
+     * ground grows by a block while the hammer is still in the air. As soon as a hammer lies still, neither its head nor the middle of its handle may be inside of a block, and the head has to touch one.
      */
     @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
     public static void mjolnir_neverEndsUpInsideOfBlocks(GameTestHelper helper) {
@@ -224,8 +228,8 @@ public class MjolnirTests {
         targets.put("wall of netherite blocks", arena.at(2, 1.6, 12));
         targets.put("stone wall behind a husk", arena.at(7, 1.6, 12));
         targets.put("stone wall behind a team mate", arena.at(12, 1.6, 12));
-        cube(arena, 18, 8, -9, Blocks.STONE);
-        targets.put("stone ceiling", arena.at(18, 8, -7));
+        cube(arena, 18, 8, -2, Blocks.STONE);
+        targets.put("stone ceiling", arena.at(18, 8, 0));
         arena.dummy(7, 0, 11.4, 1000);
         TestPlayer mate = arena.player("mate", 12, 0, 11.4);
         List<String> buried = new ArrayList<>();
@@ -239,9 +243,18 @@ public class MjolnirTests {
                 scoreboard.addPlayerToTeam(owner.getScoreboardName(), team);
                 scoreboard.addPlayerToTeam(mate.getScoreboardName(), team);
             }
+            if (where.equals("dirt wall")) {
+                arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).hasHit(), () -> arena.after(6, () -> {
+                    for (int x = -15; x <= -11; x++) {
+                        for (int z = 6; z < 12; z++) {
+                            arena.setBlock(x, 0, z, Blocks.STONE);
+                        }
+                    }
+                }));
+            }
             throwAt(arena, owner, target, () -> whenItLies(arena, owner, (hammer, flight) -> {
                 Vec3 head = hammer.position();
-                Vec3 handle = head.subtract(flight.scale(0.5D));
+                Vec3 handle = handleOf(hammer, 0.5D);
                 if (isInBlock(arena, head, 0.01D) || isInBlock(arena, handle, 0.01D)) {
                     buried.add("in the " + where);
                 } else if (!isInBlock(arena, head, 0.1D)) {
@@ -251,43 +264,259 @@ public class MjolnirTests {
             }));
         });
         arena.when(() -> landed.size() == targets.size(), () -> {
-            arena.expect(buried.isEmpty(), "The hammer should stick out of the block it hit, but it ended up " + String.join(", ", buried));
+            arena.expect(buried.isEmpty(), "The hammer should stand on the ground, but it ended up " + String.join(", ", buried));
             arena.succeed();
         });
     }
 
     /**
-     * WHAT: When the blocks around the resting hammer are gone, it falls down and lies on the ground. It does not float.
+     * WHAT: When the ground under the hammer is gone, it falls down and lies on the next one. It does not float.
      * WHY: MJ-21 (Decision: a hammer that was dug out hung in the air until it was called).
-     * HOW: Hammers are thrown high up at walls of dirt, stone and netherite blocks. When they are at rest, the walls vanish. Three
-     * seconds later each hammer has to lie on the ground.
+     * HOW: Hammers are thrown at floors of dirt, stone and netherite blocks, three blocks up. When they are at rest, the floors vanish, and one
+     * more vanishes while its hammer still bounces. Three seconds later each hammer has to lie on the floor of the arena.
      */
     @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
     public static void mjolnir_fallsWhenItsBlockIsGone(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Map<Integer, Block> walls = Map.of(-10, Blocks.DIRT, 0, Blocks.STONE, 10, Blocks.NETHERITE_BLOCK);
+        Map<Integer, Block> floors = Map.of(-15, Blocks.DIRT, -5, Blocks.STONE, 5, Blocks.NETHERITE_BLOCK, 15, Blocks.OBSIDIAN);
         List<String> floating = new ArrayList<>();
         Set<Block> done = new HashSet<>();
-        walls.forEach((x, block) -> {
-            cube(arena, x, 0, 12, block);
-            TestPlayer owner = arena.player("owner", x, 0, -8);
-            throwAt(arena, owner, arena.at(x, 3.6, 12), () -> whenItLies(arena, owner, (hammer, flight) -> {
+        floors.forEach((x, block) -> {
+            floor(arena, x, block);
+            arena.setBlock(x, 2, -8, Blocks.STONE);
+            TestPlayer owner = arena.player("owner", x, 3, -8);
+            BiConsumer<ThrownMjolnir, Vec3> withoutFloor = (hammer, flight) -> {
                 double before = arena.relative(hammer.position()).y;
-                arena.expect(before > 2, "The hammer should be stuck high up in the wall, so this test proves nothing");
-                cube(arena, x, 0, 12, Blocks.AIR);
+                arena.expect(before > 2.9, "The hammer should be on or above its floor, so this test proves nothing");
+                floor(arena, x, Blocks.AIR);
                 arena.after(60, () -> {
                     double height = arena.relative(hammer.position()).y;
-                    if (height > 0.2D) {
-                        floating.add(round(height) + " blocks above the ground where the wall of " + block.getName().getString() + " was");
+                    if (height > 0.2D || !hammer.isStuck()) {
+                        floating.add(round(height) + " blocks above the ground where the floor of " + block.getName().getString() + " was");
                     }
                     done.add(block);
                 });
-            }));
+            };
+            throwAt(arena, owner, arena.at(x, 3, 2), () -> {
+                if (block == Blocks.OBSIDIAN) {
+                    arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).hasHit(), () -> arena.after(5, () -> withoutFloor.accept(hammerOf(arena, owner), Vec3.ZERO)));
+                } else {
+                    whenItLies(arena, owner, withoutFloor);
+                }
+            });
         });
-        arena.when(() -> done.size() == walls.size(), () -> {
-            arena.expect(floating.isEmpty(), "The hammer should fall down without its wall, but hangs " + String.join(", ", floating));
+        arena.when(() -> done.size() == floors.size(), () -> {
+            arena.expect(floating.isEmpty(), "The hammer should fall down without its floor, but hangs " + String.join(", ", floating));
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a
+     * pause, gets slower and slower on its way up, falls like a bolt and stands on the ground on its head. The owner sees all of that, without
+     * jumps, and it is no second blow.
+     * WHY: MJ-31 (Decision).
+     * HOW: Six hammers are thrown at the ground, at walls of dirt, obsidian and bedrock, up against a ceiling, and through a husk at a wall. The test follows
+     * each of them on the server and on three screens until it has landed: one is two ticks behind the server, one level with it and one a tick ahead, as it
+     * happens in the game. It looks at how high the hammer gets, whether it stands still before it comes off, whether it is drawn at the end of every tick
+     * where the next tick begins, and where it stands. Off the ground it has to land beside its own hole. A husk close to that place must feel the impact and nothing after it.
+     */
+    @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
+    public static void mjolnir_bouncesOffTheBlocksItHits(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Map<String, Vec3> targets = new LinkedHashMap<>();
+        targets.put("ground", arena.at(-17, 0, 2));
+        targets.put("dirt wall", arena.at(-9, 1.6, 12));
+        targets.put("obsidian wall", arena.at(-2, 1.6, 12));
+        targets.put("bedrock wall", arena.at(5, 1.6, 12));
+        targets.put("wall behind a husk", arena.at(11, 1.6, 12));
+        targets.put("ceiling", arena.at(17, 6, 1));
+        Map.of(-9, Blocks.DIRT, -2, Blocks.OBSIDIAN, 5, Blocks.BEDROCK, 11, Blocks.BEDROCK).forEach((x, block) -> cube(arena, x, 0, 12, block));
+        cube(arena, 17, 6, -1, Blocks.STONE);
+        target(arena, 11, 0, 5);
+        List<Float> blows = new ArrayList<>();
+        witness(arena, -14, 4, blows);
+        int[] atTheImpact = {0}; // the strike, and the explosion if it reaches that far
+        Set<String> landed = new HashSet<>();
+        targets.forEach((where, target) -> {
+            TestPlayer owner = arena.player("owner", arena.relative(target).x, 0, -8);
+            if (where.equals("ground")) {
+                arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).hasHit(), () -> arena.after(2, () -> atTheImpact[0] = blows.size()));
+            }
+            throwAt(arena, owner, target, () -> List.of(2, 0, -1).forEach(behind -> followBounce(arena, owner, behind, bounce -> {
+                String who = "On a screen " + behind + " ticks behind, the hammer thrown at the " + where;
+                Vec3 end = arena.relative(bounce.weapon.position());
+                double rise = bounce.highest - arena.relative(target).y;
+                arena.expect(where.equals("ceiling") || rise > 1.8D, who + " should bounce up, but gets only " + round(rise) + " blocks higher");
+                arena.expect(bounce.longestPause < 0.5D, who + " should come off at once, but stands still for " + bounce.longestPause + " ticks");
+                arena.expect(bounce.ticks > 7 && bounce.ticks < 26, who + " should land after less than a second, but took " + bounce.ticks + " ticks");
+                arena.expect(bounce.ticksShown > bounce.ticks - 3, "The whole bounce should be seen on a screen " + behind + " ticks behind, but at the " + where + " only " + bounce.ticksShown + " of " + bounce.ticks + " ticks of it were");
+                arena.expect(bounce.farthestJump < 0.4D, who + " should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
+                arena.expect(behind < 0 || bounce.farthestFromServer < 1.2D, "Client and server should agree where it is, but at the " + where + " they are " + bounce.farthestFromServer + " blocks apart");
+                arena.expect(end.y > 0.0D && end.y < 0.1D && isInBlock(arena, bounce.weapon.position(), 0.1D), who + " should stand on the ground, not in its hole, but is at " + end);
+                arena.expect(end.z < 12.0D, who + " should come back from it, but is at " + end);
+                arena.expect(bounce.handle().y > bounce.weapon.getY() + 1.0D, who + " should stand on its head on the screen");
+                landed.add(where + behind);
+            })));
+        });
+        arena.when(() -> landed.size() == 3 * targets.size(), () -> {
+            arena.expect(atTheImpact[0] > 0, "Set-up: the husk beside the hole should feel the impact");
+            arena.expect(blows.size() == atTheImpact[0], "The husk beside the hole should feel the impact and nothing after it, but felt " + blows + ", only " + atTheImpact[0] + " of it at the impact");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: No two bounces are the same.
+     * WHY: MJ-31 (Decision).
+     * HOW: Four players throw their hammers at four walls, all in the same way. The hammers must land in different places, seen from the wall.
+     */
+    @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
+    public static void mjolnir_everyBounceIsDifferent(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<Vec3> places = new ArrayList<>();
+        for (int x : new int[]{-12, -4, 4, 12}) {
+            cube(arena, x, 0, 10, Blocks.BEDROCK);
+            TestPlayer owner = arena.player("owner", x, 0, -8);
+            throwAt(arena, owner, arena.at(x, 1.6, 10), () -> arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).hasHit(), () -> {
+                Vec3 hit = hammerOf(arena, owner).position();
+                whenItLies(arena, owner, (hammer, flight) -> places.add(hammer.position().subtract(hit)));
+            }));
+        }
+        arena.when(() -> places.size() == 4, () -> {
+            for (int i = 0; i < 4; i++) {
+                for (int k = 0; k < i; k++) {
+                    arena.expect(places.get(i).distanceTo(places.get(k)) > 0.02, "The hammers should land in different ways, but land at " + places);
+                }
+            }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Where there is no room, the bounce is smaller: the hammer does not end up in a wall or on the other side of it.
+     * WHY: MJ-31 (Decision).
+     * HOW: Four players stand in four tunnels of bedrock, one block wide and two high, and throw at the end. Each hammer must land inside its tunnel, on its head,
+     * and come back when it is called.
+     */
+    @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
+    public static void mjolnir_bouncesInsideANarrowTunnel(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] back = {0};
+        for (int x : new int[]{-9, -3, 3, 9}) {
+            for (int z = -10; z <= 8; z++) {
+                for (int y = 0; y <= 2; y++) {
+                    arena.setBlock(x - 1, y, z, Blocks.BEDROCK);
+                    arena.setBlock(x + 1, y, z, Blocks.BEDROCK);
+                    if (y == 2 || z == 8) {
+                        arena.setBlock(x, y, z, Blocks.BEDROCK);
+                    }
+                }
+            }
+            TestPlayer owner = arena.player("miner", x, 0, -6);
+            Vec3 middle = arena.relative(owner.position());
+            throwAt(arena, owner, arena.at(x, 1.2, 8), () -> followBounce(arena, owner, 0, bounce -> {
+                Vec3 end = arena.relative(bounce.weapon.position());
+                arena.expect(Math.abs(end.x - middle.x) < 0.5D && end.z < 8.0D && end.z > middle.z && end.y > 0.0D && end.y < 0.1D, "It should land inside the tunnel, on its head, but is at " + end);
+                arena.expect(bounce.farthestJump < 0.4D, "It should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
+                owner.rightClickWithEmptyHand();
+                arena.after(50, () -> {
+                    arena.expect(hammersOf(owner) == 1, "Called back through the tunnel, the hammer should be in the hand");
+                    if (++back[0] == 4) {
+                        arena.succeed();
+                    }
+                });
+            }));
+        }
+    }
+
+    /**
+     * WHAT: The hammer can be called back at any moment of the bounce, and flies off from there without a jump.
+     * WHY: MJ-3, MJ-31 (Guide, Decision).
+     * HOW: Four players throw at walls and call their hammers 1, 5, 10 and 14 ticks after the hit. The test follows them on their screens.
+     */
+    @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
+    public static void mjolnir_canBeCalledInTheMiddleOfABounce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] back = {0};
+        int[] moments = {1, 5, 10, 14};
+        for (int i = 0; i < moments.length; i++) {
+            int x = -12 + 8 * i;
+            int moment = moments[i];
+            cube(arena, x, 0, 10, Blocks.BEDROCK);
+            TestPlayer owner = arena.player("caller", x, 0, -8);
+            throwAt(arena, owner, arena.at(x, 1.6, 10), () -> watch(arena, owner, 0, bounce -> arena.when(bounce.weapon::hasHit, () -> {
+                arena.after(moment, () -> {
+                    arena.expect(!bounce.weapon.isStuck(), "Set-up: " + moment + " ticks after the hit the hammer should still be in the air");
+                    owner.rightClickWithEmptyHand();
+                });
+                arena.after(moment + 50, () -> {
+                    arena.expect(hammersOf(owner) == 1, "Called " + moment + " ticks after the hit, the hammer should be back");
+                    arena.expect(bounce.farthestJump < 0.4D, "Called " + moment + " ticks after the hit, it should fly off smoothly, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
+                    if (++back[0] == moments.length) {
+                        arena.succeed();
+                    }
+                });
+            })));
+        }
+    }
+
+    /**
+     * WHAT: A hammer that is saved and loaded again in the middle of a bounce is not lost: it falls to the ground and can be called.
+     * WHY: MJ-15, MJ-31 (Guide, Decision).
+     * HOW: A player throws at a high wall. Five ticks after the hit the hammer is saved and loaded, as if the server had been restarted. Two seconds later it must lie on the
+     * ground, and it must come when it is called.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
+    public static void mjolnir_isNotLostInTheMiddleOfABounce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("owner", 0, 0, -8);
+        cube(arena, 0, 0, 10, Blocks.BEDROCK);
+        throwAt(arena, owner, arena.at(0, 4, 10), () -> arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).hasHit(), () -> arena.after(5, () -> {
+            arena.expect(!hammerOf(arena, owner).isStuck(), "Set-up: the hammer should still be in the air");
+            saveAndLoad(arena, hammerOf(arena, owner));
+            arena.after(40, () -> {
+                ThrownMjolnir hammer = hammerOf(arena, owner);
+                arena.expect(hammer != null && hammer.isStuck() && arena.relative(hammer.position()).y < 0.2D, "The hammer should lie on the ground, but is " + (hammer == null ? "gone" : "at " + arena.relative(hammer.position())));
+                owner.rightClickWithEmptyHand();
+                arena.after(50, () -> {
+                    arena.expect(hammersOf(owner) == 1, "Called back, the hammer should be in the hand");
+                    arena.succeed();
+                });
+            });
+        })));
+    }
+
+    /**
+     * WHAT: The hammer also pulls its owner while it bounces: they catch it and land unhurt.
+     * WHY: MJ-28, MJ-31 (Decision).
+     * HOW: Two players throw at a high wall and right-click while sneaking, 2 and 9 ticks after the hit. They must have the hammer soon after, and all their health on the ground.
+     */
+    @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
+    public static void mjolnir_pullsItsOwnerInTheMiddleOfABounce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] done = {0};
+        for (int moment : new int[]{2, 9}) {
+            int x = moment == 2 ? -9 : 9;
+            cube(arena, x, 0, 8, Blocks.BEDROCK);
+            TestPlayer owner = arena.player("flyer", x, 0, -14);
+            throwAt(arena, owner, arena.at(x, 4.5, 8), () -> arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).hasHit(), () -> arena.after(moment, () -> {
+                arena.expect(!hammerOf(arena, owner).isStuck(), "Set-up: " + moment + " ticks after the hit the hammer should still be in the air");
+                owner.setShiftKeyDown(true);
+                owner.rightClickWithEmptyHand();
+                owner.setShiftKeyDown(false);
+                int from = arena.time();
+                arena.when(() -> hammersOf(owner) == 1, () -> {
+                    arena.expect(arena.time() - from < 40, "The owner should be with the hammer soon, but it took " + (arena.time() - from) + " ticks");
+                    arena.after(5, () -> arena.when(owner::isOnGround, () -> {
+                        arena.expect(owner.getHealth() == 20, "The owner should land unhurt, but health is " + owner.getHealth());
+                        if (++done[0] == 2) {
+                            arena.succeed();
+                        }
+                    }));
+                });
+            })));
+        }
     }
 
     /**
@@ -729,6 +958,7 @@ public class MjolnirTests {
         backstop(arena, 0);
         List<Float> blows = new ArrayList<>();
         throwAt(arena, owner, arena.at(0, 1, 17), () -> arena.after(30, () -> {
+            layDown(arena, owner, 0, 16);
             Husk inTheWay = witness(arena, 0, 14, blows);
             Husk beside = target(arena, 10, 0, -6); // out of reach of the lightning around the husk in the way
             arena.after(10, () -> {
@@ -769,6 +999,7 @@ public class MjolnirTests {
             long hit = crowd.stream().filter(husk -> husk.getHealth() < 200).count();
             arena.expect(hit == 5, "The hammer should have hit all five husks in its path, but hit " + hit);
             arena.expect(blows.size() == 1, "On the way out the bystander should be struck once, but was struck " + blows.size() + " times");
+            layDown(arena, owner, 0, 16);
             owner.rightClickWithEmptyHand();
             arena.after(60, () -> {
                 arena.expect(hammersOf(owner) == 1, "The hammer should be back");
@@ -1330,7 +1561,7 @@ public class MjolnirTests {
      * WHAT: Whoever is pulled to the hammer smashes the blocks in their way, but not chests, and nothing where they are not allowed to build. They
      * do not dig up the ground they fly over.
      * WHY: MJ-30 (Decision).
-     * HOW: Three hammers stick in a bedrock wall. Then five layers of stone are built between the first one and its owner, a wall of chests in front
+     * HOW: Three hammers lie in front of a bedrock wall. Then five layers of stone are built between the first one and its owner, a wall of chests in front
      * of the second, and stone again in front of the third, whose owner is in adventure mode. The first one must get through without losing much
      * time: as fast as without a wall (30 ticks), and a few more. The hole must be small and the ground in front of it whole. The other two walls
      * must stay complete.
@@ -1382,9 +1613,10 @@ public class MjolnirTests {
     }
 
     /**
-     * WHAT: The hammer also pulls its owner when it sticks in a wall, and they climb onto the edge above it.
+     * WHAT: While the hammer pulls its owner, it does not bounce off the wall it hits: it sticks there, and they climb onto the edge above it.
      * WHY: MJ-28 (Decision).
-     * HOW: A player throws the hammer at the upper part of a wall nine blocks high and is pulled to it. They must end up on top of the wall with the hammer.
+     * HOW: A player throws the hammer at the upper part of a wall nine blocks high and is pulled after it at once. The hammer must stick in the wall, and they must end up on
+     * top of the wall with it.
      */
     @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 300)
     public static void mjolnir_pullsItsOwnerOntoTheWall(GameTestHelper helper) {
@@ -1397,12 +1629,15 @@ public class MjolnirTests {
                 }
             }
         }
-        throwAt(arena, owner, arena.at(0, 7.5, 8), () -> arena.when(() -> flying(arena).stream().anyMatch(ThrownMjolnir::isStuck), () -> {
+        boolean[] stuck = {false};
+        arena.everyTick(() -> stuck[0] |= flying(arena).stream().anyMatch(hammer -> hammer.isStuck() && arena.relative(hammer.position()).y > 5));
+        throwAt(arena, owner, arena.at(0, 7.5, 8), () -> arena.when(() -> hammerOf(arena, owner) != null, () -> {
             owner.setShiftKeyDown(true);
             owner.rightClickWithEmptyHand();
             owner.setShiftKeyDown(false);
             arena.when(() -> hammersOf(owner) == 1, () -> arena.after(5, () -> arena.when(owner::isOnGround, () -> {
                 Vec3 place = arena.relative(owner.position());
+                arena.expect(stuck[0], "The hammer should stick in the wall while it pulls its owner");
                 arena.expect(place.y > 8.9 && place.y < 9.1 && place.z > 7, "The owner should stand on top of the wall, but is at " + place);
                 arena.expect(owner.getHealth() == 20, "The owner should be unhurt, but health is " + owner.getHealth());
                 arena.succeed();
@@ -1767,6 +2002,37 @@ public class MjolnirTests {
             last[0] = hammer.position();
             return still[0] >= 10;
         }, () -> then.accept(hammerOf(arena, owner), flight));
+    }
+
+    /** Follows the thrown hammer of this player on the server and on their screen, which is so many ticks behind. */
+    private static void watch(Arena arena, TestPlayer owner, int behind, Consumer<BounceWatch<ThrownMjolnir>> asSoonAsItFlies) {
+        arena.when(() -> hammerOf(arena, owner) != null, () -> BounceWatch.start(arena, owner, hammerOf(arena, owner), hammer -> hammer.bounce().path() != null, 0, behind, asSoonAsItFlies));
+    }
+
+    /** The same until half a second after it has landed. */
+    private static void followBounce(Arena arena, TestPlayer owner, int behind, Consumer<BounceWatch<ThrownMjolnir>> afterLanding) {
+        watch(arena, owner, behind, bounce -> arena.when(() -> bounce.landed, () -> arena.after(10, () -> afterLanding.accept(bounce))));
+    }
+
+    /** Every bounce ends somewhere else. For tests about the way back, this puts the hammer where that way leads through the right place. */
+    private static void layDown(Arena arena, TestPlayer owner, double x, double z) {
+        ThrownMjolnir hammer = hammerOf(arena, owner);
+        arena.expect(hammer != null && hammer.isStuck(), "Set-up: the hammer should lie on the ground by now");
+        hammer.setPos(arena.at(x, HammerBounce.STANDING, z));
+    }
+
+    /** A place on the handle, so many blocks above the head. */
+    private static Vec3 handleOf(ThrownMjolnir hammer, double up) {
+        return new WeaponPose(hammer.position(), hammer.getYRot(), 0.0F, hammer.restingAngle(1.0F), 0.0F).point(0.0D, up);
+    }
+
+    /** A floor of 9 x 13 blocks whose upper side is three blocks up. */
+    private static void floor(Arena arena, int x, Block block) {
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int z = -3; z <= 9; z++) {
+                arena.setBlock(x + dx, 2, z, block);
+            }
+        }
     }
 
     private static boolean isInBlock(Arena arena, Vec3 place, double margin) {

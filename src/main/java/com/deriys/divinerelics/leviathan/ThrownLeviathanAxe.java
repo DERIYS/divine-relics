@@ -346,7 +346,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             this.setPos(whereItHits(entity, this.position(), movement));
             this.setDeltaMovement(movement.scale(0.001D)); // still enough to know in which direction it was thrown
             if (!this.level.isClientSide) {
-                this.bounce.begin(AxeBounce.choose(this, new WeaponPose(this.position(), this.getYRot(), 0.0F, AxeBounce.EDGE_FIRST, 0.0F), this.random));
+                this.bounce.begin(AxeBounce.choose(this, new WeaponPose(this.position(), this.getYRot(), 0.0F, AxeBounce.EDGE_FIRST, 0.0F), this.random), movement, 0.0D);
             }
         }
         this.playSound(soundEvent, volume, RAND.nextFloat() * 0.15F + 0.925F);

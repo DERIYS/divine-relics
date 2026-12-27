@@ -12,7 +12,7 @@ import java.util.function.DoubleFunction;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The bright streaks behind a weapon on its way back, and behind the axe when it bounces off somebody. They need no memory: the
+ * The bright streaks behind a weapon on its way back, and behind one that bounces off. They need no memory: the
  * {@link ReturnPose} (or {@link WeaponPose}) tells for every moment where the weapon was, so each streak is simply the way of one point of
  * the weapon during the last few ticks.
  *

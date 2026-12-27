@@ -941,6 +941,33 @@ public class ThorFightTests {
     }
 
     /**
+     * WHAT: Thor's hammer does not bounce off like a player's: at a wall as well it turns back to him at once.
+     * WHY: MJ-31 (Decision), TH-11 (Guide).
+     * HOW: Thor throws at a dummy that stands far behind a wall of bedrock. The hammer must hit the wall, never begin to bounce, and be back with him.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorFight", timeoutTicks = 300)
+    public static void thorHammer_doesNotBounceOff(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -6; x <= 6; x++) {
+            for (int y = 0; y < 8; y++) {
+                arena.setBlock(x, y, 4, Blocks.BEDROCK);
+            }
+        }
+        ThorEntity thor = puppet(arena, 0, -10);
+        Husk target = arena.dummy(0, 0, 13, 1000); // out of reach of the strike at the wall
+        boolean[] hit = {false};
+        arena.after(5, () -> thor.startAttack(MJOLNIR_THROW, target));
+        arena.everyTick(() -> arena.find(ThrownMjolnir.class).forEach(hammer -> {
+            hit[0] |= hammer.hasHit();
+            arena.expect(hammer.bounce().path() == null, "Thor's hammer should not bounce off");
+        }));
+        arena.when(() -> hit[0] && thor.hasMjolnir(), () -> {
+            arena.expect(target.getHealth() == 1000, "Set-up: the wall should have stopped the hammer, but the dummy lost " + TestPlayer.lost(target, 1000));
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: Nobody can take Thor's hammer: not by touching it, not by calling it, not even in creative mode.
      * WHY: TH-11 (Changes).
      * HOW: Thor throws at a dummy. Two thieves with empty hands, one in survival and one in creative mode, are put onto the
