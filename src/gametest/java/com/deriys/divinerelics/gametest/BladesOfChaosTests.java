@@ -3,6 +3,7 @@ package com.deriys.divinerelics.gametest;
 import com.deriys.divinerelics.blades.BladesAction;
 import com.deriys.divinerelics.blades.BladesFight;
 import com.deriys.divinerelics.blades.BladesTargets;
+import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.core.networking.packets.BladesActionS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.BladesChargeS2CPacket;
@@ -213,6 +214,75 @@ public class BladesOfChaosTests {
                 arena.expect(!draugr.isAlive(), "One cut should finish it, but it has " + health(draugr));
                 arena.succeed();
             });
+        }));
+    }
+
+    /**
+     * WHAT: Right after the last blow of hook and flight the next cuts hit, without waiting for the blades to come back.
+     * WHY: BC-20 (Decision: "they must be able to attack instantly after the final hit").
+     * HOW: One player pulls a husk past another one, one flies to a golem. Both click as soon as the second blade has cut.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void bladesOfChaos_theNextCutFollowsAtOnce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk pulled = arena.dummy(-8, 0, 8, 100);
+        Husk beside = arena.dummy(-6.6, 0, 1.6, 100);
+        Mob golem = arena.passive(EntityType.IRON_GOLEM, 8, 0, 9);
+        boolean[] done = new boolean[2];
+        LivingEntity[] hooked = {pulled, golem};
+        LivingEntity[] next = {beside, golem};
+        float[] without = {100, 77}; // the golem has taken both blades of the hook before
+        for (int i = 0; i < 2; i++) {
+            int index = i;
+            BladesPlayer blades = BladesPlayer.of(arena, arena.player("kratos" + i, -8 + 16 * i, 0, 0));
+            arena.after(READY, () -> {
+                blades.hook(() -> { });
+                arena.when(() -> blades.fight().act() != null && blades.fight().act().isFree(), () -> {
+                    int began = arena.time();
+                    blades.click();
+                    arena.when(() -> next[index].getHealth() < without[index] - 2, () -> {
+                        arena.expect(hooked[index].getHealth() < 78, "The second blade should have cut into " + hooked[index].getName().getString() + ", but it has " + health(hooked[index]));
+                        arena.expect(arena.time() - began <= 9, "The first cut should hit right after the hook, but it took " + (arena.time() - began) + " ticks");
+                        arena.expect(blades.onServer().act() != null && blades.onServer().act().kind == BladesFight.Kind.CUTS && blades.onServer().hookWait() > 20, "The server should be at the cuts, with the hook resting");
+                        done[index] = true;
+                    });
+                });
+            });
+        }
+        arena.when(() -> done[0] && done[1], arena::succeed);
+    }
+
+    /**
+     * WHAT: If the server is a moment behind when the player goes on after a hook, the second blade still cuts there and kicks the target away.
+     * WHY: BC-4, BC-20 (Decision).
+     * HOW: The message for the cuts comes three ticks before the second blade is due on the server, for a husk and for a golem.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void bladesOfChaos_goingOnAtOnceLosesNoSecondCut(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        LivingEntity[] targets = {arena.dummy(-8, 0, 8, 100), arena.passive(EntityType.IRON_GOLEM, 8, 0, 9)};
+        boolean[] done = new boolean[2];
+        for (int i = 0; i < 2; i++) {
+            int index = i;
+            LivingEntity target = targets[i];
+            BladesPlayer blades = BladesPlayer.of(arena, arena.player("kratos" + i, -8 + 16 * i, 0, 0));
+            arena.after(READY, () -> {
+                blades.hook(() -> { });
+                arena.when(() -> blades.onServer() != null && blades.onServer().act() != null && blades.onServer().act().isHook()
+                        && blades.onServer().act().time() >= Timing.secondCuts(index == 1, blades.onServer().act().far()) - 3.0D, () -> {
+                    arena.expect(target.getHealth() > 90, "The second blade should not have cut yet, but there is " + health(target) + " left");
+                    blades.cheat(BladesAction.of(BladesAction.Type.CUTS));
+                    arena.expect(blades.onServer().act().kind == BladesFight.Kind.CUTS, "The server should allow the cuts");
+                    arena.after(4, () -> {
+                        arena.expect(target.getHealth() < 78, "The second blade should cut into " + target.getName().getString() + " all the same, but it has " + health(target));
+                        done[index] = true;
+                    });
+                });
+            });
+        }
+        arena.when(() -> done[0] && done[1], () -> arena.after(10, () -> {
+            arena.expect(arena.relative(targets[0].position()).z > 3.2, "The kick should throw the husk away, but it is at " + arena.relative(targets[0].position()));
+            arena.succeed();
         }));
     }
 

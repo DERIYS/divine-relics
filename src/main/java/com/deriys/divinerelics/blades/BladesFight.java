@@ -171,10 +171,15 @@ public final class BladesFight {
             return switch (this.kind) {
                 case GUEST -> this.guest.isFree();
                 case CUTS -> false;
-                case PULL, FLY -> this.time >= (this.letGo > 0 ? this.letGo : Timing.secondCuts(this.kind == Kind.FLY, this.far));
+                case PULL, FLY -> this.isUnhooked(0);
                 case MISS -> this.time >= Timing.MISS_COMES_BACK;
                 case WHEEL -> this.letGo > 0 && (this.stopped || this.time >= Timing.strikes(this.letGo));
             };
+        }
+
+        /** The second blade of a hook has cut, or the button was let go: nothing keeps the player from the next attack. */
+        private boolean isUnhooked(int early) {
+            return this.isHook() && this.time >= (this.letGo > 0 ? this.letGo : Timing.secondCuts(this.kind == Kind.FLY, this.far)) - early;
         }
 
         /** Where the attack goes out from if it does not turn with the player. */
@@ -221,7 +226,7 @@ public final class BladesFight {
             };
         }
 
-        private void tick() {
+        void tick() {
             if (this.guest != null) { // it has gone on already
                 this.before = this.guest.before();
                 this.time = this.guest.time();
@@ -262,7 +267,12 @@ public final class BladesFight {
 
     /** Whether nothing that the blades do keeps the player from something new. */
     public boolean isReady(int early) {
-        return this.act == null || this.act.guest != null && this.act.guest.isFree(early);
+        return this.act == null || this.act.guest != null && this.act.guest.isFree(early) || this.act.isUnhooked(early);
+    }
+
+    /** Whether the hook does not have to wait, not even for its own blade that is still on the way back. */
+    boolean mayHook(int early) {
+        return this.hookWait <= early && (this.act == null || !this.act.isHook());
     }
 
     /** The same for a runic attack, which may also follow right after the last blow of another attack. */
@@ -312,7 +322,10 @@ public final class BladesFight {
     /** Follows an action without asking whether it is allowed. */
     public void follow(BladesAction action) {
         switch (action.type()) {
-            case CUTS -> this.begin(new Act(Kind.CUTS));
+            case CUTS -> {
+                this.finish();
+                this.begin(new Act(Kind.CUTS));
+            }
             case CUT -> {
                 if (this.act != null && this.act.kind == Kind.CUTS && this.act.cut < Timing.CUTS) {
                     this.act.back = false;
@@ -346,7 +359,10 @@ public final class BladesFight {
                     this.pending = 0.0F;
                 }
             }
-            case WHEEL -> this.begin(new Act(Kind.WHEEL));
+            case WHEEL -> {
+                this.finish();
+                this.begin(new Act(Kind.WHEEL));
+            }
             case STRIKE, STOP -> {
                 if (this.act != null && this.act.kind == Kind.WHEEL) {
                     this.act.letGo = Mth.clamp(action.tick(), 1, Timing.LONGEST_SPIN);
@@ -441,11 +457,7 @@ public final class BladesFight {
             this.pending = 0.0F;
             this.pulls = HALF;
         }
-        this.pauses();
-    }
-
-    private void pauses() {
-        if (this.act != null) {
+        if (this.act != null && this.act.isHook()) {
             this.act.pause = 1;
         }
     }

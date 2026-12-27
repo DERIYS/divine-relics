@@ -100,9 +100,10 @@ final class BladesView {
     /** Where the target was when the chain began to pull it. */
     @Nullable
     private Vec3 pulledFrom;
-    /** The push of the second cut, as soon as it has landed. */
+    /** Whom the second cut has kicked away, and with what push. They fly on, whatever the player does next. */
     @Nullable
-    private Vec3 kick;
+    private LivingEntity kicked;
+    private Vec3 kick = Vec3.ZERO;
     private int kickedFor;
     private float lastCharge;
     private final List<Deque<BurningPath.Mark>> marks = List.of(new ArrayDeque<>(), new ArrayDeque<>());
@@ -186,26 +187,25 @@ final class BladesView {
      * Instead it is pulled and kicked away right here, in the same way as on the server, and goes back to what the server says a moment later.
      */
     void drag(Player player) {
+        if (this.kicked != null) {
+            this.flyAway();
+            return;
+        }
         BladesFight.Act act = this.fight.act();
         LivingEntity target = act != null && act.kind == BladesFight.Kind.PULL && player.level.getEntity(act.target()) instanceof LivingEntity living ? living : null;
-        if (target == null || act.letGo() > 0 || !target.isAlive() && this.kick == null || target instanceof LocalPlayer) {
+        if (target == null || act.letGo() > 0 || !target.isAlive() || target instanceof LocalPlayer) {
             this.pulledFrom = null;
-            this.kick = null;
             return;
         }
         int from = Timing.dragFrom(act.far());
         int until = Timing.dragUntil(act.far());
         double next = act.time() + 1.0D;
-        if (this.kick == null && this.pulledFrom != null && act.time() >= Timing.secondCuts(false, act.far()) && BladesTargets.hasArrived(player, target)) {
+        if (this.pulledFrom != null && act.time() >= Timing.secondCuts(false, act.far()) && BladesTargets.hasArrived(player, target)) {
             this.kick = BladesTargets.kick(player, target).scale(BladesTargets.gives(target));
             this.pulledFrom = target.position();
+            this.kicked = target;
             this.kickedFor = 0;
-        }
-        if (this.kick != null) {
-            if (this.pulledFrom != null && this.kickedFor < KICK_LASTS) {
-                this.kickedFor++;
-                this.move(target, this.pulledFrom.add(BladesTargets.flown(this.kick, this.kickedFor)));
-            }
+            this.flyAway();
             return;
         }
         if (next < from || next > until + SERVER_IS_BEHIND) {
@@ -218,6 +218,16 @@ final class BladesView {
             this.pulledFrom = target.position();
         }
         this.move(target, this.pulledFrom.lerp(BladesTargets.pulledTo(player.position(), target.position(), target), Motions.dragged(next, from, until)).add(0.0D, Motions.hop(next, from, until), 0.0D));
+    }
+
+    private void flyAway() {
+        if (this.pulledFrom != null && this.kickedFor < KICK_LASTS) {
+            this.kickedFor++;
+            this.move(this.kicked, this.pulledFrom.add(BladesTargets.flown(this.kick, this.kickedFor)));
+        } else {
+            this.pulledFrom = null;
+            this.kicked = null;
+        }
     }
 
     /** From here on only the server knows where the target is, if something is in its way. */

@@ -53,6 +53,9 @@ public final class BladesServer {
     private Vec3 pulledFrom = Vec3.ZERO;
     /** Whether the second blade still has to hit. */
     private boolean secondIsDue;
+    /** A hook whose second blade is due while the player is at the next attack already: their own game is a moment ahead of the server. */
+    @Nullable
+    private BladesFight.Act late;
     /** Whom each of the five cuts has hit already: the cut and the entity in one number. */
     private final List<Long> cutInto = new ArrayList<>();
 
@@ -69,8 +72,16 @@ public final class BladesServer {
     /** A runic attack begins. If the player holds the blades, they are what performs it. */
     public static void perform(ServerPlayer player, BladesFight.Guest guest) {
         if (BladesOfChaos.isHeldBy(player)) {
-            PLAYERS.computeIfAbsent(player, key -> new BladesServer()).fight.perform(guest);
+            BladesServer blades = PLAYERS.computeIfAbsent(player, key -> new BladesServer());
+            blades.keepSecond();
+            blades.fight.perform(guest);
         }
+    }
+
+    /** Something new begins. A second blade that is still on its way hits all the same. */
+    private void keepSecond() {
+        BladesFight.Act act = this.fight.act();
+        this.late = this.secondIsDue && act != null && act.isHook() && act.letGo() == 0 ? act : null;
     }
 
     // ---------------------------------------------------------------- what the players' clients say
@@ -79,9 +90,12 @@ public final class BladesServer {
         BladesServer blades = PLAYERS.computeIfAbsent(player, key -> new BladesServer());
         BladesAction allowed = player.isAlive() && !player.isSpectator() && BladesOfChaos.isReadyIn(player) ? blades.allowed(player, action) : null;
         if (allowed == null) {
-            blades.fight.cancel();
+            blades.cancel();
             DRMessages.sendToTrackingEntityAndSelf(new BladesActionS2CPacket(player.getId(), BladesAction.of(BladesAction.Type.RESET)), player);
             return;
+        }
+        if (allowed.type() == BladesAction.Type.CUTS || allowed.type() == BladesAction.Type.WHEEL) {
+            blades.keepSecond();
         }
         blades.fight.follow(allowed);
         if (allowed.type() == BladesAction.Type.CUTS) {
@@ -96,6 +110,11 @@ public final class BladesServer {
         }
     }
 
+    private void cancel() {
+        this.fight.cancel();
+        this.late = null;
+    }
+
     /** The same action, perhaps corrected, or {@code null} if it can not be. */
     @Nullable
     private BladesAction allowed(ServerPlayer player, BladesAction action) {
@@ -104,8 +123,8 @@ public final class BladesServer {
             case CUTS -> this.isReady() ? action : null;
             case CUT -> act != null && act.kind == BladesFight.Kind.CUTS && act.cut() < Timing.CUTS && act.time() >= Timing.cutEnd(act.cut()) - LEEWAY ? action : null;
             case BACK -> act != null && act.kind == BladesFight.Kind.CUTS ? action : null;
-            case PULL, FLY -> this.isReady() && this.fight.hookWait() <= LEEWAY ? this.checkedHook(player, action) : null;
-            case MISS -> this.isReady() && this.fight.hookWait() <= LEEWAY ? action : null;
+            case PULL, FLY -> this.isReady() && this.fight.mayHook(LEEWAY) ? this.checkedHook(player, action) : null;
+            case MISS -> this.isReady() && this.fight.mayHook(LEEWAY) ? action : null;
             case LET_GO -> act != null && act.isHook() && act.letGo() == 0 ? BladesAction.at(BladesAction.Type.LET_GO, (int) Math.max(action.tick(), Timing.mayLetGo(act.kind == BladesFight.Kind.FLY, act.far()))) : null;
             case WHEEL -> this.isReady() && this.fight.wheelWait() <= LEEWAY ? action : null;
             case STRIKE -> act != null && act.kind == BladesFight.Kind.WHEEL && act.letGo() == 0 && action.tick() >= Timing.SHORTEST_SPIN && act.time() >= action.tick() - LEEWAY
@@ -161,8 +180,11 @@ public final class BladesServer {
 
     private void tick(ServerPlayer player) {
         if (this.fight.act() != null && (!BladesOfChaos.isReadyIn(player) || !player.isAlive())) {
-            this.fight.cancel();
+            this.cancel();
             DRMessages.sendToTrackingEntityAndSelf(new BladesActionS2CPacket(player.getId(), BladesAction.of(BladesAction.Type.RESET)), player);
+        }
+        if (this.late != null) {
+            this.comesLate(player);
         }
         BladesFight.Act act = this.fight.act(); // it may be over after this tick, but its last moments still count
         this.fight.tick();
@@ -243,9 +265,29 @@ public final class BladesServer {
         });
     }
 
+    @Nullable
+    private static LivingEntity target(ServerPlayer player, BladesFight.Act act) {
+        return player.getLevel().getEntity(act.target()) instanceof LivingEntity living && living.isAlive() ? living : null;
+    }
+
+    /** Only the end of a hook, while the player does something else already. */
+    private void comesLate(ServerPlayer player) {
+        LivingEntity target = target(player, this.late);
+        this.late.tick();
+        if (target != null && this.late.kind == BladesFight.Kind.PULL) {
+            this.drag(player, this.late, target);
+        }
+        if (target != null) {
+            this.secondCuts(player, this.late, target);
+        }
+        if (target == null || !this.secondIsDue || this.late.time() >= Timing.secondCuts(this.late.kind == BladesFight.Kind.FLY, this.late.far()) + SECOND_WAITS) {
+            this.late = null;
+        }
+    }
+
     private void hook(ServerPlayer player, BladesFight.Act act) {
         boolean fly = act.kind == BladesFight.Kind.FLY;
-        LivingEntity target = player.getLevel().getEntity(act.target()) instanceof LivingEntity living && living.isAlive() ? living : null;
+        LivingEntity target = target(player, act);
         if (target == null) {
             if (act.letGo() == 0 && act.time() < Timing.tooLateToLetGo(fly, act.far())) {
                 this.letGo(player, act);
@@ -273,6 +315,11 @@ public final class BladesServer {
         } else if (act.letGo() == 0) {
             this.drag(player, act, target);
         }
+        this.secondCuts(player, act, target);
+    }
+
+    private void secondCuts(ServerPlayer player, BladesFight.Act act, LivingEntity target) {
+        boolean fly = act.kind == BladesFight.Kind.FLY;
         double second = Timing.secondCuts(fly, act.far());
         if (this.secondIsDue && act.letGo() == 0 && act.time() >= second && act.time() < second + SECOND_WAITS && BladesTargets.hasArrived(player, target)) {
             this.secondIsDue = false;

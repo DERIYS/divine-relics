@@ -81,6 +81,11 @@ public final class BladesPlayer implements BladesControl.Eyes {
 
     // ---------------------------------------------------------------- what a test can do
 
+    /** One click with the left button. */
+    public void click() {
+        this.clicks++;
+    }
+
     /** So many cuts in a row: clicks as long as there should be more of them. */
     public void cut(int number, Runnable afterwards) {
         this.clicks++;

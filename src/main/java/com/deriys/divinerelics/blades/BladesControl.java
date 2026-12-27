@@ -91,12 +91,12 @@ public final class BladesControl {
         this.letGo(buttons, eyes);
     }
 
-    /** Something new only begins when the blades are ready. */
+    /** Something new only begins when the blades are ready, or right after the last blow of a hook. */
     private void begin(Buttons buttons, Eyes eyes) {
         boolean clicked = buttons.clicks() > 0 || this.ticksSinceEarlyClick <= CLICK_AHEAD;
         this.clicks = 0;
         if (buttons.rightNew() || buttons.right() && this.fight.idle() > REST) {
-            boolean waits = (buttons.sneak() ? this.fight.wheelWait() : this.fight.hookWait()) > 0;
+            boolean waits = buttons.sneak() ? this.fight.wheelWait() > 0 : !this.fight.mayHook(0);
             if (waits) {
                 this.ticksSinceRefusal = buttons.rightNew() ? 0 : this.ticksSinceRefusal;
             } else if (buttons.sneak()) {

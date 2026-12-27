@@ -1,6 +1,6 @@
 # All arena tests
 
-365 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+367 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -8,7 +8,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 |---|---|---|
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
-| [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 25 |  |
+| [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 39 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
@@ -127,6 +127,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `bladesOfChaos_cutsReachLessThanUsualHits` | A cut reaches less far than Minecraft's own hits (3 blocks), also with the step ahead that belongs to it. | BC-18 |
 | ✔ | `bladesOfChaos_theFireGoesOutWithoutHits` | Without new hits the fire on the blades stays for five seconds and is out after five more. A new hit begins the time anew. Cuts into the air do not. | BC-19 |
 | ✔ | `bladesOfChaos_aPullLeavesADraugrOneCut` | After hook and pull a Draugr is still alive, and one normal cut kills it. | BC-4 |
+| ✔ | `bladesOfChaos_theNextCutFollowsAtOnce` | Right after the last blow of hook and flight the next cuts hit, without waiting for the blades to come back. | BC-20 |
+| ✔ | `bladesOfChaos_goingOnAtOnceLosesNoSecondCut` | If the server is a moment behind when the player goes on after a hook, the second blade still cuts there and kicks the target away. | BC-4 BC-20 |
 | ✔ | `bladesOfChaos_lettingGoEarlySavesTheTargetFromTheSecondBlade` | Whoever lets go of the button before the target arrives only does the damage of the hook: the second blade does not cut. | BC-5 |
 | ✔ | `bladesOfChaos_theSecondBladeKicksTheTargetAway` | The second blade kicks whoever was pulled away from the player again, from every distance. | BC-4 |
 | ✔ | `bladesOfChaos_theSecondBladeOnlyHitsWhoHasArrived` | Whoever does not get to the player, because something is in the way, is not hit by the second blade. | BC-4 |

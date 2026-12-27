@@ -22,6 +22,7 @@ class BladesRulesTest {
     private static final Buttons NOTHING = Buttons.NONE;
     private static final Buttons CLICK = new Buttons(true, 1, false, false, false);
     private static final Buttons HOLD_LEFT = new Buttons(true, 0, false, false, false);
+    private static final Buttons HOLD_BOTH = new Buttons(true, 0, true, false, false);
 
     @BeforeAll
     static void settings() {
@@ -306,6 +307,73 @@ class BladesRulesTest {
             assertFalse(cuts.fight.act().isFree());
             cuts.press(NOTHING);
         }
+    }
+
+    /** "After hook or pull player can't attack for a second, they must be able to attack instantly after the final hit." */
+    @Test
+    void theNextAttackBeginsRightAfterTheLastBlowOfAHook() {
+        for (boolean heavy : new boolean[]{false, true}) {
+            for (double far : new double[]{3.0D, 8.0D, 14.0D}) {
+                for (boolean wheel : new boolean[]{false, true}) {
+                    Play play = new Play();
+                    play.aim = new Aim(7, far, heavy, 0.0F);
+                    play.right(false);
+                    BladesFight.Act hook = play.fight.act();
+                    while (!hook.isFree()) {
+                        play.press(HOLD_BOTH);
+                        assertEquals(hook, play.fight.act(), "nothing comes between the two blades");
+                    }
+                    play.fight.secondHits();
+                    if (wheel) {
+                        play.right(true);
+                        play.press(NOTHING);
+                        play.release();
+                        play.right(true);
+                    } else {
+                        play.press(CLICK);
+                    }
+                    assertEquals(wheel ? BladesFight.Kind.WHEEL : BladesFight.Kind.CUTS, play.fight.act().kind, "after a hook over " + far);
+                    assertTrue(play.fight.hookWait() > 35, "the hook rests from now on");
+                    assertEquals(0.5F, play.fight.charge(), 0.001F, "the charge of the hook stays");
+                }
+            }
+        }
+    }
+
+    @Test
+    void anotherHookHasToWaitUntilTheBladesAreReady() {
+        Play play = new Play();
+        play.aim = new Aim(7, 8.0D, false, 0.0F);
+        play.right(false);
+        BladesFight.Act hook = play.fight.act();
+        while (!hook.isFree()) {
+            play.right(false);
+        }
+        play.release();
+        play.right(false);
+        assertEquals(hook, play.fight.act(), "the first hook is still on its way back");
+        assertTrue(play.control.wasJustRefused());
+        play.untilReady();
+        assertEquals(40, play.fight.hookWait());
+    }
+
+    /** Whoever clicks a moment before the second blade cuts does not click in vain, but nothing gets lost either. */
+    @Test
+    void aClickJustBeforeTheLastBlowCounts() {
+        Play play = new Play();
+        play.aim = new Aim(7, 8.0D, false, 0.0F);
+        play.right(false);
+        BladesFight.Act hook = play.fight.act();
+        while (hook.time() < Timing.secondCuts(false, hook.far()) - 2.0D) {
+            play.right(false);
+        }
+        play.press(new Buttons(true, 1, true, false, false));
+        while (play.fight.act() == hook) {
+            assertTrue(hook.time() < Timing.secondCuts(false, hook.far()) + 1.0D, "the cuts should begin right after the second blade");
+            play.right(false);
+        }
+        assertTrue(hook.isFree());
+        assertEquals(BladesFight.Kind.CUTS, play.fight.act().kind);
     }
 
     // ---------------------------------------------------------------- the charge

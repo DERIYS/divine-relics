@@ -66,7 +66,7 @@ All numbers are for the default settings.
 
 - **BC-1** Every click is one cut, five of them are a streak: 7, 7, 7, 7 and 14 damage, the last one with both blades. No cut is lost because the one before was only a moment ago. *(Setting, Decision)*
 - **BC-2** Five cuts kill a Draugr, four do not. *(Decision)*
-- **BC-3** Whoever stops the streak begins again with the first cut. Nothing new begins before the blades are in their ready position again, and only the held blades can hit. *(Decision; Minecraft)*
+- **BC-3** Whoever stops the streak begins again with the first cut. Nothing new begins before the blades are in their ready position again, except right after a hook (BC-20), and only the held blades can hit. *(Decision; Minecraft)*
 - **BC-4** Holding right-click throws a blade up to 14 blocks. It holds on (6 damage) and pulls the target in front of the player. Only when it stands there the second blade cuts (17 damage) and kicks it about two blocks away again. That leaves a Draugr one normal cut. A shield stops it. *(Decision; Minecraft)*
 - **BC-5** Whoever lets go before the target arrives gets no second cut. *(Decision)*
 - **BC-6** Thor and everybody else who is large and heavy stays, and the chain pulls the player there in one low hop, also over a step in the ground. The landing does not hurt. *(Decision)*
@@ -77,12 +77,12 @@ All numbers are for the default settings.
 - **BC-11** The blades gather fire hit by hit. Two whole streaks, or one streak and one pull, charge them, but two pulls do not. A hit against the player takes all of it; a fall does not count. *(Decision)*
 - **BC-12** Charged blades do one and a half times the damage with cuts and hook. *(Decision)*
 - **BC-13** A fire wheel from charged blades does one and a half times a Draugr's health in 3 blocks around (37.5) and one and a quarter times with nine larger ones that follow (31.25). It uses the charge up. *(Decision)*
-- **BC-14** The hook rests for 2 seconds and the fire wheel for 3, from the moment the blades are ready again, and each only for itself. *(Setting, Decision)*
+- **BC-14** The hook rests for 2 seconds and the fire wheel for 3, from the moment the blades are ready again or do something else, and each only for itself. *(Setting, Decision)*
 - **BC-15** Teammates are safe. *(Guide: Yggdrasil Branch)*
 - **BC-16** Only the flight to a heavy target has a hop (BC-6). In all other attacks the player's feet stay on the ground. The body turns and leans only a little, like the game's own players. The view only shakes when something explodes. The legs stay below the body and the feet on the ground, as in RU-6, and whoever rides keeps sitting. *(Decision)*
 - **BC-17** Next to the blades, in whichever hand they are, only the Guardian Shield can be raised, no ordinary shield. It lies on the forearm above the second blade; while it is up, that blade is on the player's back. *(Decision)*
 - **BC-18** A cut reaches 2.5 blocks, measured like Minecraft's own hits, which reach 3. With the small step ahead that belongs to it, it is still less than those. *(Setting, Decision)*
-- **BC-20** An attack holds the player only until its blow has landed: hook and flight until the second blade cuts or the button is let go, the fire wheel until the blade hits the ground. Then the player can walk, run, jump and turn, while the blades go back. *(Decision)*
+- **BC-20** An attack holds the player only until its blow has landed: hook and flight until the second blade cuts or the button is let go, the fire wheel until the blade hits the ground. Then the player can walk, run, jump and turn, while the blades go back. After hook and flight they can also attack again at once, with cuts, the fire wheel or a runic attack; only another hook has to wait. Neither the second cut nor its kick gets lost by that. *(Decision)*
 - **BC-19** If the blades hurt nobody for 5 seconds, their fire begins to go out, and after 5 more it is gone. Every new hit, also by an explosion, begins the 5 seconds anew. A wheel that is already turning keeps what is left. *(Setting, Decision)*
 
 ## Draupnir Spear (DS)
