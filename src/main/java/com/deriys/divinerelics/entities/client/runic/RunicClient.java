@@ -239,7 +239,7 @@ public final class RunicClient {
         }
         RunicView view = VIEWS.get(event.getEntity());
         RunicAct act = view == null ? null : view.fight.act();
-        if (act == null || act.isFree() || event.getEntity().isPassenger()) {
+        if (act == null || !act.holdsFeet() || event.getEntity().isPassenger()) {
             return;
         }
         Input input = event.getInput();

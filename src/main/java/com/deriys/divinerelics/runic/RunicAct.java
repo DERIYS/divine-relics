@@ -68,6 +68,11 @@ public final class RunicAct implements BladesFight.Guest {
         return this.landed || this.brokenOff || this.time >= this.attack.free - early;
     }
 
+    /** Whether the attack takes part of the player's own movement away right now. They may have their feet free and their hands not. */
+    public boolean holdsFeet() {
+        return this.attack.holdsFeet() && !this.isFree();
+    }
+
     /** The Huldra Charge has hit somebody, or stands in front of a wall: it does not go on. */
     public void lands() {
         this.landed = true;

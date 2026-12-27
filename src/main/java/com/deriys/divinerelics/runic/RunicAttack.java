@@ -48,7 +48,7 @@ public enum RunicAttack {
     METEORIC_SLAM(Weapon.BLADES_OF_CHAOS, true, 0.0D, 0.15D, 48, 80, RunicKeys::meteoricSlam, RunicKeys.METEORIC_SLAM_AHEAD, MeteoricSlam::new),
     THUNDERS_DRUM(Weapon.MJOLNIR, false, 0.25D, 0.6D, 41, 62, RunicKeys::thundersDrum, null, ThundersDrum::new),
     RIFT_OF_THRUDHEIM(Weapon.MJOLNIR, true, 0.0D, 0.35D, 32, 70, RunicKeys::riftOfThrudheim, null, RiftOfThrudheim::new),
-    HUNT_OF_MJOLNIR(Weapon.MJOLNIR, false, new double[][]{{0, 0.3D}, {13, 0.9D}}, 0.8D, 45, 62, RunicKeys::huntOfMjolnir, null, HuntOfMjolnir::new),
+    HUNT_OF_MJOLNIR(Weapon.MJOLNIR, false, null, 18.0D, 45, 62, RunicKeys::huntOfMjolnir, null, HuntOfMjolnir::new),
     FALLEN_STAR(Weapon.MJOLNIR, true, new double[][]{{0, 0.15D}, {17, 0.55D}, {46, 1.0D}}, 0.8D, 59, 76, RunicKeys::fallenStar, null, FallenStar::new),
     THUNDERCLAP(Weapon.MJOLNIR, false, 0.2D, 0.5D, 17, 46, RunicKeys::thunderclap, null, Thunderclap::new),
     EYE_OF_THE_STORM(Weapon.MJOLNIR, true, new double[][]{{0, 0.0D}, {21, 0.4D}, {60, 0.0D}}, 0.6D, 68, 90, RunicKeys::eyeOfTheStorm, null, EyeOfTheStorm::new);
@@ -80,9 +80,10 @@ public enum RunicAttack {
 
     public final Weapon weapon;
     public final boolean heavy;
-    /** How much of their speed the player keeps from which moment on. */
+    /** How much of their speed the player keeps from which moment on, or {@code null} if they walk, run and jump as always. */
+    @Nullable
     private final double[][] slow;
-    /** In these ticks the direction of the attack can follow the player's eyes by at most ten times as many degrees each. */
+    /** In these ticks the direction of the attack can follow the player's eyes by at most ten times as many degrees each: 18 is at once. */
     public final double turn;
     /** From here on the player can do whatever they like, while the weapon is still on its way back. */
     public final int free;
@@ -98,7 +99,7 @@ public enum RunicAttack {
         this(weapon, heavy, new double[][]{{0, slow}}, turn, free, duration, keys, ahead, strike);
     }
 
-    RunicAttack(Weapon weapon, boolean heavy, double[][] slow, double turn, int free, int duration, Supplier<Attack> keys, @Nullable double[][] ahead, Supplier<Strike> strike) {
+    RunicAttack(Weapon weapon, boolean heavy, @Nullable double[][] slow, double turn, int free, int duration, Supplier<Attack> keys, @Nullable double[][] ahead, Supplier<Strike> strike) {
         this.weapon = weapon;
         this.heavy = heavy;
         this.slow = slow;
@@ -120,11 +121,19 @@ public enum RunicAttack {
 
     /** How much of their speed the player keeps at a moment, as long as the attack holds them. */
     public double slow(double tick) {
+        if (this.slow == null) {
+            return 1.0D;
+        }
         double slow = this.slow[0][1];
         for (double[] step : this.slow) {
             slow = tick >= step[0] ? step[1] : slow;
         }
         return slow;
+    }
+
+    /** Whether the player can not walk, run and jump as always until its work is done. */
+    boolean holdsFeet() {
+        return this.slow != null;
     }
 
     /** How long it has to rest, in ticks. */

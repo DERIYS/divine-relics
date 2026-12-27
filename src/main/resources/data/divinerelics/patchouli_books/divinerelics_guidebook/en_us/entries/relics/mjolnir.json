@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Light Runes",
-      "text": "$(li)$(l)Thunder's Drum:$() three blows on the ground. Each calls lightning down on up to four enemies ahead.$(li)$(l)Hunt of Mjölnir:$() the hammer jumps from enemy to enemy and comes back.$(li)$(l)Thunderclap:$() nobody ahead of you can move for a moment, then the lightning jumps out of them again."
+      "text": "$(li)$(l)Thunder's Drum:$() three blows on the ground. Each calls lightning down on up to four enemies ahead.$(li)$(l)Hunt of Mjölnir:$() the hammer jumps from enemy to enemy and comes back. You can run and jump meanwhile.$(li)$(l)Thunderclap:$() nobody ahead of you can move for a moment, then the lightning jumps out of them again."
     },
     {
       "type": "patchouli:text",

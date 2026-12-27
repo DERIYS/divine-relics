@@ -78,7 +78,7 @@ class RunicRulesTest {
     @Test
     void someAttacksLetThePlayerWalkSlowly() {
         for (RunicAttack attack : RunicAttack.values()) {
-            assertTrue(attack.slow(0.0D) >= 0.0D && attack.slow(0.0D) < 0.5D, attack.toString());
+            assertTrue(attack == HUNT_OF_MJOLNIR || attack.slow(0.0D) >= 0.0D && attack.slow(0.0D) < 0.5D, attack.toString());
         }
         assertTrue(CYCLONE_OF_CHAOS.slow(0.0D) > 0.0D && HELIOS_FLARE.slow(0.0D) > 0.0D && ARTILLERY_OF_THE_ANCIENTS.slow(0.0D) > 0.0D);
     }
@@ -86,13 +86,29 @@ class RunicRulesTest {
     /** With an empty hand there is nothing that holds the player back. */
     @Test
     void thePlayerIsFasterWhileTheHammerIsAway() {
-        assertEquals(0.3D, HUNT_OF_MJOLNIR.slow(12.0D));
-        assertEquals(0.9D, HUNT_OF_MJOLNIR.slow(13.0D));
         assertEquals(0.15D, FALLEN_STAR.slow(16.0D));
         assertEquals(0.55D, FALLEN_STAR.slow(20.0D));
         assertEquals(1.0D, FALLEN_STAR.slow(50.0D));
         assertEquals(0.4D, EYE_OF_THE_STORM.slow(40.0D));
         assertEquals(0.0D, EYE_OF_THE_STORM.slow(62.0D), "they stand still for the last blow");
+    }
+
+    /** They walk, run, jump and turn as always from its first tick on. All the others hold the player until their work is done. */
+    @Test
+    void onlyTheHuntDoesNotHoldThePlayer() {
+        for (RunicAttack attack : RunicAttack.values()) {
+            RunicFight fight = new RunicFight();
+            fight.follow(RunicAction.begin(attack), 0.0F);
+            fight.tick(90.0F);
+            fight.tick(90.0F);
+            assertEquals(attack == HUNT_OF_MJOLNIR, fight.act().yaw() == 90.0F, attack + " turns with the player at once");
+            while (fight.isBusy()) {
+                assertEquals(attack != HUNT_OF_MJOLNIR, fight.act().holdsFeet(), attack + " at " + fight.act().time());
+                assertTrue(attack != HUNT_OF_MJOLNIR || attack.slow(fight.act().time()) == 1.0D, "at " + fight.act().time());
+                fight.tick(90.0F);
+            }
+            assertFalse(fight.act().holdsFeet(), attack + " when its work is done");
+        }
     }
 
     @Test

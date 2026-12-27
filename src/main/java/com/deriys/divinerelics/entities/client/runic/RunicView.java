@@ -155,7 +155,7 @@ final class RunicView {
         boolean doesSomethingElse = now != null && now.isFree() && (player.swinging || player.isUsingItem());
         boolean attacks = now != null && now.duration() - now.time() > GIVES_BACK && !doesSomethingElse;
         this.share = now == null ? 0.0F : Mth.clamp(this.share + (attacks ? 0.34F : -0.25F), 0.0F, 1.0F);
-        this.walks = PlayerPose.walks(this.walks, now != null && now.isFree(), player);
+        this.walks = PlayerPose.walks(this.walks, now != null && !now.holdsFeet(), player);
         this.idle = now == null ? this.idle + 1 : 0;
         if (now != null) {
             if (!now.isFree()) {
