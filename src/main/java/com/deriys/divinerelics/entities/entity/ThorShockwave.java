@@ -1,7 +1,8 @@
 package com.deriys.divinerelics.entities.entity;
 
-import com.deriys.divinerelics.util.ImpactBurst;
+import com.deriys.divinerelics.util.GroundRun;
 import com.deriys.divinerelics.util.GroundSurface;
+import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
@@ -28,12 +29,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.Optional;
 
@@ -54,29 +55,23 @@ public class ThorShockwave extends Entity {
     public static final double HALF_WIDTH = 1.35D;
     /** Too high to jump over. */
     private static final double HEIGHT = 1.9D;
-    /** How deep it can drop at once. It goes out at the edge of a cliff that is higher. */
-    private static final int DOWN = 4;
-    /** Holes and ditches up to this width do not stop it, in blocks. */
-    private static final double WIDEST_GAP = 2.5D;
     /** How long it can still be seen fading when it is over. */
     public static final int FADE_TICKS = 10;
     private static final byte BURST = 3;
-    /** Its lightning is drawn at this many places next to each other. */
-    public static final int COLUMNS = 9;
     private static final int TRAIL_TICKS = 12;
 
     @Nullable
     private ThorEntity thor;
     private Vec3 direction = new Vec3(0.0D, 0.0D, 1.0D);
     private double way;
-    private double gap;
+    private final GroundRun run = new GroundRun();
     /** Ticks since it is over, or -1 while it runs. */
     private int over = -1;
     private final IntSet struck = new IntOpenHashSet();
 
     /** Client: how high the ground is below each column, now and in the last tick. */
-    private double[] ground = new double[COLUMNS];
-    private double[] oldGround = new double[COLUMNS];
+    private double[] ground = new double[GroundRun.COLUMNS];
+    private double[] oldGround = this.ground;
     /** Client: where it was in the last ticks, the latest place first. */
     private final Deque<Vec3> trail = new ArrayDeque<>();
 
@@ -90,7 +85,7 @@ public class ThorShockwave extends Entity {
     public static ThorShockwave launch(ThorEntity thor, Vec3 start, float yaw) {
         ThorShockwave wave = new ThorShockwave(DREntityTypes.THOR_SHOCKWAVE.get(), thor.level);
         wave.thor = thor;
-        double y = GroundSurface.nearest(thor.level, start.x, start.z, start.y, 2, DOWN);
+        double y = GroundSurface.nearest(thor.level, start.x, start.z, start.y, 2, GroundRun.DOWN);
         wave.moveTo(start.x, Double.isInfinite(y) ? start.y : y, start.z, yaw, 0.0F);
         wave.direction = Vec3.directionFromRotation(0.0F, yaw);
         thor.level.addFreshEntity(wave);
@@ -108,21 +103,15 @@ public class ThorShockwave extends Entity {
         }
         Vec3 before = this.position();
         boolean running = true;
-        boolean wall = false;
         for (int i = 0; i < STEPS && running; i++) {
-            double x = this.getX() + this.direction.x * SPEED / STEPS;
-            double z = this.getZ() + this.direction.z * SPEED / STEPS;
-            double y = GroundSurface.at(this.level, x, z, this.getY(), 1.0D, DOWN);
-            wall = y == GroundSurface.WALL;
-            // It is too fast to fall into a ditch: only if there is no other side it drops down, or goes out when that is too deep.
-            this.gap = !wall && y < this.getY() - 1.01D ? this.gap + SPEED / STEPS : 0.0D;
-            boolean flies = this.gap > 0.0D && this.gap <= WIDEST_GAP;
+            Vec3 next = this.run.step(this.level, this.position(), this.direction.scale(SPEED / STEPS));
             this.way += SPEED / STEPS;
-            running = !wall && (flies || y != GroundSurface.NONE) && this.way <= DivineRelicsCommonConfig.THOR_SHOCKWAVE_RANGE.get();
+            running = next != null && this.way <= DivineRelicsCommonConfig.THOR_SHOCKWAVE_RANGE.get();
             if (running) {
-                this.setPos(x, flies ? this.getY() : y, z);
+                this.setPos(next);
             }
         }
+        boolean wall = this.run.isAtWall();
         if (this.level.isClientSide) {
             this.tickEffects(before);
             if (!running && !wall) { // at a wall it waits for the server to say that it burst
@@ -141,8 +130,7 @@ public class ThorShockwave extends Entity {
 
     /** Hits everybody between the place where it was a tick ago and the one where it is now. */
     private void strike(Vec3 before) {
-        AABB passed = new AABB(before, this.position()).inflate(HALF_WIDTH, 0.4D, HALF_WIDTH).expandTowards(0.0D, HEIGHT, 0.0D);
-        for (LivingEntity target : this.level.getEntitiesOfClass(LivingEntity.class, passed, this::canStrike)) {
+        for (LivingEntity target : GroundRun.passed(this.level, before, this.position(), this.direction, HALF_WIDTH, HEIGHT, this::canStrike)) {
             this.struck.add(target.getId());
             // Everybody is swept along, never thrown back at Thor, even if the middle of the wave has already passed them.
             Vec3 from = target.position().subtract(this.direction);
@@ -157,14 +145,8 @@ public class ThorShockwave extends Entity {
     }
 
     private boolean canStrike(LivingEntity target) {
-        if (target == this.thor || !target.isAlive() || target.isSpectator() || this.struck.contains(target.getId())
-                || this.thor != null && hasTeammate(this.thor, target)) {
-            return false;
-        }
-        // The box that was searched is wider than the wave when it runs diagonally.
-        double x = target.getX() - this.getX();
-        double z = target.getZ() - this.getZ();
-        return Math.abs(x * this.direction.z - z * this.direction.x) <= HALF_WIDTH + target.getBbWidth() / 2.0D;
+        return target != this.thor && target.isAlive() && !target.isSpectator() && !this.struck.contains(target.getId())
+                && (this.thor == null || !hasTeammate(this.thor, target));
     }
 
     private DamageSource damageSource() {
@@ -223,16 +205,10 @@ public class ThorShockwave extends Entity {
     // ---------------------------------------------------------------- what the players see
 
     private void tickEffects(Vec3 before) {
-        double[] last = this.oldGround;
         this.oldGround = this.ground;
-        this.ground = last;
-        for (int i = 0; i < COLUMNS; i++) {
-            double aside = this.aside(i);
-            double height = GroundSurface.at(this.level, this.getX() - this.direction.z * aside, this.getZ() + this.direction.x * aside, this.getY(), 1.0D, DOWN);
-            this.ground[i] = Double.isInfinite(height) ? this.getY() : height;
-        }
+        this.ground = GroundRun.heights(this.level, this.position(), this.direction, HALF_WIDTH);
         if (this.trail.isEmpty()) {
-            System.arraycopy(this.ground, 0, this.oldGround, 0, COLUMNS);
+            this.oldGround = this.ground;
             this.trail.addFirst(before);
         }
         this.trail.addFirst(this.position());
@@ -242,13 +218,11 @@ public class ThorShockwave extends Entity {
         this.level.addParticle(DRParticles.THOR_WAVE.get(), true, this.getX(), this.getY(), this.getZ(), this.direction.x * HALF_WIDTH, 0.0D, this.direction.z * HALF_WIDTH);
     }
 
-    /** How far from its middle one of its columns is, to the left (negative) or right. */
-    public double aside(int column) {
-        return HALF_WIDTH * (2.0D * column / (COLUMNS - 1) - 1.0D);
-    }
-
-    public double groundAt(int column, float partialTick) {
-        return this.oldGround[column] + (this.ground[column] - this.oldGround[column]) * partialTick;
+    /** How high the ground is below each column of its front. */
+    public double[] groundAt(float partialTick) {
+        double[] now = new double[GroundRun.COLUMNS];
+        Arrays.setAll(now, i -> this.oldGround[i] + (this.ground[i] - this.oldGround[i]) * partialTick);
+        return now;
     }
 
     /** Where it was in the last ticks, the latest place first. */
