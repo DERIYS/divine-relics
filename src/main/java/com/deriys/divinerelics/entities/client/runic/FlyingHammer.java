@@ -166,7 +166,7 @@ final class FlyingHammer {
 
     void hunt(Performer performer, int x) {
         Player player = performer.player();
-        if (x < HuntOfMjolnir.LEAVES / 2) { // from an attack that was broken off
+        if (x < HuntOfMjolnir.LEAVES / 2) { // what is left of the last one
             this.hunts.remove(player);
             this.early.remove(player);
         }
@@ -194,7 +194,6 @@ final class FlyingHammer {
             }
         }
         if (x == HuntOfMjolnir.IS_BACK) {
-            this.hunts.remove(player);
             this.caught(performer, 1.0D);
         }
     }

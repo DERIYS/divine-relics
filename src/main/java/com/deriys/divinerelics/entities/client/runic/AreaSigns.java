@@ -49,7 +49,7 @@ final class AreaSigns {
     /** The server says where it is, and whether it stays there. */
     void hear(Player player, RunicEvent event, boolean stays, @Nullable LivingEntity target) {
         Area area = this.areas.get(player);
-        if (area == null || area.stays || area.age > OLD) {
+        if (area == null || area.stays || area.age > OLD && !stays) {
             if (stays) {
                 return;
             }
