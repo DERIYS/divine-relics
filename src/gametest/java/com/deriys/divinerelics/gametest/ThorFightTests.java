@@ -12,6 +12,7 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.util.GroundRun;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -454,6 +455,34 @@ public class ThorFightTests {
             arena.expect(arena.find(ThorShockwave.class).isEmpty(), "The shockwave should be over by now");
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: A wave of lightning crosses a ditch at any angle, as long as its way over it is not longer than two and a half blocks.
+     * WHY: TH-22 (Decision).
+     * HOW: The run over the ground alone, without Thor: from the same place towards every angle up to 36 degrees, over a ditch two blocks wide and three deep.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorWave", timeoutTicks = 40)
+    public static void thorShockwave_crossesDitchesAtAnyAngle(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -8; x <= 8; x++) {
+            for (int y = -3; y <= -1; y++) {
+                arena.setBlock(x, y, 3, Blocks.AIR);
+                arena.setBlock(x, y, 4, Blocks.AIR);
+            }
+        }
+        for (float yaw = -36.0F; yaw <= 36.0F; yaw += 0.5F) {
+            GroundRun run = new GroundRun();
+            Vec3 way = Vec3.directionFromRotation(0.0F, yaw).scale(0.5D);
+            Vec3 start = arena.at(0, 0, 0);
+            Vec3 place = start;
+            for (int step = 0; step < 16 && place != null; step++) {
+                place = run.step(arena.level(), place, way);
+            }
+            arena.expect(place != null, "The wave should cross the ditch at " + yaw + " degrees, but went out");
+            arena.expectNear(place.y, start.y, 0.01, "Its height behind the ditch, at " + yaw + " degrees");
+        }
+        arena.succeed();
     }
 
     /**

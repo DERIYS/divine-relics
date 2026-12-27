@@ -20,6 +20,8 @@ public final class GroundRun {
     public static final int COLUMNS = 9;
     /** Holes and ditches up to this width do not stop it, in blocks. */
     private static final double WIDEST_GAP = 2.5D;
+    /** Directions are not quite one block long, so five steps of half a block can be a hair more than that. */
+    private static final double ROUNDING = 0.01D;
 
     private double gap;
     private boolean wall;
@@ -36,7 +38,7 @@ public final class GroundRun {
         this.wall = y == GroundSurface.WALL;
         // It is too fast to fall into a ditch: only if there is no other side it drops down, or goes out when that is too deep.
         this.gap = !this.wall && y < from.y - 1.01D ? this.gap + way.horizontalDistance() : 0.0D;
-        boolean flies = this.gap > 0.0D && this.gap <= WIDEST_GAP;
+        boolean flies = this.gap > 0.0D && this.gap <= WIDEST_GAP + ROUNDING;
         return this.wall || !flies && y == GroundSurface.NONE ? null : new Vec3(x, flies ? from.y : y, z);
     }
 
