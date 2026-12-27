@@ -67,14 +67,32 @@ class RunicRulesTest {
         assertEquals(32, freeAfter(HELIOS_FLARE), "when the flare is fired");
         assertEquals(36, freeAfter(NEMEAN_CRUSH), "as soon as the crush happened");
         assertEquals(48, freeAfter(METEORIC_SLAM), "as soon as the meteors start falling");
+        assertEquals(41, freeAfter(THUNDERS_DRUM), "after the last blow");
+        assertEquals(32, freeAfter(RIFT_OF_THRUDHEIM), "as soon as the wave is on its way");
+        assertEquals(45, freeAfter(HUNT_OF_MJOLNIR), "as soon as the hammer is back in the hand");
+        assertEquals(59, freeAfter(FALLEN_STAR), "as soon as the hammer is back in the hand");
+        assertEquals(17, freeAfter(THUNDERCLAP), "right after the clap");
+        assertEquals(68, freeAfter(EYE_OF_THE_STORM), "after the last blow");
     }
 
     @Test
     void someAttacksLetThePlayerWalkSlowly() {
         for (RunicAttack attack : RunicAttack.values()) {
-            assertTrue(attack.slow >= 0.0D && attack.slow < 0.5D, attack.toString());
+            assertTrue(attack.slow(0.0D) >= 0.0D && attack.slow(0.0D) < 0.5D, attack.toString());
         }
-        assertTrue(CYCLONE_OF_CHAOS.slow > 0.0D && HELIOS_FLARE.slow > 0.0D && ARTILLERY_OF_THE_ANCIENTS.slow > 0.0D);
+        assertTrue(CYCLONE_OF_CHAOS.slow(0.0D) > 0.0D && HELIOS_FLARE.slow(0.0D) > 0.0D && ARTILLERY_OF_THE_ANCIENTS.slow(0.0D) > 0.0D);
+    }
+
+    /** With an empty hand there is nothing that holds the player back. */
+    @Test
+    void thePlayerIsFasterWhileTheHammerIsAway() {
+        assertEquals(0.3D, HUNT_OF_MJOLNIR.slow(12.0D));
+        assertEquals(0.9D, HUNT_OF_MJOLNIR.slow(13.0D));
+        assertEquals(0.15D, FALLEN_STAR.slow(16.0D));
+        assertEquals(0.55D, FALLEN_STAR.slow(20.0D));
+        assertEquals(1.0D, FALLEN_STAR.slow(50.0D));
+        assertEquals(0.4D, EYE_OF_THE_STORM.slow(40.0D));
+        assertEquals(0.0D, EYE_OF_THE_STORM.slow(62.0D), "they stand still for the last blow");
     }
 
     @Test
@@ -148,10 +166,11 @@ class RunicRulesTest {
     }
 
     @Test
-    void everyWeaponHasTwoOfEachKind() {
+    void everyWeaponHasTwoOfEachKindAndTheHammerThree() {
         for (RunicAttack.Weapon weapon : RunicAttack.Weapon.values()) {
-            assertEquals(2, weapon.attacks(false).size(), weapon.toString());
-            assertEquals(2, weapon.attacks(true).size(), weapon.toString());
+            int each = weapon == RunicAttack.Weapon.MJOLNIR ? 3 : 2;
+            assertEquals(each, weapon.attacks(false).size(), weapon.toString());
+            assertEquals(each, weapon.attacks(true).size(), weapon.toString());
         }
         for (RunicAttack attack : RunicAttack.values()) {
             int seconds = attack.cooldown() / 20;

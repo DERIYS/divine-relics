@@ -1,6 +1,6 @@
 # All arena tests
 
-367 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+377 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,7 +10,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
-| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 39 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 49 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
@@ -210,6 +210,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_thrustsLeaveFourSpears` | The Thrust of a Thousand Soldiers leaves four spears in its victim, and throws them back with the last thrust. The spears do not fold when they appear. | RU-16 |
 | ✔ | `runicAttacks_theAreaFollowsItsTarget` | The area of the Artillery locks on somebody in front, follows them until the first spear falls, and then stays. Eight spears stay standing and explode later; the player can still throw five. | RU-17 RU-18 |
 | ✔ | `runicAttacks_nobodyFarAwayIsLockedOn` | Without anybody in reach the area is where the player looks, and nobody more than 12 blocks away is locked on. | RU-18 |
+| ✔ | `runicAttacks_theAreaStaysBeforeWalls` | Whoever stands right in front of a wall does not get the area behind it. | RU-7 RU-18 |
 | ✔ | `runicAttacks_theWhirlwindCarriesAndCanBeHitInto` | The whirlwind lifts a husk, carries it along and throws it out. An ordinary hit hurts it but does not free it. | RU-19 |
 | ✔ | `runicAttacks_theWhirlwindCarriesPlayers` | The whirlwind carries another player along as well, close to its middle, and throws them out in the end. | RU-19 |
 | ✔ | `runicAttacks_theChainPullsOutOfTheWhirlwind` | The chain of the Blades of Chaos pulls somebody out of the whirlwind. | RU-19 |
@@ -217,6 +218,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_theFlareBitesAndBursts` | The Helios Flare flies far, hits only the first one in its way, and explodes a moment later around it. | RU-21 |
 | ✔ | `runicAttacks_meteorsOnlyFallAhead` | The meteors fall on whoever stands in front of the player, not behind. Behind, the blades hit twice: where they come down, and when they are torn out again. That also hits whoever is between them and the player, and throws all of them back. | RU-23 |
 | ✔ | `runicAttacks_theCrushHitsAhead` | The Nemean Crush hurts everybody in front of the player, and its burning pieces come down around it. | RU-22 |
+| ✔ | `runicAttacks_wallsStopTheThunder` | No runic attack of Mjölnir goes through walls. | RU-7 |
+| ✔ | `runicAttacks_theDrumStrikesFour` | Every blow of Thunder's Drum strikes up to four enemies in front of the player, the nearest ones, and nobody behind. | RU-25 |
+| ✔ | `runicAttacks_theRiftRunsFarAndLeavesNothing` | The Rift of Thrúdheim strikes everybody in its way once, up to 22 blocks far, nobody beside it or farther away, and leaves the ground as it was. | RU-26 |
+| ✔ | `runicAttacks_theHuntJumpsBetweenEnemies` | The Hunt of Mjölnir jumps between all enemies, five blows in all, and never strikes the same one twice in a row. The hammer itself stays in its slot. | RU-27 RU-31 |
+| ✔ | `runicAttacks_theHuntStrikesThreeTimesAtMost` | Somebody who is alone is struck by three of the five blows of the Hunt. | RU-27 |
+| ✔ | `runicAttacks_theStarFallsOnItsTarget` | The area of the Fallen Star follows somebody in front of the player until the hammer is on its way down. It falls there, and hurts those farther from the middle less. | RU-28 |
+| ✔ | `runicAttacks_theClapHoldsAndEchoes` | Thunderclap holds everybody in front of the player for two and a half seconds and hurts them twice. Whoever is heavy is not held, and nobody behind the player is hit. | RU-8 RU-29 |
+| ✔ | `runicAttacks_theStormRagesAllAround` | The Eye of the Storm strikes everybody around the player four times, and once more with the last blow, which throws them back. | RU-30 |
+| ✔ | `runicAttacks_notWhileTheHammerCarriesThePlayer` | While Mjölnir carries its owner through the air there is no runic attack, but right after the landing. | RU-31 |
 | ✔ | `runicAttacks_thorStandsFirm` | Thor can be hit by runic attacks but neither lifted nor frozen. | RU-8 RU-19 |
 
 ## Guardian Shield

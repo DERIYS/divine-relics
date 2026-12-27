@@ -39,7 +39,17 @@ public record RunicEvent(Kind kind, int target, Vec3 place, Vec3 way, int number
         /** It falls to a place. */
         STONE_FALLS,
         /** The blades hit somebody when they are torn out of the ground. */
-        BLADES_TEAR
+        BLADES_TEAR,
+        /** Lightning out of the sky strikes somebody, or a place on the ground. Number: how hard, in percent. */
+        BOLT_HITS, BOLT_STRIKES,
+        /** A shockwave runs on from a place, see RiftOfThrudheim.Front. */
+        RIFT_RUNS, RIFT_HITS,
+        /** The hammer flies on to somebody, or to a place in the air. Number: with which of its blows it arrives there. */
+        HUNT_FLIES, HUNT_HITS,
+        /** Where the hammer will fall out of the sky, and the moment from which on that does not change any more. */
+        STAR_AREA, STAR_FALLS, STAR_HITS,
+        CLAP_HITS, CLAP_ECHOES,
+        EYE_HITS
     }
 
     public static RunicEvent read(FriendlyByteBuf buf) {

@@ -18,7 +18,18 @@ public final class LightningArc {
     private static final int LIGHT = 0x9CEBFF;
     private static final int BLUE = 0x4CC3F8;
     private static final int GLOW = 0x2B8FE0;
-    private static final double KINK = 0.26D;
+    /**
+     * How a bolt is bent.
+     *
+     * @param kink the length of each straight part
+     * @param most how many of them there are at most
+     * @param wild how far a kink is off the straight line
+     * @param twig how long the branches are
+     */
+    private record Style(double kink, int most, double wild, double twig) {
+        private static final Style SHORT = new Style(0.26D, 12, 0.13D, 1.0D);
+        private static final Style LONG = new Style(0.80D, 34, 0.24D, 2.4D);
+    }
 
     private LightningArc() {
     }
@@ -30,8 +41,17 @@ public final class LightningArc {
      * @param alpha  0 to 1
      */
     public static void draw(VertexConsumer buffer, @Nullable Matrix4f matrix, Vec3 from, Vec3 to, long seed, double width, float alpha) {
+        draw(buffer, matrix, from, to, seed, width, alpha, Style.SHORT);
+    }
+
+    /** The same for a bolt that is many blocks long, up to the clouds: with larger kinks, or it would look like a thread. */
+    public static void drawLong(VertexConsumer buffer, @Nullable Matrix4f matrix, Vec3 from, Vec3 to, long seed, double width, float alpha) {
+        draw(buffer, matrix, from, to, seed, width, alpha, Style.LONG);
+    }
+
+    private static void draw(VertexConsumer buffer, @Nullable Matrix4f matrix, Vec3 from, Vec3 to, long seed, double width, float alpha, Style style) {
         List<Piece> pieces = new ArrayList<>();
-        grow(pieces, from, to, new Random(seed), width, alpha, true);
+        grow(pieces, from, to, new Random(seed), width, alpha, true, style);
         // First all of the glow, then the bright core on top of it. The other way round the glow in front would make the bolt look dull.
         drawGlow(buffer, matrix, pieces, 2.4D, GLOW, 0.30F);
         drawCore(buffer, matrix, pieces);
@@ -53,7 +73,7 @@ public final class LightningArc {
     record Piece(Vec3 from, Vec3 to, double start, double end, float alpha, boolean dim) {
     }
 
-    private static void grow(List<Piece> pieces, Vec3 from, Vec3 to, Random random, double width, float alpha, boolean branches) {
+    private static void grow(List<Piece> pieces, Vec3 from, Vec3 to, Random random, double width, float alpha, boolean branches, Style style) {
         Vec3 way = to.subtract(from);
         double length = way.length();
         if (length < 0.05D || alpha <= 0.02F) {
@@ -61,19 +81,19 @@ public final class LightningArc {
         }
         Vec3 side = across(way.scale(1.0D / length));
         Vec3 up = way.cross(side).normalize();
-        int parts = Math.max(3, Math.min(12, (int) Math.ceil(length / KINK)));
+        int parts = Math.max(3, Math.min(style.most, (int) Math.ceil(length / style.kink)));
         Vec3 last = from;
         for (int i = 1; i <= parts; i++) {
             double part = (double) i / parts;
             // The root sits on the hammer; the farther away, the wilder. Bent all together to one side, it would look like a rope.
-            double wild = 0.13D * Math.min(1.0D, length) * (0.6D + part);
+            double wild = style.wild * Math.min(1.0D, length) * (0.6D + part);
             Vec3 next = from.add(way.scale(part)).add(side.scale(wild * random.nextGaussian())).add(up.scale(wild * random.nextGaussian()));
             double start = width * (1.0D - 0.65D * (i - 1) / parts);
             double end = width * (1.0D - 0.65D * part);
             pieces.add(new Piece(last, next, start, end, alpha, i % 3 == 0 || alpha < 0.65F)); // turns blue when it fades, not grey
             if (branches && i > 1 && i < parts && random.nextFloat() < 0.3F) {
                 Vec3 aside = way.scale(0.35D / length).add(side.scale(random.nextGaussian() * 0.4D)).add(up.scale(random.nextGaussian() * 0.4D));
-                grow(pieces, next, next.add(aside.scale(Math.min(1.0D, length))), random, end * 0.7D, alpha * 0.85F, false);
+                grow(pieces, next, next.add(aside.scale(Math.min(1.0D, length) * style.twig)), random, end * 0.7D, alpha * 0.85F, false, Style.SHORT);
             }
             last = next;
         }

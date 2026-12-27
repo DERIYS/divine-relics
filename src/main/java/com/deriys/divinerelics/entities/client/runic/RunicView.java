@@ -13,6 +13,8 @@ import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicFight;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
+import com.deriys.divinerelics.runic.strikes.FallenStar;
+import com.deriys.divinerelics.runic.strikes.HuntOfMjolnir;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
@@ -40,8 +42,8 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * What a player looks like who uses a runic attack with the Leviathan Axe or the Draupnir Spear, for everybody else and through their own eyes. It takes the place of the game's
- * own pose when the attack begins and gives it back at the end. The Blades of Chaos have a view of their own, which performs their runic attacks as well.
+ * What a player looks like who uses a runic attack with the Leviathan Axe, the Draupnir Spear or Mjölnir, for everybody else and through their own eyes. It takes the place of the
+ * game's own pose when the attack begins and gives it back at the end. The Blades of Chaos have a view of their own, which performs their runic attacks as well.
  */
 @OnlyIn(Dist.CLIENT)
 final class RunicView {
@@ -63,9 +65,14 @@ final class RunicView {
     private record Weapon(Vec3 grip, double size, double from, double to, FireColors.Palette trail) {
         private static final Weapon AXE = new Weapon(new Vec3(8.25D, 2.2D, 8.0D), 0.9D * 0.9375D, 0.34D, 0.92D, FireColors.FROST);
         private static final Weapon SPEAR = new Weapon(new Vec3(8.0D, 8.0D, 8.0D), 0.9375D, 0.62D, 1.36D, FireColors.WIND);
+        private static final Weapon HAMMER = new Weapon(new Vec3(8.0D, 4.5D, 8.0D), 0.8D * 0.9375D, 0.28D, 0.80D, FireColors.LIGHTNING);
 
         private static Weapon of(RunicAttack attack) {
-            return attack.weapon == RunicAttack.Weapon.LEVIATHAN_AXE ? AXE : SPEAR;
+            return switch (attack.weapon) {
+                case LEVIATHAN_AXE -> AXE;
+                case MJOLNIR -> HAMMER;
+                default -> SPEAR;
+            };
         }
     }
 
@@ -276,9 +283,14 @@ final class RunicView {
 
     // ---------------------------------------------------------------- the weapon
 
-    /** The spear of the ancients is in the sky for a while. */
+    /** Whether the weapon is somewhere else right now: in the sky, or on the hunt. */
     private boolean isGone(double tick) {
-        return this.act.attack() == RunicAttack.ARTILLERY_OF_THE_ANCIENTS && tick >= ArtilleryOfTheAncients.THROWS + 0.3D && tick < ArtilleryOfTheAncients.IS_BACK;
+        return switch (this.act.attack()) {
+            case ARTILLERY_OF_THE_ANCIENTS -> tick >= ArtilleryOfTheAncients.THROWS + 0.3D && tick < ArtilleryOfTheAncients.IS_BACK;
+            case HUNT_OF_MJOLNIR -> tick >= HuntOfMjolnir.LEAVES && tick < HuntOfMjolnir.IS_BACK;
+            case FALLEN_STAR -> tick >= FallenStar.THROWS && tick < FallenStar.IS_BACK;
+            default -> false;
+        };
     }
 
     private static BakedModel model(ItemStack stack, Player player) {
@@ -328,7 +340,7 @@ final class RunicView {
         draw(poseStack, buffers, stack, model, weapon, game.towards(ours, this.share(partialTick)), light);
     }
 
-    /** The frost or the wind that the weapon leaves behind in the air. */
+    /** The frost, the wind or the lightning that the weapon leaves behind in the air. */
     void drawPath(Canvas canvas, Player player) {
         if (this.act != null && !this.marks.isEmpty() && !canvas.view.isThrough(player)) {
             BurningPath.draw(canvas.buffers().getBuffer(FireRenderType.FIRE), canvas.view.pose, List.copyOf(this.marks), canvas.view.eye, canvas.now(), STREAMS, 1, Weapon.of(this.act.attack()).trail);

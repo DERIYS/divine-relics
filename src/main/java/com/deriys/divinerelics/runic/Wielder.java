@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.BladesServer;
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.RunicEventS2CPacket;
+import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +12,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.EntityDamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -24,10 +27,12 @@ import java.util.List;
 /** Whoever uses a runic attack, and what they can do to others with it. Everything that hurts somebody goes through here. */
 public final class Wielder {
     /** What a blow is made of. Creatures of ice do not mind frost much, and fire all the more. */
-    public enum Element {FROST, WIND, FIRE}
+    public enum Element {FROST, WIND, FIRE, LIGHTNING}
 
     private static final double BELOW = 2.0D;
     private static final double TALL = 3.0D;
+    /** For how many ticks somebody burns whom lightning out of the sky has struck. */
+    private static final int BURNS = 30;
 
     private final ServerPlayer player;
     /** Where the attack began. */
@@ -173,6 +178,38 @@ public final class Wielder {
     /** The ice around somebody breaks at the latest in so many ticks, and they do not hang in the air any more. */
     public void breakIce(LivingEntity target, int ticks) {
         Frozen.breakSoon(this, target, ticks);
+    }
+
+    /**
+     * Lightning holds somebody, who can not walk or jump meanwhile, and burns them. Whoever is too heavy for that is only slowed down.
+     *
+     * @param holds for how many ticks
+     * @param burns the same for the fire
+     */
+    public void zap(LivingEntity target, int holds, int burns) {
+        if (holds > 0) {
+            target.addEffect(BladesTargets.isHeavy(target) ? new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, holds, 1, false, false, true)
+                    : new MobEffectInstance(DREffects.ZAPPED.get(), holds, 0, false, false, true), this.player);
+        }
+        if (!target.fireImmune()) {
+            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), burns));
+        }
+    }
+
+    /**
+     * Lightning out of the sky strikes somebody, if they are still there.
+     *
+     * @param holds for how many ticks it holds them
+     * @param hard  what it looks like, in percent
+     */
+    public void callDown(LivingEntity target, double damage, int holds, int hard) {
+        if (!this.canHit(target)) {
+            return;
+        }
+        this.tell(RunicEvent.Kind.BOLT_HITS, target, Vec3.ZERO, hard);
+        if (this.blast(target, damage, Element.LIGHTNING, new Vec3(0.0D, 0.18D, 0.0D))) {
+            this.zap(target, holds, BURNS);
+        }
     }
 
     /** A push without a blow. */

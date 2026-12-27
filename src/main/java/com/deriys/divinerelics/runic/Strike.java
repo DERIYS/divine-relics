@@ -10,11 +10,13 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.Comparator;
 import java.util.List;
 
 /** What one runic attack does on the server. Every attack that begins gets a new one of its own. */
 public abstract class Strike {
     private static final double BEFORE_WALLS = 0.1D;
+    private static final double CLOSE = 1.2D;
 
     protected Wielder wielder;
     protected ServerPlayer player;
@@ -67,6 +69,14 @@ public abstract class Strike {
         HitResult hit = player.level.clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 there = hit.getType() == HitResult.Type.MISS ? hit.getLocation() : hit.getLocation().subtract(way.normalize().scale(BEFORE_WALLS)); // or it would count as inside
         return there.subtract(0.0D, 0.8D, 0.0D);
+    }
+
+    /** Everybody in front of the player, the nearest first. Whoever stands right next to them counts as well. */
+    protected List<LivingEntity> inFront(double far, double angle, int most) {
+        Vec3 feet = this.feet();
+        Vec3 ahead = this.ahead();
+        return this.wielder.around(feet, far).stream().filter(target -> Wielder.far(feet, target) < CLOSE || Wielder.degrees(Wielder.away(feet, target, ahead), ahead) < angle)
+                .sorted(Comparator.comparingDouble(target -> Wielder.far(feet, target))).limit(most).toList();
     }
 
     /** Whom an area locks on: the enemy nearest to the middle of the view, up to a distance and in front of the player. */

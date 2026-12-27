@@ -31,7 +31,8 @@ final class Shapes {
     enum Tone {
         FIRE(FireColors.FIRE, 0xFFDB80, 0xFF8524, 0xFF570F),
         FROST(FireColors.FROST, 0xFFFFFF, 0x8CD9FF, 0x5CB3FF),
-        WIND(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675);
+        WIND(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675),
+        LIGHTNING(FireColors.LIGHTNING, 0xEDFCFF, 0x9CEBFF, 0x4CC3F8);
 
         final FireColors.Palette palette;
         private final int[] colors;

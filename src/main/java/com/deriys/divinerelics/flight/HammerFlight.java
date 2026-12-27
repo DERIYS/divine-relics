@@ -131,6 +131,12 @@ public final class HammerFlight {
         return this.heading;
     }
 
+    /** Whether the player hangs on the hammer, or has not come down again since. */
+    public static boolean carries(Player player) {
+        HammerFlight flight = of(player);
+        return flight != null && (flight.isPowered() || !player.isOnGround());
+    }
+
     /** Whether the hammer drags its rider through the air right now. */
     public boolean isPowered() {
         return this.kind == Kind.PULL;

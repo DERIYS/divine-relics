@@ -5,6 +5,7 @@ import com.deriys.divinerelics.entities.client.CameraShake;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
+import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.runic.Wielder;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -195,12 +196,13 @@ public final class RunicEffects {
         }
         RunicClient.renderInWorld(canvas);
         if (solid) {
-            game.endBatch(); // boxes, spears
+            game.endBatch(); // boxes, spears, hammers
             BUFFERS.endBatch(FireRenderType.FIRE);
         } else {
             for (Dash dash : DASHES) {
                 draw(canvas, dash);
             }
+            game.endBatch(UnshadedRenderType.LIGHTNING);
             BUFFERS.endBatch(FireRenderType.SOFT);
             BUFFERS.endBatch(FireRenderType.LIGHT);
         }

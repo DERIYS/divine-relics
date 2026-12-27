@@ -243,8 +243,9 @@ public final class RunicClient {
             return;
         }
         Input input = event.getInput();
-        input.forwardImpulse *= (float) act.attack().slow;
-        input.leftImpulse *= (float) act.attack().slow;
+        float slow = (float) act.attack().slow(act.time());
+        input.forwardImpulse *= slow;
+        input.leftImpulse *= slow;
         input.jumping = false;
         event.getEntity().setSprinting(false);
     }

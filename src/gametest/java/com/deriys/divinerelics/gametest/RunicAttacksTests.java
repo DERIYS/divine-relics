@@ -4,10 +4,13 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.core.networking.packets.RunicRestS2CPacket;
+import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
+import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.BladesPlayer;
+import com.deriys.divinerelics.gametest.support.HammerPull;
 import com.deriys.divinerelics.gametest.support.RunicPlayer;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
@@ -57,7 +60,7 @@ import java.util.function.Function;
 import static com.deriys.divinerelics.runic.RunicAttack.*;
 
 /**
- * The runic attacks of the Leviathan Axe, the Draupnir Spear and the Blades of Chaos (promises RU-1 to RU-24). The tests play with the keys of a real client, see
+ * The runic attacks of the Leviathan Axe, the Draupnir Spear, the Blades of Chaos and Mjölnir (promises RU-1 to RU-31). The tests play with the keys of a real client, see
  * {@link RunicPlayer}.
  */
 @GameTestHolder("divinerelics")
@@ -85,7 +88,7 @@ public class RunicAttacksTests {
     private static double inFront(RunicAttack attack) {
         return switch (attack) {
             case THRUST_OF_A_THOUSAND_SOLDIERS -> 2.6D;
-            case HULDRA_CHARGE, FINGER_OF_RUIN, HELIOS_FLARE, ARTILLERY_OF_THE_ANCIENTS -> 5.5D;
+            case HULDRA_CHARGE, FINGER_OF_RUIN, HELIOS_FLARE, ARTILLERY_OF_THE_ANCIENTS, HUNT_OF_MJOLNIR, FALLEN_STAR -> 5.5D;
             case METEORIC_SLAM -> 4.8D;
             default -> 3.3D;
         };
@@ -133,7 +136,7 @@ public class RunicAttacksTests {
     /**
      * WHAT: Every light runic attack does between 26 and 40 damage to one enemy without armor. All heavy ones do more, see the next test.
      * WHY: RU-3 (Decision: "make sure that the heavy ones are more powerful than the light ones").
-     * HOW: The six light attacks, one after the other, each against a husk with a lot of health right in front.
+     * HOW: All light attacks, one after the other, each against a husk with a lot of health right in front.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_damageOfTheLightOnes(GameTestHelper helper) {
@@ -144,7 +147,7 @@ public class RunicAttacksTests {
     /**
      * WHAT: Every heavy runic attack does between 50 and 85 damage to one enemy without armor.
      * WHY: RU-3 (Decision).
-     * HOW: The same with the six heavy attacks. Fire on the victim may add a little.
+     * HOW: The same with all heavy attacks. Fire on the victim may add a little.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_damageOfTheHeavyOnes(GameTestHelper helper) {
@@ -155,7 +158,7 @@ public class RunicAttacksTests {
     /**
      * WHAT: Behind Thor's armor no light runic attack does more than 25 damage. All heavy ones do more, see the next test.
      * WHY: RU-3 (Decision).
-     * HOW: The six light attacks against an iron golem with the health and armor of Thor.
+     * HOW: All light attacks against an iron golem with the health and armor of Thor.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_lightOnesAgainstArmor(GameTestHelper helper) {
@@ -166,7 +169,7 @@ public class RunicAttacksTests {
     /**
      * WHAT: Behind Thor's armor every heavy runic attack still does more than 25 damage.
      * WHY: RU-3 (Decision).
-     * HOW: The same with the six heavy attacks.
+     * HOW: The same with all heavy attacks.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 3000)
     public static void runicAttacks_heavyOnesAgainstArmor(GameTestHelper helper) {
@@ -1241,6 +1244,254 @@ public class RunicAttacksTests {
             arena.expect(runes.told(RunicEvent.Kind.PIECE_FLIES).size() == 8, "Eight burning pieces should fly, but there were " + runes.told(RunicEvent.Kind.PIECE_FLIES).size());
             arena.succeed();
         }));
+    }
+
+    // ---------------------------------------------------------------- Mjölnir
+
+    /**
+     * WHAT: No runic attack of Mjölnir goes through walls.
+     * WHY: RU-7 (Decision).
+     * HOW: All six, one after the other, each with a husk right behind a high wall.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 1500)
+    public static void runicAttacks_wallsStopTheThunder(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -12; x <= 12; x++) {
+            for (int y = 0; y <= 5; y++) {
+                arena.setBlock(x, y, 2, Blocks.STONE);
+            }
+        }
+        List<RunicAttack> attacks = Arrays.stream(RunicAttack.values()).filter(attack -> attack.weapon == RunicAttack.Weapon.MJOLNIR).toList();
+        tryNext(arena, attacks, 0, attack -> arena.dummy(0, 0, 4, MUCH), new EnumMap<>(RunicAttack.class), damage -> {
+            arena.expect(damage.size() == 6, "Set-up: there should be six attacks, but there are " + damage.size());
+            expectDamage(arena, damage, 0, 0.01);
+        });
+    }
+
+    /**
+     * WHAT: Every blow of Thunder's Drum strikes up to four enemies in front of the player, the nearest ones, and nobody behind.
+     * WHY: RU-25 (Decision: "the Drum strikes up to four").
+     * HOW: Five husks ahead, the last one farther away, and one behind the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theDrumStrikesFour(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<Husk> near = List.of(arena.dummy(0, 0, 3.5, MUCH), arena.dummy(2, 0, 4.5, MUCH), arena.dummy(-2, 0, 4.5, MUCH), arena.dummy(0, 0, 6.5, MUCH));
+        Husk fifth = arena.dummy(0, 0, 9.5, MUCH);
+        Husk behind = arena.dummy(0, 0, -3, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("thor", 0, 0, 0), THUNDERS_DRUM);
+        arena.after(READY, () -> runes.perform(THUNDERS_DRUM, () -> {
+            for (Husk husk : near) {
+                arena.expect(lost(husk) > really(60) - 0.1 && lost(husk) < really(60) + 8, "Each of the four nearest should be struck three times, but one lost " + about(lost(husk)));
+            }
+            arena.expectNear(lost(fifth), 0, 0.01, "Damage to the fifth one");
+            arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
+            arena.expect(runes.told(RunicEvent.Kind.BOLT_HITS).size() == 12, "Twelve bolts should hit, but there were " + runes.told(RunicEvent.Kind.BOLT_HITS).size());
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The Rift of Thrúdheim strikes everybody in its way once, up to 22 blocks far, nobody beside it or farther away, and leaves the ground as it was.
+     * WHY: RU-26 (Decision: only the shockwave, without a crack).
+     * HOW: Husks at the beginning, in the middle and near the end of its way, one beside it and one behind its reach, on a floor of glass.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theRiftRunsFarAndLeavesNothing(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -14; z <= 14; z++) {
+                arena.setBlock(x, -1, z, Blocks.GLASS);
+            }
+        }
+        List<Husk> struck = List.of(arena.dummy(0, 0, -10.5, MUCH), arena.dummy(0.8, 0, -3, MUCH), arena.dummy(0, 0, 7.5, MUCH));
+        Husk beside = arena.dummy(3.2, 0, -3, MUCH);
+        Husk farAway = arena.dummy(0, 0, 11.5, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("thor", 0, 0, -14), RIFT_OF_THRUDHEIM);
+        arena.after(READY, () -> runes.perform(RIFT_OF_THRUDHEIM, () -> {
+            for (Husk husk : struck) {
+                arena.expect(lost(husk) > really(98) - 0.1 && lost(husk) < really(98) + 8, "The wave should strike everybody in its way once, but one lost " + about(lost(husk)));
+            }
+            arena.expectNear(lost(beside), 0, 0.01, "Damage beside the wave");
+            arena.expectNear(lost(farAway), 0, 0.01, "Damage farther away than 22 blocks");
+            arena.expect(runes.told(RunicEvent.Kind.RIFT_HITS).size() == 3, "There should be three hits, but there were " + runes.told(RunicEvent.Kind.RIFT_HITS).size());
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -14; z <= 14; z++) {
+                    arena.expect(arena.level().getBlockState(arena.block(x, -1, z)).is(Blocks.GLASS), "The ground should stay as it was, also at " + x + " " + z);
+                }
+            }
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The Hunt of Mjölnir jumps between all enemies, five blows in all, and never strikes the same one twice in a row. The hammer itself stays in its slot.
+     * WHY: RU-27, RU-31 (Decision).
+     * HOW: Three husks ahead, a teammate among them, and a husk too far away from all of them.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theHuntJumpsBetweenEnemies(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<Husk> husks = List.of(arena.dummy(0, 0, 3, MUCH), arena.dummy(4, 0, 5, MUCH), arena.dummy(-4, 0, 5, MUCH));
+        Husk farAway = arena.dummy(0, 0, 18, MUCH);
+        TestPlayer friend = arena.player("friend", 0, 0, 6);
+        TestPlayer player = arena.player("thor", 0, 0, -3);
+        player.getCapability(TeammatesProvider.TEAMMATES).ifPresent(team -> team.addTeammate(friend.getUUID().toString()));
+        RunicPlayer runes = RunicPlayer.of(arena, player, HUNT_OF_MJOLNIR);
+        boolean[] gone = {false};
+        arena.after(READY, () -> {
+            arena.everyTick(() -> gone[0] |= !player.getMainHandItem().is(DRItems.MJOLNIR.get()) || !arena.find(ThrownMjolnir.class).isEmpty());
+            runes.perform(HUNT_OF_MJOLNIR, () -> {
+                List<Integer> victims = runes.told(RunicEvent.Kind.HUNT_HITS).stream().map(RunicEvent::target).toList();
+                arena.expect(victims.size() == 5, "There should be five blows, but there were " + victims.size());
+                for (int i = 1; i < victims.size(); i++) {
+                    arena.expect(!victims.get(i).equals(victims.get(i - 1)), "Nobody should be struck twice in a row: " + victims);
+                }
+                for (Husk husk : husks) {
+                    long blows = victims.stream().filter(id -> id == husk.getId()).count();
+                    arena.expect(blows == 1 || blows == 2, "Everybody should have their share of the blows, but one had " + blows);
+                    arena.expect(lost(husk) > really(19 * blows) - 0.1 && lost(husk) < really(19 * blows) + 6, blows + " blows should not do " + about(lost(husk)) + " damage");
+                }
+                arena.expectNear(lost(farAway), 0, 0.01, "Damage to the husk far away");
+                arena.expectNear(lost(friend), 0, 0.01, "Damage to a teammate");
+                arena.expect(!gone[0], "The hammer should stay in its slot");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Somebody who is alone is struck by three of the five blows of the Hunt.
+     * WHY: RU-27 (Decision, Setting).
+     * HOW: One husk ahead of the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theHuntStrikesThreeTimesAtMost(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(0, 0, 5, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("thor", 0, 0, 0), HUNT_OF_MJOLNIR);
+        arena.after(READY, () -> runes.perform(HUNT_OF_MJOLNIR, () -> {
+            arena.expect(runes.told(RunicEvent.Kind.HUNT_FLIES).size() == 5, "The hammer should set out five times, but did " + runes.told(RunicEvent.Kind.HUNT_FLIES).size() + " times");
+            arena.expect(runes.told(RunicEvent.Kind.HUNT_HITS).size() == 3, "Three blows should hit, but there were " + runes.told(RunicEvent.Kind.HUNT_HITS).size());
+            arena.expect(lost(husk) > really(57) - 0.1 && lost(husk) < really(57) + 6, "Three blows should not do " + about(lost(husk)) + " damage");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: The area of the Fallen Star follows somebody in front of the player until the hammer is on its way down. It falls there, and hurts those farther from the middle less.
+     * WHY: RU-28 (Decision).
+     * HOW: A husk is moved sideways all the time, and at last taken back to where the area should end up. Another one stands beside that place, somebody else behind the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theStarFallsOnItsTarget(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(-3, 0, 8, MUCH);
+        Husk behind = arena.dummy(0, 0, -5, MUCH);
+        Husk[] beside = {null};
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("thor", 0, 0, 0), FALLEN_STAR);
+        arena.after(READY, () -> {
+            arena.everyTick(() -> {
+                if (runes.time() >= 0 && runes.told(RunicEvent.Kind.STAR_FALLS).isEmpty()) {
+                    Vec3 next = husk.position().add(0.1, 0, 0);
+                    husk.teleportTo(next.x, next.y, next.z);
+                } else if (runes.time() > 0 && beside[0] == null) {
+                    Vec3 place = arena.relative(runes.told(RunicEvent.Kind.STAR_FALLS).get(0).place());
+                    beside[0] = arena.dummy(place.x + 4.5, 0, place.z, MUCH);
+                }
+            });
+            runes.perform(FALLEN_STAR, () -> {
+                List<RunicEvent> areas = runes.told(RunicEvent.Kind.STAR_AREA);
+                List<RunicEvent> falls = runes.told(RunicEvent.Kind.STAR_FALLS);
+                arena.expect(!areas.isEmpty() && areas.get(0).target() == husk.getId(), "The area should lock on the husk in front");
+                arena.expect(falls.size() == 1, "The hammer should fall once, but did " + falls.size() + " times");
+                arena.expect(arena.relative(falls.get(0).place()).x > -0.5, "The area should have followed the husk, but was at " + arena.relative(falls.get(0).place()));
+                arena.expect(lost(husk) > really(104) - 0.1 && lost(husk) < really(104) + 8, "The hammer should fall right on the husk, but that lost " + about(lost(husk)));
+                arena.expect(lost(beside[0]) > really(44) - 0.1 && lost(beside[0]) < really(44) + 8, "The husk beside it should be hit less, but lost " + about(lost(beside[0])));
+                arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Thunderclap holds everybody in front of the player for two and a half seconds and hurts them twice. Whoever is heavy is not held, and nobody behind the player is hit.
+     * WHY: RU-8, RU-29 (Decision).
+     * HOW: A husk and an iron golem ahead, a husk behind the player.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theClapHoldsAndEchoes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk husk = arena.dummy(-1.5, 0, 4, MUCH);
+        LivingEntity heavy = armored(arena, THUNDERCLAP);
+        heavy.teleportTo(heavy.getX() + 2, heavy.getY(), heavy.getZ());
+        Husk behind = arena.dummy(0, 0, -3, MUCH);
+        RunicPlayer runes = RunicPlayer.of(arena, arena.player("thor", 0, 0, 0), THUNDERCLAP);
+        int[] held = {0};
+        boolean[] heavyHeld = {false};
+        arena.after(READY, () -> {
+            arena.everyTick(() -> {
+                held[0] += Zapped.holds(husk) ? 1 : 0;
+                heavyHeld[0] |= Zapped.holds(heavy);
+            });
+            arena.when(() -> runes.time() == 28, () -> arena.expectNear(lost(husk), really(36), 0.5, "Damage of the clap alone"));
+            runes.perform(THUNDERCLAP, () -> arena.after(40, () -> {
+                arena.expect(lost(husk) > really(58) - 0.1 && lost(husk) < really(58) + 6, "Clap and echo should not do " + about(lost(husk)) + " damage");
+                arena.expect(held[0] >= 47 && held[0] <= 53, "The husk should be held for 50 ticks, but was for " + held[0]);
+                arena.expect(!heavyHeld[0] && lost(heavy) > 0, "The golem should be hurt but not held");
+                arena.expectNear(lost(behind), 0, 0.01, "Damage behind the player");
+                arena.succeed();
+            }));
+        });
+    }
+
+    /**
+     * WHAT: The Eye of the Storm strikes everybody around the player four times, and once more with the last blow, which throws them back.
+     * WHY: RU-30 (Decision).
+     * HOW: Four husks on all sides and one farther away.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theStormRagesAllAround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<Husk> around = List.of(arena.dummy(0, 0, 5, MUCH), arena.dummy(5, 0, 0, MUCH), arena.dummy(0, 0, -5, MUCH), arena.dummy(-5, 0, 0, MUCH));
+        Husk farAway = arena.dummy(0, 0, 12, MUCH);
+        TestPlayer player = arena.player("thor", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, EYE_OF_THE_STORM);
+        arena.after(READY, () -> runes.perform(EYE_OF_THE_STORM, () -> {
+            for (Husk husk : around) {
+                arena.expect(lost(husk) > really(112) - 0.1 && lost(husk) < really(112) + 8, "Four bolts and the last blow should not do " + about(lost(husk)) + " damage");
+                arena.expect(husk.distanceTo(player) > 7, "The last blow should throw everybody back, but one is only " + about(husk.distanceTo(player)) + " blocks away");
+            }
+            arena.expectNear(lost(farAway), 0, 0.01, "Damage farther away");
+            arena.succeed();
+        }));
+    }
+
+    /**
+     * WHAT: While Mjölnir carries its owner through the air there is no runic attack, but right after the landing.
+     * WHY: RU-31 (Decision).
+     * HOW: A player is pulled up. High above the ground, and again after the landing, their client asks for Thunder's Drum.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 900)
+    public static void runicAttacks_notWhileTheHammerCarriesThePlayer(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("thor", 0, 0, 0);
+        RunicPlayer runes = RunicPlayer.of(arena, player, THUNDERS_DRUM);
+        HammerPull.up(arena, player, () -> {
+            arena.expect(player.getMainHandItem().is(DRItems.MJOLNIR.get()) && !player.isOnGround(), "Set-up: the player should be in the air with the hammer");
+            runes.cheat(THUNDERS_DRUM);
+            arena.after(3, () -> {
+                arena.expect(runes.onServer().act() == null, "The server should refuse a runic attack in the air");
+                arena.when(player::isOnGround, () -> arena.after(5, () -> {
+                    runes.choose(THUNDERS_DRUM);
+                    runes.begin(THUNDERS_DRUM);
+                    arena.after(5, () -> {
+                        arena.expect(runes.onServer().act() != null, "After the landing the runes should work again");
+                        arena.succeed();
+                    });
+                }));
+            });
+        });
     }
 
     /**

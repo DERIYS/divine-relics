@@ -24,6 +24,7 @@ public final class RunicHud {
     /** The runes that Minecraft writes above its enchanting table. */
     private static final Style RUNES = Style.EMPTY.withFont(new ResourceLocation("minecraft", "alt"));
     private static final int SIGN = 16;
+    private static final int LETTERS = 26;
     private static final int APART = 3;
     private static final int STONE = 0xE0202228;
     private static final int RIM = 0xFF4A4D56;
@@ -52,7 +53,14 @@ public final class RunicHud {
             case LEVIATHAN_AXE -> 0xFF8CD9FF;
             case DRAUPNIR_SPEAR -> 0xFFFFD675;
             case BLADES_OF_CHAOS -> 0xFFFF9A3C;
+            case MJOLNIR -> 0xFF9CEBFF;
         };
+    }
+
+    /** Another one for every attack. */
+    private static char letter(RunicAttack attack) {
+        int number = attack.ordinal() * 2;
+        return (char) ('a' + (number < LETTERS ? number : number - LETTERS + 1));
     }
 
     private static void sign(PoseStack poseStack, Font font, int x, int y, RunicAttack attack, RunicControl control, float partialTick) {
@@ -68,7 +76,7 @@ public final class RunicHud {
         if (left > 0.0D) {
             GuiComponent.fill(poseStack, x + 1, y + SIGN - 1 - full, x + SIGN - 1, y + SIGN - 1, 0xFF33363F);
         }
-        Component rune = Component.literal(String.valueOf((char) ('a' + attack.ordinal() * 2))).withStyle(RUNES);
+        Component rune = Component.literal(String.valueOf(letter(attack))).withStyle(RUNES);
         font.draw(poseStack, rune, x + (SIGN - font.width(rune)) / 2.0F + 0.5F, y + 4.0F, left > 0.0D ? RESTING : color(attack));
     }
 }

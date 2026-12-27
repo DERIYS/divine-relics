@@ -4,7 +4,6 @@ import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.runic.RunicAct;
-import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.Wielder;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -17,8 +16,9 @@ import java.util.function.DoubleFunction;
 /** A player in the middle of a runic attack, for the effects: where they stand, where they look and where their weapon is. */
 @OnlyIn(Dist.CLIENT)
 record Performer(Player player, RunicAct act, RunicView view) {
-    /** From the fist to the head of the axe, and to the tip of the spear. */
+    /** From the fist to the head of the axe and of the hammer, and to the tip of the spear. */
     private static final double AXE_HEAD = 0.64D;
+    private static final double HAMMER_HEAD = 0.54D;
     private static final double SPEAR_TIP = 1.3D;
 
     /** A weapon in the world: where the fist holds it, where its tip and its edge point, and a link of its chain, from 0 at the hand to 1 at the blade. */
@@ -57,9 +57,27 @@ record Performer(Player player, RunicAct act, RunicView view) {
         return this.held(right, 1.0F, this.feet(), this.act.yaw());
     }
 
-    /** The point where strength gathers: the head of the axe, the tip of the spear. */
+    /** The point where strength gathers: the head of the axe or the hammer, the tip of the spear. */
     Vec3 point() {
-        return this.weapon(true).along(this.act.attack().weapon == RunicAttack.Weapon.LEVIATHAN_AXE ? AXE_HEAD : SPEAR_TIP);
+        return this.weapon(true).along(this.reach());
+    }
+
+    /** The same where it is drawn in this frame, also in one's own picture. */
+    Vec3 shownPoint(Canvas canvas) {
+        return this.shown(canvas, true).along(this.reach());
+    }
+
+    private double reach() {
+        return switch (this.act.attack().weapon) {
+            case LEVIATHAN_AXE -> AXE_HEAD;
+            case MJOLNIR -> HAMMER_HEAD;
+            default -> SPEAR_TIP;
+        };
+    }
+
+    /** Whether the attack still goes on, for something that lasts longer than a tick. */
+    boolean isStill() {
+        return this.view.act() == this.act;
     }
 
     double tick(float partialTick) {

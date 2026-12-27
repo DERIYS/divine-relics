@@ -53,6 +53,7 @@ public final class RunicPlayer {
             case LEVIATHAN_AXE -> DRItems.LEVIATHAN_AXE.get();
             case DRAUPNIR_SPEAR -> DRItems.DRAUPNIR_SPEAR.get();
             case BLADES_OF_CHAOS -> DRItems.BLADES_OF_CHAOS.get();
+            case MJOLNIR -> DRItems.MJOLNIR.get();
         };
         ItemStack weapon = this.player.getMainHandItem().is(item) ? this.player.getMainHandItem() : this.player.hold(item);
         this.choose(attack);

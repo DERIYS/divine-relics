@@ -101,14 +101,14 @@ All numbers are for the default settings.
 
 ## Runic attacks (RU)
 
-- **RU-1** The Leviathan Axe, the Draupnir Spear and the Blades of Chaos each carry one light and one heavy runic attack. Hold the rune key (R) and click: left for the light one, right for the heavy one. *(Decision)*
-- **RU-2** Every weapon knows two of each kind. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one. The weapon remembers it. *(Decision)*
+- **RU-1** The Leviathan Axe, the Draupnir Spear, the Blades of Chaos and Mjölnir each carry one light and one heavy runic attack. Hold the rune key (R) and click: left for the light one, right for the heavy one. *(Decision)*
+- **RU-2** Every weapon knows two of each kind, Mjölnir three. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one. The weapon remembers it. *(Decision)*
 - **RU-3** Heavy attacks are always stronger than light ones, against somebody without armor and against Thor. Against one enemy without armor a light one does 26 to 40 damage, a heavy one 50 to 85. One setting makes all of them stronger or weaker at once. *(Decision, Setting)*
 - **RU-4** An attack rests from the moment it lets go of the player, light and heavy ones each for themselves and for every weapon: 10 to 15 seconds and 30 to 60 seconds. Changing the rune does not shorten that. The server does not believe a client that ignores that. *(Setting, Decision)*
 - **RU-5** The player can walk, run, jump, turn and hit again as soon as the attack has done its work, while the weapon is still on its way back. Before that they stand still or walk slowly, depending on the attack. *(Decision)*
 - **RU-6** No jumps, and the body only turns and leans a little: the weapons and the effects carry the power. Arms and weapons never flip around on their way, also not back to where the game holds them, and the player stays in one piece when they sneak right afterwards. However deep they crouch, their legs stay below the body and their feet on the ground, at every moment until the attack is over: also while they sneak, when the attack has let go of them, and when another one follows. Whoever walks off comes up out of the crouch and does not go down again when they stop. The light and the trail stay at the weapon meanwhile. *(Decision)*
 - **RU-7** Runic attacks hurt neither their owner nor teammates, and do not go through walls. Other players take half the damage. *(Decision, Setting)*
-- **RU-8** Whoever is frozen solid can neither walk nor hit. Thor and everybody else who is large and heavy is only slowed down. *(Decision)*
+- **RU-8** Whoever is frozen solid can neither walk nor hit. Whoever is held by the lightning of Mjölnir can neither walk nor jump. Thor and everybody else who is large and heavy is only slowed down. *(Decision)*
 - **RU-9** Taking another item into the hand ends the attack at once. *(Decision)*
 - **RU-10** *Wrath of the Frost Ancient*: a beam of ice for up to three seconds, as long as the button is held. It stops at the first enemy it meets and only gets to the ones behind when that one is dead or out of the way. Teammates, and whoever only stands close behind the player, do not stop it. At its end the ice explodes. *(Decision)*
 - **RU-11** *Strike of the Utgard*: two crescents of frost in front of the player, the second one stronger. Nobody behind the player is hit. *(Decision)*
@@ -125,6 +125,13 @@ All numbers are for the default settings.
 - **RU-22** *Nemean Crush*: everything between the two blades is crushed, and burning pieces come down all around. *(Decision)*
 - **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. But the blades hit whoever stands behind twice: when they come down, and once more when they are torn out again, which also throws them back. *(Decision, Setting)*
 - **RU-24** The ice of the runic attacks breaks the grass, ferns and flowers it grows over, but no crops and no saplings. If the block under a piece of ice or a spike is broken, it falls onto the next block below and goes on there. *(Decision)*
+- **RU-25** *Thunder's Drum*: three blows on the ground, left, right and the hardest one in the middle. Each calls lightning down on up to four enemies in front of the player, the nearest ones first. *(Decision)*
+- **RU-26** *Rift of Thrúdheim*: Thor's own shockwave. It strikes everybody up to 22 blocks ahead once and then runs out like a wave on the shore. It leaves nothing behind: no crack, no broken block. *(Decision)*
+- **RU-27** *Hunt of Mjölnir*: the hammer jumps from enemy to enemy, five blows in all, and comes back into the hand. It never strikes the same one twice in a row, and three times at most. *(Decision, Setting)*
+- **RU-28** *Fallen Star*: the hammer is thrown into the clouds and falls onto the enemy in front of the player, up to 12 blocks away. The area on the ground follows them until right before that, and then stays where it is. *(Decision)*
+- **RU-29** *Thunderclap*: everybody in front of the player is held for two and a half seconds. After a moment the lightning jumps out of them again and hurts them once more. *(Decision)*
+- **RU-30** *Eye of the Storm*: for two seconds lightning strikes everybody around the player, four times in all, then the hammer comes down and throws them back. *(Decision)*
+- **RU-31** During a runic attack Mjölnir stays in its slot, even if it is seen flying. As long as it carries the player through the air, there is no runic attack. *(Decision)*
 
 ## Guardian Shield (GS)
 

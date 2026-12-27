@@ -47,6 +47,17 @@ public final class RunicSettings {
     public static DoubleValue METEORIC_BLADES;
     public static DoubleValue METEORIC_METEOR;
     public static IntValue METEORIC_MOST;
+    public static DoubleValue DRUM_BOLT;
+    public static DoubleValue DRUM_LAST;
+    public static DoubleValue RIFT_WAVE;
+    public static DoubleValue HUNT_HIT;
+    public static IntValue HUNT_MOST;
+    public static DoubleValue STAR_MIDDLE;
+    public static DoubleValue STAR_RING;
+    public static DoubleValue CLAP;
+    public static DoubleValue CLAP_ECHO;
+    public static DoubleValue EYE_BOLT;
+    public static DoubleValue EYE_LAST;
 
     private RunicSettings() {
     }
@@ -103,6 +114,24 @@ public final class RunicSettings {
         METEORIC_BLADES = damage(builder, "Meteoric Slam Blades Damage", "Damage of the blades: where they hit the ground behind the player, when they are torn out of it again, and where they hit the ground in front.", 18.0D);
         METEORIC_METEOR = damage(builder, "Meteoric Slam Meteor Damage", "Damage of each falling meteor.", 30.0D);
         METEORIC_MOST = builder.comment("How many meteors can hit the same enemy.").defineInRange("Meteoric Slam Hits", 3, 0, 100);
+
+        rest(builder, RunicAttack.THUNDERS_DRUM, "Thunder's Drum", 14);
+        DRUM_BOLT = damage(builder, "Thunder's Drum Damage", "Damage of the lightning that the first and the second blow call down.", 15.0D);
+        DRUM_LAST = damage(builder, "Thunder's Drum Last Damage", "Damage of the lightning of the third blow.", 30.0D);
+        rest(builder, RunicAttack.RIFT_OF_THRUDHEIM, "Rift of Thrudheim", 35);
+        RIFT_WAVE = damage(builder, "Rift of Thrudheim Damage", "Damage of the shockwave. It strikes everybody only once.", 98.0D);
+        rest(builder, RunicAttack.HUNT_OF_MJOLNIR, "Hunt of Mjolnir", 13);
+        HUNT_HIT = damage(builder, "Hunt of Mjolnir Damage", "Damage of each blow of the flying hammer, five in all.", 19.0D);
+        HUNT_MOST = builder.comment("How many of these blows can hit the same enemy.").defineInRange("Hunt of Mjolnir Hits", 3, 0, 100);
+        rest(builder, RunicAttack.FALLEN_STAR, "Fallen Star", 40);
+        STAR_MIDDLE = damage(builder, "Fallen Star Damage", "Damage right where the hammer falls out of the sky.", 104.0D);
+        STAR_RING = damage(builder, "Fallen Star Ring Damage", "Damage farther away from it.", 44.0D);
+        rest(builder, RunicAttack.THUNDERCLAP, "Thunderclap", 12);
+        CLAP = damage(builder, "Thunderclap Damage", "Damage of the clap to everybody in front.", 36.0D);
+        CLAP_ECHO = damage(builder, "Thunderclap Echo Damage", "Damage when the lightning jumps out of them again a moment later.", 22.0D);
+        rest(builder, RunicAttack.EYE_OF_THE_STORM, "Eye of the Storm", 45);
+        EYE_BOLT = damage(builder, "Eye of the Storm Lightning Damage", "Damage of the lightning that strikes everybody around the player, four times in all.", 17.0D);
+        EYE_LAST = damage(builder, "Eye of the Storm Last Damage", "Damage when the storm goes into the ground at the end.", 44.0D);
     }
 
     private static DoubleValue damage(ForgeConfigSpec.Builder builder, String name, String comment, double value) {

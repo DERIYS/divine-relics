@@ -21,6 +21,7 @@ public final class FireColors {
     public static final Palette FIRE = new Palette(new int[]{0xFFF2A8, 0xFFC945, 0xFF8C1A, 0xE8520D, 0x9E260A}, new double[]{0.86D, 0.66D, 0.44D, 0.24D}, 1.0D);
     public static final Palette FROST = new Palette(new int[]{0xFFFFFF, 0xD6F3FA, 0x96D8EC, 0x5CA8CF, 0x3378B8}, new double[]{0.80D, 0.56D, 0.36D, 0.20D}, 0.55D);
     public static final Palette WIND = new Palette(new int[]{0xFFFFFF, 0xF0F6FA, 0xCCD9E0, 0xA8B8C4}, new double[]{0.62D, 0.34D, 0.20D}, 0.55D);
+    public static final Palette LIGHTNING = new Palette(new int[]{0xEDFCFF, 0xB8F1FF, 0x6ED4FA, 0x3FA9E8, 0x2B6FC0}, new double[]{0.80D, 0.56D, 0.36D, 0.20D}, 0.55D);
 
     /**
      * Only these colours, without anything in between.

@@ -7,6 +7,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.RunicActionS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.RunicRestS2CPacket;
 import com.deriys.divinerelics.effects.Zapped;
+import com.deriys.divinerelics.flight.HammerFlight;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -102,7 +103,8 @@ public final class RunicServer {
 
     /** Whether a player is able to use a runic attack at all. */
     public static boolean canUse(Player player) {
-        return player.isAlive() && !player.isSpectator() && !player.isUsingItem() && !player.isPassenger() && !player.isSleeping() && !player.isFallFlying() && !Zapped.holds(player) && !Frozen.isFrozen(player);
+        return player.isAlive() && !player.isSpectator() && !player.isUsingItem() && !player.isPassenger() && !player.isSleeping() && !player.isFallFlying() && !Zapped.holds(player) && !Frozen.isFrozen(player)
+                && !HammerFlight.carries(player);
     }
 
     /** A player puts another rune into the weapon they hold. */
