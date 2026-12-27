@@ -1,28 +1,36 @@
-package com.deriys.divinerelics.leviathan;
+package com.deriys.divinerelics.bounce;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where the thrown Leviathan Axe is and how it is turned, with more freedom than on its straight ways out and back.
+ * Where a thrown weapon is and how it is turned while it bounces, with more freedom than on its straight ways out and back.
  *
- * @param position the point of the axe that the entity stands for, in its blade close to the head
+ * @param position the point of the weapon that the entity stands for, close to its head
  * @param yaw      the direction, in degrees, of the plane in which it turns
  * @param lean     how far that plane leans over
  * @param angle    how far it is turned in that plane; with 0 its head points down
  * @param twist    how far it is turned around its handle
  */
-public record AxePose(Vec3 position, float yaw, float lean, float angle, float twist) {
-    /** The place of a point of the axe: {@code along} its plane and {@code up}, both before it is turned. */
+public record WeaponPose(Vec3 position, float yaw, float lean, float angle, float twist) {
+    /** The game tells the clients only this fraction of a full turn; everything finer would make a weapon twitch when it has landed. */
+    private static final float SMALLEST_TURN = 360.0F / 256.0F;
+
+    /** The nearest direction that the game can tell the clients. */
+    static float whole(double degrees) {
+        return Mth.wrapDegrees(Math.round(degrees / SMALLEST_TURN) * SMALLEST_TURN);
+    }
+
+    /** The place of a point of the weapon: {@code along} its plane and {@code up}, both before it is turned. */
     public Vec3 point(double along, double up) {
         return this.position.add(turn(this.yaw, this.lean, this.angle, this.twist, along, up));
     }
 
-    /** The same pose with as little twist as possible: half a turn around the handle is the same as looking at the axe from the other side. */
-    public AxePose untwisted() {
+    /** The same pose with as little twist as possible: half a turn around the handle is the same as looking at the weapon from the other side. */
+    public WeaponPose untwisted() {
         float twist = Mth.wrapDegrees(this.twist);
-        return Math.abs(twist) <= 90.0F ? new AxePose(this.position, this.yaw, this.lean, this.angle, twist)
-                : new AxePose(this.position, this.yaw + 180.0F, -this.lean, -this.angle, Mth.wrapDegrees(twist + 180.0F));
+        return Math.abs(twist) <= 90.0F ? new WeaponPose(this.position, this.yaw, this.lean, this.angle, twist)
+                : new WeaponPose(this.position, this.yaw + 180.0F, -this.lean, -this.angle, Mth.wrapDegrees(twist + 180.0F));
     }
 
     /** Turns a point in the same order as the renderer. */

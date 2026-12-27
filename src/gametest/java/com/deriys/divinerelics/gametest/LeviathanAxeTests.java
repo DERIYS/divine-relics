@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.entities.client.render.ReturnPose;
-import com.deriys.divinerelics.leviathan.AxePose;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.gametest.support.Arena;
@@ -847,13 +847,13 @@ public class LeviathanAxeTests {
             if (this.axe.isRemoved()) {
                 return;
             }
-            AxePose before = this.drawn(1.0F);
+            WeaponPose before = this.drawn(1.0F);
             boolean wasFlying = this.axe.dealtDamage;
             ServerLevelData clock = (ServerLevelData) this.arena.level().getLevelData();
             clock.setGameTime(clock.getGameTime() + this.clockAhead);
             this.screen.tick();
             clock.setGameTime(clock.getGameTime() - this.clockAhead);
-            AxePose after = this.drawn(0.0F);
+            WeaponPose after = this.drawn(0.0F);
             double jump = after.point(HANDLE_ALONG, HANDLE_UP).distanceTo(before.point(HANDLE_ALONG, HANDLE_UP));
             if (wasFlying && jump > 0.05D) {
                 this.jumps.add(String.format(Locale.ROOT, "%.2f in tick %d, from %s to %s", jump, this.ticks, before, after));
@@ -871,7 +871,7 @@ public class LeviathanAxeTests {
         }
 
         /** How the axe is drawn, {@code partialTick} after the last tick. */
-        private AxePose drawn(float partialTick) {
+        private WeaponPose drawn(float partialTick) {
             ThrownLeviathanAxe shown = this.screen.entity();
             ReturnFlight flight = shown.returnFlight();
             if (flight.path() != null) {
@@ -879,10 +879,10 @@ public class LeviathanAxeTests {
                 ReturnPose pose = ReturnPose.axe(flight.path(), age, ReturnFlight.hand(this.owner, 1.0F), flight.restYaw(), flight.restAngle());
                 float bounced = (float) Math.max(0.0D, 1.0D - flight.path().time(age) / 0.25D);
                 bounced = bounced * bounced * (3.0F - 2.0F * bounced);
-                return new AxePose(pose.position(), pose.yaw(), shown.restLean() * bounced, pose.angle(), shown.restTwist() * bounced);
+                return new WeaponPose(pose.position(), pose.yaw(), shown.bounce().restLean() * bounced, pose.angle(), shown.bounce().restTwist() * bounced);
             }
             return shown.bounce().isShown() ? shown.bounce().pose(partialTick)
-                    : new AxePose(shown.getPosition(partialTick), Mth.rotLerp(partialTick, shown.yRotO, shown.getYRot()), 0.0F, shown.restingAngle(partialTick), 0.0F);
+                    : new WeaponPose(shown.getPosition(partialTick), Mth.rotLerp(partialTick, shown.yRotO, shown.getYRot()), 0.0F, shown.restingAngle(partialTick), 0.0F);
         }
     }
 

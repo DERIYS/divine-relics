@@ -1,5 +1,8 @@
 package com.deriys.divinerelics.leviathan;
 
+import com.deriys.divinerelics.bounce.AxeBounce;
+import com.deriys.divinerelics.bounce.Bounce;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.util.ImpactBurst;
@@ -14,14 +17,10 @@ import com.deriys.divinerelics.items.LeviathanAxe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,11 +41,8 @@ import javax.annotation.Nullable;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThrownLeviathanAxe extends ReturningWeapon {
-    private static final EntityDataAccessor<CompoundTag> BOUNCE_PATH = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.COMPOUND_TAG);
     /** Was a fixed 3 in {@link #tick}, so changing "Thrown Leviathan Returning Speed" in the config had no effect. */
     private static final double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_LEVIATHAN_RETURNING_SPEED.get();
-    /** The way off somebody it has hit, into the ground. */
-    private final BounceFlight bounce = new BounceFlight(this, BOUNCE_PATH);
     /** How far ahead a client looks for somebody in the way of the axe, in ticks. */
     private static final int LOOK_AHEAD = 3;
     /** Degrees per tick on the way out, and when it falls down after a hit without anything to bounce to. */
@@ -57,9 +53,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     private float spin;
     private float spinO;
     private int ticksSinceHit;
-    /** How it leaned and twisted when it was called back in the middle of a bounce. The way back begins like that. */
-    private float restLean;
-    private float restTwist;
     /** The block its head was stuck in when it was called back, if there was one. */
     @Nullable
     private BlockPos headIn;
@@ -73,11 +66,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         super(DREntityTypes.THROWN_LEVIATHAN.get(), p_37569_, p_37570_, p_37571_);
     }
 
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(BOUNCE_PATH, new CompoundTag());
-    }
-
     public void tick() {
         boolean flyingBack = this.isFlyingBack();
         if (flyingBack) {
@@ -85,8 +73,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         } else if (!this.bounce.isFlying()) {
             this.turnInTheAir();
             this.flight.rest(this.getYRot(), this.restingAngle(1.0F));
-            this.restLean = 0.0F;
-            this.restTwist = 0.0F;
+            this.bounce.rest(0.0F, 0.0F);
         }
         if (this.level.isClientSide && this.isStuck()) {
             this.inGround = true;
@@ -97,25 +84,13 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         }
 
         this.tickWayBack(flyingBack);
-        boolean bouncing = !flyingBack && this.bounce.isFlying();
-        if (bouncing) {
-            this.setNoPhysics(true);
-            this.setDeltaMovement(this.bounce.step());
-        } else {
-            this.bounce.quiver();
-        }
+        boolean bouncing = this.tickBounce(flyingBack);
         super.tick();
         if (bouncing) {
-            AxePose pose = this.bounce.current().untwisted();
-            this.flight.rest(pose.yaw(), pose.angle());
-            this.restLean = pose.lean();
-            this.restTwist = pose.twist();
-            if (this.bounce.isShown()) {
+            boolean shown = this.bounce.isShown();
+            WeaponPose pose = this.afterBouncing();
+            if (shown) {
                 this.spin = this.spinO = pose.angle();
-            }
-            this.setYRot(pose.yaw());
-            if (this.bounce.hasLanded()) {
-                this.stickInTheGround(pose);
             }
         }
 
@@ -188,22 +163,8 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     }
 
     @Override
-    protected void relax() {
-        this.bounce.cancel();
-        super.relax();
-    }
-
-    /** Nor while it bounces off somebody: then it flies all the way into the ground. */
-    @Override
-    public void playerTouch(Player player) {
-        if (!this.bounce.isFlying()) {
-            super.playerTouch(player);
-        }
-    }
-
-    @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        if (!this.bounce.isShown() && !this.isOnlyAheadOnTheServer(x, y, z)) {
+        if (!this.isOnlyAheadOnTheServer(x, y, z)) {
             super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
         }
     }
@@ -234,11 +195,17 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     /** How far it has to turn in so many ticks to hit with its edge, about as fast as it is spinning anyway. */
     private double turnToTheEdge(double ticks) {
         double turn = THROWN_SPIN * ticks;
-        return turn + Mth.wrapDegrees(BouncePath.EDGE_FIRST - this.spin - turn);
+        return turn + Mth.wrapDegrees(AxeBounce.EDGE_FIRST - this.spin - turn);
     }
 
-    /** How it is turned on this screen when it bounces off. If it has not hit yet, it turns its edge to the front in this tick. */
-    float angleAtTheHit() {
+    @Override
+    public Bounce loadBounce(CompoundTag tag, @Nullable WeaponPose start) {
+        return AxeBounce.load(tag, start);
+    }
+
+    /** If it has not hit yet, it turns its edge to the front in this tick. */
+    @Override
+    public float angleAtTheHit() {
         this.spinO = this.spin;
         if (!this.dealtDamage) {
             this.spin += this.turnToTheEdge(1.0D);
@@ -302,35 +269,10 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         }
     }
 
-    /** The end of a bounce. */
-    private void stickInTheGround(AxePose pose) {
-        this.setNoPhysics(false);
-        BlockHitResult ground = this.bounce.ground();
-        if (ground == null) {
-            // The ground is gone. It falls on, through the hole.
-            this.setDeltaMovement(0.0D, -0.5D, 0.0D);
-            this.bounce.cancel();
-            return;
-        }
-        if (!this.level.isClientSide) {
-            this.onHitBlock(ground);
-        }
-        this.setPos(pose.position());
-        this.setDeltaMovement(Vec3.ZERO);
-        this.inGround = true;
-        this.isOnGround = true;
-        this.setYRot(pose.yaw());
-        this.setXRot(pose.angle() - 90.0F);
-        this.yRotO = this.getYRot();
-        this.xRotO = this.getXRot();
-    }
-
     @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
-        super.onSyncedDataUpdated(data);
-        if (BOUNCE_PATH.equals(data) && this.bounce != null) { // null while the super constructor runs
-            this.bounce.onSyncedPathChanged();
-        }
+    protected void stickInTheGround(BlockHitResult ground, WeaponPose pose) {
+        super.stickInTheGround(ground, pose);
+        this.isOnGround = true;
     }
 
     /**
@@ -339,22 +281,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
      */
     private boolean isOnlyAheadOnTheServer(double x, double y, double z) {
         return !this.dealtDamage && !this.inGround && !this.isNoPhysics() && this.position().distanceTo(new Vec3(x, y, z)) < 1.5D * this.position().distanceTo(new Vec3(this.xo, this.yo, this.zo));
-    }
-
-    public BounceFlight bounce() {
-        return this.bounce;
-    }
-
-    public float restLean() {
-        return this.restLean;
-    }
-
-    public float restTwist() {
-        return this.restTwist;
-    }
-
-    RandomSource random() {
-        return this.random;
     }
 
     /** Snow shaken off the spinning blade, and a thin trail of cold air behind it. */
@@ -420,7 +346,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             this.setPos(whereItHits(entity, this.position(), movement));
             this.setDeltaMovement(movement.scale(0.001D)); // still enough to know in which direction it was thrown
             if (!this.level.isClientSide) {
-                this.bounce.begin();
+                this.bounce.begin(AxeBounce.choose(this, new WeaponPose(this.position(), this.getYRot(), 0.0F, AxeBounce.EDGE_FIRST, 0.0F), this.random));
             }
         }
         this.playSound(soundEvent, volume, RAND.nextFloat() * 0.15F + 0.925F);

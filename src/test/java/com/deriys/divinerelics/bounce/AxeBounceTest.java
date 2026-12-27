@@ -1,4 +1,4 @@
-package com.deriys.divinerelics.leviathan;
+package com.deriys.divinerelics.bounce;
 
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -11,26 +11,26 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The bounce of the Leviathan Axe, without a world: many throws at somebody who stands on level ground. */
-class BouncePathTest {
+class AxeBounceTest {
     private static final int THROWS = 400;
     private static final double FRAME = 1.0D / 3.0D; // 60 pictures a second
     private static final double[] HANDLE = {0.356D, 1.75D};
     private static final double[] BLADE_CORNER = {-0.208D, -0.029D};
 
-    private static void everyThrow(ObjIntConsumer<BouncePath> check) {
+    private static void everyThrow(ObjIntConsumer<AxeBounce> check) {
         RandomSource random = RandomSource.create(20261225L);
         for (int i = 0; i < THROWS; i++) {
             float thrown = Mth.wrapDegrees(i * 37.0F);
-            AxePose start = new AxePose(new Vec3(i, 1.2D + 0.6D * random.nextDouble(), -i), thrown, 0.0F, BouncePath.EDGE_FIRST - 360.0F * (i % 5), 0.0F);
-            BouncePath.Dice dice = BouncePath.Dice.roll(random, thrown);
-            Vec3 heavy = BouncePath.heavy(start);
+            WeaponPose start = new WeaponPose(new Vec3(i, 1.2D + 0.6D * random.nextDouble(), -i), thrown, 0.0F, AxeBounce.EDGE_FIRST - 360.0F * (i % 5), 0.0F);
+            AxeBounce.Dice dice = AxeBounce.Dice.roll(random, thrown);
+            Vec3 heavy = AxeBounce.heavy(start);
             double away = dice.yaw() * Mth.DEG_TO_RAD;
-            Vec3 end = new Vec3(heavy.x - Math.sin(away) * dice.back(), BouncePath.sticking(dice.tilt()), heavy.z - Math.cos(away) * dice.back());
-            check.accept(new BouncePath(start, end, heavy.y + dice.rise(), dice), i);
+            Vec3 end = new Vec3(heavy.x - Math.sin(away) * dice.back(), AxeBounce.sticking(dice.tilt()), heavy.z - Math.cos(away) * dice.back());
+            check.accept(new AxeBounce(start, end, heavy.y + dice.rise(), dice), i);
         }
     }
 
-    private static Vec3 handle(AxePose pose) {
+    private static Vec3 handle(WeaponPose pose) {
         return pose.point(HANDLE[0], HANDLE[1]);
     }
 
@@ -60,7 +60,7 @@ class BouncePathTest {
         everyThrow((path, i) -> {
             Vec3 before = handle(path.pose(0.0D));
             double lastStep = -1.0D;
-            for (double age = FRAME; age < path.duration() + BouncePath.QUIVER + 3; age += FRAME) {
+            for (double age = FRAME; age < path.duration() + AxeBounce.QUIVER + 3; age += FRAME) {
                 Vec3 now = handle(path.pose(age));
                 double step = now.distanceTo(before);
                 assertTrue(step < 1.3D, "Throw " + i + ": the end of the handle jumps by " + step + " blocks after " + age + " ticks");
@@ -77,7 +77,7 @@ class BouncePathTest {
     @Test
     void landsOnItsHeadWithTheEdgeInTheGround() {
         everyThrow((path, i) -> {
-            AxePose still = path.still();
+            WeaponPose still = path.still();
             assertEquals(-0.2D, still.point(BLADE_CORNER[0], BLADE_CORNER[1]).y, 0.001D, "The corner of the blade should be in the ground, throw " + i);
             assertTrue(handle(still).y > 1.3D, "The handle should stick up, throw " + i + ", but ends at " + handle(still).y);
             assertTrue(still.position().y < -0.03D && still.position().y > -0.15D, "The game only leaves it there if it is a little in the ground, throw " + i);
@@ -109,10 +109,10 @@ class BouncePathTest {
     @Test
     void everyPlayerSeesTheSameBounce() {
         everyThrow((path, i) -> {
-            BouncePath same = BouncePath.load(path.save(), null);
+            AxeBounce same = AxeBounce.load(path.save(), null);
             // On this screen the axe was somewhere else, and turned in another way, when it hit.
-            AxePose elsewhere = new AxePose(path.pose(0.0D).position().add(0.4D, -0.1D, 0.3D), path.pose(0.0D).yaw() + 3.0F, 0.0F, 77.0F, 0.0F);
-            BouncePath other = BouncePath.load(path.save(), elsewhere);
+            WeaponPose elsewhere = new WeaponPose(path.pose(0.0D).position().add(0.4D, -0.1D, 0.3D), path.pose(0.0D).yaw() + 3.0F, 0.0F, 77.0F, 0.0F);
+            AxeBounce other = AxeBounce.load(path.save(), elsewhere);
             for (double age = 0.0D; age < path.duration() + 2.0D; age++) {
                 assertTrue(handle(same.pose(age)).distanceTo(handle(path.pose(age))) < 1.0E-6D, "Throw " + i + " looks different on another screen after " + age + " ticks");
             }
@@ -136,8 +136,8 @@ class BouncePathTest {
     void withoutTwistItLooksTheSame() {
         everyThrow((path, i) -> {
             for (double age = 0.0D; age < path.duration(); age++) {
-                AxePose pose = path.pose(age);
-                AxePose plain = pose.untwisted();
+                WeaponPose pose = path.pose(age);
+                WeaponPose plain = pose.untwisted();
                 assertTrue(Math.abs(plain.twist()) <= 90.0F);
                 assertTrue(handle(plain).distanceTo(handle(pose)) < 1.0E-5D && plain.point(-0.2D, 0.3D).distanceTo(pose.point(-0.2D, 0.3D)) < 1.0E-5D, "Throw " + i + " after " + age + " ticks");
             }

@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.bounce.Bounce;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnPath;
@@ -174,6 +176,11 @@ public class ThrownMjolnir extends ReturningWeapon {
     @Override
     protected String savedAs() {
         return "Mjolnir";
+    }
+
+    @Override
+    public Bounce loadBounce(CompoundTag tag, @Nullable WeaponPose start) {
+        throw new UnsupportedOperationException("The hammer does not bounce off");
     }
 
     @Override

@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.entities.client.render;
 
-import com.deriys.divinerelics.leviathan.AxePose;
-import com.deriys.divinerelics.leviathan.BounceFlight;
+import com.deriys.divinerelics.bounce.BounceFlight;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.init.DRItems;
@@ -79,14 +79,14 @@ public class ThrownLeviathanRenderer extends EntityRenderer<ThrownLeviathanAxe> 
             matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(pose.yaw() - 90.0F));
             // Called back in the middle of a bounce, it straightens up at first.
             float bounced = 1.0F - ReturnPose.smooth(flight.path().time(flight.age() - 1 + partialTicks) / 0.25D);
-            matrixStackIn.mulPose(Vector3f.XP.rotationDegrees(entityIn.restLean() * bounced));
+            matrixStackIn.mulPose(Vector3f.XP.rotationDegrees(entityIn.bounce().restLean() * bounced));
             matrixStackIn.mulPose(Vector3f.ZP.rotationDegrees(pose.angle()));
-            matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(entityIn.restTwist() * bounced));
+            matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(entityIn.bounce().restTwist() * bounced));
             matrixStackIn.scale(SCALE, SCALE, SCALE);
             matrixStackIn.translate(Mth.lerp(pose.grip(), 0.375D, 0.0D), Mth.lerp(pose.grip(), 0.625D, -0.375D), 0.0D);
         } else if (entityIn.bounce().isShown()) {
             BounceFlight bounce = entityIn.bounce();
-            AxePose pose = bounce.pose(partialTicks);
+            WeaponPose pose = bounce.pose(partialTicks);
             float strength = ReturnPose.smooth(bounce.time(partialTicks) / 1.2D) * (1.0F - ReturnPose.smooth(bounce.sinceLanding(partialTicks) / 3.5D));
             TRAIL.render(bounce::earlier, bounce.time(partialTicks), 0.0D, strength, matrixStackIn, bufferIn);
             matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(pose.yaw() - 90.0F));

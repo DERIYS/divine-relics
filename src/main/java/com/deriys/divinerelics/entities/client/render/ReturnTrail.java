@@ -1,6 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
-import com.deriys.divinerelics.leviathan.AxePose;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -13,7 +13,7 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * The bright streaks behind a weapon on its way back, and behind the axe when it bounces off somebody. They need no memory: the
- * {@link ReturnPose} (or {@link AxePose}) tells for every moment where the weapon was, so each streak is simply the way of one point of
+ * {@link ReturnPose} (or {@link WeaponPose}) tells for every moment where the weapon was, so each streak is simply the way of one point of
  * the weapon during the last few ticks.
  *
  * @param points where the streaks begin: along and up in the plane of the weapon, see {@link ReturnPose#point}
@@ -48,12 +48,12 @@ record ReturnTrail(double[][] points, double[] grip, int[] color) {
      * @param since    the moment in which the first streaks begin
      * @param strength how bright they are at most, 0 to 1; they also come and go with the speed of the weapon
      */
-    void render(DoubleFunction<AxePose> earlier, double age, double since, float strength, PoseStack poseStack, MultiBufferSource buffers) {
+    void render(DoubleFunction<WeaponPose> earlier, double age, double since, float strength, PoseStack poseStack, MultiBufferSource buffers) {
         if (strength <= 0.0F) {
             return;
         }
         Moment[] moments = new Moment[PIECES + 1];
-        AxePose now = earlier.apply(age);
+        WeaponPose now = earlier.apply(age);
         moments[0] = now::point;
         for (int i = 1; i <= PIECES; i++) {
             moments[i] = earlier.apply(Math.max(since, age - LENGTH * i / PIECES))::point;
