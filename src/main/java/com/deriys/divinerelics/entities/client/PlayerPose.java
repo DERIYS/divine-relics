@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -35,6 +36,12 @@ public final class PlayerPose {
     private static final double PIXEL = Motion.PIXEL;
     /** How high Minecraft puts the feet of a model above the ground, in pixels from the neck. */
     private static final double GROUND = 24.016D;
+    /** How far a leg is from the middle, in pixels. */
+    private static final double HIP = 1.98D;
+    /** So much lower Minecraft draws a sneaking player. */
+    public static final double SNEAKING_OFFSET = 0.125D;
+    /** Whoever moves on by so many blocks in a tick walks. */
+    private static final double WALKS = 0.03D;
     /** How large one's own arms are, compared with those of others. */
     public static final double OWN_ARM = 0.74D;
 
@@ -71,15 +78,39 @@ public final class PlayerPose {
     }
 
     /**
-     * A leg, below the hips of the body wherever those are. When the player sneaks, the game puts the legs farther back than a body of ours.
-     *
-     * @param share how much of the body is ours
-     * @param steps how much of the steps is ours: nothing any more if the player walks by themselves again
+     * How far the legs belong to the game again, one tick later: more and more as soon as the attack has let go of the player and they walk off. Whoever stands still stays as the
+     * attack has left them, and whoever stops again does not go back down. The legs of somebody who rides belong to the game all the time.
      */
-    public static void leg(ModelPart leg, Vec3 hip, Feet.Leg stands, double share, double steps) {
-        Vec3 there = place(leg);
-        set(leg, new Vec3(Mth.lerp(share, there.x, hip.x), Mth.lerp(steps, there.y, hip.y), Mth.lerp(share, there.z, hip.z)), turn(leg).towards(stands.turn(), steps));
-        leg.yScale = (float) Mth.lerp(steps, 1.0D, stands.length());
+    public static float walks(float before, boolean isFree, Player player) {
+        return walks(before, isFree, Mth.square(player.getX() - player.xo) + Mth.square(player.getZ() - player.zo) > WALKS * WALKS, player.isPassenger());
+    }
+
+    static float walks(float before, boolean isFree, boolean moves, boolean rides) {
+        return rides ? 1.0F : Mth.clamp(before + (!isFree ? -0.34F : moves ? 0.25F : 0.0F), 0.0F, 1.0F);
+    }
+
+    /**
+     * The legs, below the hips of the body wherever those are. When the player sneaks, the game puts the legs farther back than a body of ours.
+     *
+     * @param motion how the legs are held in the air
+     * @param share  how much of the body is ours
+     * @param steps  how much of the steps is ours: nothing any more if the player walks by themselves again
+     */
+    public static void legs(PlayerModel<?> model, Motion.Body body, Feet feet, Motion motion, double tick, boolean leftHanded, double share, double steps) {
+        double air = motion.air(tick);
+        for (boolean right : new boolean[]{true, false}) {
+            boolean rightLeg = right != leftHanded;
+            ModelPart leg = rightLeg ? model.rightLeg : model.leftLeg;
+            Vec3 there = place(leg);
+            Vec3 hip = there.lerp(body.hip().add((rightLeg ? -HIP : HIP) * PIXEL, 0.0D, 0.0D), share);
+            Feet.Foot foot = right ? feet.right : feet.left;
+            Feet.Leg stands = Feet.leg(foot.turn().towards(motion.legInAir(right, tick), air), feet.raise(foot, Feet.LEG - hip.y) * (1.0D - air));
+            double shorter = 1.0D - (there.y - hip.y) / Feet.LEG; // a leg that the game moves gets as much shorter as the hips are lower, or it would stick out as well
+            Turn swings = turn(leg);
+            Turn turn = swings.towards(leftHanded ? stands.turn().mirrored() : stands.turn(), steps);
+            set(leg, hip, turn);
+            leg.yScale = (float) (Mth.lerp(steps, shorter * swings.e(), stands.length() * stands.turn().e()) / turn.e()); // in between it reaches down to in between
+        }
     }
 
     /** The second layer of the skin follows the first one. */

@@ -240,7 +240,7 @@ public final class BladesClient {
         } else if (!bothHands && withShield && view.shieldWaits(partialTick) > 0.15D) {
             other = other.copy(); // a copy is not the shield that is being raised, so it stays folded until the second blade is out of its way
         }
-        PoseStack feet = PosedPlayer.draw(event, player, other, false, model -> view.pose(model, player, partialTick, slim));
+        PoseStack feet = PosedPlayer.draw(event, player, other, false, view.share(partialTick), model -> view.pose(model, player, partialTick, slim));
         if (feet == null) { // nothing of the player can be seen, but their weapon can
             return;
         }

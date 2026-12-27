@@ -143,9 +143,6 @@ public final class Feet {
 
     /** How a leg stands: how it is turned, and how much of its length is left. */
     public record Leg(Turn turn, double length) {
-        public Leg mirrored() {
-            return new Leg(this.turn.mirrored(), this.length);
-        }
     }
 
     /**
@@ -158,7 +155,7 @@ public final class Feet {
     public static Leg leg(Turn turn, double raised) {
         Vec3 whole = turn.apply(0.0D, -LEG, 0.0D);
         Vec3 foot = whole.add(0.0D, raised, 0.0D);
-        return new Leg(Turn.between(whole, foot).times(turn), foot.length() / LEG);
+        return new Leg(Turn.between(whole.normalize(), foot.normalize()).times(turn), foot.length() / LEG);
     }
 
     /** How far a foot would be in the ground if the leg kept its full length; a foot in a step is lifted a little. */

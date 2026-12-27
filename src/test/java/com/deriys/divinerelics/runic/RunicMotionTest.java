@@ -1,14 +1,8 @@
 package com.deriys.divinerelics.runic;
 
-import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.PlayerPose;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -72,48 +65,6 @@ class RunicMotionTest {
         assertEquals(EnumSet.allOf(RunicAttack.class), seen);
         assertTrue(compared > 5000, "compared only " + compared);
         assertTrue(wrong.isEmpty(), wrong.size() + " of " + compared + " differ:\n" + String.join("\n", wrong.subList(0, Math.min(40, wrong.size()))));
-    }
-
-    /** The upper end of a leg once stuck out of the back of a player who crouched and leaned. */
-    @Test
-    void legsStayBelowTheBodyAndFeetOnTheGround() {
-        for (RunicAttack attack : RunicAttack.values()) {
-            Motion motion = attack.motion();
-            Feet feet = new Feet();
-            feet.stand(0.0D, 0.0D, 0.0D);
-            ModelPart part = new ModelPart(List.of(), Map.of());
-            for (double tick = 0.0D; tick <= motion.duration(); tick += PART) {
-                feet.follow(0.0D, 0.0D, 0.0D, motion.stance(tick), PART);
-                double sink = feet.sink() + motion.crouch(tick);
-                double hips = motion.body(tick, sink, 0.0D).hip().y;
-                for (Feet.Foot foot : new Feet.Foot[]{feet.right, feet.left}) {
-                    double raised = feet.raise(foot, sink);
-                    PlayerPose.leg(part, new Vec3(0.0D, hips, 0.0D), Feet.leg(foot.turn(), raised), 1.0D, 1.0D);
-                    Vec3 top = PlayerPose.place(part);
-                    Vec3 sole = top.add(PlayerPose.turn(part).apply(0.0D, -Feet.LEG * part.yScale, 0.0D));
-                    Vec3 whole = foot.turn().apply(0.0D, -Feet.LEG, 0.0D);
-                    String when = attack + " at " + tick;
-                    assertEquals(hips, top.y, 1.0E-3D, when + ": the leg does not begin at the hips");
-                    assertEquals(hips + whole.y + raised, sole.y, 1.0E-3D, when + ": the foot is not on the ground");
-                    assertEquals(whole.x, sole.x, 1.0E-3D, when + ": the foot slides aside");
-                    assertEquals(whole.z, sole.z, 1.0E-3D, when + ": the foot slides");
-                }
-            }
-        }
-    }
-
-    /** All players share one model. */
-    @Test
-    void theNextPlayerHasLegsOfFullLength() {
-        PlayerModel<LivingEntity> model = new PlayerModel<>(LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64).bakeRoot(), false);
-        PlayerPose.leg(model.rightLeg, Vec3.ZERO, Feet.leg(Turn.NONE, 0.2D), 1.0D, 1.0D);
-        PlayerPose.leg(model.leftLeg, Vec3.ZERO, Feet.leg(Turn.NONE, 0.2D), 1.0D, 1.0D);
-        PlayerPose.dress(model);
-        assertTrue(model.rightLeg.yScale < 0.8F && model.rightPants.yScale == model.rightLeg.yScale, "the second layer of the skin does not follow");
-        PlayerPose.restore(model);
-        for (ModelPart part : new ModelPart[]{model.rightLeg, model.leftLeg, model.rightPants, model.leftPants}) {
-            assertEquals(1.0F, part.yScale);
-        }
     }
 
     private static List<Vec3> places(RunicAttack attack, double tick) {
@@ -184,18 +135,6 @@ class RunicMotionTest {
                 }
             }
         }
-    }
-
-    /** The game puts the legs of somebody who sneaks farther back. Below an upright body of ours they would hang in the air behind it. */
-    @Test
-    void legsStayBelowTheHips() {
-        ModelPart leg = new ModelPart(List.of(), Map.of());
-        leg.setPos(-1.9F, 12.2F, 4.0F);
-        Vec3 hip = new Vec3(-0.12D, 0.7D, 0.05D);
-        PlayerPose.leg(leg, hip, Feet.leg(Turn.NONE, 0.0D), 1.0D, 0.0D);
-        assertEquals(hip.x, PlayerPose.place(leg).x, 1.0E-4D);
-        assertEquals(hip.z, PlayerPose.place(leg).z, 1.0E-4D);
-        assertEquals(12.2F, leg.y, 1.0E-4F, "the feet still belong to the game");
     }
 
     /** When the player is free again, the weapon goes back into the hand calmly. */

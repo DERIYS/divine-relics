@@ -148,7 +148,7 @@ final class RunicView {
         boolean doesSomethingElse = now != null && now.isFree() && (player.swinging || player.isUsingItem());
         boolean attacks = now != null && now.duration() - now.time() > GIVES_BACK && !doesSomethingElse;
         this.share = now == null ? 0.0F : Mth.clamp(this.share + (attacks ? 0.34F : -0.25F), 0.0F, 1.0F);
-        this.walks = Mth.clamp(this.walks + (now != null && now.isFree() ? 0.25F : -0.34F), 0.0F, 1.0F);
+        this.walks = PlayerPose.walks(this.walks, now != null && now.isFree(), player);
         this.idle = now == null ? this.idle + 1 : 0;
         if (now != null) {
             if (!now.isFree()) {
@@ -191,7 +191,7 @@ final class RunicView {
             double part = (double) i / Curves.STEPS;
             double tick = Mth.lerp(part, this.oldTime, this.time);
             Motion motion = this.act.motion();
-            Motion.Hand hand = motion.hand(true, tick, motion.body(tick).shoulder(true), null, 0.0D);
+            Motion.Hand hand = motion.hand(true, tick, motion.body(tick).upright(this.walks((float) part)).shoulder(true), null, 0.0D);
             Turn turn = Turn.y(-Mth.rotLerp((float) part, player.yBodyRotO, player.yBodyRot));
             Vec3 place = new Vec3(Mth.lerp(part, player.xo, player.getX()), Mth.lerp(part, player.yo, player.getY()), Mth.lerp(part, player.zo, player.getZ()));
             Vec3 grip = turn.apply(this.mirrored(player, hand.grip)).add(place);
@@ -212,6 +212,11 @@ final class RunicView {
 
     double share(float partialTick) {
         return Curves.smooth(Mth.lerp(partialTick, this.oldShare, this.share));
+    }
+
+    /** How far the legs walk by themselves, and the body has come up out of the crouch for that. */
+    double walks(float partialTick) {
+        return Curves.smooth(Mth.lerp(partialTick, this.oldWalks, this.walks));
     }
 
     /** How much of the new movement there is already, if one follows right after another. */
@@ -236,22 +241,17 @@ final class RunicView {
         double part = this.share(partialTick);
         Motion motion = this.act.motion();
         this.shownFeet.between(this.oldFeet, this.feet, partialTick);
-        double sink = this.shownFeet.sink() + motion.crouch(tick);
-        Motion.Body body = motion.body(tick, sink, 0.0D);
+        double walks = this.walks(partialTick);
+        Motion.Body body = motion.body(tick, this.shownFeet.sink() + motion.crouch(tick), 0.0D);
         double fade = this.fade(partialTick);
         if (fade < 1.0D) {
             body = this.fadesFrom.body(this.fadeTime, this.shownFeet.sink() + this.fadesFrom.crouch(this.fadeTime), 0.0D).towards(body, fade);
         }
-        double stands = part * (1.0D - Mth.lerp(partialTick, this.oldWalks, this.walks));
+        body = body.upright(walks);
         Turn head = PlayerPose.turn(model.head);
         PlayerPose.towards(model.head, this.mirrored(player, body.neck()), (leftHanded ? body.head().mirrored() : body.head()).towards(head, 0.45D), part);
         PlayerPose.towards(model.body, this.mirrored(player, body.neck()), leftHanded ? body.chest().mirrored() : body.chest(), part);
-        for (boolean right : new boolean[]{true, false}) {
-            Feet.Foot foot = right ? this.shownFeet.right : this.shownFeet.left;
-            Feet.Leg leg = Feet.leg(foot.turn(), this.shownFeet.raise(foot, sink));
-            Vec3 hip = body.hip().add((right ? -1.98D : 1.98D) * PIXEL, 0.0D, 0.0D);
-            PlayerPose.leg(right != leftHanded ? model.rightLeg : model.leftLeg, this.mirrored(player, hip), leftHanded ? leg.mirrored() : leg, part, stands);
-        }
+        PlayerPose.legs(model, body, this.shownFeet, motion, tick, leftHanded, part, part * (1.0D - walks));
         this.shoulder = body.shoulder(true);
         Motion.Hand weapon = this.hand(tick, this.shoulder, partialTick);
         for (boolean right : new boolean[]{true, false}) {

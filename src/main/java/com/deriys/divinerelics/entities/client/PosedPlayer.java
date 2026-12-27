@@ -61,11 +61,12 @@ public final class PosedPlayer {
      *
      * @param other   what is in the other hand meanwhile
      * @param holding whether the game shall hold the arms as if nothing was missing in the hands. Needed when its own pose follows without a break
+     * @param share   how much of the pose is ours. The game lowers somebody who sneaks, and our own feet would be in the ground then
      * @param pose    poses the model, right after the game has done it in its own way
      * @return from where on something can be drawn that the player holds: at their feet, looking along +z. {@code null} if nothing of the player can be seen
      */
     @Nullable
-    public static PoseStack draw(RenderPlayerEvent.Pre event, AbstractClientPlayer player, ItemStack other, boolean holding, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
+    public static PoseStack draw(RenderPlayerEvent.Pre event, AbstractClientPlayer player, ItemStack other, boolean holding, double share, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
         event.setCanceled(true); // it is drawn right here instead
         drawing = true;
         posing = false;
@@ -78,6 +79,8 @@ public final class PosedPlayer {
         int selected = player.getInventory().selected;
         ItemStack held = items.get(selected);
         ItemStack before = offhand.get(0);
+        poseStack.pushPose();
+        poseStack.translate(0.0D, player.isCrouching() ? PlayerPose.SNEAKING_OFFSET * share : 0.0D, 0.0D);
         try {
             items.set(selected, ItemStack.EMPTY); // nobody else looks into the hands in the meantime
             offhand.set(0, other);
@@ -90,6 +93,7 @@ public final class PosedPlayer {
                 }
             }), event.getPackedLight());
         } finally {
+            poseStack.popPose();
             items.set(selected, held);
             offhand.set(0, before);
             PlayerPose.restore(model);

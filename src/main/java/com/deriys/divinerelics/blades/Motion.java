@@ -369,6 +369,11 @@ public final class Motion {
             return this.hip.add(this.chest.apply(0.0D, 12.0D * PIXEL, 0.0D));
         }
 
+        /** Out of the crouch (0) up onto straight legs (1), for somebody who walks off. */
+        public Body upright(double share) {
+            return new Body(this.hip.add(0.0D, (Feet.LEG - this.hip.y) * share, 0.0D), this.chest, this.head, this.shrug);
+        }
+
         /** Somewhere between this one (0) and another one (1). */
         public Body towards(Body other, double share) {
             return share >= 1.0D ? other : new Body(this.hip.lerp(other.hip, share), this.chest.towards(other.chest, share), this.head.towards(other.head, share),

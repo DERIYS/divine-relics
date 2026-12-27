@@ -16,7 +16,7 @@ import java.util.function.DoubleFunction;
 
 /** A player in the middle of a runic attack, for the effects: where they stand, where they look and where their weapon is. */
 @OnlyIn(Dist.CLIENT)
-record Performer(Player player, RunicAct act) {
+record Performer(Player player, RunicAct act, RunicView view) {
     /** From the fist to the head of the axe, and to the tip of the spear. */
     private static final double AXE_HEAD = 0.64D;
     private static final double SPEAR_TIP = 1.3D;
@@ -45,15 +45,16 @@ record Performer(Player player, RunicAct act) {
         return Turn.y(-yaw).apply(this.player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v);
     }
 
-    private Held held(boolean right, double tick, Vec3 place, float yaw) {
+    private Held held(boolean right, float partialTick, Vec3 place, float yaw) {
+        double tick = this.tick(partialTick);
         Motion motion = this.act.motion();
-        Motion.Hand hand = motion.hand(right, tick, motion.body(tick).shoulder(right), motion.stuckAt(right), 0.0D);
+        Motion.Hand hand = motion.hand(right, tick, motion.body(tick).upright(this.view.walks(partialTick)).shoulder(right), motion.stuckAt(right), 0.0D);
         return new Held(place.add(this.turned(hand.grip, yaw)), this.turned(hand.blade, yaw), this.turned(hand.edge, yaw), part -> place.add(this.turned(hand.link((int) (part * Motion.LINKS)), yaw)));
     }
 
     /** The weapon as everybody else sees it, in this tick. */
     Held weapon(boolean right) {
-        return this.held(right, this.act.time(), this.feet(), this.act.yaw());
+        return this.held(right, 1.0F, this.feet(), this.act.yaw());
     }
 
     /** The point where strength gathers: the head of the axe, the tip of the spear. */
@@ -71,11 +72,10 @@ record Performer(Player player, RunicAct act) {
 
     /** The weapon where it is drawn in this frame, also in one's own picture. */
     Held shown(Canvas canvas, boolean right) {
-        double tick = this.tick(canvas.partialTick);
         if (!this.isSeenByThemself(canvas)) {
-            return this.held(right, tick, this.player.getPosition(canvas.partialTick), this.act.yaw(canvas.partialTick));
+            return this.held(right, canvas.partialTick, this.player.getPosition(canvas.partialTick), this.act.yaw(canvas.partialTick));
         }
-        Motion.OwnHand own = this.act.motion().ownHand(right, tick);
+        Motion.OwnHand own = this.act.motion().ownHand(right, this.tick(canvas.partialTick));
         return new Held(canvas.view.eye.add(this.fromPicture(canvas, own.grip(), BladesClient.wider())), this.fromPicture(canvas, own.blade(), 1.0D), this.fromPicture(canvas, own.edge(), 1.0D), part -> canvas.view.eye);
     }
 

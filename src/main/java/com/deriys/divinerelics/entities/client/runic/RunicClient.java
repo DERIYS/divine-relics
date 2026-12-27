@@ -194,7 +194,7 @@ public final class RunicClient {
         RunicAct act = view.fight.act();
         boolean remembers = view.tick(player);
         if (act != null && act.time() > act.before()) {
-            AttackEffects.of(act.attack().weapon).tick(new Performer(player, act), act.attack(), (int) act.time());
+            AttackEffects.of(act.attack().weapon).tick(new Performer(player, act, view), act.attack(), (int) act.time());
         }
         if (!remembers && player != controlled) {
             VIEWS.remove(player);
@@ -271,7 +271,7 @@ public final class RunicClient {
         float partialTick = event.getPartialTick();
         boolean slim = "slim".equals(player.getModelName());
         ItemStack other = view.share(partialTick) > 0.5D ? ItemStack.EMPTY : player.getOffhandItem(); // that hand has something else to do
-        PoseStack feet = PosedPlayer.draw(event, player, other, true, model -> view.pose(model, player, partialTick, slim));
+        PoseStack feet = PosedPlayer.draw(event, player, other, true, view.share(partialTick), model -> view.pose(model, player, partialTick, slim));
         if (feet != null) {
             view.drawWeapon(feet, event.getMultiBufferSource(), player, partialTick, event.getPackedLight());
         }
@@ -303,7 +303,7 @@ public final class RunicClient {
             if (canvas.isSolid() && view.isPosing()) {
                 view.drawPath(canvas, player);
             }
-            Performer performer = new Performer(player, act);
+            Performer performer = new Performer(player, act, view);
             AttackEffects.of(act.attack().weapon).draw(performer, act.attack(), canvas, performer.tick(canvas.partialTick));
         }
     }

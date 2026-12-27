@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.FlightWind;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.flight.FlightPath;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRParticles;
@@ -40,8 +41,6 @@ import java.util.WeakHashMap;
 public final class HammerFlightView {
     private static final HumanoidModel.ArmPose POSE = HumanoidModel.ArmPose.create("DIVINERELICS_HAMMER_FLIGHT", false, HammerFlightView::poseModel);
     private static final Map<Player, HammerFlightView> VIEWS = new WeakHashMap<>();
-    /** So much lower Minecraft draws a sneaking player. */
-    private static final double SNEAKING_OFFSET = 0.125D;
     @Nullable
     private static HammerFlightView drawn;
     private static float drawnTick;
@@ -196,7 +195,7 @@ public final class HammerFlightView {
         if (view.isLedByHammer() && model.crouching) {
             // Diving players hold the key for sneaking. Minecraft would bend their back and push their legs aside, and it has already lowered them.
             model.crouching = false;
-            poseStack.translate(0.0D, SNEAKING_OFFSET, 0.0D);
+            poseStack.translate(0.0D, PlayerPose.SNEAKING_OFFSET, 0.0D);
         }
         float lying = view.lying.at(partialTick);
         Vec3 heading = view.oldHeading.lerp(view.heading, partialTick).normalize();
@@ -217,7 +216,7 @@ public final class HammerFlightView {
             poseStack.popPose();
             view.pushed = false;
             if (view.lightning.isVisible() && view.tilt != null) {
-                double lowered = player.isCrouching() ? SNEAKING_OFFSET : 0.0D;
+                double lowered = player.isCrouching() ? PlayerPose.SNEAKING_OFFSET : 0.0D;
                 Vec3 heading = view.oldHeading.lerp(view.heading, partialTick).normalize();
                 Vec3 hammer = view.tilt.hammer(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), player.getMainArm());
                 poseStack.pushPose();
