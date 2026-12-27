@@ -7,7 +7,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | Area | Tests | Known mismatches |
 |---|---|---|
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
-| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
+| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
@@ -102,6 +102,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `leviathanAxe_returnSmashesStoneButSparesChestsAndBedrock` | On its way back the axe smashes blocks in its path, but not unbreakable blocks, chests or shulker boxes. It gets through to its owner all the same. | LA-7 |
 | ✔ | `leviathanAxe_fliesBackInASmoothCurve` | The called axe flies back like the hammer: slowly at first, then faster and faster, in a curve right into the hand. | LA-11 |
 | ✔ | `leviathanAxe_burstsIntoFrostWhereItHits` | Where the axe hits, ice bursts away from the surface, also from a creature. | LA-12 |
+| ✔ | `leviathanAxe_soundsAsLoudAsATrident` | Throwing the axe, its hits and its way back are as loud as those of a trident, close by and far away. The hammer sounds as before. | LA-14 |
 | ✔ | `leviathanAxe_returnsThroughATunnelWithoutBreakingIt` | The curve does not cost blocks: in a tunnel the axe comes back without breaking the walls. | LA-11 |
 | ✔ | `leviathanAxe_returnHitsEachCreatureOnce` | On its way back the axe hits every creature in its path exactly once. | LA-7 |
 | ✔ | `leviathanAxe_bouncesOffIntoTheGround` | The thrown axe bounces off whoever it hits: up and back towards its owner, then down into the ground, where it sticks on its head. It hurts nobody else on that way, and it moves on the owner's screen as on the server, without jumps. Called back, it leaves no hole. | LA-13 |

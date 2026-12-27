@@ -150,6 +150,26 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         return DRSounds.LEVIATHAN_AXE_RETURN.get();
     }
 
+    /**
+     * As far as one hears a trident: that is played with 10, but Minecraft's sounds.json takes a fifth off. The distance of 128 blocks in our sounds.json
+     * belongs to it, so that the subtitle is shown to everybody who hears the axe.
+     */
+    @Override
+    protected float returningVolume() {
+        return 8.0F;
+    }
+
+    /** Only its own sounds need {@link AxeSounds}, a splash does not. */
+    @Override
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        boolean isOwn = sound == this.returningSound() || sound == this.getDefaultHitGroundSoundEvent();
+        if (isOwn && this.level instanceof ServerLevel world && !this.isSilent()) {
+            AxeSounds.play(world, this.position(), sound, this.getSoundSource(), volume, pitch);
+        } else {
+            super.playSound(sound, volume, pitch);
+        }
+    }
+
     @Override
     protected boolean fliesBackTo(@Nullable Entity owner) {
         return owner instanceof Player;
@@ -389,7 +409,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         }
 
         Entity owner = this.getOwner();
-        float volume = 1.0F;
         this.dealtDamage = true;
         Vec3 movement = this.getDeltaMovement();
         ImpactBurst.send(this.level, DRParticles.FROST_BURST.get(), entity.getBoundingBox().clip(this.position(), this.position().add(movement)).orElse(this.position()), movement.reverse());
@@ -403,7 +422,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             if (entity instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 livingEntity.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
             }
-            volume = 5.0F;
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }
@@ -423,7 +441,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
                 this.bounce.begin();
             }
         }
-        this.playSound(soundEvent, volume, RAND.nextFloat() * 0.15F + 0.925F);
+        this.playSound(soundEvent, 1.0F, RAND.nextFloat() * 0.15F + 0.925F);
     }
 
     @Override

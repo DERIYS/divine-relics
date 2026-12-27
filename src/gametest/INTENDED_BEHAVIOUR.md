@@ -61,6 +61,7 @@ All numbers are for the default settings.
 - **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22). *(Decision: as in God of War)*
 - **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
 - **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
+- **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. The recordings, and all sounds of the hammer, stay as they are. *(Decision)*
 
 ## Blades of Chaos (BC)
 

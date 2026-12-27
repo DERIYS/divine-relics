@@ -2,6 +2,7 @@ package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.leviathan.AxeSounds;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.runic.RunicTooltip;
@@ -11,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -80,7 +82,7 @@ public class LeviathanAxe extends AxeItem {
                         binding.addLeviathan(thrownLeviathanAxe.getUUID().toString());
                     });
 
-                    level.playSound(null, player.getOnPos(), DRSounds.LEVIATHAN_AXE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                    AxeSounds.play((ServerLevel) level, thrownLeviathanAxe.position(), DRSounds.LEVIATHAN_AXE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 
                     if (!player.getAbilities().instabuild) {
                         player.getInventory().removeItem(itemStack);

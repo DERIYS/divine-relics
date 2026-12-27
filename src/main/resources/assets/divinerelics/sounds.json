@@ -80,7 +80,10 @@
     "leviathan_ground_impact": {
       "subtitle": "sounds.divinerelics.leviathan_ground_impact",
       "sounds": [
-        "divinerelics:leviathan_ground_impact"
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35
+        }
       ]
     },
     "leviathan_pierce": {
@@ -92,7 +95,11 @@
     "leviathan_return": {
       "subtitle": "sounds.divinerelics.leviathan_return",
       "sounds": [
-        "divinerelics:leviathan_return"
+        {
+          "name": "divinerelics:leviathan_return",
+          "volume": 0.35,
+          "attenuation_distance": 128
+        }
       ]
     },
     "leviathan_catch": {
@@ -104,7 +111,10 @@
     "leviathan_throw": {
       "subtitle": "sounds.divinerelics.leviathan_throw",
       "sounds": [
-        "divinerelics:leviathan_throw"
+        {
+          "name": "divinerelics:leviathan_throw",
+          "volume": 0.45
+        }
       ]
     },
     "draugr_attack": {

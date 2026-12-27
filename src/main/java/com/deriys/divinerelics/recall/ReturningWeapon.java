@@ -61,6 +61,11 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     protected abstract SoundEvent returningSound();
 
+    /** Above 1 it is not louder, but can be heard from farther away: 16 blocks times this. */
+    protected float returningVolume() {
+        return 15.0F;
+    }
+
     /** How far it is turned in the plane of its flight, in degrees, while it is not on its way back. 180 is upright. */
     public abstract float restingAngle(float partialTick);
 
@@ -163,7 +168,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
             ReturnFlight.hitEntities(this, owner, from, to, this.returnHitEntityIds, this::canHitEntity, this::onHitEntity);
         }
         if (this.ticksOnTheWayBack++ == 0) {
-            this.playSound(this.returningSound(), 15.0F, 1.0F);
+            this.playSound(this.returningSound(), this.returningVolume(), 1.0F);
         }
     }
 
