@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.BurningPath;
@@ -201,9 +202,9 @@ final class RunicView {
             Motion.Hand hand = motion.hand(true, tick, motion.body(tick).upright(this.walks((float) part)).shoulder(true), null, 0.0D);
             Turn turn = Turn.y(-Mth.rotLerp((float) part, player.yBodyRotO, player.yBodyRot));
             Vec3 place = new Vec3(Mth.lerp(part, player.xo, player.getX()), Mth.lerp(part, player.yo, player.getY()), Mth.lerp(part, player.zo, player.getZ()));
-            Turn lying = PlayerPose.lying(player, (float) part);
-            Vec3 grip = turn.apply(this.mirrored(player, PlayerPose.lying(player, lying, hand.grip))).add(place);
-            Vec3 way = turn.apply(this.mirrored(player, lying.apply(hand.blade)));
+            Lying lying = Lying.of(player, (float) part);
+            Vec3 grip = turn.apply(lying.place(this.mirrored(player, hand.grip))).add(place);
+            Vec3 way = turn.apply(lying.direction(this.mirrored(player, hand.blade)));
             this.marks.addLast(new BurningPath.Mark(now + part, grip.add(way.scale(weapon.from)), grip.add(way.scale(weapon.to)), BurningPath.power(hand.speed, 0.5D, 0.95D, hand.cutting, 0.0D)));
         }
     }

@@ -2,10 +2,11 @@ package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
-import com.deriys.divinerelics.entities.client.PlayerPose;
+import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.Wielder;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -41,23 +42,24 @@ record Performer(Player player, RunicAct act, RunicView view) {
         return this.player.getLookAngle();
     }
 
-    /** From the player's point of view into the world, in this tick. */
-    private Vec3 turned(Vec3 v, float yaw) {
-        return Turn.y(-yaw).apply(this.player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v);
+    private Vec3 mirrored(Vec3 v) {
+        return this.player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v;
     }
 
-    private Held held(boolean right, float partialTick, Vec3 place, float yaw) {
+    /** From the player's point of view into the world, on the body as it is drawn. */
+    private Held held(boolean right, float partialTick, Vec3 place) {
         double tick = this.tick(partialTick);
         Motion motion = this.act.motion();
         Motion.Hand hand = motion.hand(right, tick, motion.body(tick).upright(this.view.walks(partialTick)).shoulder(right), motion.stuckAt(right), 0.0D);
-        Turn lying = PlayerPose.lying(this.player, partialTick);
-        return new Held(place.add(this.turned(PlayerPose.lying(this.player, lying, hand.grip), yaw)), this.turned(lying.apply(hand.blade), yaw), this.turned(lying.apply(hand.edge), yaw),
-                part -> place.add(this.turned(PlayerPose.lying(this.player, lying, hand.link((int) (part * Motion.LINKS))), yaw)));
+        Turn turn = Turn.y(-Mth.rotLerp(partialTick, this.player.yBodyRotO, this.player.yBodyRot));
+        Lying lying = Lying.of(this.player, partialTick);
+        return new Held(place.add(turn.apply(lying.place(this.mirrored(hand.grip)))), turn.apply(lying.direction(this.mirrored(hand.blade))), turn.apply(lying.direction(this.mirrored(hand.edge))),
+                part -> place.add(turn.apply(lying.place(this.mirrored(hand.link((int) (part * Motion.LINKS)))))));
     }
 
     /** The weapon as everybody else sees it, in this tick. */
     Held weapon(boolean right) {
-        return this.held(right, 1.0F, this.feet(), this.act.yaw());
+        return this.held(right, 1.0F, this.feet());
     }
 
     /** The point where strength gathers: the head of the axe or the hammer, the tip of the spear. */
@@ -94,7 +96,7 @@ record Performer(Player player, RunicAct act, RunicView view) {
     /** The weapon where it is drawn in this frame, also in one's own picture. */
     Held shown(Canvas canvas, boolean right) {
         if (!this.isSeenByThemself(canvas)) {
-            return this.held(right, canvas.partialTick, this.player.getPosition(canvas.partialTick), this.act.yaw(canvas.partialTick));
+            return this.held(right, canvas.partialTick, this.player.getPosition(canvas.partialTick));
         }
         Motion.OwnHand own = this.act.motion().ownHand(right, this.tick(canvas.partialTick));
         return new Held(canvas.view.eye.add(this.fromPicture(canvas, own.grip(), BladesClient.wider())), this.fromPicture(canvas, own.blade(), 1.0D), this.fromPicture(canvas, own.edge(), 1.0D), part -> canvas.view.eye);

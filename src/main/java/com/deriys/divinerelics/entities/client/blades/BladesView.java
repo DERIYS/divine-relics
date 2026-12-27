@@ -10,6 +10,7 @@ import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -434,13 +435,14 @@ final class BladesView {
                 Vec3 place = new Vec3(Mth.lerp(part, player.xo, player.getX()), Mth.lerp(part, player.yo, player.getY()), Mth.lerp(part, player.zo, player.getZ()));
                 Motion.Hand hand = this.hand(right, tick, this.body(tick, this.feet, (float) part).shoulder(right), this.stick(player, place, yaw, 1.0F, right), 1.0F);
                 double heat = this.heat(tick, 1.0F);
-                Vec3 grip = this.turned(player, this.mirrored(player, hand.grip), yaw).add(place);
-                Vec3 blade = this.turned(player, this.mirrored(player, hand.blade), yaw);
-                Vec3 edge = this.turned(player, this.mirrored(player, hand.edge), yaw);
+                Lying lying = Lying.of(player, (float) part);
+                Vec3 grip = this.turned(player, lying.place(this.mirrored(player, hand.grip)), yaw).add(place);
+                Vec3 blade = this.turned(player, lying.direction(this.mirrored(player, hand.blade)), yaw);
+                Vec3 edge = this.turned(player, lying.direction(this.mirrored(player, hand.edge)), yaw);
                 if (step > 0) { // the first one is the last one of the tick before
                     double power = BurningPath.power(hand.speed, 0.36D, 0.95D, hand.cutting, heat);
                     BurningPath.Mark mark = BurningPath.Mark.of(now + part, grip, blade, edge, power, heat);
-                    path.addLast(hand.out > 0.5D ? mark.onChain(this.isGuest() ? this.turned(player, this.mirrored(player, hand.link(SHEET_FROM)), yaw).add(place) : null) : mark);
+                    path.addLast(hand.out > 0.5D ? mark.onChain(this.isGuest() ? this.turned(player, lying.place(this.mirrored(player, hand.link(SHEET_FROM))), yaw).add(place) : null) : mark);
                     if (random.nextDouble() < Curves.smooth((hand.speed - 0.5D) / 1.6D) * hand.cutting * (0.3D + 0.35D * heat) * BladesFire.amount()) {
                         Vec3 drift = lastGrip == null ? Vec3.ZERO : grip.subtract(lastGrip).scale(0.9D);
                         BladesFire.spark(now + part, grip.add(blade.scale(0.25D + 0.72D * random.nextDouble())).add(edge.scale(0.12D * random.nextDouble())),
