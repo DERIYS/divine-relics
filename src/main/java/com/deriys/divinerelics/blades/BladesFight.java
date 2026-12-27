@@ -282,7 +282,7 @@ public final class BladesFight {
 
     /** The blades perform a runic attack. Whatever they did before is over. */
     public void perform(Guest guest) {
-        this.finish();
+        this.makeRoom();
         this.begin(new Act(Kind.GUEST, guest));
     }
 
@@ -323,7 +323,7 @@ public final class BladesFight {
     public void follow(BladesAction action) {
         switch (action.type()) {
             case CUTS -> {
-                this.finish();
+                this.makeRoom();
                 this.begin(new Act(Kind.CUTS));
             }
             case CUT -> {
@@ -360,7 +360,7 @@ public final class BladesFight {
                 }
             }
             case WHEEL -> {
-                this.finish();
+                this.makeRoom();
                 this.begin(new Act(Kind.WHEEL));
             }
             case STRIKE, STOP -> {
@@ -421,6 +421,15 @@ public final class BladesFight {
         this.act = null;
         this.pending = 0.0F;
         this.idle = 0;
+    }
+
+    /** Another attack takes over. A hook rests as long as if its blades had come back first, or the next one would come sooner with a click in between. */
+    private void makeRoom() {
+        int back = this.act != null && this.act.isHook() ? Math.max(0, Mth.ceil(this.act.duration() - this.act.time)) : 0;
+        this.finish();
+        if (back > 0) {
+            this.hookWait += back;
+        }
     }
 
     /** Everything stops at once, for example because the player holds something else now. */

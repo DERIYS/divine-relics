@@ -113,8 +113,25 @@ final class BladesView {
 
     /** Before the player moves: the attack goes on. */
     void hear(Player player, BladesAction action) {
+        if (action.type() == BladesAction.Type.CUTS || action.type() == BladesAction.Type.WHEEL) {
+            this.endHook(player);
+        }
         this.fight.follow(action);
         this.begins(player, action);
+    }
+
+    /** A runic attack begins, and the blades perform it. */
+    void perform(Player player, BladesFight.Guest guest) {
+        this.endHook(player);
+        this.fight.perform(guest);
+    }
+
+    /** Another attack follows right after the second cut. News of it can be a tick ahead of what this client shows of somebody else, and the cut must not get lost by that. */
+    private void endHook(Player player) {
+        BladesFight.Act act = this.fight.act();
+        if (act != null && act.isHook() && act.letGo() == 0 && act.time() < Timing.secondCuts(act.kind == BladesFight.Kind.FLY, act.far()) && player.level.getEntity(act.target()) instanceof LivingEntity target) {
+            this.secondCut(player, act, target);
+        }
     }
 
     /** Sounds and signs of something that has just begun. */
@@ -377,7 +394,15 @@ final class BladesView {
             this.sound(player, SoundEvents.TRIDENT_HIT, 0.8F, 0.9F);
             this.lastBlow = this.age;
         }
-        if (act.letGo() == 0 && act.passed(Timing.secondCuts(fly, act.far())) && target.isAlive() && BladesTargets.hasArrived(player, target)) {
+        if (act.letGo() == 0 && act.passed(Timing.secondCuts(fly, act.far()))) {
+            this.secondCut(player, act, target);
+        }
+    }
+
+    private void secondCut(Player player, BladesFight.Act act, LivingEntity target) {
+        boolean fly = act.kind == BladesFight.Kind.FLY;
+        if (target.isAlive() && BladesTargets.hasArrived(player, target)) {
+            Vec3 place = this.hookedAt(player, target);
             BladesFire.sparks(place, this.turned(player, new Vec3(this.side(player, fly ? -0.8D : -1.0D), 0.1D, fly ? 0.5D : 0.35D), act.yaw()), 16);
             BladesFire.burst(place, fly ? 1.05D : 0.8D);
             this.sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.7F);

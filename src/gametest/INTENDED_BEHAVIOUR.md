@@ -77,7 +77,7 @@ All numbers are for the default settings.
 - **BC-11** The blades gather fire hit by hit. Two whole streaks, or one streak and one pull, charge them, but two pulls do not. A hit against the player takes all of it; a fall does not count. *(Decision)*
 - **BC-12** Charged blades do one and a half times the damage with cuts and hook. *(Decision)*
 - **BC-13** A fire wheel from charged blades does one and a half times a Draugr's health in 3 blocks around (37.5) and one and a quarter times with nine larger ones that follow (31.25). It uses the charge up. *(Decision)*
-- **BC-14** The hook rests for 2 seconds and the fire wheel for 3, from the moment the blades are ready again or do something else, and each only for itself. *(Setting, Decision)*
+- **BC-14** The hook rests for 2 seconds and the fire wheel for 3, from the moment the blades are ready again, and each only for itself. Whoever attacks right after a hook does not get the next one any sooner by that. *(Setting, Decision)*
 - **BC-15** Teammates are safe. *(Guide: Yggdrasil Branch)*
 - **BC-16** Only the flight to a heavy target has a hop (BC-6). In all other attacks the player's feet stay on the ground. The body turns and leans only a little, like the game's own players. The view only shakes when something explodes. The legs stay below the body and the feet on the ground, as in RU-6, and whoever rides keeps sitting. *(Decision)*
 - **BC-17** Next to the blades, in whichever hand they are, only the Guardian Shield can be raised, no ordinary shield. It lies on the forearm above the second blade; while it is up, that blade is on the player's back. *(Decision)*

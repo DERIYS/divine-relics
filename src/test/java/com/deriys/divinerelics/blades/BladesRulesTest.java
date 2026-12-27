@@ -357,6 +357,33 @@ class BladesRulesTest {
         assertEquals(40, play.fight.hookWait());
     }
 
+    /** In how many ticks after a hook the next one is possible, with a click in between or without. */
+    private static int untilTheNextHook(boolean click) {
+        Play play = new Play();
+        play.aim = new Aim(7, 8.0D, false, 0.0F);
+        play.right(false);
+        BladesFight.Act hook = play.fight.act();
+        int ticks = 0;
+        while (!hook.isFree()) {
+            play.right(false);
+            ticks++;
+        }
+        play.release();
+        play.press(click ? CLICK : NOTHING);
+        ticks++;
+        assertEquals(click, play.fight.act() != hook);
+        while (play.fight.act() == hook || play.fight.hookWait() > 0) {
+            assertTrue(++ticks < 300, "the hook never gets ready");
+            play.press(NOTHING);
+        }
+        return ticks;
+    }
+
+    @Test
+    void aClickAfterTheHookDoesNotBringTheNextOneSooner() {
+        assertEquals(untilTheNextHook(false), untilTheNextHook(true), 1);
+    }
+
     /** Whoever clicks a moment before the second blade cuts does not click in vain, but nothing gets lost either. */
     @Test
     void aClickJustBeforeTheLastBlowCounts() {

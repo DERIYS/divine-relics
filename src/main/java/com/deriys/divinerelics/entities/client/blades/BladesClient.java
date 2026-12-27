@@ -83,7 +83,7 @@ public final class BladesClient {
 
     /** A runic attack begins, and the blades perform it. */
     public static void perform(Player player, BladesFight.Guest guest) {
-        viewOf(player).fight.perform(guest);
+        viewOf(player).perform(player, guest);
     }
 
     /** What the blades of somebody are doing, on this client. */
