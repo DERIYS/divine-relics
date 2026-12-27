@@ -81,7 +81,7 @@ public final class Wielder {
     // ---------------------------------------------------------------- whom
 
     public boolean canHit(LivingEntity target) {
-        return BladesTargets.canHit(this.player, target);
+        return target.level == this.level && BladesTargets.canHit(this.player, target);
     }
 
     /** Everybody whose body comes that close to a place on the ground, and to whom the way is free. */

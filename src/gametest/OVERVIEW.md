@@ -1,6 +1,6 @@
 # All arena tests
 
-377 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+379 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,7 +10,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
-| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 49 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
@@ -219,6 +219,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_meteorsOnlyFallAhead` | The meteors fall on whoever stands in front of the player, not behind. Behind, the blades hit twice: where they come down, and when they are torn out again. That also hits whoever is between them and the player, and throws all of them back. | RU-23 |
 | ✔ | `runicAttacks_theCrushHitsAhead` | The Nemean Crush hurts everybody in front of the player, and its burning pieces come down around it. | RU-22 |
 | ✔ | `runicAttacks_wallsStopTheThunder` | No runic attack of Mjölnir goes through walls. | RU-7 |
+| ✔ | `runicAttacks_theStarFallsBeforeLowWalls` | Whoever looks at a low wall some blocks away gets the area in front of it, not on top of it, from where it would reach those behind. | RU-7 RU-28 |
 | ✔ | `runicAttacks_theDrumStrikesFour` | Every blow of Thunder's Drum strikes up to four enemies in front of the player, the nearest ones, and nobody behind. | RU-25 |
 | ✔ | `runicAttacks_theRiftRunsFarAndLeavesNothing` | The Rift of Thrúdheim strikes everybody in its way once, up to 22 blocks far, nobody beside it or farther away, and leaves the ground as it was. | RU-26 |
 | ✔ | `runicAttacks_theHuntJumpsBetweenEnemies` | The Hunt of Mjölnir jumps between all enemies, five blows in all, and never strikes the same one twice in a row. The hammer itself stays in its slot. | RU-27 RU-31 |

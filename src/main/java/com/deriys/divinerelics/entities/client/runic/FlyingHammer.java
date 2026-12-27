@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import static com.deriys.divinerelics.entities.client.runic.Lightning.CORE;
 import static com.deriys.divinerelics.entities.client.runic.Lightning.VOLT;
@@ -126,6 +127,8 @@ final class FlyingHammer {
     }
 
     private final Map<Player, Hunt> hunts = new WeakHashMap<>();
+    /** The first flight, if the server speaks of it before this client shows how the hammer leaves the hand of somebody else. */
+    private final Map<Player, Consumer<Hunt>> early = new WeakHashMap<>();
     private final Map<Player, Star> stars = new WeakHashMap<>();
     private final AreaSigns areas = new AreaSigns(FallenStar.WIDE, 43, VOLT, VOLT, CORE);
 
@@ -152,14 +155,30 @@ final class FlyingHammer {
         }
     }
 
+    void forget() {
+        this.hunts.clear();
+        this.early.clear();
+        this.stars.clear();
+        this.areas.forget();
+    }
+
     // ---------------------------------------------------------------- Hunt of Mjölnir
 
     void hunt(Performer performer, int x) {
         Player player = performer.player();
+        if (x < HuntOfMjolnir.LEAVES / 2) { // from an attack that was broken off
+            this.hunts.remove(player);
+            this.early.remove(player);
+        }
         Vec3 hand = performer.weapon(true).grip();
         if (x == HuntOfMjolnir.LEAVES) {
             Vec3 ahead = performer.ahead();
-            this.hunts.put(player, new Hunt(player.getMainHandItem().copy(), hand, performer.feet().add(ahead.scale(AHEAD)).add(0.0D, HIGH, 0.0D)));
+            Hunt hunt = new Hunt(player.getMainHandItem().copy(), hand, performer.feet().add(ahead.scale(AHEAD)).add(0.0D, HIGH, 0.0D));
+            this.hunts.put(player, hunt);
+            Consumer<Hunt> first = this.early.remove(player);
+            if (first != null) {
+                first.accept(hunt);
+            }
             RunicEffects.shake(hand, 0.35D);
             flare(hand, 1.4D, VOLT, 5.0D, 0.9D);
             windRing(hand.add(ahead.scale(0.4D)), ahead, 0.2D, 1.1D, 7.0D, 0.0D, VOLT);
@@ -175,6 +194,7 @@ final class FlyingHammer {
             }
         }
         if (x == HuntOfMjolnir.IS_BACK) {
+            this.hunts.remove(player);
             this.caught(performer, 1.0D);
         }
     }
@@ -191,8 +211,11 @@ final class FlyingHammer {
     /** The server says whom it goes for next. */
     void fliesTo(Player player, int blow, @Nullable LivingEntity target, Vec3 place) {
         Hunt hunt = this.hunts.get(player);
-        if (hunt != null && !hunt.comesBack) {
-            hunt.fly(blow, target, target == null ? place : middle(target));
+        Consumer<Hunt> flight = out -> out.fly(blow, target, target == null ? place : middle(target));
+        if (hunt == null && blow == 0) {
+            this.early.put(player, flight);
+        } else if (hunt != null && !hunt.comesBack) {
+            flight.accept(hunt);
         }
     }
 

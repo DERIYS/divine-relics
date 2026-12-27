@@ -19,7 +19,8 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.around;
 /** The signs on the ground where something will come down out of the sky: rings, and arrows that point to the middle as long as the area still moves. */
 @OnlyIn(Dist.CLIENT)
 final class AreaSigns {
-    private static final int OLD = 60;
+    /** No area moves for so many ticks. One that still does belongs to an attack that was broken off. */
+    private static final int OLD = 42;
 
     /** The area of one player, on this client. */
     private static final class Area {
@@ -65,6 +66,10 @@ final class AreaSigns {
         } else if (target == null) {
             area.place = event.place();
         }
+    }
+
+    void forget() {
+        this.areas.clear();
     }
 
     /** Where it is right now, or {@code null} if there is none. */

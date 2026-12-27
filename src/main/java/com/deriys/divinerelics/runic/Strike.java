@@ -15,7 +15,7 @@ import java.util.List;
 
 /** What one runic attack does on the server. Every attack that begins gets a new one of its own. */
 public abstract class Strike {
-    private static final double BEFORE_WALLS = 0.1D;
+    static final double BEFORE_WALLS = 0.1D;
     private static final double CLOSE = 1.2D;
 
     protected Wielder wielder;

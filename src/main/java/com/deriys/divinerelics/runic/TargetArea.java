@@ -2,6 +2,7 @@ package com.deriys.divinerelics.runic;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -68,11 +69,14 @@ public final class TargetArea {
     /** Without an enemy the area is where the player looks. */
     private Vec3 lookedAt() {
         Vec3 eye = this.strike.player.getEyePosition();
-        HitResult hit = this.strike.player.level.clip(new ClipContext(eye, eye.add(this.strike.player.getLookAngle().scale(REACH + 2.0D)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.strike.player));
-        double far = Math.min(hit.getLocation().subtract(eye).horizontalDistance(), REACH);
+        BlockHitResult hit = this.strike.player.level.clip(new ClipContext(eye, eye.add(this.strike.player.getLookAngle().scale(REACH + 2.0D)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.strike.player));
+        double far = hit.getLocation().subtract(eye).horizontalDistance();
+        if (hit.getType() == HitResult.Type.BLOCK && hit.getDirection().getAxis().isHorizontal()) {
+            far -= Strike.BEFORE_WALLS; // right at the wall it would count as inside, and end up on top of a low one
+        }
         if (far < LEAST_FAR) { // they look at their own feet, or at a wall
             return this.strike.groundAhead(LEAST_FAR);
         }
-        return this.strike.wielder.onGround(this.strike.feet().add(Wielder.ahead(this.strike.player.getYRot()).scale(far)));
+        return this.strike.wielder.onGround(this.strike.feet().add(Wielder.ahead(this.strike.player.getYRot()).scale(Math.min(far, REACH))));
     }
 }

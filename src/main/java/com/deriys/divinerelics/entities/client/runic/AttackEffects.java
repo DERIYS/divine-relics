@@ -18,6 +18,10 @@ interface AttackEffects {
     /** Something that only the server knew. */
     void hear(Player player, RunicEvent event);
 
+    /** The player at this computer is in another world now. Whoever still knew somebody from the old one would keep all of it in memory. */
+    default void forget() {
+    }
+
     static AttackEffects of(RunicAttack.Weapon weapon) {
         return switch (weapon) {
             case LEVIATHAN_AXE -> AxeEffects.INSTANCE;

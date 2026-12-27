@@ -122,7 +122,7 @@ public final class RunicSettings {
         RIFT_WAVE = damage(builder, "Rift of Thrudheim Damage", "Damage of the shockwave. It strikes everybody only once.", 98.0D);
         rest(builder, RunicAttack.HUNT_OF_MJOLNIR, "Hunt of Mjolnir", 13);
         HUNT_HIT = damage(builder, "Hunt of Mjolnir Damage", "Damage of each blow of the flying hammer, five in all.", 19.0D);
-        HUNT_MOST = builder.comment("How many of these blows can hit the same enemy.").defineInRange("Hunt of Mjolnir Hits", 3, 0, 100);
+        HUNT_MOST = builder.comment("How many of these blows can hit the same enemy.").defineInRange("Hunt of Mjolnir Hits", 3, 1, 5);
         rest(builder, RunicAttack.FALLEN_STAR, "Fallen Star", 40);
         STAR_MIDDLE = damage(builder, "Fallen Star Damage", "Damage right where the hammer falls out of the sky.", 104.0D);
         STAR_RING = damage(builder, "Fallen Star Ring Damage", "Damage farther away from it.", 44.0D);

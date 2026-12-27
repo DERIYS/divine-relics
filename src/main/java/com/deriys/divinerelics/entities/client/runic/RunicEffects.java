@@ -6,6 +6,7 @@ import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
+import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.Wielder;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -164,6 +165,9 @@ public final class RunicEffects {
             DASHES.clear();
             LATER.clear();
             FrostGround.clear();
+            for (RunicAttack.Weapon weapon : RunicAttack.Weapon.values()) {
+                AttackEffects.of(weapon).forget();
+            }
         }
         if (!LATER.isEmpty()) {
             List<Later> due = new ArrayList<>();

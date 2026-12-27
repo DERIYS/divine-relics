@@ -494,6 +494,11 @@ final class SpearEffects implements AttackEffects {
     // ---------------------------------------------------------------- whom it hits
 
     @Override
+    public void forget() {
+        this.areas.forget();
+    }
+
+    @Override
     public void hear(Player player, RunicEvent event) {
         Entity entity = event.target() < 0 ? null : player.level.getEntity(event.target());
         LivingEntity target = entity instanceof LivingEntity living ? living : null;

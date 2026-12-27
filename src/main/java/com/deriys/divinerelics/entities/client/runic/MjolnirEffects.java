@@ -406,6 +406,11 @@ final class MjolnirEffects implements AttackEffects {
     // ---------------------------------------------------------------- what only the server knew
 
     @Override
+    public void forget() {
+        this.flying.forget();
+    }
+
+    @Override
     public void hear(Player player, RunicEvent event) {
         Entity entity = event.target() < 0 ? null : player.level.getEntity(event.target());
         LivingEntity target = entity instanceof LivingEntity living ? living : null;

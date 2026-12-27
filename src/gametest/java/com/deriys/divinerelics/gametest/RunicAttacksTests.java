@@ -1269,6 +1269,31 @@ public class RunicAttacksTests {
     }
 
     /**
+     * WHAT: Whoever looks at a low wall some blocks away gets the area in front of it, not on top of it, from where it would reach those behind.
+     * WHY: RU-7, RU-28 (Decision).
+     * HOW: Fallen Star, with a wall two blocks high six blocks ahead and a husk right behind it.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void runicAttacks_theStarFallsBeforeLowWalls(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -12; x <= 12; x++) {
+            for (int y = 0; y <= 1; y++) {
+                arena.setBlock(x, y, 6, Blocks.STONE);
+            }
+        }
+        Husk husk = arena.dummy(0, 0, 7.5, MUCH);
+        TestPlayer player = arena.player("thor", 0, 0, 0);
+        player.look(0, 4);
+        RunicPlayer runes = RunicPlayer.of(arena, player, FALLEN_STAR);
+        arena.after(READY, () -> runes.perform(FALLEN_STAR, () -> {
+            Vec3 place = arena.relative(runes.told(RunicEvent.Kind.STAR_FALLS).get(0).place());
+            arena.expect(place.z < 6 && place.y < 0.5, "The hammer should fall in front of the wall, but did at " + place);
+            arena.expectNear(lost(husk), 0, 0.01, "Damage behind the wall");
+            arena.succeed();
+        }));
+    }
+
+    /**
      * WHAT: Every blow of Thunder's Drum strikes up to four enemies in front of the player, the nearest ones, and nobody behind.
      * WHY: RU-25 (Decision: "the Drum strikes up to four").
      * HOW: Five husks ahead, the last one farther away, and one behind the player.
