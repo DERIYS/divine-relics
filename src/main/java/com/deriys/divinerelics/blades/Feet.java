@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.blades;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** Feet that stand where they stand. When the body has moved on too far, one of them takes a step, then the other one. Places are seen from above. */
 public final class Feet {
@@ -140,7 +141,27 @@ public final class Feet {
         return LEG * Math.max(0.0D, Math.max(right, left));
     }
 
-    /** What would go into the ground is pushed up into the body instead; a foot in a step is lifted a little. */
+    /** How a leg stands: how it is turned, and how much of its length is left. */
+    public record Leg(Turn turn, double length) {
+        public Leg mirrored() {
+            return new Leg(this.turn.mirrored(), this.length);
+        }
+    }
+
+    /**
+     * A leg below hips that have come down. It has no knee to bend, so it gets as short as the way to its foot, which stays where it is. At its full length its upper
+     * end would stick out of the back of a body that leans.
+     *
+     * @param turn   how it is turned at its full length
+     * @param raised how far it would then stand above the hips
+     */
+    public static Leg leg(Turn turn, double raised) {
+        Vec3 whole = turn.apply(0.0D, -LEG, 0.0D);
+        Vec3 foot = whole.add(0.0D, raised, 0.0D);
+        return new Leg(Turn.between(whole, foot).times(turn), foot.length() / LEG);
+    }
+
+    /** How far a foot would be in the ground if the leg kept its full length; a foot in a step is lifted a little. */
     public double raise(Foot foot, double sink) {
         return Math.max(0.0D, LEG * reach(foot.ahead, foot.aside) - (LEG - sink) + foot.lift * LIFT);
     }

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client;
 
 import com.deriys.divinerelics.blades.Curves;
+import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -75,9 +76,10 @@ public final class PlayerPose {
      * @param share how much of the body is ours
      * @param steps how much of the steps is ours: nothing any more if the player walks by themselves again
      */
-    public static void leg(ModelPart leg, Vec3 hip, Turn turn, double share, double steps) {
+    public static void leg(ModelPart leg, Vec3 hip, Feet.Leg stands, double share, double steps) {
         Vec3 there = place(leg);
-        set(leg, new Vec3(Mth.lerp(share, there.x, hip.x), Mth.lerp(steps, there.y, hip.y), Mth.lerp(share, there.z, hip.z)), turn(leg).towards(turn, steps));
+        set(leg, new Vec3(Mth.lerp(share, there.x, hip.x), Mth.lerp(steps, there.y, hip.y), Mth.lerp(share, there.z, hip.z)), turn(leg).towards(stands.turn(), steps));
+        leg.yScale = (float) Mth.lerp(steps, 1.0D, stands.length());
     }
 
     /** The second layer of the skin follows the first one. */
@@ -98,6 +100,9 @@ public final class PlayerPose {
         }
         model.rightLeg.x = model.rightPants.x = -1.9F;
         model.leftLeg.x = model.leftPants.x = 1.9F;
+        for (ModelPart part : new ModelPart[]{model.rightLeg, model.rightPants, model.leftLeg, model.leftPants}) {
+            part.yScale = 1.0F;
+        }
     }
 
     /**
