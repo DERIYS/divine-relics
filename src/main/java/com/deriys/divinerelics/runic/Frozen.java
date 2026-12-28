@@ -2,6 +2,8 @@ package com.deriys.divinerelics.runic;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.BladesTargets;
+import com.deriys.divinerelics.core.networking.DRMessages;
+import com.deriys.divinerelics.core.networking.packets.RunicEventS2CPacket;
 import com.deriys.divinerelics.items.LeviathanAxe;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -20,6 +22,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Who is frozen solid by runic frost, on the server: they can neither walk nor hit until the ice breaks. Whoever is too large and heavy for that is only slowed down, with the
@@ -66,15 +69,20 @@ public final class Frozen {
 
     /** Frozen solid for at least so many ticks from now on. */
     static void freeze(Wielder wielder, LivingEntity target, int ticks) {
-        set(wielder, target, Math.max(ticksLeft(target), ticks));
+        set(wielder::tell, target, Math.max(ticksLeft(target), ticks));
     }
 
     /** Frozen solid for so many ticks more, but never for longer than the settings allow. */
     static void freezeMore(Wielder wielder, LivingEntity target, int ticks) {
-        set(wielder, target, Math.min(RunicSettings.LONGEST_FREEZE.get(), ticksLeft(target) + ticks));
+        set(wielder::tell, target, Math.min(RunicSettings.LONGEST_FREEZE.get(), ticksLeft(target) + ticks));
     }
 
-    private static void set(Wielder wielder, LivingEntity target, int ticks) {
+    /** Frozen solid for at least so many ticks from now on, by something that is no player's doing. */
+    public static void freeze(LivingEntity target, int ticks) {
+        set(event -> DRMessages.sendToTrackingEntityAndSelf(new RunicEventS2CPacket(RunicEvent.NOBODY, event), target), target, Math.max(ticksLeft(target), ticks));
+    }
+
+    private static void set(Consumer<RunicEvent> tell, LivingEntity target, int ticks) {
         slow(target, ticks);
         if (!target.isAlive() || ticks <= 0 || BladesTargets.isHeavy(target)) {
             return;
@@ -82,7 +90,7 @@ public final class Frozen {
         Frozen frozen = ALL.computeIfAbsent(target, key -> new Frozen());
         frozen.until = now(target) + ticks;
         hold(target, true);
-        wielder.tell(new RunicEvent(RunicEvent.Kind.FROZEN, target.getId(), target.position(), Vec3.ZERO, ticks));
+        tell.accept(new RunicEvent(RunicEvent.Kind.FROZEN, target.getId(), target.position(), Vec3.ZERO, ticks));
     }
 
     /** The ice breaks at the latest in so many ticks, and nobody hangs in the air any more. */
