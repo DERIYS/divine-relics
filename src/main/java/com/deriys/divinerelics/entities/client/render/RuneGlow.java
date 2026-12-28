@@ -45,7 +45,7 @@ public final class RuneGlow {
     }
 
     /** The colour for a brightness, as a tint for a picture that is painted in the last, brightest colour. */
-    static int toTint(float brightness, float[] stops, int[] colors) {
+    public static int toTint(float brightness, float[] stops, int[] colors) {
         int i = 0;
         while (i < stops.length - 2 && brightness > stops[i + 1]) {
             i++;
@@ -62,7 +62,7 @@ public final class RuneGlow {
     }
 
     /** Smooth random values between 0 and 1, about one hill or dip per unit of time. */
-    static float noise(int seed, double time) {
+    public static float noise(int seed, double time) {
         long step = (long) Math.floor(time);
         float part = smooth((float) (time - step));
         float from = random(seed, step);

@@ -1,20 +1,21 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
-import com.deriys.divinerelics.core.networking.DRMessages;
-import com.deriys.divinerelics.core.networking.packets.MotosignirParticleS2CPacket;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
+import com.deriys.divinerelics.entities.client.motosignir.ForkItemRenderer;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
-import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.motosignir.ForkStrike;
+import com.deriys.divinerelics.motosignir.SoundWave;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
@@ -30,9 +31,14 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
 
@@ -59,61 +65,31 @@ public class Motosignir extends Item {
         }
     }
 
+    /** The item draws itself, because its prongs tremble. */
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return ForkItemRenderer.instance();
+            }
+        });
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        double playerX = player.getX();
-        double playerY = player.getY();
-        double playerZ = player.getZ();
-
-        Vec3 viewVector = player.getLookAngle().normalize();
-
-        if (!level.isClientSide() && !player.isShiftKeyDown()) {
-
-            releaseSoundWave(level, player, playerX, playerY, playerZ);
-            int cooldown = DivineRelicsCommonConfig.MOTOSIGNIR_COOLDOWN.get();
-            if (hand == InteractionHand.MAIN_HAND) {
-                player.getCooldowns().addCooldown(this, cooldown);
-            }
-            else {
-                player.getCooldowns().addCooldown(this, cooldown * 2);
-            }
-
-            MotosignirParticleS2CPacket particlePacket = new MotosignirParticleS2CPacket(playerX, playerY, playerZ, viewVector.x, viewVector.z);
-            DRMessages.sendToChunk(particlePacket, level.getChunkAt(player.blockPosition()));
+        ItemStack stack = player.getItemInHand(hand);
+        if (player.isShiftKeyDown()) {
+            return InteractionResultHolder.success(stack);
         }
-        return InteractionResultHolder.success(player.getItemInHand(hand));
-    }
-
-    public static void addSoundWaveParticles(Level level, double playerX, double playerY, double playerZ, double viewVectorX, double viewVectorZ) {
-        int particles = 50;
-
-        for (int i = 0; i < particles; i++) {
-            level.addParticle(ParticleTypes.LAVA, playerX + viewVectorX, playerY + 1D, playerZ + viewVectorZ,
-                    0D, 0D, 0D);
-            for (int j = 0; j < particles; j++) {
-                double horizontalAngle = 2 * Math.PI * i / particles;
-                double verticalAngle = Math.PI * j / particles;
-
-                double xSpeed = Math.cos(horizontalAngle) * Math.sin(verticalAngle);
-                double ySpeed = Math.cos(verticalAngle);
-                double zSpeed = Math.sin(verticalAngle) * Math.sin(horizontalAngle);
-
-                level.addParticle(ParticleTypes.FLAME, playerX, playerY + 1D, playerZ, xSpeed, ySpeed, zSpeed);
-            }
+        if (player instanceof ServerPlayer user) {
+            int cooldown = Math.max(SoundWave.STRIKES + 1, DivineRelicsCommonConfig.MOTOSIGNIR_COOLDOWN.get() * (hand == InteractionHand.MAIN_HAND ? 1 : 2)); // one strike has to be over before the next one
+            user.getCooldowns().addCooldown(this, cooldown);
+            ForkStrike.begin(user, hand, cooldown);
+        } else if (level.isClientSide) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MotosignirClient.strikes(player, hand)); // at once, and not when the server has answered
         }
-    }
-
-    private void releaseSoundWave(Level level, Player player, double playerX, double playerY, double playerZ) {
-        level.playSound(null, player.getOnPos(), DRSounds.MOTOSIGNIR_SOUND_WAVE.get(), SoundSource.PLAYERS,
-                3.0f, 1);
-
-        double radius = DivineRelicsCommonConfig.MOTOSIGNIR_RANGE.get();
-        double damage = DivineRelicsCommonConfig.MOTOSIGNIR_DAMAGE.get();
-        double force = DivineRelicsCommonConfig.MOTOSIGNIR_FORCE.get();
-
-        List<LivingEntity> entitiesInRadius = getEntitiesInArea(level, playerX, playerY, playerZ, radius);
-
-        hurtAndKnockbackEntities(entitiesInRadius, player, STUN_EFFECTS, damage, force, AMPLIFIER, EFFECTS_DURATION);
+        return InteractionResultHolder.consume(stack); // the strike is a movement of its own, instead of the game's swing
     }
 
     /** Every living creature whose body is at most {@code radius} blocks away from the given point, in all directions. */
@@ -205,36 +181,43 @@ public class Motosignir extends Item {
 
     public static void hurtAndKnockbackEntities (List<LivingEntity> entities, Player player, MobEffect[] mobEffects, double baseDamage, double force, int amplifier, int duration) {
         for(LivingEntity livingEntity: entities) {
-            if (livingEntity != player && (!(livingEntity instanceof Player && ((Player) livingEntity).isCreative())) && !hasTeammate(player, livingEntity)) {
-                double entityX = livingEntity.getX();
-                double entityZ = livingEntity.getZ();
-
-                double angle = Math.atan2(entityZ - player.getZ(), entityX - player.getX());
-                double ratioX = -Math.cos(angle);
-                double ratioZ = -Math.sin(angle);
-
-                float armorModifier = (float) (livingEntity.getAttributeValue(Attributes.ARMOR)) / 12;
-                float adjustedDamage = (float) baseDamage + armorModifier;
-
-                ItemStack weapon = player.getMainHandItem();
-                adjustedDamage += EnchantmentHelper.getDamageBonus(weapon, livingEntity.getMobType());
-
-                DamageSource damageSource = DamageSource.playerAttack(player);
-                float distanceToEnemy = (float) livingEntity.position().subtract(player.position()).length();
-
-                float distanceFactor = (1f - (distanceToEnemy -1.5f) / (distanceToEnemy + 6.5f));
-
-                livingEntity.hurt(damageSource, Math.min(adjustedDamage, adjustedDamage * distanceFactor));
-
-                EnchantmentHelper.doPostHurtEffects(livingEntity, player);
-                EnchantmentHelper.doPostDamageEffects(player, livingEntity);
-
-                if (!livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
-                    livingEntity.knockback(force, ratioX, ratioZ);
-                    gainMobEffects(livingEntity, mobEffects, duration, amplifier);
-                }
-            }
+            hurtAndKnockback(livingEntity, player, player.position(), player.getMainHandItem(), mobEffects, baseDamage, force, amplifier, duration);
         }
+    }
+
+    /**
+     * @param middle where the blow comes from: the closer somebody is, the more it hurts, and they are pushed away from there
+     * @param weapon its enchantments count
+     * @return whether the effects have got hold of them
+     */
+    public static boolean hurtAndKnockback(LivingEntity livingEntity, Player player, Vec3 middle, ItemStack weapon, MobEffect[] mobEffects, double baseDamage, double force, int amplifier, int duration) {
+        if (livingEntity == player || livingEntity instanceof Player && ((Player) livingEntity).isCreative() || hasTeammate(player, livingEntity)) {
+            return false;
+        }
+        double angle = Math.atan2(livingEntity.getZ() - middle.z, livingEntity.getX() - middle.x);
+        double ratioX = -Math.cos(angle);
+        double ratioZ = -Math.sin(angle);
+
+        float armorModifier = (float) (livingEntity.getAttributeValue(Attributes.ARMOR)) / 12;
+        float adjustedDamage = (float) baseDamage + armorModifier;
+        adjustedDamage += EnchantmentHelper.getDamageBonus(weapon, livingEntity.getMobType());
+
+        DamageSource damageSource = DamageSource.playerAttack(player);
+        float distanceToEnemy = (float) livingEntity.position().subtract(middle).length();
+
+        float distanceFactor = (1f - (distanceToEnemy -1.5f) / (distanceToEnemy + 6.5f));
+
+        livingEntity.hurt(damageSource, Math.min(adjustedDamage, adjustedDamage * distanceFactor));
+
+        EnchantmentHelper.doPostHurtEffects(livingEntity, player);
+        EnchantmentHelper.doPostDamageEffects(player, livingEntity);
+
+        if (livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
+            return false;
+        }
+        livingEntity.knockback(force, ratioX, ratioZ);
+        gainMobEffects(livingEntity, mobEffects, duration, amplifier);
+        return livingEntity.isAlive() && Arrays.stream(mobEffects).allMatch(livingEntity::hasEffect);
     }
 
     public static void applyKnockBack(LivingEntity livingEntity, Entity attacker, double force) {

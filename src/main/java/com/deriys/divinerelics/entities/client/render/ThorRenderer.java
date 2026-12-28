@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.model.ThorModel;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.thor.ThorFall;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -33,6 +34,11 @@ public class ThorRenderer extends GeoEntityRenderer<ThorEntity> {
     @Override
     public ResourceLocation getTextureLocation(ThorEntity animatable) {
         return TEXTURE;
+    }
+
+    @Override
+    public Vec3 getRenderOffset(ThorEntity thor, float partialTick) {
+        return super.getRenderOffset(thor, partialTick).add(MotosignirClient.trembles(thor, partialTick));
     }
 
     @Override

@@ -13,7 +13,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
-| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
+| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 12 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
@@ -288,6 +288,10 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `motosignir_hasACooldownOf200Ticks` | After use, Motosignir cannot be used again for 200 ticks (ten seconds). | MO-5 |
 | ✔ | `motosignir_needsLongerInTheOffHand` | Used from the off hand, Motosignir needs twice as long until it works again. A hidden rule against overusing it. | MO-6 |
 | ✔ | `motosignir_doesNothingWhileSneaking` | Motosignir stays silent while its user is sneaking. | MO-7 |
+| ✔ | `motosignir_hurtsWhenTheWaveArrives` | The fork is struck a quarter of a second after the click. Its wave starts there and then, and hurts everybody at the moment it reaches them. | MO-8 |
+| ✔ | `motosignir_everybodySeesStrikeAndStun` | Everybody nearby sees the strike and the wave, just as far as it reaches, and who is stunned for how long. | MO-9 |
+| ✔ | `motosignir_strikeCountsNotWhatFollows` | Whatever the user does after the click, damage and push come from the strike: neither a better weapon in the hand nor running after the wave helps. | MO-2 MO-8 |
+| ✔ | `motosignir_deadUsersDoNotStrike` | A user who dies between the click and the strike does not strike the fork any more. | MO-8 |
 
 ## Yggdrasil Branch
 

@@ -43,9 +43,9 @@ public final class Canvas {
     private static final double OWN_LINES = 0.72D;
     private static final int ICE_SHIMMERS = 11;
 
-    final BladesFire.View view;
-    final ClientLevel level;
-    final float partialTick;
+    public final BladesFire.View view;
+    public final ClientLevel level;
+    public final float partialTick;
     private final MultiBufferSource buffers;
     private final boolean solid;
 
@@ -71,7 +71,7 @@ public final class Canvas {
         return this.view.now / 20.0D;
     }
 
-    MultiBufferSource buffers() {
+    public MultiBufferSource buffers() {
         return this.buffers;
     }
 
