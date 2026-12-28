@@ -7,8 +7,10 @@ import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.ShieldReactions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
@@ -95,22 +97,10 @@ public final class ThorShieldKnockback {
                                             BooleanSupplier hurt) {
         Launch launch = launchFor(attack);
         Item shield = target.getUseItem().getItem();
-        LivingEntity previousBlocker = lastShieldBlocker;
-        boolean previousParry = lastShieldWasParried;
-        lastShieldBlocker = null;
-        lastShieldWasParried = false;
-        boolean hurtTarget;
-        boolean blocked;
-        boolean parried;
-        try {
-            hurtTarget = hurt.getAsBoolean();
-            blocked = lastShieldBlocker == target;
-            parried = blocked && lastShieldWasParried;
-        } finally {
-            lastShieldBlocker = previousBlocker;
-            lastShieldWasParried = previousParry;
-        }
-        if (hurtTarget || blocked) {
+        Outcome outcome = strike(target, hurt);
+        boolean blocked = outcome.blocked;
+        boolean parried = outcome.parried;
+        if (outcome.hurt || blocked) {
             double distance = blocked ? launch.shieldDistance : launch.distance;
             if (attack == ThorAttackState.CLAP_ATTACK || attack == ThorAttackState.GROUND_ATTACK) {
                 double gap = surfaceDistance(source, target);
@@ -136,11 +126,78 @@ public final class ThorShieldKnockback {
                 }
             }
         }
-        return hurtTarget;
+        return outcome.hurt;
+    }
+
+    /** What a blow does to the shield that stops it. */
+    public enum OnShield {
+        /** It can be held up. */
+        HOLDS,
+        /** It is pushed down and has to be raised again. */
+        LOWERS,
+        /** It cannot be used for a while. */
+        DISABLES
+    }
+
+    /**
+     * A blow that throws its victim into a direction of its own, such as along the swing of a sword, and not simply away from whoever strikes. Creatures that
+     * hardly anything pushes back are hardly thrown either.
+     *
+     * @param way         where to, on the ground: as long as the throw is far, in blocks on level ground
+     * @param height      how high it lifts them, in blocks
+     * @param blockedPart how much of the way is left when a shield stops the blow
+     * @param hurt        does the damage. A source that ignores shields throws all the way
+     * @return what became of it
+     */
+    public static Outcome hurtAndThrow(LivingEntity target, Vec3 way, double height, double blockedPart, OnShield onShield, BooleanSupplier hurt) {
+        Item shield = target.getUseItem().getItem();
+        Outcome outcome = strike(target, hurt);
+        if (!outcome.hurt && !outcome.blocked) {
+            return outcome;
+        }
+        double resists = target instanceof Player ? 0.0D : Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0D, 1.0D);
+        double distance = way.horizontalDistance() * (outcome.blocked ? blockedPart : 1.0D) * (1.0D - resists);
+        double multiplier = outcome.parried ? DivineRelicsCommonConfig.THOR_PARRY_KNOCKBACK_MULTIPLIER.get() : 1.0D;
+        if (resists < 1.0D && (distance > 0.0D || height > 0.0D)) {
+            launchTowards(target, new Vec3(way.x, 0.0D, way.z).normalize(), distance, height * (1.0D - resists), multiplier);
+        }
+        if (target instanceof Player player) {
+            if (outcome.parried) {
+                ShieldReactions.releaseParry(player, shield);
+            } else if (outcome.blocked && onShield == OnShield.DISABLES) {
+                ShieldReactions.disableBlocking(player, shield);
+            } else if (outcome.blocked ? onShield == OnShield.LOWERS : player.isBlocking()) {
+                ShieldReactions.interruptBlocking(player);
+            }
+        }
+        return outcome;
+    }
+
+    /** What became of a blow. */
+    public record Outcome(boolean hurt, boolean blocked, boolean parried) {
+    }
+
+    /** Runs {@code hurt} and finds out whether a shield has stopped it. */
+    private static Outcome strike(LivingEntity target, BooleanSupplier hurt) {
+        LivingEntity previousBlocker = lastShieldBlocker;
+        boolean previousParry = lastShieldWasParried;
+        lastShieldBlocker = null;
+        lastShieldWasParried = false;
+        try {
+            boolean hurtTarget = hurt.getAsBoolean();
+            boolean blocked = lastShieldBlocker == target;
+            return new Outcome(hurtTarget, blocked, blocked && lastShieldWasParried);
+        } finally {
+            lastShieldBlocker = previousBlocker;
+            lastShieldWasParried = previousParry;
+        }
     }
 
     private static void launch(LivingEntity target, Vec3 from, double distance, double height, double multiplier) {
-        Vec3 away = horizontalDirection(target, from);
+        launchTowards(target, horizontalDirection(target, from), distance, height, multiplier);
+    }
+
+    private static void launchTowards(LivingEntity target, Vec3 away, double distance, double height, double multiplier) {
         BlockPos below = new BlockPos(target.getX(), target.getBoundingBox().minY - 0.5000001D, target.getZ());
         float friction = target.level.getBlockState(below).getFriction(target.level, below, target);
         double lift = ThorKnockbackPhysics.launchSpeed(height);
@@ -169,25 +226,11 @@ public final class ThorShieldKnockback {
         Vec3 motionBefore = target.getDeltaMovement();
         Item shield = target.getUseItem().getItem();
         knockBack.accept(force);
-        LivingEntity previousBlocker = lastShieldBlocker;
-        boolean previousParry = lastShieldWasParried;
-        lastShieldBlocker = null;
-        lastShieldWasParried = false;
-        boolean hurtTarget;
-        boolean blocked;
-        boolean parried;
-        try {
-            hurtTarget = hurt.getAsBoolean();
-            blocked = !hurtTarget && lastShieldBlocker == target;
-            parried = blocked && lastShieldWasParried;
-        } finally {
-            lastShieldBlocker = previousBlocker;
-            lastShieldWasParried = previousParry;
-        }
-        if (blocked) {
+        Outcome outcome = strike(target, hurt);
+        if (!outcome.hurt && outcome.blocked) {
             target.setDeltaMovement(motionBefore); // the attack's own knockback never reached a blocking player
             throwBack(target, from);
-            if (parried) {
+            if (outcome.parried) {
                 target.setDeltaMovement(target.getDeltaMovement().scale(DivineRelicsCommonConfig.THOR_PARRY_KNOCKBACK_MULTIPLIER.get()));
                 if (target instanceof Player player) {
                     ShieldReactions.releaseParry(player, shield);
@@ -195,7 +238,7 @@ public final class ThorShieldKnockback {
             }
             target.hurtMarked = true; // sends the new motion to a player's client
         }
-        return hurtTarget;
+        return outcome.hurt;
     }
 
     /**

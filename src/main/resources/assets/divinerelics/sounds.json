@@ -80,7 +80,10 @@
     "leviathan_ground_impact": {
       "subtitle": "sounds.divinerelics.leviathan_ground_impact",
       "sounds": [
-        "divinerelics:leviathan_ground_impact"
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35
+        }
       ]
     },
     "leviathan_pierce": {
@@ -92,7 +95,11 @@
     "leviathan_return": {
       "subtitle": "sounds.divinerelics.leviathan_return",
       "sounds": [
-        "divinerelics:leviathan_return"
+        {
+          "name": "divinerelics:leviathan_return",
+          "volume": 0.04375,
+          "attenuation_distance": 128
+        }
       ]
     },
     "leviathan_catch": {
@@ -104,7 +111,10 @@
     "leviathan_throw": {
       "subtitle": "sounds.divinerelics.leviathan_throw",
       "sounds": [
-        "divinerelics:leviathan_throw"
+        {
+          "name": "divinerelics:leviathan_throw",
+          "volume": 0.45
+        }
       ]
     },
     "draugr_attack": {
@@ -344,6 +354,348 @@
       "subtitle": "sounds.divinerelics.harmony",
       "sounds": [
         "divinerelics:harmony"
+      ]
+    },
+    "hateful_slam": {
+      "subtitle": "sounds.divinerelics.hateful_slam",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_flurry": {
+      "subtitle": "sounds.divinerelics.hateful_flurry",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_cleave": {
+      "subtitle": "sounds.divinerelics.hateful_cleave",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_spin": {
+      "subtitle": "sounds.divinerelics.hateful_spin",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_wave": {
+      "subtitle": "sounds.divinerelics.hateful_wave",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_roar": {
+      "subtitle": "sounds.divinerelics.hateful_roar",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.roar",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_dash": {
+      "subtitle": "sounds.divinerelics.hateful_dash",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_stagger": {
+      "subtitle": "sounds.divinerelics.hateful_stagger",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.stunned",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_death": {
+      "subtitle": "sounds.divinerelics.hateful_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.death",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_intro": {
+      "subtitle": "sounds.divinerelics.hateful_intro",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.roar",
+          "type": "event"
+        }
+      ]
+    },
+    "hateful_hurt": {
+      "subtitle": "sounds.divinerelics.hateful_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither_skeleton.hurt",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_intro": {
+      "subtitle": "sounds.divinerelics.traveller_intro",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.roar",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_sweep_attack": {
+      "subtitle": "sounds.divinerelics.traveller_sweep_attack",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_slam_attack": {
+      "subtitle": "sounds.divinerelics.traveller_slam_attack",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_spin_attack": {
+      "subtitle": "sounds.divinerelics.traveller_spin_attack",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_charge_attack": {
+      "subtitle": "sounds.divinerelics.traveller_charge_attack",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_planted_attack": {
+      "subtitle": "sounds.divinerelics.traveller_planted_attack",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_stagger": {
+      "subtitle": "sounds.divinerelics.traveller_stagger",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.stunned",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_death": {
+      "subtitle": "sounds.divinerelics.traveller_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.death",
+          "type": "event"
+        }
+      ]
+    },
+    "traveller_hurt": {
+      "subtitle": "sounds.divinerelics.traveller_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither_skeleton.hurt",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_intro": {
+      "subtitle": "sounds.divinerelics.frost_ancient_intro",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.roar",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_core_burst": {
+      "subtitle": "sounds.divinerelics.frost_ancient_core_burst",
+      "sounds": [
+        {
+          "name": "minecraft:entity.evoker.prepare_attack",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_beam": {
+      "subtitle": "sounds.divinerelics.frost_ancient_beam",
+      "sounds": [
+        {
+          "name": "minecraft:entity.warden.sonic_charge",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_ice_missiles": {
+      "subtitle": "sounds.divinerelics.frost_ancient_ice_missiles",
+      "sounds": [
+        {
+          "name": "minecraft:entity.illusioner.prepare_blindness",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_arm_smash": {
+      "subtitle": "sounds.divinerelics.frost_ancient_arm_smash",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.attack",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_stagger": {
+      "subtitle": "sounds.divinerelics.frost_ancient_stagger",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.stunned",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_death": {
+      "subtitle": "sounds.divinerelics.frost_ancient_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.death",
+          "type": "event"
+        }
+      ]
+    },
+    "frost_ancient_hurt": {
+      "subtitle": "sounds.divinerelics.frost_ancient_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither_skeleton.hurt",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_lunge_bite": {
+      "subtitle": "sounds.divinerelics.dreki_lunge_bite",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.attack",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_tail_sweep": {
+      "subtitle": "sounds.divinerelics.dreki_tail_sweep",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_snap": {
+      "subtitle": "sounds.divinerelics.dreki_snap",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.attack",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_grab": {
+      "subtitle": "sounds.divinerelics.dreki_grab",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.roar",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_discharge": {
+      "subtitle": "sounds.divinerelics.dreki_discharge",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.growl",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_spit": {
+      "subtitle": "sounds.divinerelics.dreki_spit",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.shoot",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_stagger": {
+      "subtitle": "sounds.divinerelics.dreki_stagger",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.stunned",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_death": {
+      "subtitle": "sounds.divinerelics.dreki_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.death",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_intro": {
+      "subtitle": "sounds.divinerelics.dreki_intro",
+      "sounds": [
+        {
+          "name": "minecraft:entity.warden.emerge",
+          "type": "event"
+        }
+      ]
+    },
+    "dreki_hurt": {
+      "subtitle": "sounds.divinerelics.dreki_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither_skeleton.hurt",
+          "type": "event"
+        }
       ]
     },
     "scape_theme": {

@@ -79,7 +79,7 @@ final class SpearEffects implements AttackEffects {
         puffs(RunicEffects.onGround(place), (int) Math.round(12.0D * big), 0.17D);
         stones(RunicEffects.onGround(place), (int) Math.round(7.0D * big), 0.16D);
         RunicEffects.shake(place, 0.75D * big);
-        RunicEffects.sound(place, DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), 0.9D, 1.2D);
+        RunicEffects.sound(place, DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), 2.0D, 1.2D);
         RunicEffects.sound(place, SoundEvents.TRIDENT_HIT, 1.0D, 0.6D);
     }
 
@@ -256,7 +256,7 @@ final class SpearEffects implements AttackEffects {
             stones(place, 3, 0.12D);
             splinter(place.add(0.0D, 0.15D, 0.0D), new Vec3(both() * 0.14D, 0.12D + 0.12D * some(), both() * 0.14D));
             RunicEffects.shake(place, 0.2D);
-            RunicEffects.sound(place, DRSounds.DRAUPNIR_SPEAR_LANDING.get(), 0.8D, 1.1D);
+            RunicEffects.sound(place, DRSounds.DRAUPNIR_SPEAR_LANDING.get(), 2.0D, 1.1D);
             if (!stays) { // it goes up in wind
                 windBall(place.add(0.0D, 0.45D, 0.0D), 0.55D, 7.0D, 4, 0.0D);
             }

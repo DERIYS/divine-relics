@@ -34,8 +34,8 @@ import java.util.List;
  */
 @OnlyIn(Dist.CLIENT)
 public final class Canvas {
-    static final ResourceLocation ICE = new ResourceLocation("block/packed_ice");
-    static final ResourceLocation STONE = new ResourceLocation("block/stone");
+    public static final ResourceLocation ICE = new ResourceLocation("block/packed_ice");
+    public static final ResourceLocation STONE = new ResourceLocation("block/stone");
     /** How many little squares a sheet has in every block, close by and farther away. */
     private static final int FINE = 10;
     private static final int COARSE = 6;
@@ -58,16 +58,16 @@ public final class Canvas {
     }
 
     /** Whether solid things are drawn right now, or light. */
-    boolean isSolid() {
+    public boolean isSolid() {
         return this.solid;
     }
 
     /** The clock of the effects, in ticks. */
-    double now() {
+    public double now() {
         return this.view.now;
     }
 
-    double seconds() {
+    public double seconds() {
         return this.view.now / 20.0D;
     }
 
@@ -75,12 +75,12 @@ public final class Canvas {
         return this.buffers;
     }
 
-    int lightAt(Vec3 place) {
+    public int lightAt(Vec3 place) {
         return LevelRenderer.getLightColor(this.level, new BlockPos(place));
     }
 
     /** Ice catches a little light even in the dark. */
-    static int icy(int light) {
+    public static int icy(int light) {
         return LightTexture.pack(Math.max(LightTexture.block(light), ICE_SHIMMERS), LightTexture.sky(light));
     }
 
@@ -133,7 +133,7 @@ public final class Canvas {
     }
 
     /** A pointed line of light from its tail to its head. */
-    void dart(Vec3 tail, Vec3 head, double width, int color, double strong) {
+    public void dart(Vec3 tail, Vec3 head, double width, int color, double strong) {
         Vec3 a = tail.subtract(this.view.eye);
         Vec3 b = head.subtract(this.view.eye);
         double far = b.length();
@@ -162,7 +162,7 @@ public final class Canvas {
      *
      * @param tail whether it fades towards its end
      */
-    void ribbon(Vec3[] points, double width, int color, double strong, boolean tail) {
+    public void ribbon(Vec3[] points, double width, int color, double strong, boolean tail) {
         int count = points.length;
         if (strong <= 0.01D) {
             return;
@@ -199,7 +199,7 @@ public final class Canvas {
      * @param tall  how long the edge itself is
      * @param power how dense the sheet is there, from 0 to 1
      */
-    record Edge(Vec3 low, Vec3 high, double along, double tall, double power) {
+    public record Edge(Vec3 low, Vec3 high, double along, double tall, double power) {
     }
 
     /**
@@ -208,7 +208,7 @@ public final class Canvas {
      * @param speed how fast it streams
      * @param beam  whether it is brightest in the middle, and not at its upper edge
      */
-    void sheet(Edge a, Edge b, double seed, double speed, boolean beam, FireColors.Palette palette) {
+    public void sheet(Edge a, Edge b, double seed, double speed, boolean beam, FireColors.Palette palette) {
         if (a.power + b.power < 0.05D) {
             return;
         }
@@ -262,13 +262,13 @@ public final class Canvas {
         }
     }
 
-    interface Along {
+    public interface Along {
         /** @param part from 0 at the first point to 1 at the last one */
         double at(double part);
     }
 
     /** A band of streaming fire, frost or air through many points, brightest in the middle. */
-    void band(Vec3[] points, Along width, Along power, double seed, FireColors.Palette palette, double speed) {
+    public void band(Vec3[] points, Along width, Along power, double seed, FireColors.Palette palette, double speed) {
         Edge last = null;
         double along = 0.0D;
         int count = points.length;
@@ -288,7 +288,7 @@ public final class Canvas {
 
     // ---------------------------------------------------------------- blocks
 
-    static TextureAtlasSprite sprite(ResourceLocation block) {
+    public static TextureAtlasSprite sprite(ResourceLocation block) {
         return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(block);
     }
 
@@ -298,7 +298,7 @@ public final class Canvas {
      * @param middle of the box
      * @param size   along its own three directions
      */
-    void box(Vec3 middle, Turn turn, Vec3 size, TextureAtlasSprite picture, int color, int light, double seed) {
+    public void box(Vec3 middle, Turn turn, Vec3 size, TextureAtlasSprite picture, int color, int light, double seed) {
         Vec3 place = middle.subtract(this.view.eye);
         double near = this.view.near(place, 0.6D, 1.6D);
         if (near < 0.05D) {
@@ -333,7 +333,7 @@ public final class Canvas {
     }
 
     /** A box in one colour that glows by itself. */
-    void glowingBox(Vec3 middle, Turn turn, Vec3 size, int color) {
+    public void glowingBox(Vec3 middle, Turn turn, Vec3 size, int color) {
         Vec3 place = middle.subtract(this.view.eye);
         VertexConsumer buffer = this.buffers.getBuffer(FireRenderType.FIRE);
         Vec3 x = turn.apply(size.x * 0.5D, 0.0D, 0.0D);
@@ -348,7 +348,7 @@ public final class Canvas {
     }
 
     /** Ice that stands out of the ground: three blocks, one on the other, thinner and thinner. */
-    void pillar(Vec3 foot, Vec3 lean, double height, double width, double seed) {
+    public void pillar(Vec3 foot, Vec3 lean, double height, double width, double seed) {
         if (height < 0.04D) {
             return;
         }
@@ -372,7 +372,7 @@ public final class Canvas {
      * @param clock   makes it seethe
      * @param flies   whether it is on its way; otherwise its middle is white-hot
      */
-    void fireBall(Vec3 place, double size, double clock, boolean flies) {
+    public void fireBall(Vec3 place, double size, double clock, boolean flies) {
         Vec3 middle = place.subtract(this.view.eye);
         double near = this.view.firstPerson ? Curves.smooth((middle.length() - 0.35D) / 0.7D) : 1.0D;
         if (near < 0.05D) {
@@ -397,7 +397,7 @@ public final class Canvas {
     }
 
     /** A bright square, for the hottest or coldest point of something. */
-    void spot(Vec3 place, double half, int color, double alpha) {
+    public void spot(Vec3 place, double half, int color, double alpha) {
         Vec3 middle = place.subtract(this.view.eye);
         VertexConsumer buffer = this.buffers.getBuffer(FireRenderType.SOFT);
         Vec3 a = this.view.left.scale(half);
@@ -409,7 +409,7 @@ public final class Canvas {
     }
 
     /** A flame that stands on the ground and always turns to whoever looks. One's own stays low in front of the eyes; others see it in full height. */
-    void flame(Vec3 foot, double width, double height, double power, int shift) {
+    public void flame(Vec3 foot, double width, double height, double power, int shift) {
         Vec3 place = foot.subtract(this.view.eye);
         double high = height;
         double wide = width;
@@ -423,7 +423,7 @@ public final class Canvas {
     }
 
     /** A strip of light that stands on the ground and fades towards its upper end. */
-    void curtain(Vec3 foot, double height, double half, int color, double strong) {
+    public void curtain(Vec3 foot, double height, double half, int color, double strong) {
         Vec3 place = foot.subtract(this.view.eye);
         Vec3 side = new Vec3(0.0D, 1.0D, 0.0D).cross(place).normalize().scale(half);
         VertexConsumer buffer = this.buffers.getBuffer(FireRenderType.LIGHT);
@@ -435,7 +435,7 @@ public final class Canvas {
     }
 
     /** The place on the ground there, if the ground is not much higher or lower. */
-    Vec3 ground(Vec3 place, double height) {
+    public Vec3 ground(Vec3 place, double height) {
         double ground = GroundSurface.nearest(this.level, place.x, place.z, height, 1, 2);
         return new Vec3(place.x, Double.isInfinite(ground) ? height : ground, place.z);
     }

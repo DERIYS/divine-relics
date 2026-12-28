@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.config;
 
+import com.deriys.divinerelics.miniboss.MiniBossSettings;
 import com.deriys.divinerelics.runic.RunicSettings;
 import net.minecraftforge.common.ForgeConfigSpec;
 
@@ -371,6 +372,7 @@ public class DivineRelicsCommonConfig {
                 .define("Thor XP Amount", 2000);
 
         RunicSettings.define(BUILDER);
+        MiniBossSettings.define(BUILDER);
 
         BROK_AND_SINDRI_RESTOCK_TIME = BUILDER.comment("Brok and Sindri restock time in ticks")
                 .define("Restock time", 18000);

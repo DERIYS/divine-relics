@@ -1,0 +1,178 @@
+package com.deriys.divinerelics.miniboss;
+
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
+import com.deriys.divinerelics.thor.RedAttackDamage;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+/**
+ * A blow of a mini boss, on the server: whom it reaches, what it does to them, and which way they fly.
+ * <p>
+ * A sideways blow throws along the way of the weapon and a straight one straight ahead, so it depends on where the boss is facing. Only a burst throws
+ * away from its middle. Minecraft itself always throws away from the attacker.
+ */
+public final class BossBlow {
+    /** So far above and below the feet of the boss a blow reaches, on top of its own height. */
+    private static final double SPARE_HEIGHT = 0.8D;
+
+    private final MiniBoss boss;
+    private final double damage;
+    private double ahead;
+    private double right;
+    private double height;
+    private double blockedPart = 0.5D;
+    private OnShield onShield = OnShield.LOWERS;
+    private boolean red;
+    private Consumer<LivingEntity> also = victim -> {
+    };
+    private Consumer<LivingEntity> whenParried = victim -> {
+    };
+    private Predicate<LivingEntity> whom = victim -> true;
+
+    private BossBlow(MiniBoss boss, double damage) {
+        this.boss = boss;
+        this.damage = damage;
+    }
+
+    public static BossBlow of(MiniBoss boss, double damage) {
+        return new BossBlow(boss, damage);
+    }
+
+    /**
+     * How far it throws, in blocks on level ground.
+     *
+     * @param ahead  away from the boss, the way it is facing. For a burst: away from its middle
+     * @param right  to the boss's own right, negative to its left
+     * @param height how high it lifts them
+     */
+    public BossBlow throwing(double ahead, double right, double height) {
+        this.ahead = ahead;
+        this.right = right;
+        this.height = height;
+        return this;
+    }
+
+    /** Goes through every shield, blocked or parried. Armour helps. */
+    public BossBlow red() {
+        this.red = true;
+        return this;
+    }
+
+    /** What it does to a shield that stops it, and how much of the throw is left then. */
+    public BossBlow onShield(OnShield onShield, double blockedPart) {
+        this.onShield = onShield;
+        this.blockedPart = blockedPart;
+        return this;
+    }
+
+    /** What else happens to everybody it has hurt, such as burning. */
+    public BossBlow also(Consumer<LivingEntity> effect) {
+        this.also = effect;
+        return this;
+    }
+
+    /**
+     * What happens when somebody parries it. It is called when the blow is over. A parry strikes back, so by then the boss may be doing something else, or be
+     * dying.
+     */
+    public BossBlow whenParried(Consumer<LivingEntity> effect) {
+        this.whenParried = effect;
+        return this;
+    }
+
+    /** Only these of all it reaches. It is asked last, so it may keep count of them: a blow that goes on for a while strikes everybody once. */
+    public BossBlow whom(Predicate<LivingEntity> whom) {
+        this.whom = whom;
+        return this;
+    }
+
+    // ---------------------------------------------------------------- whom it reaches
+
+    /**
+     * A swing.
+     *
+     * @param reach from body to body, in blocks
+     * @param from  where the swing begins, in degrees from straight ahead: negative is the boss's left
+     * @param to    and where it ends, larger than {@code from}
+     */
+    public List<LivingEntity> swing(double reach, double from, double to) {
+        return this.strike(this.around(this.boss.position(), reach + this.boss.getBbWidth() / 2.0D, victim -> {
+            Vec3 way = victim.position().subtract(this.boss.position());
+            // Whoever stands almost inside the boss has no direction, and a wide victim is reached a little earlier.
+            double half = Math.toDegrees(Math.atan2(victim.getBbWidth() / 2.0D, Math.max(0.3D, way.horizontalDistance())));
+            double angle = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - this.boss.getYRot());
+            return way.horizontalDistance() < 0.3D || angle + half >= from && angle - half <= to;
+        }), null);
+    }
+
+    /** A straight strip on the ground in front of the boss, from so many blocks ahead of its middle to so many. */
+    public List<LivingEntity> strip(double from, double to, double halfWidth) {
+        Vec3 forward = this.boss.forward();
+        return this.strike(this.around(this.boss.position(), to + 1.0D, victim -> {
+            Vec3 way = victim.position().subtract(this.boss.position());
+            double along = way.x * forward.x + way.z * forward.z;
+            double aside = Math.abs(way.x * forward.z - way.z * forward.x);
+            double half = victim.getBbWidth() / 2.0D;
+            return along + half >= from && along - half <= to && aside - half <= halfWidth;
+        }), null);
+    }
+
+    /** A burst: everybody so close to its middle flies away from it. */
+    public List<LivingEntity> burst(Vec3 middle, double radius) {
+        return this.strike(this.around(middle, radius, victim -> true), middle);
+    }
+
+    /** Only this one, if it can be struck at all. */
+    public boolean one(LivingEntity victim) {
+        return this.canStrike(victim) && !this.strike(List.of(victim), null).isEmpty();
+    }
+
+    private List<LivingEntity> around(Vec3 middle, double radius, Predicate<LivingEntity> also) {
+        AABB box = new AABB(middle.x - radius, this.boss.getY() - SPARE_HEIGHT, middle.z - radius,
+                middle.x + radius, this.boss.getY() + this.boss.getBbHeight() + SPARE_HEIGHT, middle.z + radius);
+        return this.boss.level.getEntitiesOfClass(LivingEntity.class, box, victim -> this.canStrike(victim)
+                && victim.position().subtract(middle).horizontalDistance() - victim.getBbWidth() / 2.0D <= radius && also.test(victim) && this.whom.test(victim));
+    }
+
+    private boolean canStrike(LivingEntity victim) {
+        return victim != this.boss && victim.isAlive() && !victim.isSpectator() && this.boss.canReach(victim);
+    }
+
+    // ---------------------------------------------------------------- what it does
+
+    /** @param middle of a burst, or null for a blow with a direction */
+    private List<LivingEntity> strike(List<LivingEntity> victims, @javax.annotation.Nullable Vec3 middle) {
+        List<LivingEntity> hurt = new ArrayList<>();
+        DamageSource source = this.red ? new RedAttackDamage(this.boss, this.boss) : DamageSource.mobAttack(this.boss);
+        for (LivingEntity victim : victims) {
+            ThorShieldKnockback.Outcome outcome = ThorShieldKnockback.hurtAndThrow(victim, this.way(victim, middle), this.height, this.blockedPart,
+                    this.onShield, () -> victim.hurt(source, (float) this.damage));
+            if (outcome.hurt()) {
+                this.also.accept(victim);
+                hurt.add(victim);
+            }
+            if (outcome.parried()) {
+                this.whenParried.accept(victim);
+            }
+        }
+        return hurt;
+    }
+
+    private Vec3 way(LivingEntity victim, @javax.annotation.Nullable Vec3 middle) {
+        Vec3 forward = this.boss.forward();
+        if (middle != null) {
+            Vec3 away = victim.position().subtract(middle).multiply(1.0D, 0.0D, 1.0D);
+            return (away.lengthSqr() < 1.0E-4D ? forward : away.normalize()).scale(this.ahead);
+        }
+        return new Vec3(forward.x * this.ahead - forward.z * this.right, 0.0D, forward.z * this.ahead + forward.x * this.right);
+    }
+}

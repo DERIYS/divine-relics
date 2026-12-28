@@ -1,0 +1,185 @@
+package com.deriys.divinerelics.miniboss;
+
+/**
+ * One movement of a mini boss that plays out from beginning to end: an attack, the introduction, a stagger or the death. The times are those of its
+ * animation, which are those of the original games, so that its sounds fit. All times are written in seconds, as in the {@code attacks.json} of the
+ * models, and kept in ticks.
+ */
+public final class BossMove {
+    /** Moves that are never chosen for a fight: every mini boss has them. */
+    public static final String INTRO = "intro";
+    public static final String STAGGER = "stagger";
+    public static final String DEATH = "death";
+
+    private final String name;
+    private final int duration;
+    private int[] hits = {};
+    private boolean red;
+    private double nearest;
+    private double farthest = -1.0D;
+    private int weight = 1;
+    private int cooldown;
+    private int aimsUntil = -1;
+    private float turnSpeed = 12.0F;
+    private int freeFrom;
+    /** Ticks and blocks ahead of where it began, straight lines in between. */
+    private double[][] way = {};
+
+    private BossMove(String name, double seconds) {
+        this.name = name;
+        this.duration = ticks(seconds);
+        this.freeFrom = this.duration;
+    }
+
+    /** @param name what the animation is called behind {@code animation.<boss>.} */
+    public static BossMove of(String name, double seconds) {
+        return new BossMove(name, seconds);
+    }
+
+    public static int ticks(double seconds) {
+        return (int) Math.round(seconds * 20.0D);
+    }
+
+    /** When its blows land. */
+    public BossMove hits(double... seconds) {
+        this.hits = new int[seconds.length];
+        for (int i = 0; i < seconds.length; i++) {
+            this.hits[i] = ticks(seconds[i]);
+        }
+        return this;
+    }
+
+    /** It cannot be blocked or parried. */
+    public BossMove red() {
+        this.red = true;
+        return this;
+    }
+
+    /** From how far away it is begun, in blocks between the two bodies. Without this it is never chosen by itself. */
+    public BossMove range(double nearest, double farthest) {
+        this.nearest = nearest;
+        this.farthest = farthest;
+        return this;
+    }
+
+    /** How often it is chosen compared with the others that would do. */
+    public BossMove weight(int weight) {
+        this.weight = weight;
+        return this;
+    }
+
+    /** Seconds from its beginning until it may be chosen again. */
+    public BossMove cooldown(double seconds) {
+        this.cooldown = ticks(seconds);
+        return this;
+    }
+
+    /** Until when it turns towards its enemy, and how fast in degrees a tick. Otherwise until a quarter of a second before the first blow. */
+    public BossMove aims(double untilSeconds, double degrees) {
+        this.aimsUntil = ticks(untilSeconds);
+        this.turnSpeed = (float) degrees;
+        return this;
+    }
+
+    /** From then on the next attack may begin, as in the games; undisturbed the animation plays on. */
+    public BossMove freeFrom(double seconds) {
+        this.freeFrom = ticks(seconds);
+        return this;
+    }
+
+    /** How the game carries it ahead: pairs of seconds and blocks from where it began. */
+    public BossMove way(double[]... keys) {
+        this.way = keys;
+        return this;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public int getDuration() {
+        return this.duration;
+    }
+
+    public boolean isRed() {
+        return this.red;
+    }
+
+    public double getNearest() {
+        return this.nearest;
+    }
+
+    public double getFarthest() {
+        return this.farthest;
+    }
+
+    public int getWeight() {
+        return this.farthest < 0.0D ? 0 : this.weight;
+    }
+
+    public int getCooldown() {
+        return this.cooldown;
+    }
+
+    public int getFreeFrom() {
+        return this.freeFrom;
+    }
+
+    public float getTurnSpeed() {
+        return this.turnSpeed;
+    }
+
+    /** Whether it still turns towards its enemy at this tick. */
+    public boolean aimsAt(int tick) {
+        return tick < (this.aimsUntil >= 0 ? this.aimsUntil : this.hits.length == 0 ? 0 : this.hits[0] - 5);
+    }
+
+    public boolean hitsAt(int tick) {
+        return this.hitNumber(tick) >= 0;
+    }
+
+    /** Which of its blows lands at this tick, counted from 0, or -1. */
+    public int hitNumber(int tick) {
+        for (int i = 0; i < this.hits.length; i++) {
+            if (this.hits[i] == tick) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** The tick of a blow. */
+    public int getHit(int number) {
+        return this.hits[number];
+    }
+
+    /** Whether the game carries it ahead at some time. */
+    public boolean isCarried() {
+        return this.way.length > 0;
+    }
+
+    /** Whether it is on its way ahead at this tick. */
+    public boolean isCarriedAt(double tick) {
+        return this.isCarried() && tick + 1.0D > this.way[0][0] * 20.0D && tick < this.way[this.way.length - 1][0] * 20.0D;
+    }
+
+    /** How many blocks ahead of its beginning it is at this tick. */
+    public double ahead(double tick) {
+        if (this.way.length == 0) {
+            return 0.0D;
+        }
+        double seconds = tick / 20.0D;
+        for (int i = 1; i < this.way.length; i++) {
+            if (seconds < this.way[i][0]) {
+                double part = Math.max(0.0D, seconds - this.way[i - 1][0]) / (this.way[i][0] - this.way[i - 1][0]);
+                return this.way[i - 1][1] + part * (this.way[i][1] - this.way[i - 1][1]);
+            }
+        }
+        return this.way[this.way.length - 1][1];
+    }
+
+    @Override
+    public String toString() {
+        return this.name;
+    }
+}

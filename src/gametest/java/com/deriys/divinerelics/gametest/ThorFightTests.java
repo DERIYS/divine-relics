@@ -58,6 +58,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static com.deriys.divinerelics.entities.ai.thor.ThorAttackState.CLAP_ATTACK;
 import static com.deriys.divinerelics.entities.ai.thor.ThorAttackState.GROUND_ATTACK;
@@ -362,6 +363,40 @@ public class ThorFightTests {
                 }
             });
         }, MJOLNIR_THROW, SHOCKWAVE, LIGHTNING_ATTACK);
+    }
+
+    /**
+     * WHAT: What Thor says is also heard far away in the fight, and his death even farther.
+     * WHY: TH-31 (Decision).
+     * HOW: A player stands 35 blocks away from Thor. They must hear what he says, once on his own and once because his hammer has hit somebody, and how he dies.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorWave", timeoutTicks = 100)
+    public static void thorVoice_isHeardFarAway(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer farAway = toughPlayer(arena, "faraway", 16, 17);
+        TestPlayer victim = toughPlayer(arena, "victim", 6, -14);
+        ThorEntity thor = puppet(arena, 0, -14);
+        arena.after(5, () -> {
+            thor.onReturningMjolnirHitPlayer(victim);
+            thor.setAggressive(true);
+            thor.ambientSoundInterval = 1000; // he says something in the next tick
+        });
+        arena.after(10, () -> {
+            arena.expect(heardHere(arena, farAway, DRSounds.THOR_AMBIENT_DUMBASS.get()), "His mockery should be heard 35 blocks away");
+            arena.expect(Stream.of(ThorEntity.AMBIENT_SOUNDS).anyMatch(line -> heardHere(arena, farAway, line)), "What he says in the fight should be heard 35 blocks away");
+            thor.kill();
+        });
+        arena.after(13, () -> {
+            arena.expect(heardHere(arena, farAway, DRSounds.THOR_DEATH_SOUND.get()), "His death should be heard 35 blocks away");
+            for (ClientboundSoundPacket packet : farAway.packets(ClientboundSoundPacket.class)) {
+                if (arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())) {
+                    boolean says = packet.getSound() == DRSounds.THOR_AMBIENT_DUMBASS.get() || List.of(ThorEntity.AMBIENT_SOUNDS).contains(packet.getSound());
+                    arena.expect(!says || packet.getVolume() == 3.0F, "What he says should reach 48 blocks, but reaches " + 16 * packet.getVolume());
+                    arena.expect(packet.getSound() != DRSounds.THOR_DEATH_SOUND.get() || packet.getVolume() == 4.0F, "His death should reach 64 blocks, but reaches " + 16 * packet.getVolume());
+                }
+            }
+            arena.succeed();
+        });
     }
 
     // ---------------------------------------------------------------- shockwave and lightning
@@ -938,6 +973,33 @@ public class ThorFightTests {
             });
         }
         arena.when(() -> caught[0] == 2, arena::succeed);
+    }
+
+    /**
+     * WHAT: Thor's hammer does not bounce off like a player's: at a wall as well it turns back to him at once.
+     * WHY: MJ-31 (Decision), TH-11 (Guide).
+     * HOW: Thor throws at a dummy that stands far behind a wall of bedrock. The hammer must hit the wall, never begin to bounce, and be back with him.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorFight", timeoutTicks = 300)
+    public static void thorHammer_doesNotBounceOff(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -6; x <= 6; x++) {
+            for (int y = 0; y < 8; y++) {
+                arena.setBlock(x, y, 4, Blocks.BEDROCK);
+            }
+        }
+        ThorEntity thor = puppet(arena, 0, -10);
+        Husk target = arena.dummy(0, 0, 13, 1000); // out of reach of the strike at the wall
+        boolean[] hit = {false};
+        arena.after(5, () -> thor.startAttack(MJOLNIR_THROW, target));
+        arena.everyTick(() -> arena.find(ThrownMjolnir.class).forEach(hammer -> {
+            hit[0] |= hammer.hasHit();
+            arena.expect(hammer.bounce().path() == null, "Thor's hammer should not bounce off");
+        }));
+        arena.when(() -> hit[0] && thor.hasMjolnir(), () -> {
+            arena.expect(target.getHealth() == 1000, "Set-up: the wall should have stopped the hammer, but the dummy lost " + TestPlayer.lost(target, 1000));
+            arena.succeed();
+        });
     }
 
     /**

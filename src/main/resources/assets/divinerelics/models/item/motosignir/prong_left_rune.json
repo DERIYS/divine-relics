@@ -1,0 +1,643 @@
+{
+ "render_type": "divinerelics:unshaded",
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "divinerelics:item/motosignir",
+  "particle": "divinerelics:item/motosignir"
+ },
+ "elements": [
+  {
+   "name": "rune_prong_left_0_1",
+   "from": [
+    9.25,
+    12.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    13.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 4
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 4
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_1_1",
+   "from": [
+    9.25,
+    13.0,
+    7.2
+   ],
+   "to": [
+    9.75,
+    13.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 5
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 5
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_2_1",
+   "from": [
+    9.25,
+    13.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    14.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 6
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 6
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_3_1",
+   "from": [
+    9.25,
+    14.0,
+    7.2
+   ],
+   "to": [
+    9.75,
+    14.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 7
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 7
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_4_1",
+   "from": [
+    9.25,
+    14.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    15.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 8
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 8
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_5_1",
+   "from": [
+    9.25,
+    15.0,
+    7.2
+   ],
+   "to": [
+    9.75,
+    15.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 9
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 9
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_6_1",
+   "from": [
+    9.25,
+    15.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    16.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 10
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 10
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_7_1",
+   "from": [
+    9.25,
+    16.0,
+    7.2
+   ],
+   "to": [
+    9.75,
+    16.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 11
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 11
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_8_1",
+   "from": [
+    9.25,
+    16.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    17.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 12
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 12
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_9_1",
+   "from": [
+    9.25,
+    17.0,
+    7.2
+   ],
+   "to": [
+    9.75,
+    17.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 13
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 13
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_10_1",
+   "from": [
+    9.25,
+    17.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    18.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 14
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 14
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_11_1",
+   "from": [
+    9.25,
+    18.0,
+    7.2
+   ],
+   "to": [
+    9.75,
+    18.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 15
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 15
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_12_1",
+   "from": [
+    9.25,
+    18.5,
+    7.2
+   ],
+   "to": [
+    9.75,
+    19.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 16
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 16
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_13_0",
+   "from": [
+    8.75,
+    19.0,
+    7.2
+   ],
+   "to": [
+    10.25,
+    19.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      10.5,
+      3.5,
+      11.25,
+      3.75
+     ],
+     "texture": "#0",
+     "tintindex": 17
+    },
+    "north": {
+     "uv": [
+      10.5,
+      3.5,
+      11.25,
+      3.75
+     ],
+     "texture": "#0",
+     "tintindex": 17
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_14_0",
+   "from": [
+    8.75,
+    19.5,
+    7.2
+   ],
+   "to": [
+    9.25,
+    20.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 18
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 18
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_14_2",
+   "from": [
+    9.75,
+    19.5,
+    7.2
+   ],
+   "to": [
+    10.25,
+    20.0,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 18
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 18
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_15_0",
+   "from": [
+    8.75,
+    20.0,
+    7.2
+   ],
+   "to": [
+    9.25,
+    20.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 19
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 19
+    }
+   }
+  },
+  {
+   "name": "rune_prong_left_15_2",
+   "from": [
+    9.75,
+    20.0,
+    7.2
+   ],
+   "to": [
+    10.25,
+    20.5,
+    8.8
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 19
+    },
+    "north": {
+     "uv": [
+      15.75,
+      1.0,
+      16.0,
+      1.25
+     ],
+     "texture": "#0",
+     "tintindex": 19
+    }
+   }
+  }
+ ]
+}

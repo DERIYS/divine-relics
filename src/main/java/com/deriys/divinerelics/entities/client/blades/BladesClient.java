@@ -233,13 +233,8 @@ public final class BladesClient {
         boolean slim = "slim".equals(player.getModelName());
         boolean bothHands = BladesOfChaos.isReadyIn(player);
         boolean withShield = BladesOfChaos.isWithShield(player);
-        ItemStack other = player.getOffhandItem();
-        // The blades are drawn by the view, and the second one is where the other item would be.
-        if (bothHands && !withShield) {
-            other = ItemStack.EMPTY; // the Guardian Shield lies on the forearm, everything else would be where the second blade is
-        } else if (!bothHands && withShield && view.shieldWaits(partialTick) > 0.15D) {
-            other = other.copy(); // a copy is not the shield that is being raised, so it stays folded until the second blade is out of its way
-        }
+        // The blades are drawn by the view, and the second one is where the other item would be. Only the Guardian Shield lies on the forearm.
+        ItemStack other = bothHands && !withShield ? ItemStack.EMPTY : player.getOffhandItem();
         PoseStack feet = PosedPlayer.draw(event, player, other, false, view.share(partialTick), model -> view.pose(model, player, partialTick, slim));
         if (feet == null) { // nothing of the player can be seen, but their weapon can
             return;
@@ -281,8 +276,8 @@ public final class BladesClient {
         }
         BladesView view = viewOf(player);
         PoseStack poseStack = event.getPoseStack();
-        if (event.getHand() == InteractionHand.OFF_HAND && !BladesOfChaos.isReadyIn(player)) {
-            poseStack.translate(0.0D, -1.2D * view.shieldWaits(event.getPartialTick()), 0.0D); // the game draws the raised shield itself
+        if (event.getHand() == InteractionHand.OFF_HAND && view.shieldWaits(event.getPartialTick()) < 1.0D) {
+            poseStack.translate(0.0D, -1.2D * view.shieldWaits(event.getPartialTick()), 0.0D); // the raised shield draws itself, also while it folds
             return;
         }
         event.setCanceled(true);

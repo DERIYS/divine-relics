@@ -3,6 +3,13 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
+import com.deriys.divinerelics.miniboss.dreki.Dreki;
+import com.deriys.divinerelics.miniboss.dreki.DrekiSpark;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.frostancient.IceMissile;
+import com.deriys.divinerelics.miniboss.hateful.Hateful;
+import com.deriys.divinerelics.miniboss.hateful.HatefulFire;
+import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -64,6 +71,74 @@ public class DREntityTypes {
                     () -> EntityType.Builder.of(ThrownLeviathanAxe::create, MobCategory.MISC)
                             .sized(0.5F, 0.5F)
                             .build(new ResourceLocation(DivineRelics.MODID, "thrown_leviathan").toString()));
+
+    // ---- the mini bosses
+    public static final RegistryObject<EntityType<Hateful>> HATEFUL =
+            ENTITY_TYPES.register("hateful",
+                    () -> EntityType.Builder.of(Hateful::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(0.9F, 2.3F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "hateful").toString()));
+
+    /** The fire that runs away from her axes. The clients move it themselves, so no positions are sent. */
+    public static final RegistryObject<EntityType<HatefulFire>> HATEFUL_FIRE =
+            ENTITY_TYPES.register("hateful_fire",
+                    () -> EntityType.Builder.<HatefulFire>of(HatefulFire::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(8)
+                            .updateInterval(Integer.MAX_VALUE)
+                            .build(new ResourceLocation(DivineRelics.MODID, "hateful_fire").toString()));
+
+    public static final RegistryObject<EntityType<Traveller>> TRAVELLER =
+            ENTITY_TYPES.register("traveller",
+                    () -> EntityType.Builder.of(Traveller::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(0.9F, 2.75F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "traveller").toString()));
+
+    public static final RegistryObject<EntityType<FrostAncient>> FROST_ANCIENT =
+            ENTITY_TYPES.register("frost_ancient",
+                    () -> EntityType.Builder.of(FrostAncient::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(1.8F, 3.2F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "frost_ancient").toString()));
+
+    public static final RegistryObject<EntityType<IceMissile>> ICE_MISSILE =
+            ENTITY_TYPES.register("ice_missile",
+                    () -> EntityType.Builder.<IceMissile>of(IceMissile::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.7F, 0.7F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .build(new ResourceLocation(DivineRelics.MODID, "ice_missile").toString()));
+
+    public static final RegistryObject<EntityType<Dreki>> DREKI =
+            ENTITY_TYPES.register("dreki",
+                    () -> EntityType.Builder.of(Dreki::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(1.9F, 1.7F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "dreki").toString()));
+
+    /** The ball of lightning that the Dreki spits, and the net it leaves on the ground. Clients let it fly by themselves. */
+    public static final RegistryObject<EntityType<DrekiSpark>> DREKI_SPARK =
+            ENTITY_TYPES.register("dreki_spark",
+                    () -> EntityType.Builder.<DrekiSpark>of(DrekiSpark::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .build(new ResourceLocation(DivineRelics.MODID, "dreki_spark").toString()));
 
     /** Lightning called down by a relic or by Thor. */
     public static final RegistryObject<EntityType<LightningBolt>> RELIC_LIGHTNING =

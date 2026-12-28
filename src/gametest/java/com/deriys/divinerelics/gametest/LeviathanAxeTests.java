@@ -1,24 +1,28 @@
 package com.deriys.divinerelics.gametest;
 
-import com.deriys.divinerelics.entities.client.render.ReturnPose;
-import com.deriys.divinerelics.leviathan.AxePose;
-import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.gametest.support.Arena;
-import com.deriys.divinerelics.gametest.support.ClientCopy;
+import com.deriys.divinerelics.gametest.support.BounceWatch;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.gametest.support.WayBack;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
+import com.deriys.divinerelics.init.DRSounds;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,20 +35,23 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
-import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -533,6 +540,95 @@ public class LeviathanAxeTests {
                 .filter(packet -> packet.getParticle() == DRParticles.FROST_BURST.get() && arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())).toList();
     }
 
+    // ---------------------------------------------------------------- how loud it is
+
+    /**
+     * WHAT: Throwing the axe, its hits and its way back are as loud as those of a trident, close by and far away. The hammer sounds as before.
+     * WHY: LA-14 (Decision).
+     * HOW: One player throws the axe at a husk and calls it back, another one throws a trident with Loyalty at a second husk, a third one throws
+     * Mjölnir into the air and calls it back. Next to the husks and far away from them somebody listens. The test works out how loud each sound of the axe
+     * is for everyone, and how loud the trident would be from there.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void leviathanAxe_soundsAsLoudAsATrident(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("kratos", -2, 0, -8);
+        TestPlayer fisher = arena.player("poseidon", 2, 0, -8);
+        TestPlayer thor = arena.player("thor", 9, 0, -9);
+        List<TestPlayer> listeners = List.of(owner, fisher, arena.player("close", 0, 0, 7), arena.player("far", 11, 0, -11));
+        Husk victim = arena.dummy(-2, 0, 4, 200);
+        Husk other = arena.dummy(2, 0, 4, 200);
+        ItemStack trident = new ItemStack(Items.TRIDENT);
+        trident.enchant(Enchantments.LOYALTY, 3);
+        owner.hold(axe());
+        fisher.hold(trident);
+        thor.hold(DRItems.MJOLNIR.get());
+        throwAt(arena, fisher, other.position().add(0, 1.3, 0), () -> { });
+        thor.look(0, -90);
+        arena.after(3, () -> thor.holdRightClickFor(15, () -> arena.after(5, thor::rightClickWithEmptyHand))); // the hammer has to be charged a little longer
+        throwAt(arena, owner, victim.position().add(0, 1.3, 0), () -> arena.after(50, () -> {
+            arena.expect(thrownAxes(arena).size() == 1 && thrownAxes(arena).get(0).isOnGround, "Set-up: the axe should have bounced off the husk into the ground");
+            owner.rightClickWithEmptyHand();
+            arena.after(50, () -> {
+                expectOneAxe(arena, owner, "Called back");
+                for (TestPlayer listener : listeners) {
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_THROW.get(), 0, 0.45, sentVolume(arena, owner, SoundEvents.TRIDENT_THROW));
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 0, 0.35, sentVolume(arena, owner, SoundEvents.TRIDENT_HIT));
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 1, 0.35, 1.0); // in the ground, as any arrow
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_RETURN.get(), 0, 0.35, 0.8 * sentVolume(arena, owner, SoundEvents.TRIDENT_RETURN));
+                }
+                arena.expectNear(sentVolume(arena, thor, DRSounds.MJOLNIR_THROWING.get()), 1.0, 0.001, "The volume of the hammer being thrown");
+                arena.expectNear(sentVolume(arena, thor, DRSounds.MJOLNIR_RETURN.get()), 15.0, 0.001, "The volume of the hammer on its way back");
+                arena.succeed();
+            });
+        }));
+    }
+
+    /**
+     * @param which   the first (0) or second (1) time it is played
+     * @param quieter what the axe's recording has to be multiplied by to be as loud as the trident's right beside it (measured: loudness by ITU-R BS.1770)
+     * @param trident the volume Minecraft plays the trident's sound with; on the way back its own sounds.json multiplies that by 0.8
+     */
+    private static void expectAsLoudAsATrident(Arena arena, TestPlayer owner, TestPlayer listener, SoundEvent sound, int which, double quieter, double trident) {
+        List<ClientboundSoundPacket> played = sounds(arena, owner, sound); // the owner is close enough to hear all of them
+        arena.expect(played.size() > which, "The owner of the axe should hear " + sound.getLocation() + " more than " + which + " times");
+        Vec3 place = new Vec3(played.get(which).getX(), played.get(which).getY(), played.get(which).getZ());
+        double distance = listener.getEyePosition().distanceTo(place);
+        double expected = quieter * loudness(trident, 16.0, distance);
+        double heard = sounds(arena, listener, sound).stream().filter(packet -> place.distanceTo(new Vec3(packet.getX(), packet.getY(), packet.getZ())) < 0.01)
+                .mapToDouble(packet -> loudness(packet.getVolume() * inSoundsJson(sound, "volume", 1.0), inSoundsJson(sound, "attenuation_distance", 16.0), distance)).findAny().orElse(0.0);
+        arena.expectNear(heard, expected, 0.03, "How loud " + sound.getLocation() + " is for the player '" + listener.getName().getString() + "', " + blocks(distance) + " away");
+    }
+
+    /** How loud Minecraft plays a sound, from 0 to 1: a volume above 1 only lets it reach farther. Recordings in stereo fade as well, see StereoSounds. */
+    private static double loudness(double volume, double reach, double distance) {
+        return Math.min(1.0, volume) * Math.max(0.0, 1.0 - distance / (reach * Math.max(1.0, volume)));
+    }
+
+    /** The volume the server has sent this sound with. */
+    private static double sentVolume(Arena arena, TestPlayer listener, SoundEvent sound) {
+        List<Float> volumes = new ArrayList<>(sounds(arena, listener, sound).stream().map(ClientboundSoundPacket::getVolume).toList());
+        listener.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == sound).forEach(packet -> volumes.add(packet.getVolume()));
+        arena.expect(!volumes.isEmpty(), "Set-up: " + listener.getName().getString() + " should hear " + sound.getLocation());
+        return volumes.get(0);
+    }
+
+    /** What this player has heard of a sound in this arena; those of the tests next door can be heard as well. */
+    private static List<ClientboundSoundPacket> sounds(Arena arena, TestPlayer player, SoundEvent sound) {
+        return player.packets(ClientboundSoundPacket.class).stream()
+                .filter(packet -> packet.getSound() == sound && arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())).toList();
+    }
+
+    /** What the player's own game reads about this sound. */
+    private static double inSoundsJson(SoundEvent sound, String what, double otherwise) {
+        try (Reader reader = Files.newBufferedReader(ModList.get().getModFileById("divinerelics").getFile().findResource("assets", "divinerelics", "sounds.json"))) {
+            JsonElement recording = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject(sound.getLocation().getPath()).getAsJsonArray("sounds").get(0);
+            return recording.isJsonObject() && recording.getAsJsonObject().has(what) ? recording.getAsJsonObject().get(what).getAsDouble() : otherwise;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * WHAT: The curve does not cost blocks: in a tunnel the axe comes back without breaking the walls.
      * WHY: LA-11 (Decision).
@@ -626,7 +722,7 @@ public class LeviathanAxeTests {
         List<Husk> bystanders = List.of(arena.dummy(-1.4, 0, 2.6, 200), arena.dummy(1.4, 0, 2.6, 200));
         owner.hold(axe());
         throwAt(arena, owner, victim.position().add(0, 1.3, 0), () -> followBounce(arena, owner, 10, bounce -> {
-            Vec3 end = arena.relative(bounce.axe.position());
+            Vec3 end = arena.relative(bounce.weapon.position());
             arena.expect(victim.getHealth() < 200, "Set-up: the axe should have hit the husk");
             arena.expect(bounce.highest > 2.3, "It should bounce up, but got only " + bounce.highest + " blocks high");
             arena.expect(end.y > -0.2 && end.y < 0, "Its head should be in the ground, but it is at " + end);
@@ -636,11 +732,11 @@ public class LeviathanAxeTests {
             arena.expect(bounce.farthestJump < 0.4, "It should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
             arena.expect(bounce.farthestFromServer < 0.6, "Client and server should agree where it is, but are " + bounce.farthestFromServer + " blocks apart");
             arena.expect(bystanders.stream().allMatch(husk -> husk.getHealth() == 200), "It should only hurt the husk it was thrown at");
-            Vec3 there = bounce.axe.position();
-            BlockPos light = new BlockPos(bounce.axe.getLightProbePosition(1.0F));
+            Vec3 there = bounce.weapon.position();
+            BlockPos light = new BlockPos(bounce.weapon.getLightProbePosition(1.0F));
             arena.expect(!arena.level().getBlockState(light).isSolidRender(arena.level(), light), "It should not be drawn dark, as if it were inside a block");
             arena.after(40, () -> {
-                arena.expect(bounce.axe.position().equals(there), "It should stay where it landed, but is at " + arena.relative(bounce.axe.position()));
+                arena.expect(bounce.weapon.position().equals(there), "It should stay where it landed, but is at " + arena.relative(bounce.weapon.position()));
                 arena.expect(bounce.screen.entity().position().distanceTo(there) < 0.01, "It should stay there on the screen as well");
                 owner.rightClickWithEmptyHand();
                 arena.after(50, () -> {
@@ -703,7 +799,7 @@ public class LeviathanAxeTests {
             owner.hold(axe());
             Vec3 middle = arena.relative(victim.position());
             throwAt(arena, owner, victim.position().add(0, 1.4, 0), () -> followBounce(arena, owner, 0, bounce -> {
-                Vec3 end = arena.relative(bounce.axe.position());
+                Vec3 end = arena.relative(bounce.weapon.position());
                 arena.expect(victim.getHealth() < 200, "Set-up: the axe should have hit the husk");
                 arena.expect(Math.abs(end.x - middle.x) < 0.5 && end.z < 4 && end.z > -4 && end.y > -0.2 && end.y < 0, "It should land inside the tunnel, on its head, but is at " + end);
                 arena.expect(bounce.farthestJump < 0.4, "It should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
@@ -797,93 +893,14 @@ public class LeviathanAxeTests {
     }
 
     /** Follows the thrown axe of this player, on the server and on their screen, until it has landed. */
-    private static void followBounce(Arena arena, TestPlayer owner, int clockAhead, Consumer<Bounce> afterLanding) {
+    private static void followBounce(Arena arena, TestPlayer owner, int clockAhead, Consumer<BounceWatch<ThrownLeviathanAxe>> afterLanding) {
         watch(arena, owner, clockAhead, bounce -> arena.when(() -> bounce.landed, () -> arena.after(20, () -> afterLanding.accept(bounce))));
     }
 
-    /**
-     * Follows the thrown axe of this player as soon as they can see it.
-     *
-     * @param clockAhead by how many ticks the clock of the player's game differs from the one of the server
-     */
-    private static void watch(Arena arena, TestPlayer owner, int clockAhead, Consumer<Bounce> asSoonAsItFlies) {
+    /** Follows the thrown axe of this player as soon as they can see it. @param clockAhead by how many ticks the clock of the player's game differs from the one of the server */
+    private static void watch(Arena arena, TestPlayer owner, int clockAhead, Consumer<BounceWatch<ThrownLeviathanAxe>> asSoonAsItFlies) {
         ThrownLeviathanAxe axe = thrownAxes(arena).stream().filter(thrown -> thrown.getOwner() == owner).findFirst().orElseThrow();
-        arena.when(() -> ClientCopy.of(owner, axe) != null, () -> {
-            Bounce bounce = new Bounce(arena, owner, axe, clockAhead);
-            arena.everyTick(bounce::tick);
-            asSoonAsItFlies.accept(bounce);
-        });
-    }
-
-    private static final class Bounce {
-        /** The end of the handle, where a jump can be seen best. */
-        private static final double HANDLE_ALONG = 0.356D;
-        private static final double HANDLE_UP = 1.75D;
-
-        private final Arena arena;
-        private final TestPlayer owner;
-        private final ThrownLeviathanAxe axe;
-        private final ClientCopy<ThrownLeviathanAxe> screen;
-        private final int clockAhead;
-        private final List<String> jumps = new ArrayList<>();
-        private Vec3 onServer;
-        private double highest;
-        private double farthestJump;
-        private double farthestFromServer;
-        private int ticks;
-        private int ticksShown;
-        private boolean landed;
-
-        private Bounce(Arena arena, TestPlayer owner, ThrownLeviathanAxe axe, int clockAhead) {
-            this.clockAhead = clockAhead;
-            this.arena = arena;
-            this.owner = owner;
-            this.axe = axe;
-            this.screen = ClientCopy.of(owner, axe);
-            this.onServer = axe.position();
-        }
-
-        private void tick() {
-            if (this.axe.isRemoved()) {
-                return;
-            }
-            AxePose before = this.drawn(1.0F);
-            boolean wasFlying = this.axe.dealtDamage;
-            ServerLevelData clock = (ServerLevelData) this.arena.level().getLevelData();
-            clock.setGameTime(clock.getGameTime() + this.clockAhead);
-            this.screen.tick();
-            clock.setGameTime(clock.getGameTime() - this.clockAhead);
-            AxePose after = this.drawn(0.0F);
-            double jump = after.point(HANDLE_ALONG, HANDLE_UP).distanceTo(before.point(HANDLE_ALONG, HANDLE_UP));
-            if (wasFlying && jump > 0.05D) {
-                this.jumps.add(String.format(Locale.ROOT, "%.2f in tick %d, from %s to %s", jump, this.ticks, before, after));
-                this.farthestJump = Math.max(this.farthestJump, jump);
-            }
-            if (this.axe.dealtDamage && !this.landed) {
-                this.ticks++;
-                this.ticksShown += this.screen.entity().bounce().isShown() ? 1 : 0;
-                this.highest = Math.max(this.highest, this.arena.relative(this.axe.position()).y);
-                // A client only knows what the server did one tick ago.
-                this.farthestFromServer = Math.max(this.farthestFromServer, Math.min(this.screen.entity().position().distanceTo(this.onServer), this.screen.entity().position().distanceTo(this.axe.position())));
-                this.landed = this.axe.isOnGround;
-            }
-            this.onServer = this.axe.position();
-        }
-
-        /** How the axe is drawn, {@code partialTick} after the last tick. */
-        private AxePose drawn(float partialTick) {
-            ThrownLeviathanAxe shown = this.screen.entity();
-            ReturnFlight flight = shown.returnFlight();
-            if (flight.path() != null) {
-                double age = Math.max(0.0D, flight.age() - 1 + partialTick);
-                ReturnPose pose = ReturnPose.axe(flight.path(), age, ReturnFlight.hand(this.owner, 1.0F), flight.restYaw(), flight.restAngle());
-                float bounced = (float) Math.max(0.0D, 1.0D - flight.path().time(age) / 0.25D);
-                bounced = bounced * bounced * (3.0F - 2.0F * bounced);
-                return new AxePose(pose.position(), pose.yaw(), shown.restLean() * bounced, pose.angle(), shown.restTwist() * bounced);
-            }
-            return shown.bounce().isShown() ? shown.bounce().pose(partialTick)
-                    : new AxePose(shown.getPosition(partialTick), Mth.rotLerp(partialTick, shown.yRotO, shown.getYRot()), 0.0F, shown.restingAngle(partialTick), 0.0F);
-        }
+        BounceWatch.start(arena, owner, axe, thrown -> thrown.dealtDamage, clockAhead, asSoonAsItFlies);
     }
 
     // ---------------------------------------------------------------- loyal and never lost

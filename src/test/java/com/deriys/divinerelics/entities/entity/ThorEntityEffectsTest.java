@@ -8,6 +8,7 @@ import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
 import com.deriys.divinerelics.items.Motosignir;
+import com.deriys.divinerelics.thor.ThorSounds;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -128,9 +129,9 @@ class ThorEntityEffectsTest {
         thor.onReturningMjolnirHitPlayer(player);
         thor.onReturningMjolnirHitPlayer(mock(ServerPlayer.class));
         verify(player, times(1)).playNotifySound(eq(DRSounds.THOR_AMBIENT_DUMBASS.get()),
-                eq(SoundSource.HOSTILE), eq(1.0F), eq(1.0F));
+                eq(SoundSource.HOSTILE), eq(ThorSounds.VOICE), eq(1.0F));
         verify(thor.level, times(1)).playSound(eq(player), anyDouble(), anyDouble(), anyDouble(),
-                eq(DRSounds.THOR_AMBIENT_DUMBASS.get()), eq(SoundSource.HOSTILE), eq(1.0F), eq(1.0F));
+                eq(DRSounds.THOR_AMBIENT_DUMBASS.get()), eq(SoundSource.HOSTILE), eq(ThorSounds.VOICE), eq(1.0F));
 
         ThorEntity anotherThor = thor(false);
         ServerPlayer anotherPlayer = mock(ServerPlayer.class);
@@ -187,9 +188,9 @@ class ThorEntityEffectsTest {
         thor.onReturningMjolnirHitPlayer(player);
 
         verify(player).playNotifySound(eq(DRSounds.THOR_AMBIENT_DUMBASS.get()),
-                eq(SoundSource.HOSTILE), eq(1.0F), eq(1.0F));
+                eq(SoundSource.HOSTILE), eq(ThorSounds.VOICE), eq(1.0F));
         verify(thor.level).playSound(eq(player), eq(10.0D), eq(64.0D), eq(20.0D),
-                eq(DRSounds.THOR_AMBIENT_DUMBASS.get()), eq(SoundSource.HOSTILE), eq(1.0F), eq(1.0F));
+                eq(DRSounds.THOR_AMBIENT_DUMBASS.get()), eq(SoundSource.HOSTILE), eq(ThorSounds.VOICE), eq(1.0F));
         verify(thor, never()).playSound(any(SoundEvent.class), anyFloat(), anyFloat());
     }
 

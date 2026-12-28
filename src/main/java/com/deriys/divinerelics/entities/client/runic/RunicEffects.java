@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.function.IntConsumer;
 
 /**
- * Everything of the runic attacks that hangs in the air, flies or lies on the ground. Every piece knows when it began and works out from that what it looks like, so nothing has
+ * Everything of the runic attacks, and of the sound of Motosignir, that hangs in the air, flies or lies on the ground. Every piece knows when it began and works out from that what it looks like, so nothing has
  * to be moved from tick to tick, and all of it is drawn in a few batches.
  */
 @OnlyIn(Dist.CLIENT)
@@ -52,7 +52,7 @@ public final class RunicEffects {
 
     /** What something looks like at a moment. */
     @FunctionalInterface
-    interface Look {
+    public interface Look {
         /**
          * @param age  in ticks
          * @param part how much of its life is over, from 0 to 1
@@ -90,33 +90,33 @@ public final class RunicEffects {
     // ---------------------------------------------------------------- adding something
 
     /** Whether something there is close enough to be seen at all. */
-    static boolean isNear(Vec3 place) {
+    public static boolean isNear(Vec3 place) {
         return Minecraft.getInstance().level != null && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(place) < TOO_FAR_AWAY;
     }
 
     /** Something solid, or a sheet of frost, fire or wind. */
-    static void solid(double life, double late, Look look) {
+    public static void solid(double life, double late, Look look) {
         SOLID.add(new Thing(BladesFire.now() + late, life, look));
     }
 
     /** Light, and thin lines of air. */
-    static void light(double life, double late, Look look) {
+    public static void light(double life, double late, Look look) {
         LIGHT.add(new Thing(BladesFire.now() + late, life, look));
     }
 
-    static void dash(Vec3 from, Vec3 speed, int color, double life, double late, double drag, double gravity, double length, double width) {
+    public static void dash(Vec3 from, Vec3 speed, int color, double life, double late, double drag, double gravity, double length, double width) {
         if (DASHES.size() < MOST_DASHES) {
             DASHES.add(new Dash(BladesFire.now() + late, life, from, speed, drag, gravity, length, width, color));
         }
     }
 
     /** Does something in so many ticks. */
-    static void after(double ticks, Runnable what) {
+    public static void after(double ticks, Runnable what) {
         LATER.add(new Later(Math.max(1, (int) Math.round(ticks)), what));
     }
 
     /** Does something in every tick, from the next one on, for so long. It is told how many ticks ago it began. */
-    static void every(int ticks, IntConsumer what) {
+    public static void every(int ticks, IntConsumer what) {
         for (int i = 1; i <= ticks; i++) {
             int age = i;
             after(i, () -> what.accept(age));
@@ -139,14 +139,14 @@ public final class RunicEffects {
         return world == null ? new float[24] : FireWheelEffects.heights(world, place, radius);
     }
 
-    static void sound(Vec3 place, SoundEvent sound, double volume, double pitch) {
+    public static void sound(Vec3 place, SoundEvent sound, double volume, double pitch) {
         ClientLevel world = level();
         if (world != null) {
             FireWheelEffects.sound(world, place, sound, (float) volume, (float) (pitch * (0.95D + 0.1D * BladesFire.random().nextDouble())));
         }
     }
 
-    static void shake(Vec3 place, double strength) {
+    public static void shake(Vec3 place, double strength) {
         CameraShake.start(place, (float) strength);
     }
 
@@ -207,6 +207,7 @@ public final class RunicEffects {
                 draw(canvas, dash);
             }
             game.endBatch(UnshadedRenderType.LIGHTNING);
+            BUFFERS.endBatch(FireRenderType.FIRE); // a sheet that follows a figure drawn in this frame, or it would only be seen in the next one
             BUFFERS.endBatch(FireRenderType.SOFT);
             BUFFERS.endBatch(FireRenderType.LIGHT);
         }

@@ -127,6 +127,8 @@ public final class RunicPlayer {
 
     /** What the server has told this client about its attacks, oldest first. */
     public List<RunicEvent> told(RunicEvent.Kind kind) {
-        return this.player.messages(RunicEventS2CPacket.class).stream().map(RunicEventS2CPacket::event).filter(event -> event.kind() == kind).toList();
+        return this.player.messages(RunicEventS2CPacket.class).stream()
+                .filter(message -> Arena.Reflect.<Integer>get(message, RunicEventS2CPacket.class, "playerId") == this.player.getId()) // not of those in the arena next door
+                .map(RunicEventS2CPacket::event).filter(event -> event.kind() == kind).toList();
     }
 }

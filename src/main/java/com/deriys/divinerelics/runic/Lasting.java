@@ -11,7 +11,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-/** What goes on by itself on the server after a runic attack has set it off: waves, a whirlwind, falling stones. */
+/** What goes on by itself on the server after a runic attack, or a strike of Motosignir, has set it off: waves, a whirlwind, falling stones. */
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID)
 public final class Lasting {
     /** @param ends is called when the player who set it off is gone before it is over */

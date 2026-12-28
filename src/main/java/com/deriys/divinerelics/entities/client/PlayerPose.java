@@ -143,9 +143,6 @@ public final class PlayerPose {
      * @param shield lies on it, exactly where everybody else sees it
      */
     public static void drawOwnArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, Vec3 shoulder, Vec3 arm, boolean rightArm, boolean slim, ItemStack shield, int light) {
-        PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(player)).getModel();
-        ModelPart part = rightArm ? model.rightArm : model.leftArm;
-        ModelPart sleeve = rightArm ? model.rightSleeve : model.leftSleeve;
         float scale = (float) (0.9375D * OWN_ARM);
         poseStack.pushPose();
         poseStack.translate(shoulder.x, shoulder.y, shoulder.z);
@@ -153,20 +150,7 @@ public final class PlayerPose {
         poseStack.scale(scale, scale, scale);
         poseStack.mulPose(Vector3f.XP.rotationDegrees(180.0F));
         poseStack.translate((rightArm ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) / 16.0D, 0.0D, 0.0D);
-        boolean shown = player.isModelPartShown(rightArm ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
-        for (ModelPart each : new ModelPart[]{part, sleeve}) {
-            each.setPos(0.0F, 0.0F, 0.0F);
-            each.setRotation(0.0F, 0.0F, 0.0F);
-        }
-        part.visible = true;
-        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
-        part.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
-        lengthen(poseStack, skin, rightArm, slim, 0.0F, rightArm ? 40 : 32, rightArm ? 16 : 48, light);
-        if (shown) {
-            sleeve.visible = true;
-            sleeve.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
-            lengthen(poseStack, skin, rightArm, slim, 0.25F, rightArm ? 40 : 48, rightArm ? 32 : 48, light);
-        }
+        drawArm(poseStack, buffers, player, rightArm, slim, 3, light);
         if (!shield.isEmpty()) { // exactly where everybody else sees it on the arm
             float side = rightArm ? 1.0F : -1.0F;
             poseStack.translate(slim ? 0.5D * side / 16.0D : 0.0D, 0.0D, 0.0D);
@@ -179,8 +163,32 @@ public final class PlayerPose {
         poseStack.popPose();
     }
 
-    /** One's own arm comes into the picture from below, so it has to be longer than the arm of the model: the upper end of the sleeve once more, three times. */
-    private static void lengthen(PoseStack poseStack, VertexConsumer buffer, boolean rightArm, boolean slim, float grow, int textureX, int textureY, int light) {
+    /**
+     * Only an arm with its sleeve, hanging down from the shoulder as the parts of the model do.
+     *
+     * @param longer how many times the upper end of the sleeve is added once more
+     */
+    public static void drawArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, boolean rightArm, boolean slim, int longer, int light) {
+        PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(player)).getModel();
+        ModelPart part = rightArm ? model.rightArm : model.leftArm;
+        ModelPart sleeve = rightArm ? model.rightSleeve : model.leftSleeve;
+        for (ModelPart each : new ModelPart[]{part, sleeve}) {
+            each.setPos(0.0F, 0.0F, 0.0F);
+            each.setRotation(0.0F, 0.0F, 0.0F);
+        }
+        part.visible = true;
+        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
+        part.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
+        lengthen(poseStack, skin, rightArm, slim, 0.0F, rightArm ? 40 : 32, rightArm ? 16 : 48, longer, light);
+        if (player.isModelPartShown(rightArm ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
+            sleeve.visible = true;
+            sleeve.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
+            lengthen(poseStack, skin, rightArm, slim, 0.25F, rightArm ? 40 : 48, rightArm ? 32 : 48, longer, light);
+        }
+    }
+
+    /** One's own arm comes into the picture from below, so it has to be longer than the arm of the model: the upper end of the sleeve once more, a few times. */
+    private static void lengthen(PoseStack poseStack, VertexConsumer buffer, boolean rightArm, boolean slim, float grow, int textureX, int textureY, int times, int light) {
         PoseStack.Pose pose = poseStack.last();
         float width = slim ? 3.0F : 4.0F;
         float x0 = (rightArm ? slim ? -2.0F : -3.0F : -1.0F) - grow;
@@ -188,7 +196,7 @@ public final class PlayerPose {
         float z0 = -2.0F - grow;
         float z1 = 2.0F + grow;
         float[][] sides = {{x0, z1, x0, z0, 0.0F, 4.0F, -1.0F, 0.0F}, {x0, z0, x1, z0, 4.0F, width, 0.0F, -1.0F}, {x1, z0, x1, z1, 4.0F + width, 4.0F, 1.0F, 0.0F}, {x1, z1, x0, z1, 8.0F + width, width, 0.0F, 1.0F}};
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < times; i++) {
             float y1 = -2.0F - 4.0F * i;
             float y0 = y1 - 4.0F;
             for (float[] side : sides) {

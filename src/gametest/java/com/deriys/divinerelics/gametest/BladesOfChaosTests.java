@@ -37,6 +37,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.List;
 
 /**
  * The Blades of Chaos: five cuts, hook and pull, the flight to heavy targets, the fire wheel, and the charge (promises BC-1 to BC-17). The tests play with the buttons
@@ -534,7 +535,7 @@ public class BladesOfChaosTests {
         BladesPlayer blades = BladesPlayer.of(arena, player);
         arena.after(READY, () -> blades.holdRight(15, true, () -> {
             arena.expect(husk.getHealth() == 100, "The husk behind the wall should be safe, but has " + health(husk));
-            arena.expect(player.messages(FireWheelS2CPacket.class).get(0).places().size() <= 2, "The small explosions should stop at the wall");
+            arena.expect(wheels(arena, player).get(0).places().size() <= 2, "The small explosions should stop at the wall");
             arena.succeed();
         }));
     }
@@ -579,9 +580,14 @@ public class BladesOfChaosTests {
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         BladesPlayer blades = BladesPlayer.of(arena, player);
         arena.after(READY, () -> blades.holdRight(5, true, () -> {
-            arena.expect(husk.getHealth() == 100 && player.messages(FireWheelS2CPacket.class).isEmpty(), "Nothing should have exploded");
+            arena.expect(husk.getHealth() == 100 && wheels(arena, player).isEmpty(), "Nothing should have exploded");
             arena.succeed();
         }));
+    }
+
+    /** The wheels that have exploded in this arena, as the player's game was told. One also hears of those in the arena next door. */
+    private static List<FireWheelS2CPacket> wheels(Arena arena, TestPlayer player) {
+        return player.messages(FireWheelS2CPacket.class).stream().filter(wheel -> !wheel.places().isEmpty() && arena.bounds().contains(wheel.places().get(0))).toList();
     }
 
     // ---------------------------------------------------------------- charged blades
@@ -609,7 +615,7 @@ public class BladesOfChaosTests {
                     arena.expectNear(before - husk.getHealth(), 10.5, 0.1, "Damage of a cut with charged blades");
                     float again = husk.getHealth();
                     blades.holdRight(15, true, () -> {
-                        FireWheelS2CPacket wheel = player.messages(FireWheelS2CPacket.class).get(0);
+                        FireWheelS2CPacket wheel = wheels(arena, player).get(0);
                         arena.expect(wheel.isCharged() && wheel.places().size() == 10, "A charged wheel should have nine small explosions, but has " + (wheel.places().size() - 1));
                         arena.expect(again - husk.getHealth() >= 37.4F && again - husk.getHealth() < 41, "The big explosion should do 37.5 damage and a little fire, but did " + (again - husk.getHealth()));
                         arena.expect(1000 - last.getHealth() >= 31.2F && 1000 - last.getHealth() < 35, "A small one should do 31.25, but did " + (1000 - last.getHealth()));

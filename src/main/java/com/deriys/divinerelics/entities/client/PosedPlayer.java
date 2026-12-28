@@ -135,8 +135,9 @@ public final class PosedPlayer {
         if (stack.isEmpty()) {
             return ArmPose.EMPTY;
         }
+        ArmPose own = IClientItemExtensions.of(stack).getArmPose(player, hand, stack);
         ArmPose used = player.isUsingItem() && player.getUsedItemHand() == hand ? switch (stack.getUseAnimation()) {
-            case BLOCK -> ArmPose.BLOCK;
+            case BLOCK -> own == null ? ArmPose.BLOCK : own; // the Guardian Shield is raised in its own way
             case SPEAR -> ArmPose.THROW_SPEAR;
             case BOW -> ArmPose.BOW_AND_ARROW;
             case CROSSBOW -> ArmPose.CROSSBOW_CHARGE;
@@ -147,7 +148,6 @@ public final class PosedPlayer {
         if (used != null) {
             return used;
         }
-        ArmPose own = IClientItemExtensions.of(stack).getArmPose(player, hand, stack);
         return own == null ? ArmPose.ITEM : own;
     }
 }

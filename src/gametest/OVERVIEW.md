@@ -1,24 +1,29 @@
 # All arena tests
 
-379 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+512 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
 | Area | Tests | Known mismatches |
 |---|---|---|
-| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
-| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
+| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 59 |  |
+| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
-| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
+| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
-| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
+| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 21 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 27 |  |
-| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
+| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 12 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
-| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 23 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 15 |  |
+| [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 20 |  |
+| [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 17 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 31 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -33,8 +38,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnir_strikesEverybodyWithinFiveBlocks` | Where the thrown hammer lands, everybody within 5 blocks is hurt and thrown back, much further than by a normal blow, and lightning strikes. Who stands further away is left alone. | MJ-1 |
 | ✔ | `mjolnir_strikeReachesBehindTheVictim` | The strike reaches equally far to all sides of the creature that was hit, also behind it. | MJ-1 |
 | ✔ | `mjolnir_restsQuietlyOnTheScreen` | After the impact the hammer rests quietly on the player's screen, wherever it is stuck. | MJ-20 |
-| ✔ | `mjolnir_neverEndsUpInsideOfBlocks` | The hammer smashes the first block it hits and then sticks out of the next one. It never ends up inside of blocks, where it could hardly be seen. | MJ-21 |
-| ✔ | `mjolnir_fallsWhenItsBlockIsGone` | When the blocks around the resting hammer are gone, it falls down and lies on the ground. It does not float. | MJ-21 |
+| ✔ | `mjolnir_neverEndsUpInsideOfBlocks` | Wherever the hammer hits, it ends up standing on a block. It never ends up inside of blocks, where it could hardly be seen. | MJ-21 |
+| ✔ | `mjolnir_fallsWhenItsBlockIsGone` | When the ground under the hammer is gone, it falls down and lies on the next one. It does not float. | MJ-21 |
+| ✔ | `mjolnir_bouncesOffTheBlocksItHits` | A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a pause, gets slower and slower on its way up, tumbles, comes down as fast as the Leviathan Axe and stands on the ground on its head. The owner sees all of that, without jumps, and it is no second blow. | MJ-31 |
+| ✔ | `mjolnir_everyBounceIsDifferent` | No two bounces are the same. | MJ-31 |
+| ✔ | `mjolnir_alsoBouncesCloseToItsOwner` | Close to its owner, too, the hammer finds a way up from the wall. | MJ-31 |
+| ✔ | `mjolnir_bouncesInsideANarrowTunnel` | Where there is no room, the bounce is smaller: the hammer does not end up in a wall or on the other side of it. | MJ-31 |
+| ✔ | `mjolnir_canBeCalledInTheMiddleOfABounce` | The hammer can be called back at any moment of the bounce, and flies off from there without a jump. | MJ-3 MJ-31 |
+| ✔ | `mjolnir_isNotLostInTheMiddleOfABounce` | A hammer that is saved and loaded again in the middle of a bounce is not lost: it falls to the ground and can be called. | MJ-15 MJ-31 |
+| ✔ | `mjolnir_pullsItsOwnerInTheMiddleOfABounce` | The hammer also pulls its owner while it bounces: they catch it and land unhurt. | MJ-28 MJ-31 |
 | ✔ | `mjolnir_hitsEverybodyInItsPath` | The flying hammer goes through everybody in its way and hits each of them. | MJ-2 MJ-10 |
 | ✔ | `mjolnir_fourLightningBoltsOnALonelyTarget` | Four lightning bolts come down when the hammer hits a single creature. | MJ-11 |
 | ✔ | `mjolnir_fourLightningBoltsOnTheGround` | Four lightning bolts come down when the hammer hits the ground. | MJ-11 |
@@ -65,7 +77,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnir_canBeThrownTwiceBeforeTheLanding` | Whoever has been pulled to the hammer and caught it in the air can throw it once more and be pulled again before they land. After the second catch it needs its rest. | MJ-28 |
 | ✔ | `mjolnir_pullsItsOwnerFromFarAway` | The hammer can pull its owner from as far away as it can be, almost 100 blocks, and does not turn back while it does so. | MJ-28, MJ-15 |
 | ✔ | `mjolnir_comesBackInTheMiddleOfAPull` | Whoever is pulled along can also call the hammer back. That ends the pull, and with the hammer in the hand they still land unhurt. | MJ-28, MJ-6 |
-| ✔ | `mjolnir_pullsItsOwnerOntoTheWall` | The hammer also pulls its owner when it sticks in a wall, and they climb onto the edge above it. | MJ-28 |
+| ✔ | `mjolnir_pullsItsOwnerOntoTheWall` | While the hammer pulls its owner, it does not bounce off the wall it hits: it sticks there, and they climb onto the edge above it. | MJ-28 |
 | ✔ | `mjolnir_pullBreaksThroughBlocks` | Whoever is pulled to the hammer smashes the blocks in their way, but not chests, and nothing where they are not allowed to build. | MJ-30 |
 | ✔ | `mjolnir_landingSmashesTheGround` | Whoever comes down after a pull with the hammer smashes the ground like Thor, the faster the harder, in creative mode as well. | MJ-29 |
 | ✔ | `mjolnir_sneakingDiverIsNotPutBackUp` | Whoever dives and still sneaks when they reach the ground lands at once: they are not put back up, and effects and lightning come together. | MJ-29 |
@@ -102,6 +114,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `leviathanAxe_returnSmashesStoneButSparesChestsAndBedrock` | On its way back the axe smashes blocks in its path, but not unbreakable blocks, chests or shulker boxes. It gets through to its owner all the same. | LA-7 |
 | ✔ | `leviathanAxe_fliesBackInASmoothCurve` | The called axe flies back like the hammer: slowly at first, then faster and faster, in a curve right into the hand. | LA-11 |
 | ✔ | `leviathanAxe_burstsIntoFrostWhereItHits` | Where the axe hits, ice bursts away from the surface, also from a creature. | LA-12 |
+| ✔ | `leviathanAxe_soundsAsLoudAsATrident` | Throwing the axe, its hits and its way back are as loud as those of a trident, close by and far away. The hammer sounds as before. | LA-14 |
 | ✔ | `leviathanAxe_returnsThroughATunnelWithoutBreakingIt` | The curve does not cost blocks: in a tunnel the axe comes back without breaking the walls. | LA-11 |
 | ✔ | `leviathanAxe_returnHitsEachCreatureOnce` | On its way back the axe hits every creature in its path exactly once. | LA-7 |
 | ✔ | `leviathanAxe_bouncesOffIntoTheGround` | The thrown axe bounces off whoever it hits: up and back towards its owner, then down into the ground, where it sticks on its head. It hurts nobody else on that way, and it moves on the owner's screen as on the server, without jumps. Called back, it leaves no hole. | LA-13 |
@@ -165,6 +178,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `draupnirSpear_blastSparesWielderAndBlocks` | The blasts hurt neither the wielder nor any blocks. | DS-10 |
 | ✔ | `draupnirSpear_canBeThrownAgainAfterDetonating` | After detonating, five new spears can be thrown. | DS-4 |
 | ✔ | `draupnirSpear_needsARestAfterDetonating` | Detonating wears the spear out for a while: two seconds for every spear, and two more. After five spears that is twelve seconds. | DS-11 |
+| ✔ | `draupnirSpear_everybodySeesTheBlowOnTheGround` | Everybody nearby sees how the wielder strikes the ground to detonate, and the first spear explodes 10 ticks after the click. | DS-13 |
 | ✔ | `draupnirSpear_canBeThrownAgainAfterItsVictimDied` | The spear also works again when the creature with the spears in it has died. | DS-4 |
 | ✔ | `draupnirSpear_explodesInTheCreatureThatCarriesIt` | A spear sticks in the creature it hits, goes along with it and explodes wherever the creature is then. | DS-9 DS-3 |
 | ✔ | `draupnirSpear_everybodySeesSpearsInACreature` | Everybody nearby sees the spears that stick in a creature, also players who join or arrive later. After the detonation nobody sees them any more. | DS-9 |
@@ -249,6 +263,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `guardianShield_parriesMagic` | Magic can be parried too: raised just before evoker fangs bite, the shield saves the player and strikes back at an evoker close by. | GS-2 GS-3 |
 | ✔ | `guardianShield_parryDoesNotReachFarArchers` | Parrying an arrow protects the player, but only an archer close by feels the parry. One far away is left alone. | GS-10 |
 | ✔ | `guardianShield_isLoweredByAParryAndReadyAgain` | After a parry the shield goes down by itself, and can be raised again right away, even for a second parry. A normal block does not lower it. | GS-7 |
+| ✔ | `guardianShield_everybodySeesAParry` | A parry is shown to the player and to everybody who can see them, once, also a parry of magic or of two hits at once. A hit that is only blocked is not. | GS-12 |
 | ✔ | `guardianShield_opensAsFastAsAnOrdinaryShield` | The Guardian Shield protects at least as soon after the right-click as an ordinary shield. | GS-8 |
 | ✔ | `guardianShield_absorbsFallsWhenLookingDown` | Falling with the raised shield does no damage while looking down, no matter how high. Looking ahead, or without the shield, the fall hurts as always. | GS-6 |
 | ✔ | `offhandShield_protectsNextToARelicWeapon` | With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, both an ordinary shield and the Guardian Shield in the off hand can be raised and protect. | GS-9 |
@@ -298,7 +313,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `motosignir_doesNotAffectItsUser` | The user feels nothing of the own wave: no damage, no effects, no push. | MO-4 |
 | ✔ | `motosignir_hasACooldownOf200Ticks` | After use, Motosignir cannot be used again for 200 ticks (ten seconds). | MO-5 |
 | ✔ | `motosignir_needsLongerInTheOffHand` | Used from the off hand, Motosignir needs twice as long until it works again. A hidden rule against overusing it. | MO-6 |
-| ✔ | `motosignir_doesNothingWhileSneaking` | Motosignir stays silent while its user is sneaking. | MO-7 |
+| ✔ | `motosignir_doesNothingWhileSneaking` | Motosignir stays silent while its user is sneaking, and their arm still. | MO-7 |
+| ✔ | `motosignir_hurtsWhenTheWaveArrives` | The fork is struck a quarter of a second after the click. Its wave starts there and then, and hurts everybody at the moment it reaches them. | MO-8 |
+| ✔ | `motosignir_everybodySeesStrikeAndStun` | Everybody nearby sees the strike and the wave, just as far as it reaches, and who is stunned for how long. | MO-9 |
+| ✔ | `motosignir_strikeCountsNotWhatFollows` | Whatever the user does after the click, damage and push come from the strike: neither a better weapon in the hand nor running after the wave helps. | MO-2 MO-8 |
+| ✔ | `motosignir_deadUsersDoNotStrike` | A user who dies between the click and the strike does not strike the fork any more. | MO-8 |
 
 ## Yggdrasil Branch
 
@@ -353,6 +372,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorQuake_disablesBlockingShieldForFiveSeconds` | Who blocks the ground slam (quake) cannot use the shield for five seconds. | TH-9 |
 | ✔ | `thorBlows_parryHalvesThrow` | Parrying with the Guardian Shield halves the throw, costs no health, and the shield is ready again at once, even after the ground slam. | TH-10 |
 | ✔ | `thorAttacks_beginWithTheirWholeSound` | Hammer throw, shockwave and lightning each begin with a sound of their own, which always plays at the same speed. No other of his sounds plays over it. They are heard far away as well, because he uses these attacks from afar. | TH-27 |
+| ✔ | `thorVoice_isHeardFarAway` | What Thor says is also heard far away in the fight, and his death even farther. | TH-31 |
 | ✔ | `thorShockwave_goesThroughEveryShield` | The shockwave costs much health and throws its victim far away. No shield helps against it, not even a parry with the Guardian Shield. | TH-22 |
 | ✔ | `thorShockwave_followsTheTerrain` | The shockwave runs up and down over the terrain, one block at a time, and over ditches. Whoever steps aside is not hit. | TH-22, TH-23 |
 | ✔ | `thorShockwave_crossesDitchesAtAnyAngle` | A wave of lightning crosses a ditch at any angle, as long as its way over it is not longer than two and a half blocks. | TH-22 |
@@ -367,6 +387,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thor_sendsShockwaveAfterCatchingHisHammer` | When Thor has caught his hammer after a throw and the enemy is still far away, he mostly sends a shockwave next. | TH-26 |
 | ✔ | `thorHammer_returnsAndIsThrownAgain` | Thor's thrown hammer hits far targets and comes back to him, and he can throw it again and again. | TH-11 |
 | ✔ | `thorHammer_comesBackIntoHisLeftHand` | Thor is left-handed: his hammer comes back in a curve on his left side, right into his left hand. | TH-28 |
+| ✔ | `thorHammer_doesNotBounceOff` | Thor's hammer does not bounce off like a player's: at a wall as well it turns back to him at once. | MJ-31 TH-11 |
 | ✔ | `thorHammer_cannotBeTaken` | Nobody can take Thor's hammer: not by touching it, not by calling it, not even in creative mode. | TH-11 |
 | ✔ | `thorHammer_cannotBeTakenAfterHisDeath` | Nobody gets Thor's hammer either when he dies while it is flying. | TH-11 |
 | ✔ | `thorHammer_respectsMobGriefing` | Thor's hammer smashes blocks on its way back, but not when the game rule mobGriefing is off. | TH-12 |
@@ -381,6 +402,137 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorDeath_byThrownMjolnirGivesSameReward` | The reward is the same when a thrown Mjölnir deals the last blow. | TH-15 |
 | ✔ | `thorDeath_grantsGodKiller` | Beating Thor grants the advancement "God-Killer". | TH-21 |
 | ✔ | `thor_keepsWoundsAndHammerAfterReload` | Thor survives being unloaded in the middle of a fight, even while his hammer is flying: he keeps his wounds, gets the hammer back and throws it again. | TH-18 |
+
+## Mini bosses: what they share
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `miniBoss_introducesItselfFirst` | A mini boss introduces itself first: it cannot be hurt and does not attack. Then it can be hurt, and it attacks a player it sees. | MB-2, MB-3 |
+| ✔ | `miniBoss_walksAsFastAsItsFeet` | It walks as fast as its feet do in the animation. | MB-11 |
+| ✔ | `miniBoss_isTooHeavyToPull` | It is too heavy to be pulled or frozen solid, whatever its health is set to. The Frost Ancient is a creature of ice as well. | MB-12 |
+| ✔ | `miniBossLeap_isInStepOnAScreen` | A leap carries a mini boss ahead in step with its animation, also on the screen of a player, and it ends where the server has it. | MB-13 |
+| ✔ | `miniBossLeap_climbsAStepOnAScreen` | When a boss that can climb a whole block leaps up a step, it climbs it on the screen of a player at the same time. | MB-13 |
+| ✔ | `miniBossLeap_followsALateTurnOnAScreen` | When it still turns shortly before it leaps, it leaps the right way on the screen of a player as well. | MB-13 |
+| ✔ | `miniBossLeap_canBeBrokenOffOnAScreen` | When it staggers in the middle of a leap, it stops on the screen of a player where it stops on the server. | MB-13 |
+| ✔ | `miniBoss_strikesTheWayItStands` | A mini boss that stands and turns after its enemy strikes the way one sees it standing. | MB-5 |
+| ✔ | `miniBoss_isNotShovedNorCarriedOff` | Nobody who runs into it shoves it aside, and no cart carries it off. Two of them do not stay in one another. | MB-11, MB-12 |
+| ✔ | `miniBoss_doesNotStaggerOutOfItsDeath` | A stagger that comes after its death does not bring it back. | MB-8 |
+| ✔ | `miniBoss_comesOutOfItsEgg` | Each of them comes out of its spawn egg. | MB-1 |
+| ✔ | `miniBoss_followsItsSettings` | Health, armor, knockback resistance and sight are those of the settings. | MB-10, HA-1, TR-1, FA-1, DK-1 |
+| ✔ | `miniBossMove_isNotInterruptedByAStroll` | In the middle of a move it does not walk off, even if it has no enemy any more. | MB-3 |
+| ✔ | `miniBosses_canFightOneAnother` | Mini bosses can hurt one another and get angry then. Whoever nothing pushes back is not thrown by another one either. | MB-14, TR-1 |
+| ✔ | `miniBossKilledByAnother_leavesNothing` | Whoever was killed by another mini boss leaves nothing behind, neither things nor experience, even if a player had struck them before. | MB-14 |
+| ✔ | `miniBossBar_hasTheColorOfItsBoss` | Each kind has its own colour, for its bar and for its name: the Hateful red, the Traveller green, the Frost Ancient blue and the Dreki yellow. | MB-15 |
+| ✔ | `miniBossBar_showsNameAndNoDead` | One that is loaded again in the middle of its death shows no boss bar any more. A name tag changes the name on the bar at once. | MB-2, MB-9 |
+| ✔ | `miniBossMove_goesOnAfterAPause` | When it was too far away from every player to be simulated for a while, its animation goes on where the move goes on. | MB-3 |
+| ✔ | `miniBossBlow_throwsAlongTheWeapon` | A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle. | MB-5 |
+| ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
+| ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |
+| ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
+| ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when the movement is over. | MB-8 |
+
+## The Hateful
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `hatefulFlurry_strikesThreeTimes` | The three blows of the flurry land when the axes do, 8 damage each, and set their victim on fire. The first two throw to her left. She follows two blocks. | HA-2, MB-3, MB-5 |
+| ✔ | `hatefulFlurry_isBrokenOffByAParry` | A parry breaks off the flurry and staggers her. A shield that only blocks stops all three blows, and she goes on. | HA-2, HA-3 |
+| ✔ | `hatefulCleave_throwsToHerRightAndLowersShields` | The first cleave throws to her right, both together do 24 damage, and she covers two blocks. A shield is pushed down by the first one. | HA-4, MB-5 |
+| ✔ | `hatefulSlam_sendsALineOfFire` | The slam strikes whoever stands right in front of her, and a line of fire runs 9 blocks away from there. It strikes everybody once, goes through shields, and leaves alone whoever is behind its end or has stepped aside. | HA-5, HA-7, MB-6 |
+| ✔ | `hatefulSlam_leavesBurningGround` | Behind the line the ground burns on for two seconds and hurts whoever steps in. Fire resistance helps against that. | HA-6 |
+| ✔ | `hatefulFire_followsTheGround` | Her fire runs up and down over the ground. It stops at a wall and at water, reaches nobody behind a wall beside it, and sets no block on fire. | HA-7, MB-7 |
+| ✔ | `hatefulFire_goesOutAtACliff` | At a cliff the fire goes out. Nothing of it burns on in the air, and it does not reach whoever stands below. | HA-7 |
+| ✔ | `hatefulSpin_strikesAllAroundOnce` | The fire spin reaches everybody around her once and throws ahead and to her right. | HA-8, MB-5 |
+| ✔ | `hatefulWave_runsInThreeTongues` | The fan of flames strikes everybody once, also where its tongues still run side by side. Far enough away one can stand between them. A shield stops it. | HA-9 |
+| ✔ | `hateful_roarsAt60And30Percent` | She roars at 60 and at 30 percent of her health, not before, and each roar ends in a burst that throws away from her. She remembers it when she is loaded again. | HA-10, HA-11, MB-9 |
+| ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
+| ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
+| ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
+| ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
+| ✔ | `hatefulDash_rightAfterACleaveOnAScreen` | When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well. | MB-13 |
+
+## The Traveller
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `travellerSweep_throwsToHisRight` | The wide sweep hurts when the blade comes round, and throws to his right. | TR-2, MB-3, MB-5 |
+| ✔ | `travellerSpin_throwsToHisLeft` | The spin goes the other way round and throws to his left. | TR-3, MB-5 |
+| ✔ | `travellerSpin_reachesBehindHim` | Right behind him one is safe from the sweep, but not from the spin. | TR-2, TR-3 |
+| ✔ | `travellerRedAttacks_goThroughAShield` | No shield helps against the sweep, the charge and the planted sword. | TR-2, TR-5, TR-6, MB-6 |
+| ✔ | `travellerSlam_leapsAndThrowsStraightBack` | The leaping slam carries him just so far that the sword comes down on his enemy, and throws straight back, never aside. | TR-4, MB-5 |
+| ✔ | `travellerSlam_splintersHurtLess` | Whoever stands beside the sword when it splits the ground is hurt by the splinters, and less. | TR-4 |
+| ✔ | `travellerSlam_forcesAShieldDown` | A shield stops the leaping slam and its splinters, but cannot be used for a while afterwards. | TR-4, MB-6 |
+| ✔ | `travellerSlam_threeInARowBelowHalfHealth` | Below half his health he follows a slam with up to two more, as long as his enemy is within reach. Above it he slams once. | TR-4 |
+| ✔ | `travellerCharge_strikesOnceOnItsWay` | The charge runs 9.5 blocks straight ahead, strikes everybody on its way once and throws them straight ahead of him. Beside it one is safe. | TR-5, MB-5 |
+| ✔ | `travellerCharge_isStoppedByAWall` | A wall stops the charge. It breaks nothing and hurts nobody behind it. | TR-5, MB-7 |
+| ✔ | `travellerPlantedSword_ringAndBurst` | A small ring creeps out of the ground around the planted sword and hurts a little, then the burst runs out to 7 blocks and hurts a lot. Both strike when they arrive, and the burst throws away from the sword. | TR-6, MB-5 |
+| ✔ | `travellerPlantedSword_everyRingPushes` | Every one of the three small rings pushes, but only the first hurts. | TR-6 |
+| ✔ | `travellerPlantedSword_canBeJumpedOver` | Whoever jumps over the rings and the burst is not hurt, and neither is anybody high above them. | TR-6, MB-7 |
+| ✔ | `travellerPlantedSword_makesHimWeakButUnmovable` | As long as his sword is in the ground nothing moves him, and he takes exactly twice the damage. | TR-7 |
+| ✔ | `traveller_standsLikeARock` | He has 260 health, and neither a blow nor somebody who runs into him pushes him back. | TR-1 |
+| ✔ | `travellerArmor_breaksOffInTwoSteps` | At two thirds and at one third of his health a part of his armour breaks off. He staggers each time and is easier to hurt afterwards. Everybody who looks at him sees it, also after his part of the world was loaded again. | TR-1, TR-8, MB-9 |
+| ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 8. | TR-1 |
+| ✔ | `traveller_strikesWhoeverStaysBehindHim` | Nobody is safe behind him for long. | TR-3 |
+| ✔ | `travellerSlam_leavesTimeToStrikeBack` | After a row of slams there are two seconds in which one can strike back. | TR-4 |
+| ✔ | `traveller_choosesByWhereHisEnemyIs` | He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
+
+## The Frost Ancient
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `frostAncientCore_onlyOpenItCanBeHurt` | Only his open core can really be hurt: blows on stone do little, and his core is only met from in front. | FA-1, FA-2, FA-3 |
+| ✔ | `frostAncientCore_isWhereHeIsTurnedTo` | His open core is met from the side to which one sees him turned, also when he has only turned on the spot before. | FA-3 |
+| ✔ | `frostAncientCore_arrowsBounceOffStone` | Arrows bounce off stone, but not off his open core. | FA-2, FA-3 |
+| ✔ | `frostAncientCore_staggersWhenItHasLostEnough` | When his core has lost 60 health he staggers. Blows on stone do not count, nor do those while he staggers. The count is saved with him. | FA-4 |
+| ✔ | `frostAncientBurst_throwsAwayAndFreezes` | The core burst hurts everybody within 4 blocks, throws them away and freezes them solid, also behind a shield. | FA-5, MB-5, MB-6 |
+| ✔ | `frostAncientBurst_answersWhoStaysClose` | The core burst is his answer to somebody who stays close, and to nobody else. | FA-5 |
+| ✔ | `frostAncientFreezing_isNoDeathSentence` | Whoever is frozen solid can neither walk nor strike, but is not hit again before they are free and have had a moment to move. | FA-12 |
+| ✔ | `frostAncientBeam_runsFromHisRightToHisLeft` | The beam runs from his right to his left where his chest points and hurts whoever it passes, one after the other. | FA-6, MB-3 |
+| ✔ | `frostAncientBeam_endsAtAWallAndFreezes` | The beam ends at a wall. Whoever stays in it takes three hits, and the third freezes them solid. | FA-6, MB-7 |
+| ✔ | `frostAncientBeam_isHeldByAShield` | The beam follows its enemy more slowly than one walks. A shield holds it but is pushed back. | FA-6 |
+| ✔ | `frostAncientIce_chillsAndMelts` | His ice makes whoever stands on it slow. It melts and changes no block. | FA-10, FA-11 |
+| ✔ | `frostAncientMissiles_flyToWhereOneWas` | Both lumps of ice fly to where their enemy was when they left him. Whoever stands still takes both, whoever steps aside none. | FA-7 |
+| ✔ | `frostAncientMissiles_ofAnotherOneMeetStone` | The lumps of another Frost Ancient meet stone like anything else. | FA-2, FA-8 |
+| ✔ | `frostAncientMissiles_areStoppedByAShield` | A shield stops the lumps of ice. | FA-7, MB-6 |
+| ✔ | `frostAncientMissiles_canBeStruckBack` | Whoever strikes a lump of ice sends it back into his core. | FA-8 |
+| ✔ | `frostAncientSmash_thenColdBurstsOut` | The arm smash strikes in front of him, and a moment later cold bursts out between his arms. | FA-9, MB-3, MB-5 |
+| ✔ | `frostAncientSmash_forcesAShieldDown` | A shield stops his arm but is forced down, and does not help against the burst. | FA-9, MB-6 |
+
+## The Dreki
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `drekiSnap_throwsToItsRight` | The side bite costs 7 health when its jaws pass in front, and throws to its right. | DK-3, MB-3, MB-5 |
+| ✔ | `drekiBite_forcesShieldDown` | The big bite costs 15 health and throws straight back. A raised shield stops it, but is forced down and can be raised again at once. | DK-4, MB-5, MB-6 |
+| ✔ | `drekiBite_staggersWhenParried` | Whoever parries the big bite with the Guardian Shield staggers the Dreki. | DK-4 |
+| ✔ | `drekiTail_strikesOneAfterTheOther` | The tail strikes everybody when it gets to them: first at its left, then in front, then at its right, each along its way. Whoever is in the air above it is not hit. | DK-5, MB-5 |
+| ✔ | `drekiGrab_seizesSlamsAndFlings` | It leaps to its enemy, seizes them, slams them into the ground, shakes them and flings them away, ahead and to its right. | DK-6, MB-5 |
+| ✔ | `drekiGrab_missesWhoeverStepsAside` | It leaps to where its enemy stood when it took off. Whoever steps aside then is not caught, and has a moment before it attacks again. | DK-6 |
+| ✔ | `drekiGrab_stopsAtAWall` | It does not leap through a wall. | DK-6, MB-7 |
+| ✔ | `drekiGrab_onlyBitesWhoeverIsTooLarge` | Whoever is too large for its jaws is only bitten. | DK-6 |
+| ✔ | `drekiGrab_keepsItsVictimOutOfTheGround` | A player who stands one block higher is seized like anybody else, loses as much health, and never gets into the ground. | DK-6, DK-8 |
+| ✔ | `drekiGrab_endsWithAHitIntoItsThroat` | A hit into its throat frees whoever hangs in its jaws, and staggers it. A hit on its hide does not. | DK-7 |
+| ✔ | `drekiGrab_letsAPlayerFightFree` | Sneaking does not get a player out of its jaws, but a blow does. They stand on the ground then, in their full height. | DK-7, DK-8 |
+| ✔ | `drekiGrab_leavesNobodyStuck` | Nobody stays stuck in its jaws when it dies or vanishes, and it stays when a player leaves the game in its jaws. | DK-8 |
+| ✔ | `drekiBody_canBeHitFromHeadToTail` | One can hit it where one sees it: at its head three blocks ahead of its middle, and at its tail four blocks behind. | DK-2 |
+| ✔ | `drekiIntro_cannotBeAimedAtInTheGround` | Before it breaks out of the ground nobody can aim at it, afterwards everybody can. | DK-13 |
+| ✔ | `drekiThroat_isSoft` | Throat and belly are soft: a blow there does a good third more than on its hide. While it lies staggered it is soft everywhere. | DK-1 |
+| ✔ | `drekiCharged_fromHalfOfItsHealth` | From half of its health on it is charged, and shows that at once with a discharge. Then its tail does 3 more damage and paralyses for a moment. | DK-5, DK-10 |
+| ✔ | `drekiDischarge_strikesAllRound` | The discharge costs 20 health within 4.5 blocks all round and throws away from it. No shield helps. In the water it strikes everybody in the water twice as far away. | DK-10, MB-5, MB-6 |
+| ✔ | `drekiSpit_burstsWhereItsEnemyStood` | The ball of lightning flies to where its enemy stood, bursts and costs 9 health. Whoever has stepped aside by then is safe. Nothing of it stays. | DK-9 |
+| ✔ | `drekiSpit_leavesANetWhenCharged` | From a charged Dreki the ball leaves a net of lightning on the ground: 2 damage every half second within 2.5 blocks, for 3 seconds. One can walk out of it. | DK-9 |
+| ✔ | `drekiHunt_runsAndThenWalks` | It runs when its enemy is far away and walks when it is near, turns no faster than 90 degrees a second, and stops where its jaws reach them. | DK-11, MB-11 |
+| ✔ | `drekiHunt_goesStraight` | On open ground it goes straight at its enemy, without weaving from block to block: its feet would slide. | DK-11, MB-11 |
+| ✔ | `drekiHunt_circlesNowAndThen` | After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again. | DK-11 |
+| ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
+| ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |
+| ✔ | `drekiHunt_climbsToItsEnemy` | It climbs a slope to its enemy and does not only spit at them because they stand higher. | DK-11 |
+| ✔ | `drekiHunt_goesIntoTheWater` | Whoever jumps into the water before it is not safe there: it goes in after them. | DK-12 |
+| ✔ | `drekiHunt_bitesIntoAHole` | A hole in the ground is no safe place either: it bites into it. | DK-11 |
+| ✔ | `drekiHunt_spitsInASmallRoom` | Also in a small room, where it cannot get away far, it spits at whoever stands too high. | DK-11 |
+| ✔ | `drekiHunt_spitsOutOfTheWater` | Whoever stands on a pier above it while it swims is spat at as well. | DK-11, DK-12 |
+| ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
+| ✔ | `dreki_isFrozenByAThrownAxe` | A thrown Leviathan Axe freezes it, wherever it hits. | LA-3, DK-2 |
 
 ## Draugr
 

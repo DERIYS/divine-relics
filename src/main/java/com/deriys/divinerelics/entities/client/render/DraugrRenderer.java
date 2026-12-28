@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.model.DraugrModel;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.entity.DraugrEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
@@ -29,6 +31,11 @@ public class DraugrRenderer extends GeoEntityRenderer<DraugrEntity> {
     @Override
     public ResourceLocation getTextureLocation(DraugrEntity animatable) {
         return TEXTURE;
+    }
+
+    @Override
+    public Vec3 getRenderOffset(DraugrEntity draugr, float partialTick) {
+        return super.getRenderOffset(draugr, partialTick).add(MotosignirClient.trembles(draugr, partialTick));
     }
 
     @Override

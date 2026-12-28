@@ -7,12 +7,16 @@ import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import com.deriys.divinerelics.entities.client.gauntlet.GauntletClient;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
+import com.deriys.divinerelics.core.networking.packets.MotosignirStrikeS2CPacket;
+import com.deriys.divinerelics.core.networking.packets.MotosignirStunS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
+import com.deriys.divinerelics.entities.client.shield.ShieldClient;
+import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
-import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.runic.RunicAction;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.event.DRClientGameEvents;
@@ -23,6 +27,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -47,6 +52,13 @@ public final class DRClientPacketHandler {
 
     public static void handleStopShieldUse() {
         DRClientGameEvents.interruptShieldUse();
+    }
+
+    public static void handleShieldParry(int playerId) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            ShieldClient.hearParry(player);
+        }
     }
 
     public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {
@@ -93,7 +105,7 @@ public final class DRClientPacketHandler {
 
     public static void handleRunicEvent(int playerId, RunicEvent event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
+        if (level != null && (playerId == RunicEvent.NOBODY ? Minecraft.getInstance().player : level.getEntity(playerId)) instanceof Player player) {
             RunicClient.hear(player, event);
         }
     }
@@ -111,10 +123,17 @@ public final class DRClientPacketHandler {
         }
     }
 
-    public static void handleMotosignirParticles(double playerX, double playerY, double playerZ, double viewVectorX, double viewVectorZ) {
+    public static void handleMotosignirStrike(MotosignirStrikeS2CPacket strike) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            Motosignir.addSoundWaveParticles(level, playerX, playerY, playerZ, viewVectorX, viewVectorZ);
+        if (level != null && level.getEntity(strike.playerId()) instanceof Player player) {
+            MotosignirClient.hear(player, strike.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, strike.radius(), strike.cooldown());
+        }
+    }
+
+    public static void handleMotosignirStun(MotosignirStunS2CPacket stun) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(stun.entityId()) instanceof LivingEntity stunned) {
+            MotosignirClient.hearStun(stunned, stun.ticks());
         }
     }
 
@@ -123,9 +142,15 @@ public final class DRClientPacketHandler {
         if (level != null) {
             switch (kind) {
                 case BLAST -> SpearBlast.burst(level, place);
-                case STRIKE -> SpearBlast.strike(level, place);
                 case HIT -> SpearBlast.hit(level, place, direction);
             }
+        }
+    }
+
+    public static void handleSpearStrike(int playerId) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            SpearClient.strikes(player);
         }
     }
 

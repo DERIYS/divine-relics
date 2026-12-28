@@ -14,8 +14,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTickList;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -26,7 +28,11 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -43,6 +49,8 @@ public final class Arena {
     public static final String LARGE = "gametest/large";
 
     private static final List<Arena> ACTIVE = new ArrayList<>();
+    /** How many arenas keep each piece of the world loaded: those next to each other share some. */
+    private static final Map<Long, Integer> KEPT = new HashMap<>();
 
     private final GameTestHelper helper;
     private final GameTestInfo info;
@@ -50,6 +58,7 @@ public final class Arena {
     private final List<TestPlayer> players = new ArrayList<>();
     private final List<Entity> entities = new ArrayList<>();
     private final List<Task> tasks = new ArrayList<>();
+    private final Set<Long> keeps = new HashSet<>();
     private int ticks;
     /** Whether mobs can move everywhere in the arena; the clock of the arena starts then. */
     private boolean awake;
@@ -253,8 +262,7 @@ public final class Arena {
         BlockPos to = this.block(this.centre, 0, this.centre);
         for (int x = (from.getX() >> 4) - 2; x <= (to.getX() >> 4) + 2; x++) {
             for (int z = (from.getZ() >> 4) - 2; z <= (to.getZ() >> 4) + 2; z++) {
-                this.level().setChunkForced(x, z, true);
-                this.level().getChunk(x, z);
+                this.keepLoaded(x, z);
             }
         }
     }
@@ -269,11 +277,17 @@ public final class Arena {
             BlockPos place = new BlockPos(from.lerp(to, (double) step / steps));
             for (int x = (place.getX() >> 4) - 1; x <= (place.getX() >> 4) + 1; x++) {
                 for (int z = (place.getZ() >> 4) - 1; z <= (place.getZ() >> 4) + 1; z++) {
-                    this.level().setChunkForced(x, z, true);
-                    this.level().getChunk(x, z);
+                    this.keepLoaded(x, z);
                 }
             }
         }
+    }
+
+    private void keepLoaded(int x, int z) {
+        if (this.keeps.add(ChunkPos.asLong(x, z)) && KEPT.merge(ChunkPos.asLong(x, z), 1, Integer::sum) == 1) {
+            this.level().setChunkForced(x, z, true);
+        }
+        this.level().getChunk(x, z);
     }
 
     private boolean isAwake() {
@@ -312,12 +326,30 @@ public final class Arena {
         }
     }
 
+    /** Hundreds of arenas follow one another, and the game remembers every test to its end. So nothing of this one may stay behind, or the memory runs out. */
     private void cleanUp() {
         for (TestPlayer player : List.copyOf(this.players)) {
             player.leave();
+            player.isForgotten();
         }
         this.entities.forEach(Entity::discard);
         this.find(Entity.class).stream().filter(entity -> !(entity instanceof net.minecraft.world.entity.player.Player)).forEach(Entity::discard);
+        this.entities.clear();
+        this.tasks.clear();
+        for (long chunk : this.keeps) {
+            if (KEPT.merge(chunk, -1, Integer::sum) == 0) {
+                KEPT.remove(chunk);
+                this.level().setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+            }
+        }
+        this.keeps.clear();
+    }
+
+    /** For so many ticks the entity stands still like one that is too far away from every player to be simulated. It is still there and can be seen. */
+    public void leavesSimulation(Entity entity, int ticks) {
+        EntityTickList ticking = Reflect.get(this.level(), ServerLevel.class, "entityTickList");
+        ticking.remove(entity);
+        this.after(ticks, () -> ticking.add(entity));
     }
 
     /** Access to private Minecraft fields a test needs for its set-up. Do not use it on the mod: test what players notice. */

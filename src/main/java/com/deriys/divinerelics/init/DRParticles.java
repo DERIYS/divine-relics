@@ -49,6 +49,10 @@ public class DRParticles {
     public static final RegistryObject<SimpleParticleType> HAMMER_LANDING = PARTICLE_TYPES.register("hammer_landing",
             () -> new SimpleParticleType(true));
 
+    /** A thrown Mjolnir has bounced off a block and comes down on the ground: much less than a blow. */
+    public static final RegistryObject<SimpleParticleType> HAMMER_THUD = PARTICLE_TYPES.register("hammer_thud",
+            () -> new SimpleParticleType(true));
+
     /** What Thor's blows look like. The "speed" is the direction in which he looks; its length is how far the blow reaches. */
     public static final RegistryObject<SimpleParticleType> THOR_STRIKE = PARTICLE_TYPES.register("thor_strike",
             () -> new SimpleParticleType(true));
