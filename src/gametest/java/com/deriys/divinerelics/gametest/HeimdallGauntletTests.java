@@ -9,6 +9,13 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.dreki.Dreki;
+import com.deriys.divinerelics.miniboss.dreki.DrekiMoves;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncientMoves;
+import com.deriys.divinerelics.miniboss.hateful.Hateful;
+import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -365,6 +372,81 @@ public class HeimdallGauntletTests {
                 arena.expect(targets[i].getHealth() == 20, "The wearer should dodge the " + names[i] + ", but lost " + (20 - targets[i].getHealth()) + " health");
                 arena.expect(behind[i].getHealth() < 100, "The dodged " + names[i] + " should fly on and hit the dummy behind the wearer");
             }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: What the mini bosses throw is dodged as well: the ice missiles of the Frost Ancient, the ball of lightning of the Dreki, and the wave of fire of the Hateful.
+     * WHY: HG-3 (Guide). Attacks of mobs are dodged.
+     * HOW: Each of them attacks a standing wearer from some distance, and in the same way a player without the gauntlet. Only the one without it may be hurt.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "Bosses", timeoutTicks = 250)
+    public static void heimdallGauntlet_dodgesWhatTheMiniBossesThrow(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = MiniBossTests.still(arena, DREntityTypes.FROST_ANCIENT.get(), -13, -8);
+        Dreki dreki = MiniBossTests.still(arena, DREntityTypes.DREKI.get(), 0, -8);
+        Hateful hateful = MiniBossTests.still(arena, DREntityTypes.HATEFUL.get(), 13, -8);
+        double[][] places = {{-13, 3}, {0, 2}, {13, -3}};
+        String[] names = {"ice missiles", "ball of lightning", "wave of fire"};
+        float[][] lowest = {{20, 20}, {20, 20}, {20, 20}};
+        for (int round = 0; round < 2; round++) {
+            int protects = round;
+            arena.after(1 + round * 100, () -> {
+                TestPlayer[] targets = new TestPlayer[3];
+                for (int i = 0; i < 3; i++) {
+                    int number = i;
+                    String name = (protects == 1 ? "wearer" : "bare") + i;
+                    targets[i] = protects == 1 ? wearer(arena, name, places[i][0], 0, places[i][1]) : arena.player(name, places[i][0], 0, places[i][1]);
+                    arena.everyTick(() -> lowest[number][protects] = Math.min(lowest[number][protects], targets[number].getHealth()));
+                }
+                ancient.begin(FrostAncientMoves.ICE_MISSILES, targets[0]);
+                dreki.begin(DrekiMoves.SPIT, targets[1]);
+                hateful.begin(HatefulMoves.WAVE, targets[2]);
+                arena.after(95, () -> {
+                    for (TestPlayer target : targets) {
+                        target.leave();
+                    }
+                });
+            });
+        }
+        arena.after(205, () -> {
+            for (int i = 0; i < 3; i++) {
+                arena.expect(lowest[i][0] < 20, "Set-up: the " + names[i] + " should hurt a player without the gauntlet");
+                arena.expect(lowest[i][1] == 20, "The wearer should dodge the " + names[i] + ", but lost " + (20 - lowest[i][1]) + " health");
+            }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever switches the gauntlet on in the jaws of the Dreki is not hurt any more, but does not get out by that.
+     * WHY: HG-3, HG-10 (Decision).
+     * HOW: A player is seized and switches the gauntlet on. When the Dreki shakes them they must not lose any health and must still hang in its jaws. In the end it flings them away as usual.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "Bosses", timeoutTicks = 150)
+    public static void heimdallGauntlet_doesNotFreeFromTheJawsOfTheDreki(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki dreki = MiniBossTests.still(arena, DREntityTypes.DREKI.get(), 0, -8);
+        TestPlayer player = arena.player("Seized", 0, 0, 0);
+        player.hold(DRItems.HEIMDALL_GAUNTLET.get());
+        BossMove grab = DrekiMoves.GRAB;
+        float[] health = {0};
+        arena.after(2, () -> dreki.begin(grab, player));
+        arena.after(grab.getHit(0) + 4, () -> {
+            arena.expect(player.getVehicle() == dreki, "Set-up: the player should hang in its jaws");
+            player.rightClick();
+            health[0] = player.getHealth();
+        });
+        for (int hit = 1; hit <= 3; hit++) {
+            int number = hit;
+            arena.after(grab.getHit(hit) + 4, () -> {
+                arena.expect(player.getVehicle() == dreki, "Blow " + number + " has freed the wearer from its jaws");
+                arena.expect(player.getHealth() >= health[0], "Blow " + number + " should miss the wearer, but cost " + (health[0] - player.getHealth()) + " health");
+            });
+        }
+        arena.after(grab.getHit(4) + 20, () -> {
+            arena.expect(player.getVehicle() == null, "It should have flung the wearer away");
             arena.succeed();
         });
     }

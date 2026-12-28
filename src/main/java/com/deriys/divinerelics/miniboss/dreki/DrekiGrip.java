@@ -47,6 +47,11 @@ public final class DrekiGrip {
         return this.dreki.getFirstPassenger() instanceof LivingEntity victim ? victim : null;
     }
 
+    /** Whether somebody hangs in the jaws of any of them. */
+    public static boolean holds(Entity entity) {
+        return entity.getVehicle() instanceof Dreki;
+    }
+
     static boolean fits(LivingEntity target) {
         EntityDimensions size = target.getDimensions(Pose.STANDING);
         return size.width <= WIDEST && size.height <= TALLEST && !target.getType().is(DRTags.EntityTypes.TOO_HEAVY_TO_PULL);
@@ -59,7 +64,7 @@ public final class DrekiGrip {
         LivingEntity nearest = this.dreki.level.getEntitiesOfClass(LivingEntity.class, jaws, target -> target != this.dreki && target.isAlive() && !target.isSpectator()).stream()
                 .min(Comparator.comparingDouble(target -> target.getBoundingBox().getCenter().distanceToSqr(mouth))).orElse(null);
         return nearest != null && this.bite(nearest, DrekiSettings.GRAB_BITE_DAMAGE.get()) && nearest.isAlive() && this.dreki.isAlive() && fits(nearest)
-                && !(nearest.getVehicle() instanceof Dreki) && nearest.startRiding(this.dreki, true);
+                && !holds(nearest) && nearest.startRiding(this.dreki, true);
     }
 
     /** Every tick, before the game looks whether they want to get off: sneaking gets one off a horse, but not out of its jaws. */

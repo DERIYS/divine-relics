@@ -1,6 +1,6 @@
 # All arena tests
 
-512 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+514 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -12,7 +12,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 21 |  |
-| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 27 |  |
+| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 12 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
@@ -285,6 +285,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `heimdallGauntlet_doesNotStopDraupnirSpears` | The Draupnir Spear gets through: it hurts the wearer when thrown and in the hand. It was made to beat Heimdall. | HG-8 |
 | ✔ | `heimdallGauntlet_doesNotStopThor` | Thor cannot be dodged: his hammer strike hurts the wearer. | HG-8 |
 | ✔ | `heimdallGauntlet_letsProjectilesFlyOn` | Projectiles the wearer dodges fly on and hit whoever stands behind. | HG-4 |
+| ✔ | `heimdallGauntlet_dodgesWhatTheMiniBossesThrow` | What the mini bosses throw is dodged as well: the ice missiles of the Frost Ancient, the ball of lightning of the Dreki, and the wave of fire of the Hateful. | HG-3 |
+| ✔ | `heimdallGauntlet_doesNotFreeFromTheJawsOfTheDreki` | Whoever switches the gauntlet on in the jaws of the Dreki is not hurt any more, but does not get out by that. | HG-3 HG-10 |
 | ✔ | `heimdallGauntlet_neverDodgesIntoWalls` | A dodge between walls and pillars or below a low ceiling never ends inside a block. | HG-5 |
 | ✔ | `heimdallGauntlet_neverDodgesIntoAnAbyss` | Dodging on a one block wide pillar or on a small platform high above the ground never makes the wearer fall. | HG-5 |
 | ✔ | `heimdallGauntlet_neverDodgesIntoDeepLava` | Dodging next to a deep lake of lava never ends in the lava. | HG-3 HG-5 |

@@ -6,12 +6,15 @@ import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
+import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.BladesOfChaos;
+import com.deriys.divinerelics.miniboss.dreki.DrekiGrip;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -125,7 +128,12 @@ public final class GauntletClient {
         double now = BladesFire.now(drawnAt);
         Wearer wearer = wearer(player);
         Wearer.Frame seen = wearer.lastFrame(now);
-        wearer.dodges(new Dodge(player.clientLevel, BladesFire.now(), player.getPosition(drawnAt).add(wearer.behind(now)), to, blow, seen == null ? null : seen.figure()));
+        Vec3 from = player.getPosition(drawnAt).add(wearer.behind(now));
+        boolean isHeld = DrekiGrip.holds(player);
+        wearer.dodges(new Dodge(player.clientLevel, BladesFire.now(), from, isHeld ? from : to, blow, seen == null ? null : seen.figure()));
+        if (isHeld) {
+            return;
+        }
         player.setPos(to);
         player.xo = player.xOld = to.x;
         player.yo = player.yOld = to.y;
@@ -173,7 +181,8 @@ public final class GauntletClient {
     /** Before the {@link com.deriys.divinerelics.entities.client.render.HammerFlightView}, which relies on the player being drawn once it has been asked. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
-        if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator() || player.isInvisible() || RunicClient.isPosing(player) || isPosedByTheirWeapon(player)) {
+        if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator() || player.isInvisible() || RunicClient.isPosing(player)
+                || MotosignirClient.isPosing(player, event.getPartialTick()) || SpearClient.isDragged(player) || isPosedByTheirWeapon(player)) {
             return;
         }
         Wearer wearer = wearerOf(player);
@@ -198,10 +207,9 @@ public final class GauntletClient {
         });
     }
 
-    /** These weapons put the body of whoever holds them into poses of their own. Such a player only leans when they dodge. */
+    /** These weapons put the body of whoever holds them into poses of their own at any time. Such a player only leans when they dodge. */
     private static boolean isPosedByTheirWeapon(Player player) {
-        return player.getMainHandItem().is(DRItems.BLADES_OF_CHAOS.get()) || player.getMainHandItem().is(DRItems.DRAUPNIR_SPEAR.get()) || player.getMainHandItem().is(DRItems.MOTOSIGNIR.get())
-                || player.getOffhandItem().is(DRItems.MOTOSIGNIR.get());
+        return BladesOfChaos.isHeldBy(player) || player.getMainHandItem().is(DRItems.DRAUPNIR_SPEAR.get());
     }
 
     /** Whoever dodges is drawn on the way there, and leans to where they go. Last of all, so it does not matter who else poses or draws them. */

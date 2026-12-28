@@ -8,6 +8,7 @@ import com.deriys.divinerelics.gauntlet.DodgeWay;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.WeaponOwner;
+import com.deriys.divinerelics.miniboss.dreki.DrekiGrip;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
@@ -53,12 +54,15 @@ public final class BifrostDodge {
     public static void dodge(LivingEntity target, Entity attacker, Vec3 attackDirection) {
         Level level = target.getLevel();
         Vec3 from = target.position();
-        if (target.isPassenger()) {
+        boolean isHeld = DrekiGrip.holds(target); // the blow misses them, but that does not get them out of its jaws
+        if (target.isPassenger() && !isHeld) {
             target.stopRiding();
         }
-        Vec3 to = DodgeWay.find(target, attacker, attackDirection);
+        Vec3 to = isHeld ? from : DodgeWay.find(target, attacker, attackDirection);
         DRMessages.sendToTrackingEntityAndSelf(new BifrostDodgeS2CPacket(target.getId(), to, attackDirection), target); // first of all, so that the way there can be seen
-        DodgeWay.putAt(target, to);
+        if (!isHeld) {
+            DodgeWay.putAt(target, to);
+        }
         if (!(attacker instanceof Player)) {
             level.playSound(null, new BlockPos(from), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, 1f, 1f);
         }
