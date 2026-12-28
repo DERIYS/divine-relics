@@ -1,0 +1,7 @@
+{
+	"credit": "Made by Szombie",
+	"textures": {"1": "divinerelics:item/guardian_shield"},
+	"elements": [
+		{"from": [9, 1.75, 6.25], "to": [9, 4.5, 9.75], "faces": {"north": {"uv": [0, 0, 0, 1.375], "texture": "#1"}, "east": {"uv": [2, 5, 3.75, 6.375], "texture": "#1"}, "south": {"uv": [0, 0, 0, 1.375], "texture": "#1"}, "west": {"uv": [4, 5.5, 5.75, 6.875], "texture": "#1"}, "up": {"uv": [0, 1.75, 0, 0], "texture": "#1"}, "down": {"uv": [0, 0, 0, 1.75], "texture": "#1"}}}
+	]
+}

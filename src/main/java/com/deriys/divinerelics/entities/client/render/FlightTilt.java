@@ -10,14 +10,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * How the body of a player lies in the air who flies with Mjölnir: along the flight, head first.
+ * How the body of a player lies in the air who flies with Mjölnir or falls behind the Guardian Shield: along the way, head first.
  *
  * @param axis    around which the upright body tilts, at the waist
  * @param degrees how far it tilts: 90 lies flat, 180 is upside down
  * @param waist   how high the waist is above the player's feet
  */
 @OnlyIn(Dist.CLIENT)
-record FlightTilt(Vector3f axis, float degrees, double waist) {
+public record FlightTilt(Vector3f axis, float degrees, double waist) {
     /** The waist of somebody who stands, and of somebody who is pulled along. */
     static final double STANDING = 0.95D;
     private static final double PULLED = 0.4D;
@@ -25,7 +25,7 @@ record FlightTilt(Vector3f axis, float degrees, double waist) {
     static final double TO_HAMMER = 1.45D;
     /** How far the hand is from the middle of the body. */
     private static final double HAND_ASIDE = 0.33D;
-    /** A dive ends with this much of the hammer in the ground: the player is somewhere above it, and not in the ground themselves. */
+    /** A dive ends with this much of what leads the way in the ground: the player is somewhere above it, and not in the ground themselves. */
     private static final double INTO_GROUND = 0.05D;
 
     /**
@@ -33,18 +33,19 @@ record FlightTilt(Vector3f axis, float degrees, double waist) {
      * @param bodyYaw where the body faces, in degrees; it only matters straight up or down, where the flight has no side to tilt to
      * @param share   how much of the way from standing the body has already tilted
      * @param diving  how much this is a dive, and not a pull
+     * @param ahead   from the waist to what leads the way in the outstretched hand
      */
-    static FlightTilt along(Vec3 heading, float bodyYaw, float share, float diving) {
+    static FlightTilt along(Vec3 heading, float bodyYaw, float share, float diving, double ahead) {
         double level = heading.horizontalDistance();
         float yaw = bodyYaw * Mth.DEG_TO_RAD;
         Vector3f axis = level > 0.1D ? new Vector3f((float) (heading.z / level), 0.0F, (float) (-heading.x / level)) : new Vector3f(Mth.cos(yaw), 0.0F, Mth.sin(yaw));
         float degrees = 90.0F - (float) Math.asin(Mth.clamp(heading.y, -1.0D, 1.0D)) * Mth.RAD_TO_DEG;
-        return new FlightTilt(axis, degrees * share, Mth.lerp(share, STANDING, Mth.lerp(diving, PULLED, waistInDive(heading))));
+        return new FlightTilt(axis, degrees * share, Mth.lerp(share, STANDING, Mth.lerp(diving, PULLED, waistInDive(heading, ahead))));
     }
 
-    /** The steeper the dive, the higher is the body above the hammer. */
-    static double waistInDive(Vec3 heading) {
-        return Math.max(PULLED, -heading.y * TO_HAMMER - INTO_GROUND);
+    /** The steeper the dive, the higher is the body above what leads the way. */
+    static double waistInDive(Vec3 heading, double ahead) {
+        return Math.max(PULLED, -heading.y * ahead - INTO_GROUND);
     }
 
     Quaternion turn() {

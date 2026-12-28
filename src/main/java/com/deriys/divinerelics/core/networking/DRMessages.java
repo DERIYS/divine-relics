@@ -14,8 +14,8 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public class DRMessages {
     /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos,
      * 1.7: without the gauntlet's particles, 1.8: runic attacks, spears that go right through somebody,
-     * 2.1: the spear's blow on the ground). */
-    private static final String PROTOCOL_VERSION = "2.1";
+     * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield). */
+    private static final String PROTOCOL_VERSION = "2.2";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -166,6 +166,12 @@ public class DRMessages {
                 .decoder(SpearStrikeS2CPacket::new)
                 .encoder(SpearStrikeS2CPacket::toBytes)
                 .consumerMainThread(SpearStrikeS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(ShieldParryS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(ShieldParryS2CPacket::new)
+                .encoder(ShieldParryS2CPacket::toBytes)
+                .consumerMainThread(ShieldParryS2CPacket::handle)
                 .add();
     }
 

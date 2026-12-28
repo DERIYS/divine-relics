@@ -10,12 +10,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * How something is held in front of the player's eyes.
+ * How something is held in front of the player's eyes, or in the hand of somebody else.
  *
- * @param place where its middle is, seen from the eyes: to the right, up, and towards the player
+ * @param place where its middle is, seen from the eyes: to the right, up, and towards the player; or seen from the hand
  */
 @OnlyIn(Dist.CLIENT)
-record Hold(Vec3 place, Quaternion turn, float scale) {
+public record Hold(Vec3 place, Quaternion turn, float scale) {
     /** Where Minecraft puts the hand, before the item's own settings. */
     private static final Vec3 HAND = new Vec3(0.56D, -0.52D, -0.72D);
     /** Where the hand is in a dive, how far in front of it the middle of the hammer is, and how far it points inwards. */
@@ -27,8 +27,14 @@ record Hold(Vec3 place, Quaternion turn, float scale) {
     private static final double DIVE_LIFT = 0.003D;
 
     /** The usual way, as the model of the item says. */
-    static Hold usual(ItemTransform settings, float side) {
-        Vec3 place = new Vec3(side * (HAND.x + settings.translation.x()), HAND.y + settings.translation.y(), HAND.z + settings.translation.z());
+    public static Hold usual(ItemTransform settings, float side) {
+        Hold hold = inHand(settings, side);
+        return new Hold(hold.place.add(side * HAND.x, HAND.y, HAND.z), hold.turn, hold.scale);
+    }
+
+    /** The same, but seen from the hand. */
+    public static Hold inHand(ItemTransform settings, float side) {
+        Vec3 place = new Vec3(side * settings.translation.x(), settings.translation.y(), settings.translation.z());
         return new Hold(place, new Quaternion(settings.rotation.x(), side * settings.rotation.y(), side * settings.rotation.z(), true), settings.scale.x());
     }
 
@@ -50,7 +56,7 @@ record Hold(Vec3 place, Quaternion turn, float scale) {
     }
 
     /** Somewhere between this (0) and the other one (1), the shortest way around. */
-    Hold towards(Hold other, float share) {
+    public Hold towards(Hold other, float share) {
         Quaternion a = this.turn;
         Quaternion b = other.turn;
         float sign = a.i() * b.i() + a.j() * b.j() + a.k() * b.k() + a.r() * b.r() < 0.0F ? -1.0F : 1.0F;
@@ -61,12 +67,21 @@ record Hold(Vec3 place, Quaternion turn, float scale) {
 
     /** Where the head of the hammer is. */
     Vec3 head() {
-        Vector3f up = new Vector3f(0.0F, 0.3F * this.scale, 0.0F);
-        up.transform(this.turn);
-        return this.place.add(up.x(), up.y(), up.z());
+        return this.place(0.0D, 0.3D, 0.0D);
     }
 
-    void apply(PoseStack poseStack) {
+    /** Where a place on the thing is, in blocks from its middle. */
+    public Vec3 place(double x, double y, double z) {
+        return this.place.add(this.direction(x, y, z).scale(this.scale));
+    }
+
+    public Vec3 direction(double x, double y, double z) {
+        Vector3f direction = new Vector3f((float) x, (float) y, (float) z);
+        direction.transform(this.turn);
+        return new Vec3(direction);
+    }
+
+    public void apply(PoseStack poseStack) {
         poseStack.translate(this.place.x, this.place.y, this.place.z);
         poseStack.mulPose(this.turn);
         poseStack.scale(this.scale, this.scale, this.scale);

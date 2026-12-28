@@ -12,6 +12,7 @@ import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
+import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -153,7 +154,7 @@ final class BladesView {
         this.age++;
         this.held = BladesOfChaos.isHeldBy(player) ? this.held + 1 : 0;
         this.oldAway = this.away;
-        this.away = Mth.clamp(this.away + (BladesOfChaos.isHeldBy(player) && !BladesOfChaos.isReadyIn(player) ? 0.5F : -0.3F), 0.0F, 1.0F);
+        this.away = Mth.clamp(this.away + (this.leavesRoom(player) ? 0.5F : -0.3F), 0.0F, 1.0F);
         this.follow();
         this.oldShare = this.share;
         boolean attacks = this.act != null && this.act.duration() - this.act.time() > 4.0D;
@@ -618,6 +619,11 @@ final class BladesView {
         this.neck = this.mirrored(player, PlayerPose.place(model.body));
         this.chest = leftHanded ? PlayerPose.turn(model.body).mirrored() : PlayerPose.turn(model.body);
         PlayerPose.dress(model);
+    }
+
+    /** The second blade stays on the back until the shield has folded, unless it is needed for an attack. */
+    private boolean leavesRoom(Player player) {
+        return BladesOfChaos.isHeldBy(player) && (!BladesOfChaos.isReadyIn(player) || this.fight.act() == null && ShieldClient.isOpen(player));
     }
 
     private double away(float partialTick) {

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.core.networking.DRMessages;
+import com.deriys.divinerelics.core.networking.packets.ShieldParryS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StopShieldUseS2CPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -31,8 +32,12 @@ public final class ShieldReactions {
     }
 
     public static void queueParryRelease(Player player) {
-        if (!player.level.isClientSide) {
-            PENDING_PARRY_RELEASES.put(player, player.getUseItem().getItem());
+        if (player.level.isClientSide) {
+            return;
+        }
+        boolean first = PENDING_PARRY_RELEASES.put(player, player.getUseItem().getItem()) == null; // several attacks in one tick are one parry
+        if (first && player instanceof ServerPlayer) {
+            DRMessages.sendToTrackingEntityAndSelf(new ShieldParryS2CPacket(player.getId()), player);
         }
     }
 

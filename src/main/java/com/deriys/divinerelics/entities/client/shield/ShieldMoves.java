@@ -1,0 +1,105 @@
+package com.deriys.divinerelics.entities.client.shield;
+
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+/**
+ * One movement of the shield after the other. A new one begins where and as fast as the last one was, so nothing jumps, however quickly the shield is raised and lowered.
+ * It only covers the way that is left: somebody who raises a shield again that has hardly gone down does not swing it up from below. What does not fit into that fades out.
+ */
+@OnlyIn(Dist.CLIENT)
+final class ShieldMoves {
+    /** How fast the rest of the last movement fades, per tick: a spring that comes to rest without swinging back. */
+    private static final double FADE = 0.85D;
+    /** The fastest movement that is carried over, per tick, in degrees and in blocks. */
+    private static final double MAX_TURN = 18.0D;
+    private static final double MAX_WAY = 0.3D;
+    /** So many degrees count as much as one block. */
+    private static final double DEGREES = 60.0D;
+    private static final double MOMENT = 0.05D;
+    private static final double LONG_AGO = 100.0D;
+
+    /** The shield is down at first. */
+    private ShieldMotion motion = ShieldMotion.LOWER;
+    /** Where the movement began: folding goes on where the shield is already folded so far. */
+    private double begins;
+    private double age = LONG_AGO;
+    /** How much of the whole way is left at the beginning, for what others see and for one's own view. */
+    private double bodyWay = 1.0D;
+    private double ownWay = 1.0D;
+    /** How much the shield still had to open at the beginning. */
+    private double closed;
+    private final double[] rest = new double[ShieldPose.VALUES];
+    private final double[] speed = new double[ShieldPose.VALUES];
+
+    void start(ShieldMotion next) {
+        double[] now = this.values(0.0D);
+        double[] before = this.values(-MOMENT);
+        this.begins = next == ShieldMotion.LOWER ? next.whenOpen(now[ShieldPose.OPEN]) : 0.0D;
+        double[] first = next.at(this.begins);
+        double[] second = next.at(this.begins + MOMENT);
+        double[] end = next.at(next.length());
+        this.bodyWay = wayLeft(now, first, end, 0, ShieldPose.OWN_VIEW);
+        this.ownWay = wayLeft(now, first, end, ShieldPose.OWN_VIEW, ShieldPose.OPEN);
+        for (int i = 0; i < ShieldPose.OPEN; i++) {
+            double way = this.way(i);
+            double max = ShieldPose.isPlace(i) ? MAX_WAY : MAX_TURN;
+            this.rest[i] = now[i] - Mth.lerp(way, end[i], first[i]);
+            this.speed[i] = Mth.clamp((now[i] - before[i]) / MOMENT, -max, max) - way * (second[i] - first[i]) / MOMENT;
+        }
+        this.closed = 1.0D - now[ShieldPose.OPEN];
+        this.motion = next;
+        this.age = 0.0D;
+    }
+
+    /** How far it is to the end of a movement, compared with its whole way. */
+    private static double wayLeft(double[] now, double[] first, double[] end, int from, int to) {
+        double along = 0.0D;
+        double whole = 0.0D;
+        for (int i = from; i < to; i++) {
+            double scale = ShieldPose.isPlace(i) ? DEGREES : 1.0D;
+            double way = (first[i] - end[i]) * scale;
+            along += (now[i] - end[i]) * scale * way;
+            whole += way * way;
+        }
+        return Mth.clamp(along / whole, 0.0D, 1.0D);
+    }
+
+    private double way(int value) {
+        return value < ShieldPose.OWN_VIEW ? this.bodyWay : this.ownWay;
+    }
+
+    void tick() {
+        this.age++;
+    }
+
+    /** Ticks since the movement began. */
+    double age() {
+        return this.age;
+    }
+
+    /** Whether the shield is down and stays there. */
+    boolean isOver() {
+        return this.motion != ShieldMotion.RAISE && this.begins + this.age > this.motion.length();
+    }
+
+    ShieldPose pose(double partialTick) {
+        return ShieldPose.of(this.values(partialTick));
+    }
+
+    private double[] values(double partialTick) {
+        double since = Math.max(0.0D, this.age + partialTick);
+        double left = Math.exp(-FADE * since);
+        double[] values = this.motion.at(this.begins + since);
+        double[] end = this.motion.at(this.motion.length());
+        for (int i = 0; i < ShieldPose.OPEN; i++) {
+            values[i] = Mth.lerp(this.way(i), end[i], values[i]) + (this.rest[i] + (this.speed[i] + FADE * this.rest[i]) * since) * left;
+        }
+        if (this.motion != ShieldMotion.LOWER) { // what was half open goes on from there, and is ready in time
+            double open = this.motion == ShieldMotion.RAISE ? 1.0D : values[ShieldPose.OPEN];
+            values[ShieldPose.OPEN] = Math.max(0.0D, open - this.closed * Math.max(0.0D, 1.0D - since / ShieldMotion.OPEN_TICKS));
+        }
+        return values;
+    }
+}

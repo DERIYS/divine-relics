@@ -26,19 +26,19 @@ class FlightTiltTest {
         for (int pitch = -80; pitch <= 80; pitch += 20) {
             for (int yaw = 0; yaw < 360; yaw += 45) {
                 Vec3 heading = Vec3.directionFromRotation(pitch, yaw);
-                assertClose(heading, head(FlightTilt.along(heading, yaw + 70.0F, 1.0F, 1.0F))); // also while the body has not turned there yet
+                assertClose(heading, head(FlightTilt.along(heading, yaw + 70.0F, 1.0F, 1.0F, FlightTilt.TO_HAMMER))); // also while the body has not turned there yet
             }
         }
     }
 
     @Test
     void straightDownIsUpsideDown() {
-        assertClose(new Vec3(0.0D, -1.0D, 0.0D), head(FlightTilt.along(new Vec3(0.0D, -1.0D, 0.0D), 30.0F, 1.0F, 1.0F)));
+        assertClose(new Vec3(0.0D, -1.0D, 0.0D), head(FlightTilt.along(new Vec3(0.0D, -1.0D, 0.0D), 30.0F, 1.0F, 1.0F, FlightTilt.TO_HAMMER)));
     }
 
     @Test
     void standsUprightWithoutAFlight() {
-        FlightTilt tilt = FlightTilt.along(Vec3.directionFromRotation(60.0F, 0.0F), 0.0F, 0.0F, 0.0F);
+        FlightTilt tilt = FlightTilt.along(Vec3.directionFromRotation(60.0F, 0.0F), 0.0F, 0.0F, 0.0F, FlightTilt.TO_HAMMER);
         assertClose(new Vec3(0.0D, 1.0D, 0.0D), head(tilt));
         assertEquals(FlightTilt.STANDING, tilt.waist(), 0.001D);
     }
@@ -47,7 +47,7 @@ class FlightTiltTest {
     void onTheGroundTheHammerIsInItAndTheHeadIsNot() {
         for (int pitch = 40; pitch <= 90; pitch += 10) {
             Vec3 heading = Vec3.directionFromRotation(pitch, 0.0F);
-            double waist = FlightTilt.along(heading, 0.0F, 1.0F, 1.0F).waist();
+            double waist = FlightTilt.along(heading, 0.0F, 1.0F, 1.0F, FlightTilt.TO_HAMMER).waist();
             assertEquals(-0.05D, waist + heading.y * FlightTilt.TO_HAMMER, 0.001D, "the hammer in a dive at " + pitch + " degrees");
             assertTrue(waist + heading.y * FlightTilt.STANDING > 0.2D, "the head in a dive at " + pitch + " degrees");
         }
@@ -58,7 +58,7 @@ class FlightTiltTest {
         for (HumanoidArm hand : HumanoidArm.values()) {
             for (int pitch = 40; pitch <= 90; pitch += 10) {
                 Vec3 heading = Vec3.directionFromRotation(pitch, 130.0F);
-                FlightTilt tilt = FlightTilt.along(heading, 130.0F, 1.0F, 1.0F);
+                FlightTilt tilt = FlightTilt.along(heading, 130.0F, 1.0F, 1.0F, FlightTilt.TO_HAMMER);
                 Vec3 fromWaist = tilt.hammer(130.0F, hand).subtract(0.0D, tilt.waist(), 0.0D);
                 assertEquals(FlightTilt.TO_HAMMER, fromWaist.dot(heading), 0.001D, "how far it is ahead");
                 double right = fromWaist.dot(Vec3.directionFromRotation(0.0F, 220.0F));
