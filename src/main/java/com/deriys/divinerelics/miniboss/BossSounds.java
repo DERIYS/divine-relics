@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * One sound for every move of every mini boss, heard from the beginning of the move. The moves last as long as in the original games, so a recording of
+ * The music of every mini boss, and one sound for every move, heard from the beginning of the move. The moves last as long as in the original games, so a recording of
  * one simply takes the place of its entry in {@code sounds.json}, called {@code <boss>_<move>}. Until then Minecraft's own sounds stand in for them.
  */
 public final class BossSounds {
@@ -22,10 +22,10 @@ public final class BossSounds {
 
     /** Together with the other sounds of the mod, when the game starts. */
     public static void register() {
-        register("hateful", "hurt", "slam", "flurry", "cleave", "spin", "wave", "roar", "dash", "stagger", "death", "intro");
-        register("traveller", "hurt", "intro", "sweep_attack", "slam_attack", "spin_attack", "charge_attack", "planted_attack", "stagger", "death");
-        register("frost_ancient", "hurt", "intro", "core_burst", "beam", "ice_missiles", "arm_smash", "stagger", "death");
-        register("dreki", "hurt", "lunge_bite", "tail_sweep", "snap", "grab", "discharge", "spit", "stagger", "death", "intro");
+        register("hateful", "fight_music", "fight_ending", "hurt", "slam", "flurry", "cleave", "spin", "wave", "roar", "dash", "stagger", "death", "intro");
+        register("traveller", "fight_music", "fight_ending", "hurt", "intro", "sweep_attack", "slam_attack", "spin_attack", "charge_attack", "planted_attack", "stagger", "death");
+        register("frost_ancient", "fight_music", "fight_ending", "hurt", "intro", "core_burst", "beam", "ice_missiles", "arm_smash", "stagger", "death");
+        register("dreki", "fight_music", "fight_ending", "hurt", "lunge_bite", "tail_sweep", "snap", "grab", "discharge", "spit", "stagger", "death", "intro");
     }
 
     private static void register(String boss, String... moves) {

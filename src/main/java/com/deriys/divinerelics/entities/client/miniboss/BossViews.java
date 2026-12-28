@@ -33,6 +33,7 @@ public final class BossViews {
 
     /** Every tick of a mini boss on the client. */
     public static void tick(MiniBoss boss) {
+        BossMusic.tick(boss);
         BossShow<?> show = of(boss);
         if (show != null) {
             show.tick();

@@ -38,7 +38,7 @@ public final class StereoSounds {
         }
     }
 
-    /** Whether it is one of the mod's sounds and comes from a place. The music, on discs and in the fight with Thor, is a "record" for Minecraft. */
+    /** Whether it is one of the mod's sounds and comes from a place. The music, on discs and in fights, is a "record" for Minecraft. */
     static boolean isInTheWorld(ResourceLocation sound, SoundSource kind) {
         return DivineRelics.MODID.equals(sound.getNamespace()) && kind != SoundSource.RECORDS;
     }

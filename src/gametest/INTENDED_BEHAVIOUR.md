@@ -249,6 +249,8 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-15** Each has its own colour, for its boss bar and its name: the Hateful red, the Traveller green, the Frost Ancient blue, the Dreki yellow. *(Decision)*
 - **MB-16** Streaks: some attacks fit together, because one prepares the next, and then they follow one another without a breath. How often it does that when it could is a setting, half of the time. After a streak it rests a little longer: that is the moment to strike back. *(Decision)*
 - **MB-17** The next attack of a streak only comes if it gets to its enemy within less than a second. Whoever gets away in time breaks the streak, and so does whoever makes the boss stagger. If a blow has not thrown its enemy away, the attack that would go after them does not come either. *(Decision)*
+- **MB-18** Each kind has its own fight music. It begins with the introduction, is announced like a music disc, and goes on, over and over again, for whoever sees the boss bar. When the boss dies it breaks off and its ending is played. For whoever gets away from the boss it fades out. *(Decision)*
+- **MB-19** Only the music of one mini boss is on at a time. Whoever was there first keeps it; after its death and its ending the next one follows. Minecraft's own background music keeps quiet meanwhile. *(Decision)*
 
 ## The Hateful (HA)
 
@@ -377,7 +379,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 
 - **SO-1** Whatever sounds at a place in the world gets quieter with the distance, until it cannot be heard any more, no matter whether it was recorded in stereo. What sounds at the player's own place, like their shield, is as loud as the recording. *(Decision; Minecraft)*
 - **SO-2** What Draugr, Hel Walkers and Thor do is heard from the side on which they are. Only whoever his hammer has just hit hears his mockery right at their ear. *(Decision; Minecraft)*
-- **SO-3** Thor's fight music does not fade like that, neither in the fight nor on its music disc. *(Decision)*
+- **SO-3** Fight music, Thor's and that of the mini bosses, does not fade like that, neither in the fight nor on a music disc. *(Decision)*
 
 ## Showroom (SH)
 

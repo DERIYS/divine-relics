@@ -455,6 +455,20 @@
         }
       ]
     },
+    "hateful_fight_music": {
+      "subtitle": "sounds.divinerelics.hateful_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "hateful_fight_ending": {
+      "sounds": [
+        "divinerelics:hateful_fight_ending"
+      ]
+    },
     "traveller_intro": {
       "subtitle": "sounds.divinerelics.traveller_intro",
       "sounds": [
@@ -536,6 +550,20 @@
         }
       ]
     },
+    "traveller_fight_music": {
+      "subtitle": "sounds.divinerelics.traveller_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:traveller_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "traveller_fight_ending": {
+      "sounds": [
+        "divinerelics:traveller_fight_ending"
+      ]
+    },
     "frost_ancient_intro": {
       "subtitle": "sounds.divinerelics.frost_ancient_intro",
       "sounds": [
@@ -606,6 +634,20 @@
           "name": "minecraft:entity.wither_skeleton.hurt",
           "type": "event"
         }
+      ]
+    },
+    "frost_ancient_fight_music": {
+      "subtitle": "sounds.divinerelics.frost_ancient_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "frost_ancient_fight_ending": {
+      "sounds": [
+        "divinerelics:frost_ancient_fight_ending"
       ]
     },
     "dreki_lunge_bite": {
@@ -696,6 +738,20 @@
           "name": "minecraft:entity.wither_skeleton.hurt",
           "type": "event"
         }
+      ]
+    },
+    "dreki_fight_music": {
+      "subtitle": "sounds.divinerelics.dreki_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "dreki_fight_ending": {
+      "sounds": [
+        "divinerelics:dreki_fight_ending"
       ]
     },
     "scape_theme": {

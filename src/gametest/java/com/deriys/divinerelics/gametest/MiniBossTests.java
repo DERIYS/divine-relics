@@ -8,6 +8,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -26,6 +27,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
@@ -47,11 +49,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
@@ -535,6 +540,28 @@ public class MiniBossTests {
             }
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: Each kind has its own fight music, and an ending for its death.
+     * WHY: MB-18.
+     * HOW: The game must know both sounds of every kind by the name of the boss, and no two may be the same. What is heard when is checked by unit tests.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 60)
+    public static void miniBoss_hasItsOwnMusic(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Set<SoundEvent> sounds = new HashSet<>();
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss boss = still(arena, kind, x, 0);
+            for (String name : List.of("fight_music", "fight_ending")) {
+                SoundEvent sound = BossSounds.of(boss.getBossName(), name);
+                arena.expect(sound != null && ForgeRegistries.SOUND_EVENTS.containsValue(sound), boss.getBossName() + " has no " + name);
+                arena.expect(sounds.add(sound), boss.getBossName() + " shares its " + name);
+            }
+            x += 8;
+        }
+        arena.succeed();
     }
 
     /**

@@ -1,6 +1,6 @@
 # All arena tests
 
-525 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+526 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -19,7 +19,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 25 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 26 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 20 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
@@ -425,6 +425,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBosses_canFightOneAnother` | Mini bosses can hurt one another and get angry then. Whoever nothing pushes back is not thrown by another one either. | MB-14, TR-1 |
 | ✔ | `miniBossKilledByAnother_leavesNothing` | Whoever was killed by another mini boss leaves nothing behind, neither things nor experience, even if a player had struck them before. | MB-14 |
 | ✔ | `miniBossBar_hasTheColorOfItsBoss` | Each kind has its own colour, for its bar and for its name: the Hateful red, the Traveller green, the Frost Ancient blue and the Dreki yellow. | MB-15 |
+| ✔ | `miniBoss_hasItsOwnMusic` | Each kind has its own fight music, and an ending for its death. | MB-18 |
 | ✔ | `miniBossBar_showsNameAndNoDead` | One that is loaded again in the middle of its death shows no boss bar any more. A name tag changes the name on the bar at once. | MB-2, MB-9 |
 | ✔ | `miniBossMove_goesOnAfterAPause` | When it was too far away from every player to be simulated for a while, its animation goes on where the move goes on. | MB-3 |
 | ✔ | `miniBossBlow_throwsAlongTheWeapon` | A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle. | MB-5 |
