@@ -40,11 +40,9 @@ public class Traveller extends MiniBoss {
     /** The ticks of the charge at which he can strike somebody. */
     private static final int CHARGE_FROM = 15;
     private static final int CHARGE_TO = 33;
-    /** From one tick to the other his sword is in the ground and he hangs on to it. */
+    /** From one tick to the other his sword is in the ground. */
     private static final int SWORD_IN = 22;
-    private static final int SWORD_OUT = 60;
-    /** Below half his health he follows a slam with so many more. */
-    private static final int MORE_SLAMS = 2;
+    private static final int SWORD_OUT = 69;
 
     private final PlantedSword plantedSword = new PlantedSword(this);
     /** Whom the current movement has struck already. */
@@ -105,7 +103,7 @@ public class Traveller extends MiniBoss {
     protected void during(BossMove move, int tick) {
         if (tick == 0) { // not for a slam that follows another one, see there
             this.struck.clear();
-            this.slamsLeft = move == TravellerMoves.SLAM && this.getHealth() < this.getMaxHealth() / 2.0F ? MORE_SLAMS : 0;
+            this.slamsLeft = move == TravellerMoves.SLAM && this.getHealth() < this.getMaxHealth() * TravellerSettings.SLAMS_IN_A_ROW_BELOW.get() ? TravellerSettings.SLAMS_IN_A_ROW.get() - 1 : 0;
         }
         if (move == TravellerMoves.CHARGE && tick >= CHARGE_FROM && tick <= CHARGE_TO) {
             this.charge(tick);
@@ -160,7 +158,7 @@ public class Traveller extends MiniBoss {
         return this.struck.add(victim.getId());
     }
 
-    // ---------------------------------------------------------------- bound to the planted sword
+    // ---------------------------------------------------------------- nothing moves him
 
     private boolean isBoundToSword() {
         return this.getMove() == TravellerMoves.PLANTED && this.getMoveTick() >= SWORD_IN && this.getMoveTick() < SWORD_OUT;
@@ -171,16 +169,17 @@ public class Traveller extends MiniBoss {
         super.move(type, this.isBoundToSword() ? new Vec3(0.0D, way.y, 0.0D) : way);
     }
 
+    /** He pushes whoever runs into him, and not the other way round. */
     @Override
     public boolean isPushable() {
-        return super.isPushable() && !this.isBoundToSword();
+        return false;
     }
 
     // ---------------------------------------------------------------- his armour
 
     @Override
     protected double[] getStaggers() {
-        return TravellerArmor.BREAKS_AT;
+        return TravellerArmor.breaksAt();
     }
 
     /** How many pieces of his armour have broken off. */
@@ -190,9 +189,10 @@ public class Traveller extends MiniBoss {
 
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, this.isBoundToSword() ? amount * TravellerSettings.PLANTED_WEAKNESS.get().floatValue() : amount);
+        boolean hurt = super.hurt(source, amount);
+        double[] breaksAt = this.getStaggers();
         int broken = this.getBroken();
-        if (hurt && this.isAlive() && broken < TravellerArmor.BREAKS_AT.length && this.getHealth() <= this.getMaxHealth() * TravellerArmor.BREAKS_AT[broken]) {
+        if (hurt && this.isAlive() && broken < breaksAt.length && this.getHealth() <= this.getMaxHealth() * breaksAt[broken]) {
             this.entityData.set(BROKEN, (byte) (broken + 1)); // together with the stagger that this blow has begun
         }
         return hurt;
@@ -203,14 +203,19 @@ public class Traveller extends MiniBoss {
         return TravellerArmor.left(super.getArmorValue(), this.getBroken());
     }
 
+    /** The planted sword counts last: armour holds off less of a large blow, so a doubled one would do more than twice the damage. */
     @Override
     protected float getDamageAfterArmorAbsorb(@NotNull DamageSource source, float amount) {
+        float left = this.isFromBehind(source) && !source.isBypassArmor()
+                ? CombatRules.getDamageAfterAbsorb(amount, Math.min(this.getArmorValue(), TravellerSettings.ARMOR_FROM_BEHIND.get().floatValue()), (float) this.getAttributeValue(Attributes.ARMOR_TOUGHNESS))
+                : super.getDamageAfterArmorAbsorb(source, amount);
+        return this.isBoundToSword() ? left * TravellerSettings.PLANTED_WEAKNESS.get().floatValue() : left;
+    }
+
+    /** Whether it comes out of the third of a circle behind his back. */
+    private boolean isFromBehind(DamageSource source) {
         Vec3 from = source.getSourcePosition();
-        if (source.isBypassArmor() || from == null || this.ahead(from) > -0.5D) {
-            return super.getDamageAfterArmorAbsorb(source, amount);
-        }
-        float armor = Math.min(this.getArmorValue(), TravellerSettings.ARMOR_FROM_BEHIND.get().floatValue());
-        return CombatRules.getDamageAfterAbsorb(amount, armor, (float) this.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+        return from != null && this.ahead(from) <= -0.5D;
     }
 
     // ---------------------------------------------------------------- saving

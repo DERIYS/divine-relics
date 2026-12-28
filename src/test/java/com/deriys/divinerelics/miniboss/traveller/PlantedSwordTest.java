@@ -39,7 +39,7 @@ class PlantedSwordTest {
     @Test
     void theyPassEverybodyWithinReachAndNobodyBeyond() {
         for (PlantedSword.Ring ring : rings()) {
-            for (double distance = 0.4D; distance < ring.far(); distance += 0.1D) {
+            for (double distance = 0.0D; distance < ring.far(); distance += 0.1D) {
                 assertTrue(ticksUnder(ring, distance) > 0, "nothing arrives " + distance + " blocks from the sword");
             }
             assertEquals(0, ticksUnder(ring, ring.far() + HALF + 0.05D));

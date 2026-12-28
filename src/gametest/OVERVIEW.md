@@ -399,6 +399,8 @@ Her attacks are not built yet.
 |---|---|---|---|
 | ✔ | `travellerSweep_throwsToHisRight` | The wide sweep hurts when the blade comes round, and throws to his right. | TR-2, MB-3, MB-5 |
 | ✔ | `travellerSpin_throwsToHisLeft` | The spin goes the other way round and throws to his left. | TR-3, MB-5 |
+| ✔ | `travellerSpin_reachesBehindHim` | Right behind him one is safe from the sweep, but not from the spin. | TR-2, TR-3 |
+| ✔ | `travellerRedAttacks_goThroughAShield` | No shield helps against the sweep, the charge and the planted sword. | TR-2, TR-5, TR-6, MB-6 |
 | ✔ | `travellerSlam_leapsAndThrowsStraightBack` | The leaping slam carries him just so far that the sword comes down on his enemy, and throws straight back, never aside. | TR-4, MB-5 |
 | ✔ | `travellerSlam_splintersHurtLess` | Whoever stands beside the sword when it splits the ground is hurt by the splinters, and less. | TR-4 |
 | ✔ | `travellerSlam_forcesAShieldDown` | A shield stops the leaping slam and its splinters, but cannot be used for a while afterwards. | TR-4, MB-6 |
@@ -406,11 +408,13 @@ Her attacks are not built yet.
 | ✔ | `travellerCharge_strikesOnceOnItsWay` | The charge runs 9.5 blocks straight ahead, strikes everybody on its way once and throws them straight ahead of him. Beside it one is safe. | TR-5, MB-5 |
 | ✔ | `travellerCharge_isStoppedByAWall` | A wall stops the charge. It breaks nothing and hurts nobody behind it. | TR-5, MB-7 |
 | ✔ | `travellerPlantedSword_ringAndBurst` | A small ring creeps out of the ground around the planted sword and hurts a little, then the burst runs out to 7 blocks and hurts a lot. Both strike when they arrive, and the burst throws away from the sword. | TR-6, MB-5 |
-| ✔ | `travellerPlantedSword_canBeJumpedOver` | Whoever jumps over the rings and the burst is not hurt. | TR-6 |
-| ✔ | `travellerPlantedSword_makesHimWeakButUnmovable` | While his sword is in the ground nothing moves him, and he takes twice the damage. | TR-7 |
+| ✔ | `travellerPlantedSword_everyRingPushes` | Every one of the three small rings pushes, but only the first hurts. | TR-6 |
+| ✔ | `travellerPlantedSword_canBeJumpedOver` | Whoever jumps over the rings and the burst is not hurt, and neither is anybody high above them. | TR-6, MB-7 |
+| ✔ | `travellerPlantedSword_makesHimWeakButUnmovable` | As long as his sword is in the ground nothing moves him, and he takes exactly twice the damage. | TR-7 |
+| ✔ | `traveller_standsLikeARock` | He has 260 health, and neither a blow nor somebody who runs into him pushes him back. | TR-1 |
 | ✔ | `travellerArmor_breaksOffInTwoSteps` | At two thirds and at one third of his health a part of his armour breaks off. He staggers each time and is easier to hurt afterwards. Everybody who looks at him sees it, also after his part of the world was loaded again. | TR-1, TR-8, MB-9 |
 | ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 8. | TR-1 |
-| ✔ | `traveller_choosesByWhereHisEnemyIs` | He answers somebody behind him with the spin and somebody far away with the charge, and never spins at somebody in front of him. | TR-3, TR-5 |
+| ✔ | `traveller_choosesByWhereHisEnemyIs` | He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
 
 ## The Frost Ancient
 

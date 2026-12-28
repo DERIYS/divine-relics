@@ -51,10 +51,15 @@ public final class PlantedSword {
             return Mth.lerp(1.0D - Math.pow(1.0D - Mth.clamp(age / this.lasts, 0.0D, 1.0D), this.slows), this.from, this.far);
         }
 
-        /** Whether it passes in this tick of the movement under somebody whose body reaches from {@code near} to {@code far} blocks from the sword. */
+        /** Whether it is on its way at this tick of the movement. */
+        public boolean runs(int tick) {
+            return tick >= this.start && tick < this.start + this.lasts;
+        }
+
+        /** Whether it passes in this tick under somebody whose body reaches from {@code near} to {@code far} blocks from the sword. Nobody is too close to it. */
         public boolean passes(int tick, double near, double far) {
             int age = tick - this.start;
-            return age >= 0 && age < this.lasts && this.radius(age + 1.0D) >= near && this.radius(age) <= far;
+            return this.runs(tick) && this.radius(age + 1.0D) >= near && (age == 0 || this.radius(age) <= far);
         }
     }
 
@@ -72,13 +77,18 @@ public final class PlantedSword {
         for (int i = 0; i < CREEPING.size(); i++) {
             Ring ring = CREEPING.get(i);
             Set<Integer> reached = this.creepingReached.get(i);
+            if (!ring.runs(tick)) {
+                continue;
+            }
             if (i == 0) {
                 this.strike(ring, tick, sword, reached, TravellerSettings.RING_DAMAGE.get(), PUSH, LIFT);
             } else {
                 this.push(ring, tick, sword, reached);
             }
         }
-        this.strike(BURST, tick, sword, this.burstReached, TravellerSettings.BURST_DAMAGE.get(), 4.2D, 0.9D);
+        if (BURST.runs(tick)) {
+            this.strike(BURST, tick, sword, this.burstReached, TravellerSettings.BURST_DAMAGE.get(), 4.2D, 0.9D);
+        }
     }
 
     private void strike(Ring ring, int tick, Vec3 sword, Set<Integer> reached, double damage, double far, double height) {
@@ -100,7 +110,11 @@ public final class PlantedSword {
     private static boolean reaches(Ring ring, int tick, Vec3 sword, LivingEntity victim) {
         double distance = victim.position().subtract(sword).horizontalDistance();
         double half = victim.getBbWidth() / 2.0D;
-        return ring.passes(tick, distance - half, distance + half)
-                && victim.getY() - GroundSurface.nearest(victim.level, victim.getX(), victim.getZ(), victim.getY(), 1, 2) < JUMPS;
+        if (!ring.passes(tick, distance - half, distance + half)) {
+            return false;
+        }
+        // It climbs one block and falls two, as one sees it do. Into a higher wall it runs at its own height.
+        double ground = GroundSurface.nearest(victim.level, victim.getX(), victim.getZ(), sword.y, 1, 2);
+        return victim.getY() - (ground == GroundSurface.WALL ? sword.y : ground) < JUMPS;
     }
 }

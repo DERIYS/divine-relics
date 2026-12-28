@@ -4,6 +4,7 @@ import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.BossFightGoal;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.traveller.PlantedSword;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
@@ -15,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -81,6 +83,62 @@ public class TravellerTests {
     }
 
     /**
+     * WHAT: Right behind him one is safe from the sweep, but not from the spin.
+     * WHY: TR-2, TR-3.
+     * HOW: A husk stands 2 blocks behind him. The sweep must not hurt it, the spin must.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 200)
+    public static void travellerSpin_reachesBehindHim(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Traveller traveller = traveller(arena);
+        Husk behind = arena.dummy(0, 0, HERE - 2, 200);
+        traveller.begin(TravellerMoves.SWEEP, null);
+        arena.after(TravellerMoves.SWEEP.getDuration() + 2, () -> {
+            arena.expectNear(lost(behind), 0.0D, 0.01D, "damage of the sweep right behind him");
+            traveller.begin(TravellerMoves.SPIN, null);
+            arena.after(TravellerMoves.SPIN.getDuration(), () -> {
+                arena.expectNear(lost(behind), 12.0D, 0.5D, "damage of the spin right behind him");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: No shield helps against the sweep, the charge and the planted sword.
+     * WHY: TR-2, TR-5, TR-6, MB-6.
+     * HOW: He does one after the other at a player who holds up a shield towards him. Each time the player must lose health.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 500)
+    public static void travellerRedAttacks_goThroughAShield(GameTestHelper helper) {
+        againstAShield(Arena.of(helper), List.of(TravellerMoves.SWEEP, TravellerMoves.CHARGE, TravellerMoves.PLANTED), 0);
+    }
+
+    private static void againstAShield(Arena arena, List<BossMove> moves, int number) {
+        if (number >= moves.size()) {
+            arena.succeed();
+            return;
+        }
+        BossMove move = moves.get(number);
+        Traveller traveller = traveller(arena);
+        TestPlayer player = arena.player("Shielded" + number, 0, 0, HERE + (move == TravellerMoves.CHARGE ? 6 : 2.5D));
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0D);
+        player.setHealth(200.0F);
+        player.face(traveller.getEyePosition());
+        player.hold(Items.SHIELD);
+        player.rightClick(InteractionHand.MAIN_HAND);
+        arena.after(8, () -> {
+            arena.expect(player.isBlocking(), "the player does not hold up the shield");
+            traveller.begin(move, player);
+        });
+        arena.after(8 + 65, () -> {
+            arena.expect(TestPlayer.lost(player, 200.0F) > 10.0F, "behind a shield " + move + " took only " + TestPlayer.lost(player, 200.0F));
+            traveller.discard();
+            player.leave();
+            againstAShield(arena, moves, number + 1);
+        });
+    }
+
+    /**
      * WHAT: The leaping slam carries him just so far that the sword comes down on his enemy, and throws straight back, never aside.
      * WHY: TR-4, MB-5.
      * HOW: The husk stands 5.3 blocks away, out of reach of the sword without the leap. The sword strikes 2.8 blocks ahead of him, so he must land there.
@@ -121,7 +179,7 @@ public class TravellerTests {
     /**
      * WHAT: A shield stops the leaping slam and its splinters, but cannot be used for a while afterwards.
      * WHY: TR-4, MB-6.
-     * HOW: A player holds up a shield where the sword comes down. The player must lose nothing, and the shield must be on its cooldown.
+     * HOW: Two players hold up a shield, one where the sword comes down, one beside it. Both must lose nothing, and the first shield must be on its cooldown.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 100)
     public static void travellerSlam_forcesAShieldDown(GameTestHelper helper) {
@@ -131,11 +189,16 @@ public class TravellerTests {
         player.face(traveller.getEyePosition());
         player.hold(Items.SHIELD);
         player.rightClick(InteractionHand.MAIN_HAND);
+        TestPlayer beside = arena.player("Beside", 1.8, 0, HERE + 4);
+        beside.face(traveller.getEyePosition());
+        beside.hold(Items.SHIELD);
+        beside.rightClick(InteractionHand.MAIN_HAND);
         float before = player.getHealth();
         traveller.begin(TravellerMoves.SLAM, player);
         arena.after(TravellerMoves.SLAM.getHit(0) - 2, () -> arena.expect(player.isBlocking(), "the player does not hold up the shield"));
         arena.after(TravellerMoves.SLAM.getHit(0) + 3, () -> {
             arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost behind the shield");
+            arena.expectNear(TestPlayer.lost(beside, before), 0.0D, 0.01D, "health lost to the splinters behind a shield");
             arena.expect(player.getCooldowns().isOnCooldown(Items.SHIELD) && !player.isBlocking(), "the shield can still be used after the slam");
             arena.succeed();
         });
@@ -144,38 +207,42 @@ public class TravellerTests {
     /**
      * WHAT: Below half his health he follows a slam with up to two more, as long as his enemy is within reach. Above it he slams once.
      * WHY: TR-4.
-     * HOW: He slams at a husk that is put back in front of him all the time, first with full health, then with 120 of 260. The slams are counted.
+     * HOW: He slams at a husk that is put back in front of him all the time, first with full health, then with 120 of 260. The slams are counted. The third
+     * time the husk is taken far away after the first slam.
      */
-    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 500)
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 700)
     public static void travellerSlam_threeInARowBelowHalfHealth(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        slams(arena, 260.0F, once -> {
+        slams(arena, 260.0F, 3.0D, 100, once -> {
             arena.expect(once == 1, "with full health he slammed " + once + " times");
-            slams(arena, 120.0F, row -> {
+            slams(arena, 120.0F, 3.0D, 240, row -> {
                 arena.expect(row == 3, "below half his health he slammed " + row + " times in a row instead of 3");
-                arena.succeed();
+                slams(arena, 120.0F, 14.0D, 100, away -> {
+                    arena.expect(away == 1, "he slammed " + away + " times although his enemy was far away after the first");
+                    arena.succeed();
+                });
             });
         });
     }
 
-    private static void slams(Arena arena, float health, java.util.function.IntConsumer then) {
+    /** @param ahead so far in front of him the husk is put before he could slam again */
+    private static void slams(Arena arena, float health, double ahead, int ticks, java.util.function.IntConsumer then) {
         Traveller traveller = traveller(arena);
         traveller.setHealth(health);
         Husk husk = arena.dummy(0, 0, HERE + 4, 1000);
         List<Integer> starts = new ArrayList<>();
         traveller.begin(TravellerMoves.SLAM, husk);
-        for (int i = 1; i < 240; i++) {
+        for (int i = 1; i < ticks; i++) {
             arena.after(i, () -> {
                 if (traveller.getMove() == TravellerMoves.SLAM && !starts.contains(traveller.getMoveStart())) {
                     starts.add(traveller.getMoveStart());
                 }
                 if (traveller.getMoveTick() == TravellerMoves.SLAM.getFreeFrom() - 5) {
-                    Vec3 ahead = traveller.place(3.0D, 0.0D, 0.0D);
-                    husk.moveTo(ahead.x, ahead.y, ahead.z);
+                    husk.moveTo(traveller.place(ahead, 0.0D, 0.0D));
                 }
             });
         }
-        arena.after(240, () -> {
+        arena.after(ticks, () -> {
             traveller.discard();
             husk.discard();
             then.accept(starts.size());
@@ -274,9 +341,29 @@ public class TravellerTests {
     }
 
     /**
-     * WHAT: Whoever jumps over the rings and the burst is not hurt.
+     * WHAT: Every one of the three small rings pushes, but only the first hurts.
      * WHY: TR-6.
-     * HOW: One husk stands on the ground 3 blocks from the sword, another one hangs in the air as high as in the middle of a jump. Only the first is hurt.
+     * HOW: A husk stands 1.5 blocks from the sword, so that all three get to it before the burst. It must lose 5 health and be pushed farther than one of
+     * them pushes.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 100)
+    public static void travellerPlantedSword_everyRingPushes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Traveller traveller = traveller(arena);
+        Husk husk = arena.dummy(1.5, 0, HERE + PlantedSword.AHEAD, 200);
+        traveller.begin(TravellerMoves.PLANTED, null);
+        arena.after(PlantedSword.BURST.start() - 1, () -> {
+            arena.expectNear(lost(husk), 5.0D, 0.3D, "damage of the three small rings");
+            arena.expect(arena.relative(husk.position()).x > 1.5D + 1.2D, "the rings pushed the husk only to x " + arena.relative(husk.position()).x);
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever jumps over the rings and the burst is not hurt, and neither is anybody high above them.
+     * WHY: TR-6, MB-7.
+     * HOW: One husk stands on the ground 3 blocks from the sword, another one hangs in the air as high as in the middle of a jump, a third one stands on a
+     * pillar 2 blocks high. Only the first is hurt.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 200)
     public static void travellerPlantedSword_canBeJumpedOver(GameTestHelper helper) {
@@ -285,40 +372,73 @@ public class TravellerTests {
         Husk stands = arena.dummy(3, 0, HERE + PlantedSword.AHEAD, 200);
         Husk jumps = arena.dummy(-3, 0.7, HERE + PlantedSword.AHEAD, 200);
         jumps.setNoGravity(true);
+        arena.setBlock(0, 0, -4, Blocks.STONE);
+        arena.setBlock(0, 1, -4, Blocks.STONE);
+        Husk above = arena.dummy(0, 2, -4, 200);
         traveller.begin(TravellerMoves.PLANTED, null);
         arena.after(PlantedSword.BURST.start() + 20, () -> {
             arena.expect(lost(stands) > 20.0D, "who stood on the ground lost only " + lost(stands));
             arena.expectNear(lost(jumps), 0.0D, 0.01D, "damage to the one in the air");
+            arena.expectNear(lost(above), 0.0D, 0.01D, "damage to the one on the pillar");
             arena.succeed();
         });
     }
 
     /**
-     * WHAT: While his sword is in the ground nothing moves him, and he takes twice the damage.
+     * WHAT: As long as his sword is in the ground nothing moves him, and he takes exactly twice the damage.
      * WHY: TR-7.
-     * HOW: He is struck with 10 before he plants the sword and again after the first ring, and pushed hard while he hangs on to it.
+     * HOW: A husk strikes him with 10 before he plants the sword, soon after, and just before he pulls it out again. Each time he hangs on to it he is pushed
+     * hard as well. The armor may not make more than twice of it: it holds off less of a larger blow.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 200)
     public static void travellerPlantedSword_makesHimWeakButUnmovable(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Traveller traveller = traveller(arena);
-        float full = traveller.getHealth();
-        traveller.hurt(DamageSource.GENERIC, 10.0F);
-        arena.expectNear(full - traveller.getHealth(), 10.0D, 0.01D, "damage before he plants his sword");
+        Husk husk = arena.dummy(0, 0, HERE + 12, 200);
+        float once = strike(traveller, husk);
+        arena.expectNear(once, CombatRules.getDamageAfterAbsorb(10.0F, 20.0F, 0.0F), 0.01D, "damage before he plants his sword");
         arena.after(12, () -> {
             traveller.begin(TravellerMoves.PLANTED, null);
-            arena.after(35, () -> {
-                float before = traveller.getHealth();
-                Vec3 place = traveller.position();
-                traveller.hurt(DamageSource.GENERIC, 10.0F);
-                arena.expectNear(before - traveller.getHealth(), 20.0D, 0.01D, "damage while his sword is in the ground");
-                traveller.push(3.0D, 0.2D, 0.0D);
-                arena.after(8, () -> {
-                    arena.expect(traveller.getMove() == TravellerMoves.PLANTED, "he is no longer planting his sword");
-                    arena.expectNear(traveller.position().subtract(place).horizontalDistance(), 0.0D, 0.01D, "how far he was pushed away from his sword");
-                    arena.succeed();
+            Vec3 place = traveller.position();
+            for (int tick : new int[]{25, 66}) {
+                arena.after(tick, () -> {
+                    arena.expectNear(strike(traveller, husk), 2.0D * once, 0.01D, "damage while his sword is in the ground, " + tick + " ticks into the movement");
+                    traveller.push(3.0D, 0.2D, 0.0D);
                 });
+            }
+            arena.after(67, () -> {
+                arena.expect(traveller.getMove() == TravellerMoves.PLANTED, "he is no longer planting his sword");
+                arena.expectNear(traveller.position().subtract(place).horizontalDistance(), 0.0D, 0.01D, "how far he was pushed away from his sword");
+                arena.succeed();
             });
+        });
+    }
+
+    private static float strike(Traveller traveller, Husk husk) {
+        float before = traveller.getHealth();
+        traveller.hurt(DamageSource.mobAttack(husk), 10.0F);
+        return before - traveller.getHealth();
+    }
+
+    /**
+     * WHAT: He has 260 health, and neither a blow nor somebody who runs into him pushes him back.
+     * WHY: TR-1.
+     * HOW: He gets a push that throws a husk several blocks, right against him.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 100)
+    public static void traveller_standsLikeARock(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Traveller traveller = traveller(arena);
+        Husk husk = arena.dummy(6, 0, HERE, 100);
+        arena.expectNear(traveller.getMaxHealth(), 260.0D, 0.01D, "his health");
+        Vec3 his = traveller.position();
+        Vec3 its = husk.position();
+        traveller.knockback(2.0D, 1.0D, 0.0D);
+        husk.knockback(2.0D, 1.0D, 0.0D);
+        arena.after(20, () -> {
+            arena.expect(husk.position().distanceTo(its) > 2.0D, "the push does not even move a husk");
+            arena.expectNear(traveller.position().subtract(his).horizontalDistance(), 0.0D, 0.01D, "how far he was pushed back");
+            arena.succeed();
         });
     }
 
@@ -386,37 +506,53 @@ public class TravellerTests {
     }
 
     /**
-     * WHAT: He answers somebody behind him with the spin and somebody far away with the charge, and never spins at somebody in front of him.
+     * WHAT: He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far
+     * away.
      * WHY: TR-3, TR-5.
-     * HOW: Three times he meets a husk: right behind him, 9 blocks ahead, and close in front. The first attack he chooses is looked at.
+     * HOW: He is ready for one attack only, all others are on a long pause. A husk stands where this attack is meant for, then where it is not: the first time
+     * he must begin it at once, the second time not within a second and a half.
      */
-    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 300)
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 500)
     public static void traveller_choosesByWhereHisEnemyIs(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        firstAttack(arena, -1.6D, behind -> {
-            arena.expect(behind == TravellerMoves.SPIN, "against somebody behind him he chose " + behind);
-            firstAttack(arena, 9.0D, far -> {
-                arena.expect(far == TravellerMoves.CHARGE, "against somebody 9 blocks away he chose " + far);
-                firstAttack(arena, 2.0D, close -> {
-                    arena.expect(close != TravellerMoves.SPIN && close != TravellerMoves.CHARGE, "against somebody in front of him he chose " + close);
-                    arena.succeed();
-                });
-            });
-        });
+        choices(arena, List.of(new Choice(TravellerMoves.SPIN, -1.6D, true), new Choice(TravellerMoves.SPIN, 1.6D, false), new Choice(TravellerMoves.SWEEP, 1.6D, true),
+                new Choice(TravellerMoves.SWEEP, -1.6D, false), new Choice(TravellerMoves.CHARGE, 9.0D, true), new Choice(TravellerMoves.CHARGE, 4.0D, false)), 0);
     }
 
-    private static void firstAttack(Arena arena, double ahead, java.util.function.Consumer<BossMove> then) {
+    private record Choice(BossMove move, double ahead, boolean fits) {
+    }
+
+    private static void choices(Arena arena, List<Choice> all, int number) {
+        if (number >= all.size()) {
+            arena.succeed();
+            return;
+        }
+        Choice choice = all.get(number);
         Traveller traveller = arena.spawn(DREntityTypes.TRAVELLER.get(), 0, 0, HERE);
-        MiniBossTests.introduced(traveller);
+        CompoundTag tag = traveller.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        tag.putIntArray("Pauses", TravellerMoves.ALL.stream().mapToInt(move -> move == choice.move ? 0 : 400).toArray());
+        traveller.load(tag);
+        traveller.goalSelector.getAvailableGoals().removeIf(goal -> !(goal.getGoal() instanceof BossFightGoal));
         traveller.targetSelector.removeAllGoals();
+        traveller.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0D);
         traveller.setYRot(0.0F);
-        Husk husk = arena.dummy(0, 0, HERE + ahead, 200);
+        traveller.yBodyRot = 0.0F;
+        Husk husk = arena.dummy(0, 0, HERE + choice.ahead, 200);
         traveller.setTarget(husk);
-        arena.when(() -> traveller.getMove() != null, () -> {
-            BossMove chosen = traveller.getMove();
+        boolean[] began = new boolean[1];
+        for (int i = 1; i < 30; i++) {
+            arena.after(i, () -> {
+                began[0] |= traveller.getMove() == choice.move;
+                traveller.yHeadRot = 0.0F; // he does not turn after it
+                traveller.yBodyRot = 0.0F;
+            });
+        }
+        arena.after(30, () -> {
+            arena.expect(began[0] == choice.fits, "against somebody " + choice.ahead + " blocks ahead of him he " + (began[0] ? "began " : "did not begin ") + choice.move);
             traveller.discard();
             husk.discard();
-            arena.after(2, () -> then.accept(chosen));
+            choices(arena, all, number + 1);
         });
     }
 }

@@ -27,7 +27,7 @@ class TravellerArmorTest {
             JsonArray all = model.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones");
             all.forEach(bone -> bones.add(bone.getAsJsonObject().get("name").getAsString()));
         }
-        assertEquals(TravellerArmor.BREAKS_AT.length, TravellerArmor.BREAKS_OFF.size());
+        assertEquals(2, TravellerArmor.BREAKS_OFF.size(), "his armour breaks twice");
         for (List<String> piece : TravellerArmor.BREAKS_OFF) {
             assertTrue(!piece.isEmpty() && bones.containsAll(piece), "the model lacks one of " + piece);
         }
