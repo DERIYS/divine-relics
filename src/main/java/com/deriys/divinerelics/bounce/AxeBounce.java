@@ -44,8 +44,6 @@ public final class AxeBounce implements Bounce {
     public static final int HOLD = 1;
     /** How long the handle quivers, in ticks. */
     public static final int QUIVER = 14;
-    /** Degrees per tick, on average. */
-    private static final double SPIN = 34.0D;
 
     /**
      * What differs from bounce to bounce.
@@ -53,43 +51,33 @@ public final class AxeBounce implements Bounce {
      * @param yaw     the direction, in degrees, opposite to the one in which it bounces
      * @param tilt    how far the handle leans in the end, in degrees; 0 is upright
      * @param forward whether it goes on turning the way it was thrown, or the hit turns it around
-     * @param share   which part of the turning happens on the way up
-     * @param slow    the slowest turning, in degrees per tick
      * @param lean    how far it leans to the side in the middle of the way
      * @param twist   in which direction it turns around its handle on the way, 1 or -1. Otherwise it would hit the ground with its back.
      */
-    public record Dice(float yaw, double back, double rise, double hurryUp, double hurryDown, float tilt, boolean forward, double share, double slow, double lean, int twist) {
+    public record Dice(float yaw, double back, double rise, Tumble.Tempo tempo, float tilt, boolean forward, double lean, int twist) {
         /** @param thrown the direction of the throw, in degrees */
         public static Dice roll(RandomSource random, float thrown) {
             int side = random.nextBoolean() ? 1 : -1;
-            return new Dice(WeaponPose.whole(thrown + side * between(random, 12.0D, 65.0D)), between(random, 0.9D, 2.3D), between(random, 1.4D, 2.7D),
-                    between(random, 0.95D, 1.12D), between(random, 0.95D, 1.12D), WeaponPose.whole(between(random, 10.0D, 38.0D)), random.nextFloat() < 0.35F,
-                    between(random, 0.5D, 0.62D), between(random, 6.0D, 12.0D), side * between(random, 6.0D, 18.0D), random.nextBoolean() ? 1 : -1);
-        }
-
-        private static double between(RandomSource random, double least, double most) {
-            return least + (most - least) * random.nextDouble();
+            return new Dice(WeaponPose.whole(thrown + side * Tumble.between(random, 12.0D, 65.0D)), Tumble.between(random, 0.9D, 2.3D), Tumble.between(random, 1.4D, 2.7D),
+                    Tumble.Tempo.roll(random), WeaponPose.whole(Tumble.between(random, 10.0D, 38.0D)), random.nextFloat() < 0.35F,
+                    side * Tumble.between(random, 6.0D, 18.0D), random.nextBoolean() ? 1 : -1);
         }
 
         /** The same bounce, but not farther than this, and only a part (0 to 1) as far and as high. */
         Dice smaller(double farthest, double part) {
-            return new Dice(this.yaw, Math.min(this.back, farthest) * part, this.rise * part, this.hurryUp, this.hurryDown, this.tilt, this.forward, this.share, this.slow, this.lean, this.twist);
+            return new Dice(this.yaw, Math.min(this.back, farthest) * part, this.rise * part, this.tempo, this.tilt, this.forward, this.lean, this.twist);
         }
     }
 
     private final WeaponPose start;
     private final Vec3 end;
     private final Dice dice;
-    /** The heavy point in the beginning and in the end, and how high it gets. */
+    /** The heavy point in the beginning and in the end, how high it gets, and when it is where. */
     private final Vec3 from;
     private final Vec3 to;
     private final double top;
-    private final double up;
-    private final double down;
+    private final Tumble tumble;
     private final int spin;
-    private final double slow;
-    private final double fastUp;
-    private final double fastDown;
 
     /**
      * @param start how the axe is turned when it hits, and where
@@ -103,16 +91,8 @@ public final class AxeBounce implements Bounce {
         this.from = heavy(start);
         this.to = end.add(WeaponPose.turn(this.restingYaw(), 0.0D, dice.tilt, 0.0D, HEAVY_ALONG, HEAVY_UP));
         this.top = Math.max(top, Math.max(this.from.y, this.to.y) + 0.005D);
-        this.up = Math.max(3.0D, 9.0D * Math.sqrt((this.top - this.from.y) / 1.9D) * dice.hurryUp);
-        this.down = Math.max(4.0D, 4.0D * Math.sqrt(this.top - this.to.y) * dice.hurryDown);
         this.spin = dice.forward ? -1 : 1;
-        double wanted = SPIN * this.duration();
-        double turn = Mth.positiveModulo(this.spin * (this.endAngle() - start.angle()), 360.0D);
-        turn += 360.0D * Math.max(0L, Math.round((wanted - turn) / 360.0D));
-        this.slow = Math.min(dice.slow, 0.5D * turn / this.duration());
-        double rest = turn - this.slow * this.duration();
-        this.fastUp = dice.share * rest * 2.6D / this.up;
-        this.fastDown = (1.0D - dice.share) * rest * 2.5D / this.down;
+        this.tumble = new Tumble(this.from.y, this.top, this.to.y, this.spin * (this.endAngle() - start.angle()), dice.tempo);
     }
 
     /** Rolls the dice until there is a way without walls. {@code null} if there is none, for example over the void: then the axe just falls. */
@@ -169,7 +149,7 @@ public final class AxeBounce implements Bounce {
 
     @Override
     public double duration() {
-        return this.up + this.down;
+        return this.tumble.duration();
     }
 
     @Override
@@ -208,17 +188,8 @@ public final class AxeBounce implements Bounce {
 
     /** The heavy point after {@code age} ticks. */
     Vec3 heavy(double age) {
-        double along = 1.0D - Math.pow(1.0D - Mth.clamp(age / this.duration(), 0.0D, 1.0D), 2.0D);
-        double high = age < this.up ? Mth.lerp(1.0D - Math.pow(1.0D - Math.max(0.0D, age / this.up), 2.3D), this.from.y, this.top)
-                : Mth.lerp(Math.pow(Math.min(1.0D, (age - this.up) / this.down), 2.4D), this.top, this.to.y);
-        return new Vec3(Mth.lerp(along, this.from.x, this.to.x), high, Mth.lerp(along, this.from.z, this.to.z));
-    }
-
-    /** How far it has turned after {@code age} ticks. */
-    private double turned(double age) {
-        double rising = this.fastUp * this.up / 2.6D * (1.0D - Math.pow(1.0D - Mth.clamp(age / this.up, 0.0D, 1.0D), 2.6D));
-        double falling = this.fastDown * this.down / 2.5D * Math.pow(Mth.clamp((age - this.up) / this.down, 0.0D, 1.0D), 2.5D);
-        return this.slow * age + rising + falling;
+        double along = this.tumble.along(age);
+        return new Vec3(Mth.lerp(along, this.from.x, this.to.x), this.tumble.height(age), Mth.lerp(along, this.from.z, this.to.z));
     }
 
     @Override
@@ -232,7 +203,7 @@ public final class AxeBounce implements Bounce {
         double time = age / this.duration();
         float yaw = this.start.yaw() + Mth.wrapDegrees(this.dice.yaw - this.start.yaw()) * smooth(age / Math.min(9.0D, 0.6D * this.duration()));
         float lean = (float) (this.dice.lean * Math.sin(Math.PI * time));
-        float angle = (float) (this.start.angle() + this.spin * this.turned(age));
+        float angle = (float) (this.start.angle() + this.spin * this.tumble.turned(age));
         float twist = this.dice.forward ? 0.0F : this.dice.twist * 180.0F * smooth((age - 0.12D * this.duration()) / (0.84D * this.duration()));
         Vec3 position = this.heavy(age).subtract(WeaponPose.turn(yaw, lean, angle, twist, HEAVY_ALONG, HEAVY_UP));
         return new WeaponPose(position, yaw, lean, angle, twist);
@@ -267,12 +238,9 @@ public final class AxeBounce implements Bounce {
         ReturnPath.put(tag, "End", this.end);
         tag.putDouble("Top", this.top);
         tag.putFloat("Yaw", this.dice.yaw);
-        tag.putDouble("HurryUp", this.dice.hurryUp);
-        tag.putDouble("HurryDown", this.dice.hurryDown);
+        this.dice.tempo.save(tag);
         tag.putFloat("Tilt", this.dice.tilt);
         tag.putBoolean("Forward", this.dice.forward);
-        tag.putDouble("Share", this.dice.share);
-        tag.putDouble("Slow", this.dice.slow);
         tag.putDouble("Lean", this.dice.lean);
         tag.putInt("Twist", this.dice.twist);
         return tag;
@@ -281,8 +249,7 @@ public final class AxeBounce implements Bounce {
     /** @param start how the axe is turned on this screen when it comes off, or {@code null} to begin as it did on the server */
     public static AxeBounce load(CompoundTag tag, @Nullable WeaponPose start) {
         WeaponPose begin = start != null ? start : new WeaponPose(ReturnPath.get(tag, "Start"), tag.getFloat("StartYaw"), 0.0F, tag.getFloat("StartAngle"), 0.0F);
-        Dice dice = new Dice(tag.getFloat("Yaw"), 0.0D, 0.0D, tag.getDouble("HurryUp"), tag.getDouble("HurryDown"), tag.getFloat("Tilt"), tag.getBoolean("Forward"),
-                tag.getDouble("Share"), tag.getDouble("Slow"), tag.getDouble("Lean"), tag.getInt("Twist"));
+        Dice dice = new Dice(tag.getFloat("Yaw"), 0.0D, 0.0D, Tumble.Tempo.load(tag), tag.getFloat("Tilt"), tag.getBoolean("Forward"), tag.getDouble("Lean"), tag.getInt("Twist"));
         return new AxeBounce(begin, ReturnPath.get(tag, "End"), tag.getDouble("Top"), dice);
     }
 }
