@@ -338,6 +338,14 @@ public final class TestPlayer extends ServerPlayer {
         this.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoPacket(ClientboundPlayerInfoPacket.Action.REMOVE_PLAYER, this));
     }
 
+    Arena arena() {
+        return this.arena;
+    }
+
+    boolean isFrom(Arena arena) {
+        return this.arena == arena;
+    }
+
     /** What a real server does as well when somebody has left: it no longer keeps their advancements and statistics. Tests may still look at the player. */
     void isForgotten() {
         this.getAdvancements().stopListening();

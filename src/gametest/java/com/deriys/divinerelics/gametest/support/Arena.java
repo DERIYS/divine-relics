@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -22,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -31,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -59,6 +62,8 @@ public final class Arena {
     private final List<Entity> entities = new ArrayList<>();
     private final List<Task> tasks = new ArrayList<>();
     private final Set<Long> keeps = new HashSet<>();
+    private final Map<LivingEntity, List<String>> wounds = new HashMap<>();
+    private final Map<String, LivingEntity> watched = new HashMap<>();
     private int ticks;
     /** Whether mobs can move everywhere in the arena; the clock of the arena starts then. */
     private boolean awake;
@@ -237,17 +242,36 @@ public final class Arena {
         }
     }
 
-    /** Whether somebody from this arena called this lightning. */
+    /** Whether somebody from this arena called this lightning, also if they have left since then. */
     public boolean called(LightningBolt bolt) {
-        return bolt.getCause() != null && this.players.contains(bolt.getCause());
+        return bolt.getCause() instanceof TestPlayer player && player.isFrom(this);
     }
 
-    /** The random bolts around a thrown hammer can strike beyond the walls. They must not hurt anybody in the next arena. */
+    /** The random bolts around a thrown hammer can strike beyond the walls. They must not hurt anybody in the next arena, not even when their own test is over. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLightning(EntityStruckByLightningEvent event) {
+        if (event.getLightning().getCause() instanceof TestPlayer player && !player.arena().bounds().contains(event.getEntity().position())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Notes from now on who hurts this creature. {@link #whoHurt} tells it by the same name, for the message when that was not as intended. */
+    public void watch(String name, LivingEntity victim) {
+        this.wounds.put(victim, new ArrayList<>());
+        this.watched.put(name, victim);
+    }
+
+    public String whoHurt(String name) {
+        return String.join(", ", this.wounds.getOrDefault(this.watched.get(name), List.of()));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamage(LivingDamageEvent event) {
         for (Arena arena : ACTIVE) {
-            if (arena.called(event.getLightning()) && !arena.bounds().contains(event.getEntity().position())) {
-                event.setCanceled(true);
+            List<String> wounds = arena.wounds.get(event.getEntity());
+            if (wounds != null) {
+                Entity by = event.getSource().getDirectEntity();
+                wounds.add(String.format(Locale.ROOT, "%.1f by %s%s at tick %d", event.getAmount(), event.getSource().getMsgId(), by == null ? "" : " of " + by.getName().getString(), arena.ticks));
             }
         }
     }
@@ -343,6 +367,8 @@ public final class Arena {
             }
         }
         this.keeps.clear();
+        this.wounds.clear();
+        this.watched.clear();
     }
 
     /** For so many ticks the entity stands still like one that is too far away from every player to be simulated. It is still there and can be seen. */

@@ -107,6 +107,7 @@ public class RunicAttacksTests {
         }
         RunicAttack attack = attacks.get(number);
         LivingEntity target = victim.apply(attack);
+        arena.watch(attack.name(), target);
         TestPlayer player = arena.player("kratos" + number, 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, attack);
         arena.after(READY, () -> runes.perform(attack, () -> arena.after(attack == FINGER_OF_RUIN ? 80 : 40, () -> { // meteors and the whirlwind go on by themselves
@@ -118,7 +119,7 @@ public class RunicAttacksTests {
     }
 
     private static void expectDamage(Arena arena, Map<RunicAttack, Double> damage, double least, double most) {
-        damage.forEach((attack, lost) -> arena.expect(lost >= least && lost <= most, attack + " should do " + about(least) + " to " + about(most) + " damage, but did " + about(lost) + ". All of them: " + damage));
+        damage.forEach((attack, lost) -> arena.expect(lost >= least && lost <= most, attack + " should do " + about(least) + " to " + about(most) + " damage, but did " + about(lost) + ": " + arena.whoHurt(attack.name()) + ". All of them: " + damage));
         arena.succeed();
     }
 
