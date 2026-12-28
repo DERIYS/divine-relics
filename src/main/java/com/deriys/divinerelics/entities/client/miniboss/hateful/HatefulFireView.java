@@ -24,6 +24,8 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 public final class HatefulFireView {
     /** A fire that burns longer than this is the high one of her slam, otherwise one of the three tongues. */
     private static final int LONG = 20;
+    /** Its flames can be seen for at least so many ticks, however short the ground is set to burn. */
+    private static final double SHORTEST = 8.0D;
     /** So many for every tick of its way. */
     private static final int FLAMES = 6;
 
@@ -46,7 +48,7 @@ public final class HatefulFireView {
         double height = high ? 1.35D : 1.15D;
         FireWheelEffects.burn(level, place, some() < 0.5D);
         for (int i = 0; i < FLAMES; i++) {
-            burns(level, beside(place, heading), (high ? 15.0D + 8.0D * some() : fire.getLasting() + 3.0D * some()) - late, height * (0.5D + 0.6D * some()), 0.6D);
+            burns(level, beside(place, heading), (high ? 15.0D + 8.0D * some() : Math.max(SHORTEST, fire.getLasting()) + 3.0D * some()) - late, height * (0.5D + 0.6D * some()), 0.6D);
         }
         for (int i = 0; high && i < 3; i++) { // as long as it hurts, it can be seen
             burns(level, beside(place, heading), fire.getLasting() + 3.0D * both() - late, 0.5D + 0.3D * some(), 0.45D);
