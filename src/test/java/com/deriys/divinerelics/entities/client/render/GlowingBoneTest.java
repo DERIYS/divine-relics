@@ -57,7 +57,7 @@ class GlowingBoneTest {
             }
             Recorder glow = new Recorder();
             int frame = random.nextInt(frames.count());
-            GlowingBone.draw(glowing, poseStack, glow, 0, frames, frame);
+            GlowingBone.draw(glowing, poseStack, glow, 0, frames, frame, 1.0F);
 
             // Same faces, same corners, same order: only those without a glowing pixel are missing, and all use the chosen frame.
             List<List<Corner>> expected = whole.faces().stream().filter(face -> hasGlowingPixel(face, texture, frames, frame))

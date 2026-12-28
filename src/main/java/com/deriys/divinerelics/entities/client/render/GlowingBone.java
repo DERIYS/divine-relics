@@ -108,17 +108,21 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
         return false;
     }
 
-    /** Draws the glowing faces of {@code bones} at full brightness, in the pose the model is in and with the given frame of the glow. */
-    static void draw(List<GlowingBone> bones, PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int frame) {
+    /**
+     * Draws the glowing faces of {@code bones} at full brightness, in the pose the model is in and with the given frame of the glow.
+     *
+     * @param strength from 0, where nothing glows, to 1
+     */
+    static void draw(List<GlowingBone> bones, PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int frame, float strength) {
         Vector4f position = new Vector4f();
         Vector3f normal = new Vector3f();
         for (int i = 0; i < bones.size(); i++) {
-            bones.get(i).draw(poseStack, buffer, packedOverlay, frames, frame % frames.columns(), frame / frames.columns(), position, normal);
+            bones.get(i).draw(poseStack, buffer, packedOverlay, frames, frame % frames.columns(), frame / frames.columns(), strength, position, normal);
         }
     }
 
     /** {@code position} and {@code normal} are only there to be used over and over again. */
-    private void draw(PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int column, int row,
+    private void draw(PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int column, int row, float strength,
                       Vector4f position, Vector3f normal) {
         poseStack.pushPose();
         RenderUtils.prepMatrixForBone(poseStack, this.bone);
@@ -135,7 +139,7 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
                 for (int c = 0; c < corners.length; c += CORNER_SIZE) {
                     position.set(corners[c], corners[c + 1], corners[c + 2], 1.0F);
                     position.transform(pose.pose());
-                    buffer.vertex(position.x(), position.y(), position.z(), 1.0F, 1.0F, 1.0F, 1.0F,
+                    buffer.vertex(position.x(), position.y(), position.z(), 1.0F, 1.0F, 1.0F, strength,
                             (column + corners[c + 3]) / frames.columns(), (row + corners[c + 4]) / frames.rows(),
                             packedOverlay, LightTexture.FULL_BRIGHT, normalX, normalY, normalZ);
                 }
@@ -143,7 +147,7 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
         }
         if (!this.bone.childBonesAreHiddenToo()) {
             for (int i = 0; i < this.children.size(); i++) {
-                this.children.get(i).draw(poseStack, buffer, packedOverlay, frames, column, row, position, normal);
+                this.children.get(i).draw(poseStack, buffer, packedOverlay, frames, column, row, strength, position, normal);
             }
         }
         poseStack.popPose();

@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Draws the parts of a mob that glow in the dark (emissive texture).
@@ -35,6 +36,7 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
     private final ResourceLocation glowTexture;
     private final RenderType glow;
     private final GlowFrames frames;
+    private ToDoubleFunction<T> strength = mob -> 1.0D;
     /** By model file: a mob can have several, such as Thor with and without his hammer. */
     private final Map<ResourceLocation, GlowingParts> glowingParts = new HashMap<>();
 
@@ -59,6 +61,12 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
         this.frames = frames;
     }
 
+    /** Lets the glow grow and fade: from 0, where nothing glows, to 1. */
+    public GlowLayer<T> withStrength(ToDoubleFunction<T> strength) {
+        this.strength = strength;
+        return this;
+    }
+
     @Override
     public RenderType getRenderType(ResourceLocation texture) {
         return RenderType.entityTranslucentEmissive(texture);
@@ -67,7 +75,8 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
     @Override
     public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, T entity, float limbSwing,
                        float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (entity.isInvisible()) {
+        float strength = entity.isInvisible() ? 0.0F : (float) this.strength.applyAsDouble(entity);
+        if (strength <= 0.0F) {
             return;
         }
         GeoModelProvider<T> provider = this.getEntityModel();
@@ -80,7 +89,7 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
         }
         if (!parts.bones.isEmpty()) {
             GlowingBone.draw(parts.bones, poseStack, bufferSource.getBuffer(this.glow),
-                    LivingEntityRenderer.getOverlayCoords(entity, 0.0F), this.frames, this.frames.at(ageInTicks, entity.getId()));
+                    LivingEntityRenderer.getOverlayCoords(entity, 0.0F), this.frames, this.frames.at(ageInTicks, entity.getId()), Math.min(1.0F, strength));
         }
     }
 

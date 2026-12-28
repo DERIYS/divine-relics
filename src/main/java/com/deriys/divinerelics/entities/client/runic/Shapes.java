@@ -26,9 +26,9 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 /** The shapes that the effects of the runic attacks are made of: bursts, crowns, rings, waves, lumps of ice. */
 @OnlyIn(Dist.CLIENT)
-final class Shapes {
+public final class Shapes {
     /** Three colours that sparks and lines of one kind share. */
-    enum Tone {
+    public enum Tone {
         FIRE(FireColors.FIRE, 0xFFDB80, 0xFF8524, 0xFF570F),
         FROST(FireColors.FROST, 0xFFFFFF, 0x8CD9FF, 0x5CB3FF),
         WIND(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675),
@@ -47,74 +47,74 @@ final class Shapes {
         }
     }
 
-    static final int COLD = 0x8CD9FF;
-    static final int PURE = 0xFFFFFF;
-    static final int AIR = 0xF0F6FA;
-    static final int GOLD = 0xEDCC73;
-    static final int SUN = 0xFFD675;
-    static final int FIRE = 0xFF8524;
-    static final int HOT = 0xFFDB80;
-    static final Vec3 UP = new Vec3(0.0D, 1.0D, 0.0D);
+    public static final int COLD = 0x8CD9FF;
+    public static final int PURE = 0xFFFFFF;
+    public static final int AIR = 0xF0F6FA;
+    public static final int GOLD = 0xEDCC73;
+    public static final int SUN = 0xFFD675;
+    public static final int FIRE = 0xFF8524;
+    public static final int HOT = 0xFFDB80;
+    public static final Vec3 UP = new Vec3(0.0D, 1.0D, 0.0D);
 
     private Shapes() {
     }
 
     // ---------------------------------------------------------------- chance
 
-    static RandomSource random() {
+    public static RandomSource random() {
         return BladesFire.random();
     }
 
     /** Between 0 and 1. */
-    static double some() {
+    public static double some() {
         return BladesFire.random().nextDouble();
     }
 
     /** Between -1 and 1. */
-    static double both() {
+    public static double both() {
         return BladesFire.both();
     }
 
-    static Vec3 any(double much) {
+    public static Vec3 any(double much) {
         return new Vec3(both(), both(), both()).scale(much);
     }
 
     /** How many pieces the player wants to see of so many. */
-    static int many(double count) {
+    public static int many(double count) {
         return (int) Math.round(count * BladesFire.amount());
     }
 
     /** All around, seen from above. */
-    static Vec3 around(double angle) {
+    public static Vec3 around(double angle) {
         return new Vec3(Math.cos(angle), 0.0D, Math.sin(angle));
     }
 
     /** Two directions across a third one and each other. */
-    static Vec3[] across(Vec3 way) {
+    public static Vec3[] across(Vec3 way) {
         Vec3 x = way.cross(Math.abs(way.y) > 0.9D ? new Vec3(1.0D, 0.0D, 0.0D) : UP).normalize();
         return new Vec3[]{x, way.cross(x)};
     }
 
     // ---------------------------------------------------------------- particles
 
-    static void flake(Vec3 place, Vec3 speed) {
+    public static void flake(Vec3 place, Vec3 speed) {
         FrostParticle.add(DRParticles.FROST_FLAKE.get(), place, speed, 1.0F);
     }
 
-    static void shard(Vec3 place, Vec3 speed) {
+    public static void shard(Vec3 place, Vec3 speed) {
         FrostParticle.add(DRParticles.FROST_SHARD.get(), place, speed, 1.0F);
     }
 
-    static void mist(Vec3 place, Vec3 speed, double size) {
+    public static void mist(Vec3 place, Vec3 speed, double size) {
         FrostParticle.add(DRParticles.FROST_MIST.get(), place, speed, (float) (size * 5.0D));
     }
 
-    static void splinter(Vec3 place, Vec3 speed) {
+    public static void splinter(Vec3 place, Vec3 speed) {
         FrostParticle.add(DRParticles.SPEAR_SHARD.get(), place, speed, 1.0F);
     }
 
     /** Dust that is blown away along the ground. */
-    static void puffs(Vec3 place, int count, double speed) {
+    public static void puffs(Vec3 place, int count, double speed) {
         for (int i = 0; i < many(count); i++) {
             Vec3 way = around(some() * Mth.TWO_PI);
             mist(place.add(way.scale(0.3D)).add(0.0D, 0.1D, 0.0D), way.scale(speed * (0.5D + some())).add(0.0D, 0.012D, 0.0D), 0.24D + 0.16D * some());
@@ -122,43 +122,43 @@ final class Shapes {
     }
 
     /** Dust and little stones out of the ground. */
-    static void stones(Vec3 place, int count, double speed) {
+    public static void stones(Vec3 place, int count, double speed) {
         ClientLevel level = RunicEffects.level();
         if (level != null) {
             FireWheelEffects.dust(level, place, many(count), speed);
         }
     }
 
-    static void ember(Vec3 place, Vec3 speed, double life, double size) {
+    public static void ember(Vec3 place, Vec3 speed, double life, double size) {
         BladesFire.spark(BladesFire.now(), place, speed, life, -0.004D, size);
     }
 
     // ---------------------------------------------------------------- sparks and light
 
     /** A spark that is drawn as a line along its way. */
-    static void dash(Vec3 place, Vec3 speed, int color, double life, double gravity, double length) {
+    public static void dash(Vec3 place, Vec3 speed, int color, double life, double gravity, double length) {
         RunicEffects.dash(place, speed, color, life, 0.0D, 0.86D, gravity, length, 0.022D + 0.016D * some());
     }
 
     /** The same, but nothing holds it back. */
-    static void streams(Vec3 place, Vec3 speed, int color, double life, double length) {
+    public static void streams(Vec3 place, Vec3 speed, int color, double life, double length) {
         RunicEffects.dash(place, speed, color, life, 0.0D, 0.98D, 0.0D, length, 0.022D + 0.016D * some());
     }
 
     /** Light in the air that flares up and goes out. */
-    static void flare(Vec3 place, double size, int color, double life, double strong) {
+    public static void flare(Vec3 place, double size, int color, double life, double strong) {
         RunicEffects.light(life, 0.0D, (canvas, age, part) -> canvas.glow(place, size * (0.55D + 0.6D * (1.0D - (1.0D - part) * (1.0D - part))), color, strong * Math.pow(1.0D - part, 1.4D)));
     }
 
     /** Light on the ground. */
-    static void lights(Vec3 place, double radius, int color, double life, double strong) {
+    public static void lights(Vec3 place, double radius, int color, double life, double strong) {
         Vec3 ground = RunicEffects.onGround(place);
         float[] heights = RunicEffects.heights(ground, radius);
         RunicEffects.light(life, 0.0D, (canvas, age, part) -> canvas.shine(ground, radius * (0.5D + 0.5D * (1.0D - Math.pow(1.0D - part, 3.0D))), heights, color, strong * Math.pow(1.0D - part, 1.3D)));
     }
 
     /** Strength that gathers in a weapon: sparks are drawn to a point. */
-    static void gather(Vec3 place, Tone tone, int count, double far) {
+    public static void gather(Vec3 place, Tone tone, int count, double far) {
         for (int i = 0; i < many(count); i++) {
             Vec3 way = any(1.0D).normalize();
             double from = far * (0.6D + 0.6D * some());
@@ -175,7 +175,7 @@ final class Shapes {
      * @param steep 0 for a flat one, 1 for one that goes up
      * @param from  how far from the middle they begin
      */
-    static void crown(Vec3 place, Tone tone, int count, double far, double steep, double from, double width, double length, double life) {
+    public static void crown(Vec3 place, Tone tone, int count, double far, double steep, double from, double width, double length, double life) {
         int rays = many(count);
         Ray[] all = new Ray[rays];
         for (int i = 0; i < rays; i++) {
@@ -204,7 +204,7 @@ final class Shapes {
      *
      * @param way they fly more in this direction
      */
-    static void sparkBall(Vec3 place, double radius, int count, Tone tone, Vec3 way, double life) {
+    public static void sparkBall(Vec3 place, double radius, int count, Tone tone, Vec3 way, double life) {
         int rays = many(count);
         Ray[] all = new Ray[rays];
         for (int i = 0; i < rays; i++) {
@@ -227,7 +227,7 @@ final class Shapes {
     }
 
     /** A ring of short rays around the way of a thrust. */
-    static void wheel(Vec3 place, Vec3 way, double radius, Tone tone, double life, int count) {
+    public static void wheel(Vec3 place, Vec3 way, double radius, Tone tone, double life, int count) {
         Vec3[] axes = across(way);
         double turned = some() * Mth.TWO_PI;
         int rays = Math.max(6, many(count));
@@ -249,7 +249,7 @@ final class Shapes {
     // ---------------------------------------------------------------- air
 
     /** A thin ring of moving air that widens. */
-    static void windRing(Vec3 place, Vec3 way, double from, double to, double life, double late, int color) {
+    public static void windRing(Vec3 place, Vec3 way, double from, double to, double life, double late, int color) {
         Vec3[] axes = across(way);
         double turned = some() * Mth.TWO_PI;
         RunicEffects.light(life, late, (canvas, age, part) -> {
@@ -266,7 +266,7 @@ final class Shapes {
     }
 
     /** A small ball of wind: bent lines that run around a point and drift apart. */
-    static void windBall(Vec3 place, double radius, double life, int count, double late) {
+    public static void windBall(Vec3 place, double radius, double life, int count, double late) {
         for (int k = 0; k < many(count); k++) {
             Vec3 x = any(1.0D).normalize();
             Vec3 y = x.cross(any(1.0D).add(0.0D, 0.0D, 0.01D).normalize()).normalize();
@@ -291,12 +291,12 @@ final class Shapes {
 
     /** Where a line of air is after so many blocks or turns. */
     @FunctionalInterface
-    interface Path {
+    public interface Path {
         Vec3 at(double way);
     }
 
     /** A line of air that runs along a path. */
-    static void streak(Path path, double life, double speed, double length, double width, int color, double strong) {
+    public static void streak(Path path, double life, double speed, double length, double width, int color, double strong) {
         RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
             Vec3[] points = new Vec3[15];
             for (int i = 0; i < points.length; i++) {
@@ -307,7 +307,7 @@ final class Shapes {
     }
 
     /** Curtains of light that rise around a place. */
-    static void curtains(Vec3 place, double radius, int count, double height, Tone tone, double life) {
+    public static void curtains(Vec3 place, double radius, int count, double height, Tone tone, double life) {
         for (int i = 0; i < count; i++) {
             double angle = (i + 0.6D * some()) / count * Mth.TWO_PI;
             Vec3 foot = place.add(around(angle).scale(radius));
@@ -361,7 +361,7 @@ final class Shapes {
      * @param flat   how high the flat blade in it is, 0 for none
      * @param chips  how much it throws up in every tick
      */
-    static void wave(Vec3 middle, Vec3 ahead, Wave.Shape shape, Tone tone, double height, double flat, double wide, double strong, int chips) {
+    public static void wave(Vec3 middle, Vec3 ahead, Wave.Shape shape, Tone tone, double height, double flat, double wide, double strong, int chips) {
         double seed = some() * 90.0D;
         double life = (shape.far() - shape.from()) / shape.speed() + 3.0D;
         boolean whole = shape.half() >= 179.0D;
@@ -395,7 +395,7 @@ final class Shapes {
     // ---------------------------------------------------------------- ice, earth
 
     /** Ice bursts: splinters fly, flakes hang in the air, mist rolls out along the ground. */
-    static void iceBurst(Vec3 place, double big, int mist) {
+    public static void iceBurst(Vec3 place, double big, int mist) {
         double fast = Math.sqrt(big);
         for (int i = 0; i < many(12.0D * big); i++) {
             Vec3 way = new Vec3(both(), some() * 0.9D + 0.25D, both()).normalize();
@@ -412,7 +412,7 @@ final class Shapes {
     }
 
     /** Lumps of a block that are blown out of the ground, fall back and lie there for a moment. */
-    static void lumps(Vec3 place, int count, double size, double up, double out, double from, ResourceLocation block) {
+    public static void lumps(Vec3 place, int count, double size, double up, double out, double from, ResourceLocation block) {
         for (int i = 0; i < many(count); i++) {
             Vec3 way = around(some() * Mth.TWO_PI);
             Vec3 speed = way.scale(out * (0.4D + some())).add(0.0D, up * (0.6D + 0.6D * some()), 0.0D);
@@ -429,14 +429,14 @@ final class Shapes {
         }
     }
 
-    static void lump(Canvas canvas, Vec3 place, double size, double turned, double seed, ResourceLocation block) {
+    public static void lump(Canvas canvas, Vec3 place, double size, double turned, double seed, ResourceLocation block) {
         Turn turn = Turn.y(seed * 360.0D + turned * 17.0D).times(Turn.x(turned * (14.0D + 20.0D * seed)));
         int light = canvas.lightAt(place.add(0.0D, 0.3D, 0.0D));
         canvas.box(place, turn, new Vec3(size, size * 0.72D, size * 0.85D), Canvas.sprite(block), 0xFFFFFF, block == Canvas.ICE ? Canvas.icy(light) : light, seed);
     }
 
     /** The block that the ground there is made of, as a picture. */
-    static ResourceLocation earthAt(Vec3 place) {
+    public static ResourceLocation earthAt(Vec3 place) {
         ClientLevel level = RunicEffects.level();
         if (level != null) {
             BlockState ground = level.getBlockState(new BlockPos(place.x, place.y - 0.2D, place.z));
@@ -450,7 +450,7 @@ final class Shapes {
     // ---------------------------------------------------------------- fire
 
     /** A flame that stands on the ground for a while. */
-    static void flame(Vec3 place, double life, double height, double width) {
+    public static void flame(Vec3 place, double life, double height, double width) {
         int shift = random().nextInt(100);
         RunicEffects.solid(life, 0.0D, (canvas, age, part) -> {
             double grown = Curves.smooth(age / 2.5D) * Curves.smooth((1.0D - part) * 4.0D);
@@ -459,7 +459,7 @@ final class Shapes {
     }
 
     /** An explosion of fire as in the game: the one of the fire wheel, and on top of it a crown of burning lines, sparks and light. */
-    static void inferno(LivingEntity owner, Vec3 ground, double size, double dense, double steep, Vec3 way) {
+    public static void inferno(LivingEntity owner, Vec3 ground, double size, double dense, double steep, Vec3 way) {
         ClientLevel level = RunicEffects.level();
         if (level == null) {
             return;
@@ -477,7 +477,7 @@ final class Shapes {
     }
 
     /** Where something is that was thrown and arrives after so many ticks. */
-    static Vec3 thrown(Vec3 from, Vec3 to, double arrives, double age) {
+    public static Vec3 thrown(Vec3 from, Vec3 to, double arrives, double age) {
         double gravity = 0.055D;
         double part = age / arrives;
         double up = gravity * arrives * arrives * 0.5D / arrives;
@@ -485,7 +485,7 @@ final class Shapes {
     }
 
     /** A streamer of fire that shoots up, bends over and comes down. */
-    static void streamer(Vec3 from, Vec3 to, int arrives, double width, double length) {
+    public static void streamer(Vec3 from, Vec3 to, int arrives, double width, double length) {
         double seed = some() * 60.0D;
         RunicEffects.solid(arrives + 3.0D, 0.0D, (canvas, age, part) -> {
             double head = Math.min(age, arrives);
@@ -506,7 +506,7 @@ final class Shapes {
     // ---------------------------------------------------------------- spears
 
     /** A whole spear that flies. */
-    static void spear(Canvas canvas, Vec3 tip, Vec3 way, double spin) {
+    public static void spear(Canvas canvas, Vec3 tip, Vec3 way, double spin) {
         Vec3 place = tip.subtract(way.scale(0.75D)).subtract(canvas.view.eye);
         PoseStack poseStack = canvas.view.poseStack;
         poseStack.pushPose();
@@ -516,11 +516,11 @@ final class Shapes {
         poseStack.popPose();
     }
 
-    static Vec3 middle(LivingEntity target) {
+    public static Vec3 middle(LivingEntity target) {
         return target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
     }
 
-    static Vec3 ahead(float yaw) {
+    public static Vec3 ahead(float yaw) {
         return Wielder.ahead(yaw);
     }
 }
