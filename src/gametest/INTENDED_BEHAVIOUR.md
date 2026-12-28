@@ -226,7 +226,7 @@ All numbers are for the default settings.
 What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common. What only one of them does stands in its own section below.
 
 - **MB-1** Each of them comes out of a spawn egg, and only out of that: they live nowhere in the world yet. *(Decision)*
-- **MB-2** It introduces itself first. Until that is over it cannot be hurt and does not attack, and its boss bar fills. Then the bar shows its health, and the name of a name tag. *(Decision)*
+- **MB-2** It introduces itself first. Until that is over it cannot be hurt, pushed or stunned and does not attack, and its boss bar fills. Then the bar shows its health, and the name of a name tag. *(Decision)*
 - **MB-3** Then it attacks players on sight, one move after the other. Every move plays out to its end, and its blows land when they do in its animation. *(Decision)*
 - **MB-4** A move lasts exactly as long as its animation, which has the times of the original games, so that their sounds fit. *(Decision)*
 - **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. *(Decision)*

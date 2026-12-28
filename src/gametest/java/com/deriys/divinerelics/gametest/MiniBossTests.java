@@ -25,6 +25,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
@@ -99,6 +101,9 @@ public class MiniBossTests {
             arena.expect(boss.isDoing(BossMove.INTRO) && !boss.isIntroduced(), name + " is not introducing itself");
             boss.hurt(DamageSource.GENERIC, 10.0F);
             arena.expectNear(boss.getHealth(), boss.getMaxHealth(), 0.01D, name + "'s health when struck during its introduction");
+            boss.knockback(2.0D, 1.0D, 0.0D);
+            arena.expectNear(boss.getDeltaMovement().horizontalDistance(), 0.0D, 0.01D, "how fast " + name + " is pushed during its introduction");
+            arena.expect(!boss.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100)), name + " can be slowed down during its introduction");
         });
         arena.after(lasts + 5, () -> {
             arena.expect(boss.isIntroduced(), name + " has not finished its introduction in time");

@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -444,6 +445,19 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     protected SoundEvent getDeathSound() {
         return null;
+    }
+
+    /** Until it has introduced itself nothing gets hold of it, no push and no effect. */
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (this.isIntroduced()) {
+            super.knockback(strength, x, z);
+        }
+    }
+
+    @Override
+    public boolean canBeAffected(@NotNull MobEffectInstance effect) {
+        return this.isIntroduced() && super.canBeAffected(effect);
     }
 
     /** Whoever was killed by another mini boss leaves nothing behind, neither things nor experience, even if a player had struck them before. */
