@@ -60,6 +60,11 @@ final class Strike {
         return true;
     }
 
+    /** Whether the fork hits the forearm in the pictures after this tick, no matter whether the server has answered. */
+    boolean lands() {
+        return this.age(0.0F) == SoundWave.STRIKES;
+    }
+
     /** How many ticks the click is ago. */
     double age(float partialTick) {
         return Math.max(0.0D, this.ticks - 1.0D + partialTick);

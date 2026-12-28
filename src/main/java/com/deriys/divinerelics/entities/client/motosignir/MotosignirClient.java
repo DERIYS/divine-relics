@@ -4,6 +4,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.CameraShake;
 import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
@@ -47,19 +48,23 @@ import java.util.WeakHashMap;
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
 public final class MotosignirClient {
-    /** Where the prongs meet the forearm: to the left, up and ahead of a player's feet, and to the right, up and ahead of the own eyes. */
+    /** Where the prongs meet the forearm: to the left, up and ahead of a player's feet. */
     private static final Vec3 STRUCK = new Vec3(0.231D, 1.300D, 0.696D);
-    private static final Vec3 STRUCK_IN_OWN_VIEW = new Vec3(-0.104D, -0.179D, -1.060D);
     /** So much lower that is while a player sneaks. */
     private static final double LOWER_WHILE_SNEAKING = 0.37D;
+    private static final double FLASH = 3.4D;
     private static final double OWN_SPARKS = 0.55D;
+    /** In the own view the fork bounces off so quickly that a longer light would hang in the air alone. */
+    private static final double OWN_FLASH = 1.7D;
+    /** How much the own view jolts at the hit, see {@link CameraShake}. */
+    private static final float JOLT = 0.35F;
     /** How far down the game takes something in the own view while it changes to it, and how far it has to go to be out of the picture. */
     private static final double LOWERED = 0.6D;
     private static final double SINKS = 1.2D;
 
     private static final Map<Player, Strike> STRIKES = new WeakHashMap<>();
     /** The sparks of the own strike, in front of the own eyes. */
-    private static Sparks ownSparks = new Sparks(OWN_SPARKS);
+    private static Sparks ownSparks = new Sparks(OWN_SPARKS, OWN_FLASH);
     /** How far the game had lowered the fork before it was struck. */
     private static double lowered;
     /** How far what is in the main hand has been pushed down in this picture. */
@@ -79,7 +84,7 @@ public final class MotosignirClient {
         STRIKES.remove(player); // the old one may belong to somebody who only looks like this player
         STRIKES.put(player, strike);
         if (player == Minecraft.getInstance().player) {
-            ownSparks = new Sparks(OWN_SPARKS);
+            ownSparks = new Sparks(OWN_SPARKS, OWN_FLASH);
         }
         return strike;
     }
@@ -120,6 +125,9 @@ public final class MotosignirClient {
             return;
         }
         strike.tick();
+        if (strike.lands() && player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson() && player.isAlive() && holdsIt(player, strike) && isOwnViewFree(player)) {
+            CameraShake.start(player.getEyePosition(), JOLT);
+        }
         if (player.isAlive() && strike.releases()) {
             RingingShell.start(player.position(), strike.radius());
             if (holdsIt(player, strike) && !player.isInvisible()) {
@@ -136,7 +144,7 @@ public final class MotosignirClient {
         Vec3 struck = Lying.of(player, 1.0F).place(ForkPose.mirrored(STRUCK, arm(player, strike.hand) == HumanoidArm.LEFT));
         Vec3 place = player.position().add(Turn.y(-player.yBodyRot).apply(struck)).subtract(0.0D, player.isCrouching() ? LOWER_WHILE_SNEAKING : 0.0D, 0.0D);
         if (RunicEffects.isNear(place)) {
-            Sparks sparks = new Sparks(1.0D);
+            Sparks sparks = new Sparks(1.0D, FLASH);
             RunicEffects.light(Sparks.LIFE, 1.0D, (canvas, age, part) -> {
                 if (!canvas.view.isThrough(player)) {
                     sparks.draw(GoldBrush.of(canvas), place, age);
@@ -221,6 +229,11 @@ public final class MotosignirClient {
 
     // ---------------------------------------------------------------- through one's own eyes
 
+    /** Whether the own strike can be seen, or something else has the own view. */
+    private static boolean isOwnViewFree(Player player) {
+        return !player.isScoping() && !RunicClient.isPosing(player);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onHand(RenderHandEvent event) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -231,7 +244,7 @@ public final class MotosignirClient {
         }
         pushedDown = 0.0D;
         Strike strike = strikeOf(player);
-        if (strike == null || !strike.isMoving(event.getPartialTick()) || player.isScoping() || RunicClient.isPosing(player)) {
+        if (strike == null || strike.age(event.getPartialTick()) >= OwnStrike.LENGTH || !isOwnViewFree(player)) {
             if (isFork(event.getItemStack())) {
                 lowered = event.getEquipProgress();
             }
@@ -239,7 +252,7 @@ public final class MotosignirClient {
         }
         double ticks = strike.age(event.getPartialTick());
         if (event.getHand() != strike.hand) {
-            double down = SINKS * Curves.smooth(ForkMove.otherArmCounts(ForkMove.moment(ticks))); // that hand has something else to do
+            double down = SINKS * OwnStrike.otherHandIsAway(ticks); // that hand has something else to do
             poseStack.translate(0.0D, -down, 0.0D);
             pushedDown = isMainHand ? down : 0.0D;
         } else if (isFork(event.getItemStack())) {
@@ -253,8 +266,8 @@ public final class MotosignirClient {
 
     private static void drawOwn(PoseStack poseStack, MultiBufferSource buffers, LocalPlayer player, Strike strike, ItemStack fork, double ticks, int light) {
         boolean leftHanded = arm(player, strike.hand) == HumanoidArm.LEFT;
-        Vec3 fist = ForkMove.ownOtherFist(ForkMove.moment(ticks));
-        if (ForkMove.isInSight(fist)) {
+        Vec3 fist = OwnStrike.otherFist(ticks);
+        if (OwnStrike.isInSight(fist)) {
             Vec3 arm = fist.subtract(PlayerPose.ownShoulder(false, fist.y)).normalize();
             Vec3 shoulder = fist.subtract(arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
             PlayerPose.drawOwnArm(poseStack, buffers, player, inView(shoulder, leftHanded), inView(arm, leftHanded), leftHanded, isSlim(player), ItemStack.EMPTY, light);
@@ -263,14 +276,14 @@ public final class MotosignirClient {
         PoseStack hand = new PoseStack();
         hand.translate(leftHanded ? -0.56D : 0.56D, -0.52D - LOWERED * lowered * (1.0D - Curves.smooth(ticks / 2.0D)), -0.72D);
         WeaponGrip rest = WeaponGrip.ofGame(hand, model.getTransforms().getTransform(leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND), leftHanded, ForkPose.GRIP);
-        ForkPose.inOwnView(rest, ticks, leftHanded).draw(poseStack, buffers, fork, model, ForkPose.GRIP, light);
+        OwnStrike.fork(rest, ticks, leftHanded).draw(poseStack, buffers, fork, model, ForkPose.GRIP, light);
         double since = ticks - SoundWave.STRIKES;
         if (since >= 0.0D && since < Sparks.LIFE && !strike.waitsForAnswer()) {
             if (buffers instanceof MultiBufferSource.BufferSource source) {
                 source.endBatch(); // the light belongs in front of the fork
             }
             GoldBrush brush = new GoldBrush(buffers, poseStack.last().pose(), Vec3.ZERO, new Vec3(-1.0D, 0.0D, 0.0D), new Vec3(0.0D, 1.0D, 0.0D), false);
-            ownSparks.draw(brush, ForkPose.mirrored(STRUCK_IN_OWN_VIEW, leftHanded), since);
+            ownSparks.draw(brush, ForkPose.mirrored(OwnStrike.SPARKS, leftHanded), since);
         }
     }
 
