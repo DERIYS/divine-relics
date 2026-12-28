@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -195,6 +196,9 @@ public abstract class BossShow<T extends MiniBoss> {
         if (this.shownMove != this.boss.getMoveStart() || tick - this.shownTick > LONGEST_GAP) {
             this.shownMove = this.boss.getMoveStart();
             this.shownTick = tick <= LONGEST_GAP ? -1 : tick - 1; // what happened before it could be seen is not made up for
+            if (move.isRed() && this.shownTick < 0) { // as with Thor: no shield helps
+                this.boss.level.addParticle(DRParticles.THOR_WARNING.get(), true, this.boss.getX(), this.boss.getY() + this.boss.getBbHeight() * 0.7D, this.boss.getZ(), 0.0D, 0.0D, 0.0D);
+            }
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
         while (this.shownTick < Math.min(tick, move.getDuration())) {
