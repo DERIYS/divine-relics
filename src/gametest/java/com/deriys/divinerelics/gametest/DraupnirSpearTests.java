@@ -323,23 +323,28 @@ public class DraupnirSpearTests {
         traveller.setNoGravity(true); // hovers far away
         throwSpears(arena, wielder, arena.at(0, 0, 3), 1, () -> arena.after(10, () -> {
             wielder.swing(InteractionHand.MAIN_HAND);
-            arena.expect(onlooker.messages(SpearStrikeS2CPacket.class).isEmpty(), "Neither a throw nor a hit is a blow on the ground");
+            arena.expect(strikesOf(wielder, onlooker).isEmpty(), "Neither a throw nor a hit is a blow on the ground");
             wielder.setShiftKeyDown(true);
             arena.after(2, () -> {
                 wielder.rightClick();
                 int click = arena.time();
                 wielder.release();
                 wielder.setShiftKeyDown(false);
-                List<SpearStrikeS2CPacket> seen = onlooker.messages(SpearStrikeS2CPacket.class);
+                List<SpearStrikeS2CPacket> seen = strikesOf(wielder, onlooker);
                 arena.expect(seen.size() == 1 && seen.get(0).playerId() == wielder.getId(), "The onlooker should see one blow by the wielder at the moment of the click, but was told about " + seen.size());
-                arena.expect(wielder.messages(SpearStrikeS2CPacket.class).isEmpty(), "The wielder's own game strikes by itself and should not be told, or it would do it twice");
-                arena.expect(traveller.messages(SpearStrikeS2CPacket.class).isEmpty(), "Nobody 200 blocks away needs to know");
+                arena.expect(strikesOf(wielder, wielder).isEmpty(), "The wielder's own game strikes by itself and should not be told, or it would do it twice");
+                arena.expect(strikesOf(wielder, traveller).isEmpty(), "Nobody 200 blocks away needs to know");
                 arena.when(() -> thrownSpears(arena).isEmpty(), () -> {
                     arena.expectNear(arena.time() - click, 10, 0, "Ticks from the click to the first explosion");
                     arena.succeed();
                 });
             });
         }));
+    }
+
+    /** What {@code viewer} was told of this player's blows on the ground. One also hears of those in the arena next door. */
+    private static List<SpearStrikeS2CPacket> strikesOf(TestPlayer wielder, TestPlayer viewer) {
+        return viewer.messages(SpearStrikeS2CPacket.class).stream().filter(strike -> strike.playerId() == wielder.getId()).toList();
     }
 
     /**
