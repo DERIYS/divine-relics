@@ -171,6 +171,34 @@ public class MiniBossTests {
     }
 
     /**
+     * WHAT: When a boss that can climb a whole block leaps up a step, it climbs it on the screen of a player at the same time.
+     * WHY: MB-13.
+     * HOW: A ledge begins two blocks ahead of the Traveller. In the leap he may never be farther than a third of a block from where the animation wants him.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBossLeap_climbsAStepOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -6; z <= 0; z++) {
+                arena.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, -8);
+        boss.maxUpStep = 1.0F;
+        BossMove slam = boss.findMove("slam_attack");
+        double from = boss.getZ();
+        leapOnAScreen(arena, boss, null, 0.34D, (screen, i) -> {
+            screen.maxUpStep = 1.0F;
+            if (screen.getMove() == slam) {
+                arena.expectNear(screen.getZ() - from, slam.ahead((int) screen.getMoveTick(0.0F) + 1), 0.34D, "how far he has leapt up the step on the screen of a player");
+            }
+            if (i == 40) {
+                arena.expectNear(arena.relative(boss.position()).y, 1.0D, 0.01D, "how high he stands on the server, or this tests nothing");
+            }
+        });
+    }
+
+    /**
      * WHAT: When it still turns shortly before it leaps, it leaps the right way on the screen of a player as well.
      * WHY: MB-13.
      * HOW: The husk he aims at is moved aside in every tick until he takes off. After the leap he may not slide more than a third of a block on the screen.
