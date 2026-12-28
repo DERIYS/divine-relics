@@ -1,10 +1,12 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -18,17 +20,21 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.ToolActions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class GuardianShield extends ShieldItem {
     /** Attackers who shoot or cast from further away than this many blocks are not hurt by a parry. */
     public static final double PARRY_REACH = 6.0D;
+    /** Whoever looks down more steeply than this (almost 60 degrees) falls onto the raised shield. */
+    private static final double STEEPEST_LOOK_THAT_HURTS = -0.85D;
 
     public GuardianShield(Properties p_41383_) {
         super(p_41383_);
@@ -38,6 +44,17 @@ public class GuardianShield extends ShieldItem {
     @Override
     public boolean canPerformAction(ItemStack stack, ToolAction toolAction) {
         return ToolActions.DEFAULT_SHIELD_ACTIONS.contains(toolAction) || super.canPerformAction(stack, toolAction);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Nullable
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) {
+                return ShieldClient.armPose(holder, hand);
+            }
+        });
     }
 
     @Override
@@ -95,6 +112,16 @@ public class GuardianShield extends ShieldItem {
     public static boolean stopsSplash(Player player, ThrownPotion potion) {
         Entity thrower = potion.getOwner();
         return isRaised(player) && (isInFront(player, potion.position()) || thrower != null && isInFront(player, thrower.position()));
+    }
+
+    /** Whether the player holds the Guardian Shield up. It needs a moment until it protects, see {@link #isRaised}. */
+    public static boolean isHeldUp(Player player) {
+        return player.isUsingItem() && player.getUseItem().getItem() instanceof GuardianShield;
+    }
+
+    /** Whether the player holds the Guardian Shield towards the ground: then it takes the damage of a fall. */
+    public static boolean isHeldAgainstTheGround(Player player) {
+        return isHeldUp(player) && player.getLookAngle().y < STEEPEST_LOOK_THAT_HURTS;
     }
 
     private static boolean isRaised(Player player) {

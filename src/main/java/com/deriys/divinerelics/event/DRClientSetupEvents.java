@@ -4,6 +4,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.blades.BladeModel;
 import com.deriys.divinerelics.entities.client.blades.BladesHud;
 import com.deriys.divinerelics.entities.client.render.HammerInHandModel;
+import com.deriys.divinerelics.entities.client.shield.ShieldModel;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.entities.client.render.WeaponRunes;
 import com.deriys.divinerelics.entities.client.runic.RunicHud;
@@ -49,10 +50,11 @@ public class DRClientSetupEvents {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "runic_attacks", RunicHud::render);
     }
 
-    /** Lets the hammer be held in another way during a flight; the model itself stays the same. */
+    /** Lets the hammer be held in another way during a flight, and the shield open on the arm; the models themselves stay the same. */
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.BakingCompleted event) {
         event.getModels().computeIfPresent(new ModelResourceLocation(DRItems.MJOLNIR.getId(), "inventory"), (name, model) -> new HammerInHandModel(model));
+        event.getModels().computeIfPresent(new ModelResourceLocation(DRItems.GUARDIAN_SHIELD.getId(), "inventory"), (name, model) -> new ShieldModel(model));
     }
 
     @SubscribeEvent

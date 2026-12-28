@@ -107,7 +107,7 @@ public final class HeadFirst {
     }
 
     /** Lays the player down who is drawn next. */
-    FlightTilt lay(PoseStack poseStack, HumanoidModel<?> model, Player player, float partialTick) {
+    public FlightTilt lay(PoseStack poseStack, HumanoidModel<?> model, Player player, float partialTick) {
         if (this.isDiving() && model.crouching) {
             // Diving players hold the key for sneaking. Minecraft would bend their back and push their legs aside, and it has already lowered them.
             model.crouching = false;

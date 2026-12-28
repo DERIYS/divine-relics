@@ -11,7 +11,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
-| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
+| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 21 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
@@ -249,6 +249,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `guardianShield_parriesMagic` | Magic can be parried too: raised just before evoker fangs bite, the shield saves the player and strikes back at an evoker close by. | GS-2 GS-3 |
 | ✔ | `guardianShield_parryDoesNotReachFarArchers` | Parrying an arrow protects the player, but only an archer close by feels the parry. One far away is left alone. | GS-10 |
 | ✔ | `guardianShield_isLoweredByAParryAndReadyAgain` | After a parry the shield goes down by itself, and can be raised again right away, even for a second parry. A normal block does not lower it. | GS-7 |
+| ✔ | `guardianShield_everybodySeesAParry` | A parry is shown to the player and to everybody who can see them, once, also a parry of magic or of two hits at once. A hit that is only blocked is not. | GS-12 |
 | ✔ | `guardianShield_opensAsFastAsAnOrdinaryShield` | The Guardian Shield protects at least as soon after the right-click as an ordinary shield. | GS-8 |
 | ✔ | `guardianShield_absorbsFallsWhenLookingDown` | Falling with the raised shield does no damage while looking down, no matter how high. Looking ahead, or without the shield, the fall hurts as always. | GS-6 |
 | ✔ | `offhandShield_protectsNextToARelicWeapon` | With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, both an ordinary shield and the Guardian Shield in the off hand can be raised and protect. | GS-9 |

@@ -9,6 +9,7 @@ import com.deriys.divinerelics.entities.client.particle.SpearBlast;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
+import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.items.Motosignir;
@@ -45,6 +46,13 @@ public final class DRClientPacketHandler {
 
     public static void handleStopShieldUse() {
         DRClientGameEvents.interruptShieldUse();
+    }
+
+    public static void handleShieldParry(int playerId) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            ShieldClient.hearParry(player);
+        }
     }
 
     public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {

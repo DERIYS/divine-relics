@@ -4,6 +4,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.FlightWind;
 import com.deriys.divinerelics.entities.client.Gradual;
 import com.deriys.divinerelics.entities.client.PlayerPose;
+import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.flight.FlightPath;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRParticles;
@@ -91,7 +92,7 @@ public final class HammerFlightView {
         this.body.head(flight == null ? null : flight.heading());
         boolean dives = kind == HammerFlight.Kind.DIVE;
         boolean headFirst = powered || dives;
-        this.body.tick(headFirst, dives, kind == HammerFlight.Kind.SAIL ? 0.3F : 0.0F);
+        this.body.tick(headFirst, dives, kind == HammerFlight.Kind.SAIL && !ShieldClient.isFalling(player) ? 0.3F : 0.0F);
         this.swing(player, dives);
         if (headFirst) {
             this.body.turnBody(player);

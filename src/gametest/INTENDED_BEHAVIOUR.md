@@ -145,6 +145,9 @@ All numbers are for the default settings.
 - **GS-8** It opens quicker than, or as quick as, a normal shield. *(Guide: "in a heartbeat")*
 - **GS-9** With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, any shield in the off hand can be raised with its own key. *(Changes, Text)*
 - **GS-10** Arrows, potions and spells can be parried too, but the attacker only feels it if close by (up to 6 blocks). *(Decision; the 6 blocks were chosen while writing the code)*
+- **GS-11** Raised, the shield opens on the arm within a quarter of a second, which is about the moment in which it begins to protect: a bar shoots out, and both halves of the disc sweep round like the hands of a clock. Lowered, it folds just as fast where it can be seen, and only then the arm goes down with it. However quickly it is raised and lowered, neither the arm nor the shield jumps. Players see their own hand and forearm in it. *(Decision)*
+- **GS-12** A parry strikes the weapon aside: the arm swings the shield out to the side on which it is held, its face first, and a few golden sparks fly. Everybody who sees the player sees it, and nobody sees it when a hit is only blocked. *(Decision)*
+- **GS-13** Whoever falls onto the shield as in GS-6, and deeper than three blocks, falls head first behind it with the arm stretched out, as in a dive with Mjölnir (MJ-26) but without lightning. Looking up, lowering the shield or landing puts them back on their feet. How fast and where they fall does not change. *(Decision)*
 
 ## Heimdall's Gauntlet (HG)
 

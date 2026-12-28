@@ -2,7 +2,7 @@ package com.deriys.divinerelics.flight;
 
 import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
-import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.Mjolnir;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -63,7 +63,7 @@ public final class HammerDive {
             mjolnir.setRiptideFlying(itemStack, false);
         }
         // Also with Mjölnir in the other hand, as long as this was an ordinary fall.
-        if (!landedWithMjolnir && player.getUseItem().is(DRItems.GUARDIAN_SHIELD.get()) && player.getLookAngle().y < -0.85D) {
+        if (!landedWithMjolnir && GuardianShield.isHeldAgainstTheGround(player)) {
             breakTheFall(player, event);
         }
     }

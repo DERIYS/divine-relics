@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.core.networking.packets.ShieldParryS2CPacket;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRItems;
@@ -27,6 +28,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import com.deriys.divinerelics.init.DRSounds;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The Guardian Shield: blocking, protection against magic, parrying, soft landings, and raising a shield from the off hand
@@ -466,6 +470,47 @@ public class GuardianShieldTests {
         arena.after(ONLY_BLOCKING + 9 + 8, () -> {
             second.doHurtTarget(parrying);
             arena.expect(parrying.getHealth() == 20 && second.getHealth() < 40, "The second hit should be parried as well; player health " + parrying.getHealth() + ", attacker lost " + (40 - second.getHealth()));
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: A parry is shown to the player and to everybody who can see them, once, also a parry of magic or of two hits at once. A hit that is only blocked is not.
+     * WHY: GS-12 (Decision).
+     * HOW: One player parries the hits of two husks in the same moment, one parries evoker fangs, another one raised the shield too early and only blocks, and a fourth one looks on.
+     * The movement itself exists only in the players' own games and is covered by unit tests; here all four must be told about each parry exactly once, and nobody about the block.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void guardianShield_everybodySeesAParry(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer parrying = arena.player("parrying", -3, 0, 0);
+        TestPlayer blocking = arena.player("blocking", 3, 0, 0);
+        TestPlayer bewitched = arena.player("bewitched", 0, 0, 0);
+        TestPlayer onlooker = arena.player("onlooker", 0, 0, -4);
+        Husk first = arena.dummy(-3, 0, 1.5, 40);
+        Husk atOnce = arena.dummy(-2, 0, 1.5, 40);
+        Husk other = arena.dummy(3, 0, 1.5, 40);
+        Mob evoker = arena.passive(EntityType.EVOKER, 0, 0, 3);
+        raise(blocking, DRItems.GUARDIAN_SHIELD.get());
+        arena.after(ONLY_BLOCKING, () -> {
+            raise(parrying, DRItems.GUARDIAN_SHIELD.get());
+            Vec3 pos = arena.at(0, 0, 0.6);
+            arena.add(new EvokerFangs(arena.level(), pos.x, pos.y, pos.z, 0, 0, evoker));
+        });
+        arena.after(ONLY_BLOCKING + 1, () -> raise(bewitched, DRItems.GUARDIAN_SHIELD.get())); // the fangs bite 8 ticks after they appeared
+        arena.after(ONLY_BLOCKING + 8, () -> {
+            first.doHurtTarget(parrying);
+            atOnce.doHurtTarget(parrying);
+            other.doHurtTarget(blocking);
+            arena.expect(first.getHealth() < 40 && atOnce.getHealth() < 40 && other.getHealth() == 40, "Set-up: the first two hits should be parried, the third one not");
+        });
+        arena.after(ONLY_BLOCKING + 16, () -> {
+            arena.expect(evoker.getHealth() < evoker.getMaxHealth(), "Set-up: the fangs should be parried as well");
+            List<Integer> all = Stream.of(parrying.getId(), bewitched.getId()).sorted().toList();
+            for (TestPlayer player : new TestPlayer[]{parrying, blocking, bewitched, onlooker}) {
+                List<Integer> parries = player.messages(ShieldParryS2CPacket.class).stream().map(ShieldParryS2CPacket::playerId).sorted().toList();
+                arena.expect(parries.equals(all), player.getScoreboardName() + " should be told once about the parries of the players " + all + ", but was told about " + parries);
+            }
             arena.succeed();
         });
     }

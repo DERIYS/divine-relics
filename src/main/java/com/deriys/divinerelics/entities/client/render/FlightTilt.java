@@ -17,7 +17,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * @param waist   how high the waist is above the player's feet
  */
 @OnlyIn(Dist.CLIENT)
-record FlightTilt(Vector3f axis, float degrees, double waist) {
+public record FlightTilt(Vector3f axis, float degrees, double waist) {
     /** The waist of somebody who stands, and of somebody who is pulled along. */
     static final double STANDING = 0.95D;
     private static final double PULLED = 0.4D;
