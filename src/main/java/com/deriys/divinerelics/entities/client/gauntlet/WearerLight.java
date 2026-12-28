@@ -5,6 +5,7 @@ import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -32,6 +33,7 @@ record WearerLight(BladesFire.View view, BifrostBrush brush, Wearer wearer, bool
     private static final double[] EYES_LAG = {0.0D, 0.8D, 1.6D, 2.4D, 3.2D};
     private static final double WAIST = 1.05D;
     private static final double CHEST = 1.15D;
+    private static final double TALL = 1.8D;
     /** An old picture is of no use. */
     private static final double OLD = 1.0D;
     /** The blow carries what it hits so far along. */
@@ -46,8 +48,8 @@ record WearerLight(BladesFire.View view, BifrostBrush brush, Wearer wearer, bool
         List<LightFigures.Ghost> ghosts = new ArrayList<>();
         this.wearer.dodges().forEach(dodge -> this.staysBehind(ghosts, dodge, now - dodge.time()));
         double shines = this.wearer.shines(now);
-        if (figure != null && shines > 0.02D) {
-            this.edges(ghosts, figure, shines, now);
+        if (figure != null) {
+            this.edges(ghosts, figure, shines * this.near(figure.feet()), now);
         }
         LightFigures.draw(this.view, ghosts);
         for (Dodge dodge : this.wearer.dodges()) {
@@ -61,6 +63,12 @@ record WearerLight(BladesFire.View view, BifrostBrush brush, Wearer wearer, bool
             }
             BifrostEffects.eyes(this.brush, heads, shines);
         }
+    }
+
+    /** A figure of light right in front of the eyes, or around them, would block the sight. */
+    private double near(Vec3 feet) {
+        Vec3 closest = new Vec3(feet.x, Mth.clamp(this.view.eye.y, feet.y, feet.y + TALL), feet.z);
+        return Curves.smooth((closest.distanceTo(this.view.eye) - 0.95D) / 0.35D);
     }
 
     /** Edges like light in glass, which stream after whoever moves. */
@@ -81,11 +89,6 @@ record WearerLight(BladesFire.View view, BifrostBrush brush, Wearer wearer, bool
     }
 
     // ---------------------------------------------------------------- a dodge
-
-    /** A picture right in front of the own eyes would block the sight. */
-    private double near(Vec3 place) {
-        return this.view.firstPerson ? Curves.smooth((place.subtract(this.view.eye).horizontalDistance() - 0.95D) / 0.35D) : 1.0D;
-    }
 
     /** The picture that is hit instead of the wearer, and crumbles away. */
     private void staysBehind(List<LightFigures.Ghost> ghosts, Dodge dodge, double ticks) {

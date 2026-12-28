@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundCooldownPacket;
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument;
@@ -34,6 +35,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -697,6 +699,48 @@ public class HeimdallGauntletTests {
         }, arena::succeed);
     }
 
+    /**
+     * WHAT: Whoever is hit in the middle of a jump does not dodge over a fence or a wall that they could not jump over.
+     * WHY: HG-10 (Decision).
+     * HOW: One wearer jumps in a pen of fences, one in a cell of iron bars two blocks high without a roof. They are hit 18 times from all sides, at different moments of the jump. They must never
+     * get out.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void heimdallGauntlet_neverDodgesOverWallsInAJump(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int round = 0; round < 2; round++) { // the second time everything connects to its neighbours
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    if (x != 0 || z != 0) {
+                        connected(arena, x - 6, 0, z, Blocks.OAK_FENCE);
+                        connected(arena, x + 6, 0, z, Blocks.IRON_BARS);
+                        connected(arena, x + 6, 1, z, Blocks.IRON_BARS);
+                    }
+                }
+            }
+        }
+        TestPlayer[] wearers = {wearer(arena, "penned", -6, 0, 0), wearer(arena, "caged", 6, 0, 0)};
+        Husk attacker = attacker(arena);
+        repeat(arena, 18, 13, i -> {
+            for (TestPlayer wearer : wearers) {
+                wearer.jumpFromGround();
+                wearer.movesItself();
+            }
+            arena.after(3 + i % 6, () -> {
+                for (TestPlayer wearer : wearers) {
+                    arena.expect(!wearer.isOnGround(), "Set-up: the wearer should be in the air");
+                    hitFromSide(arena, attacker, wearer, i);
+                }
+            });
+        }, i -> {
+            for (int j = 0; j < 2; j++) {
+                Vec3 spot = arena.relative(wearers[j].position()).subtract(j == 0 ? -6 : 6, 0, 0);
+                arena.expect(Math.abs(spot.x) < 0.75 && Math.abs(spot.z) < 0.75, wearers[j].getName().getString() + ", dodge " + i + " in tick " + (3 + i % 6) + " of the jump led over the wall to " + spot);
+                putBack(arena, wearers[j], j == 0 ? -6 : 6, 0, 0);
+            }
+        }, arena::succeed);
+    }
+
     private static void connected(Arena arena, int x, int y, int z, Block block) {
         BlockPos pos = new BlockPos(arena.at(x, y, z));
         arena.level().setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(block.defaultBlockState(), arena.level(), pos));
@@ -808,6 +852,26 @@ public class HeimdallGauntletTests {
             arena.expect(user.packets(Packet.class).get(0) instanceof ClientboundCustomPayloadPacket, "The wearer should be told about the dodge before they are moved");
             user.removeAllEffects();
             arena.expect(onlooker.packets(ClientboundRemoveMobEffectPacket.class).stream().anyMatch(message -> message.getEntity(user.level) == user && message.getEffect() == DREffects.BIFROST_PROTECTION.get()), "An onlooker should be told that the protection is over");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: In another world the wearer's game still knows how long the gauntlet has to rest.
+     * WHY: HG-13 (Decision). The game forgets all cooldowns there, so the gauntlet would look ready although it is not.
+     * HOW: A player uses the gauntlet and goes into the Nether 100 ticks later. Their game must be told that 1100 ticks are left, and the server must not have forgotten it either.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 200)
+    public static void heimdallGauntlet_showsItsCooldownInAnotherWorld(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer user = wearer(arena, "user", 0, 0, 0);
+        arena.after(100, () -> {
+            user.clearMailbox();
+            user.travelTo(arena.level().getServer().getLevel(Level.NETHER), new Vec3(0, 200, 0));
+            List<ClientboundCooldownPacket> told = user.packets(ClientboundCooldownPacket.class).stream().filter(message -> message.getItem() == DRItems.HEIMDALL_GAUNTLET.get()).toList();
+            arena.expect(told.size() == 1 && Math.abs(told.get(0).getDuration() - 1100) <= 3, "The game should be told that 1100 ticks are left, but was told " + told.stream().map(ClientboundCooldownPacket::getDuration).toList());
+            arena.expect(user.getCooldowns().isOnCooldown(DRItems.HEIMDALL_GAUNTLET.get()), "The gauntlet should still have to rest");
+            user.leave();
             arena.succeed();
         });
     }

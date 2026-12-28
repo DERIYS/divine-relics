@@ -23,6 +23,8 @@ public final class Walking {
     private Vec3 place;
     private Vec3 speed = Vec3.ZERO;
     private int waits;
+    /** Whether they have moved by themselves since the last dodge. */
+    private boolean goesOn = true;
 
     Walking(Vec3 place) {
         this.place = place;
@@ -54,7 +56,10 @@ public final class Walking {
 
     void isPutAt(Vec3 place) {
         this.place = place;
-        this.waits = WAITS;
+        if (this.goesOn) { // whoever does not is not waiting for an answer, they have stopped
+            this.waits = WAITS;
+        }
+        this.goesOn = false;
     }
 
     void moved(Vec3 there) {
@@ -64,6 +69,7 @@ public final class Walking {
             return;
         }
         this.waits = 0;
+        this.goesOn |= step.length() >= STANDS && step.length() < JUMPS;
         this.place = there;
         if (step.length() < JUMPS) {
             this.speed = this.speed.lerp(step, SHARE);

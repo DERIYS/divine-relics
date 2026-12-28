@@ -20,8 +20,12 @@ public final class DodgeWay {
     static final double LONGEST = 2.0D;
     /** So many degrees are between two directions that are tried one after the other. */
     private static final double FAN = 22.5D;
-    /** How far a dodge may lead up: not at all, onto a slab, or onto a block. */
-    private static final double[] UP = {0.0D, 0.5625D, 1.0D};
+    /** How far a dodge may lead up: not at all, onto a carpet, a slab, or a block. */
+    private static final double[] UP = {0.0D, 0.0625D, 0.5625D, 1.0D};
+    /** So high above the ground the feet may get by that, also out of a jump. A fence is higher. */
+    private static final double HIGHEST = 1.0D;
+    private static final double LEANS = 0.05D;
+    private static final double A_LITTLE = 1.0E-4D;
     /** Whoever stands on the ground does so again afterwards, at most so much lower. Whoever is in the air stays there, but may have the ground so far below. */
     private static final double DOWN = 1.0625D;
     private static final double GROUND_BELOW = 2.0D;
@@ -112,26 +116,36 @@ public final class DodgeWay {
 
     /** The safe spot at the end of that way, or {@code null} if something is in between, if there is no room for the body, or no ground below it. */
     @Nullable
-    private static Vec3 spot(LivingEntity wearer, Vec3 way) {
-        AABB body = wearer.getBoundingBox().deflate(1.0E-4D); // whoever leans against a wall is not in it
+    private static Vec3 spot(LivingEntity wearer, Vec3 wished) {
+        AABB body = wearer.getBoundingBox();
+        boolean stands = wearer.isOnGround();
+        double height = stands ? 0.0D : falls(wearer, body, GROUND_BELOW);
         for (double up : UP) {
-            if (!wearer.getLevel().noCollision(wearer, body.expandTowards(0.0D, up, 0.0D))) {
-                return null; // something is above the head, and it will be there if they go up further
+            if (up > 0.0D && (up + height > HIGHEST || !wearer.getLevel().noCollision(wearer, body.deflate(A_LITTLE).expandTowards(0.0D, up, 0.0D)))) {
+                return null; // nobody can jump that high, or something is above the head
             }
-            if (!isFree(wearer, body.move(0.0D, up, 0.0D), way)) {
-                continue;
-            }
-            double down = up + (wearer.isOnGround() ? DOWN : GROUND_BELOW);
-            AABB there = wearer.getBoundingBox().move(way.x, up, way.z);
+            AABB lifted = body.move(0.0D, up, 0.0D);
+            Vec3 way = along(wearer, lifted, wished);
+            AABB there = lifted.move(way);
+            double down = up + (stands ? DOWN : GROUND_BELOW);
             double falls = falls(wearer, there, down);
             double middle = falls(wearer, there.deflate(there.getXsize() / 2.0D - MIDDLE, 0.0D, there.getZsize() / 2.0D - MIDDLE), down);
+            if (middle >= Math.min(down - A_LITTLE, falls + STEADY)) {
+                continue;
+            }
             Vec3 lands = wearer.position().add(way.x, up - falls, way.z);
-            Vec3 spot = wearer.isOnGround() || falls < up ? lands : wearer.position().add(way);
-            if (middle < Math.min(down - 1.0E-4D, falls + STEADY) && BifrostProtection.hasRoomFor(wearer, spot) && BifrostProtection.hasRoomFor(wearer, lands)) {
+            Vec3 spot = stands || falls < up ? lands : wearer.position().add(way);
+            if (isFree(wearer, lifted.deflate(A_LITTLE), way) && BifrostProtection.hasRoomFor(wearer, spot) && BifrostProtection.hasRoomFor(wearer, lands)) {
                 return spot;
             }
         }
         return null;
+    }
+
+    /** Whoever runs along a wall also leans against it a little. That must not keep them from dodging along it. */
+    private static Vec3 along(LivingEntity wearer, AABB body, Vec3 way) {
+        Vec3 slides = Entity.collideBoundingBox(wearer, way, body, wearer.getLevel(), List.of());
+        return slides.distanceTo(way) < LEANS ? slides : way;
     }
 
     /** How far this body would fall until it stands on something, at most {@code most}. */
@@ -151,7 +165,7 @@ public final class DodgeWay {
 
     private static boolean leadsThrough(LivingEntity wearer, Entity attacker, Vec3 way) {
         AABB body = attacker.getBoundingBox();
-        if (body.intersects(wearer.getBoundingBox().move(way))) {
+        if (body.intersects(wearer.getBoundingBox().move(way)) && !body.intersects(wearer.getBoundingBox())) {
             return true;
         }
         Vec3 from = wearer.getBoundingBox().getCenter();

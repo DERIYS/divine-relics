@@ -12,7 +12,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
-| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 25 |  |
+| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 27 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
@@ -280,10 +280,12 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `heimdallGauntlet_dodgesToWhereTheWearerWalks` | Whoever walks dodges to where they are walking, also past an attacker who stands in the way. | HG-10 |
 | ✔ | `heimdallGauntlet_dodgesStraightAsideWhenStanding` | Whoever stands dodges straight aside from the blow, now to the left and now to the right. | HG-10 |
 | ✔ | `heimdallGauntlet_neverDodgesThroughWalls` | A dodge never leads through a wall, not even a thin or a low one with room behind it. On slabs below a low ceiling the wearer dodges as well as anywhere else, and stays on the ground. | HG-10 HG-5 |
+| ✔ | `heimdallGauntlet_neverDodgesOverWallsInAJump` | Whoever is hit in the middle of a jump does not dodge over a fence or a wall that they could not jump over. | HG-10 |
 | ✔ | `heimdallGauntlet_neverDodgesThroughTheAttacker` | A dodge never leads through the attacker, not even if they touch the wearer already. | HG-10 |
 | ✔ | `heimdallGauntlet_neverDodgesIntoAHole` | A dodge never ends over a hole whose open trapdoor is no ground to stand on. | HG-5 |
 | ✔ | `heimdallGauntlet_makesNoPotionBubbles` | The protection and the speed make no potion bubbles, but their pictures are shown in the corner of the screen. | HG-11 |
 | ✔ | `heimdallGauntlet_everybodySeesProtectionAndDodges` | Everybody nearby is told when the protection begins and ends, and about every dodge before the wearer is somewhere else. | HG-12 |
+| ✔ | `heimdallGauntlet_showsItsCooldownInAnotherWorld` | In another world the wearer's game still knows how long the gauntlet has to rest. | HG-13 |
 
 ## Motosignir
 

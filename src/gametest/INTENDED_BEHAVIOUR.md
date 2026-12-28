@@ -160,7 +160,7 @@ All numbers are for the default settings.
 - **HG-10** Whoever walks dodges to where they are walking, whoever stands dodges straight aside. If there is no safe spot, it is the closest direction that has one. A dodge never leads through a wall or through the attacker. *(Decision)*
 - **HG-11** The effects of the gauntlet make no potion bubbles. *(Decision)*
 - **HG-12** Everybody nearby sees who is protected, and every dodge. *(Decision)*
-- **HG-13** The gauntlet is worn on the arm. Its light shows how much of the protection is left, and later how soon it can be used again; while something else is held, a small bridge beside the hotbar shows the protection. *(Decision)*
+- **HG-13** The gauntlet is worn on the arm. Its light shows how much of the protection is left, and later how soon it can be used again, also in another world; while something else is held, a small bridge beside the hotbar shows the protection. *(Decision)*
 
 ## Motosignir (MO)
 

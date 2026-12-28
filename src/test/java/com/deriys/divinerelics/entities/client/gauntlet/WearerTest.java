@@ -64,10 +64,13 @@ class WearerTest {
     @Test
     void afterAPortalTheRestOfTheProtectionIsStillTheRest() {
         Wearer wearer = new Wearer(null, true); // in the other world the player at this computer is a new one
-        wearer.tick(sight(100, 0.2D, true), 500.0D);
+        wearer.tick(sight(100, 0.0D, true), 500.0D); // and there the cooldown begins with what is left of it
         assertEquals(1.0D / 3.0D, wearer.left(500.0D), CLOSE);
         assertTrue(wearer.sinceClick(500.0D) >= GauntletMove.LENGTH, "nothing is switched on");
         assertTrue(wearer.shines(500.0D) > 0.9D);
+        wearer.tick(sight(0, 0.1D, true), 600.0D);
+        assertTrue(wearer.glow(0.1D, 600.0D).filled() < 0.1D, "afterwards it is empty and has to fill up again");
+        assertEquals(5.0D, wearer.glow(0.55D, 1000.0D).filled(), 0.05D);
     }
 
     @Test

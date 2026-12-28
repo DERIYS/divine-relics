@@ -44,8 +44,8 @@ public final class Canvas {
     private static final int ICE_SHIMMERS = 11;
 
     public final BladesFire.View view;
-    final ClientLevel level;
-    final float partialTick;
+    public final ClientLevel level;
+    public final float partialTick;
     private final MultiBufferSource buffers;
     private final boolean solid;
 

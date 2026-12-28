@@ -91,6 +91,23 @@ class DodgeWayTest {
     }
 
     @Test
+    void whoeverStopsAmongManyAttackersStandsAfterTwoDodges() {
+        Walking walking = new Walking(Vec3.ZERO);
+        double x = 0.0D;
+        for (int tick = 0; tick < 10; tick++) {
+            walking.moved(new Vec3(x += 0.26D, 0.0D, 0.0D));
+        }
+        int ticks = 0;
+        for (; walking.direction() != null && ticks < 200; ticks++) {
+            if (ticks % 5 == 0) {
+                walking.isPutAt(new Vec3(x += 1.0D, 0.0D, 0.0D)); // a hit every quarter of a second
+            }
+            walking.moved(new Vec3(x, 0.0D, 0.0D));
+        }
+        assertTrue(ticks < 20, "they went on for " + ticks + " ticks");
+    }
+
+    @Test
     void jumpingUpAndBeingTeleportedIsNoWalking() {
         Walking walking = new Walking(Vec3.ZERO);
         walking.moved(new Vec3(0.0D, 0.42D, 0.0D));
