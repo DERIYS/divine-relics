@@ -42,22 +42,27 @@ public class HatefulFire extends Entity {
     /** Blocks per tick. */
     public static final double SPEED = 1.25D;
     /** It looks at the ground this often in every tick, so it never skips a block. */
-    private static final int STEPS = 3;
+    public static final int STEPS = 3;
     /** From her feet to where the axes hit the ground: the blades have been there already, so nothing burns yet, but nobody is safe. */
     public static final double FIRST = 1.7D;
     public static final double HALF_WIDTH = 0.6D;
+    /** How high it reaches while it runs, and where it only burns on. */
     private static final double HEIGHT = 1.35D;
+    private static final double LOW = 0.8D;
     /** Ticks between two times it hurts somebody who stays in it. */
     private static final int AGAIN = 10;
-    /** For how many seconds it sets those on fire who step into it later. */
-    private static final int CATCHES = 2;
 
     private static final EntityDataAccessor<Integer> BORN = SynchedEntityData.defineId(HatefulFire.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> RANGE = SynchedEntityData.defineId(HatefulFire.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> LASTS = SynchedEntityData.defineId(HatefulFire.class, EntityDataSerializers.INT);
 
-    /** A place on its way, and in which tick of its life the fire got there. */
-    public record Place(Vec3 ground, double way, int since) {
+    /**
+     * A place on its way.
+     *
+     * @param since in which tick of its life the fire got there
+     * @param burns whether it burns on there. Not so close to her, and not in the air: it is too fast to fall into a ditch
+     */
+    public record Place(Vec3 ground, int since, boolean burns) {
     }
 
     /** What it does to those it reaches while it runs. Everybody is struck once, however many lines belong to one attack. */
@@ -80,7 +85,7 @@ public class HatefulFire extends Entity {
         this.noPhysics = true;
     }
 
-    /** @param lasts how many ticks the ground burns behind it */
+    /** @param lasts how many ticks the ground burns behind it; 0 for a fire that leaves nothing behind that hurts */
     static void launch(Hateful owner, Vec3 feet, float yaw, double range, int lasts, Blow blow) {
         HatefulFire fire = new HatefulFire(DREntityTypes.HATEFUL_FIRE.get(), owner.level);
         fire.owner = owner;
@@ -94,17 +99,12 @@ public class HatefulFire extends Entity {
         owner.level.addFreshEntity(fire);
     }
 
-    /** Where it has been until now, the first place first. */
-    public List<Place> getWay() {
-        return this.way;
-    }
-
     /** Where it runs, one block long. */
     public Vec3 heading() {
         return this.direction;
     }
 
-    /** For how many ticks it burns on at every place. */
+    /** For how many ticks it burns on at every place and hurts whoever steps in. */
     public int getLasting() {
         return this.entityData.get(LASTS);
     }
@@ -116,6 +116,9 @@ public class HatefulFire extends Entity {
     @Override
     public void tick() {
         // Nothing of what other entities do each tick (fire, water, portals) concerns it, so super.tick() is left out.
+        if (this.entityData.get(RANGE) <= 0.0F) {
+            return; // a client that has not been told yet how far it runs
+        }
         int age = this.getAge();
         while (this.ran < age && !this.stopped) {
             int from = this.way.size();
@@ -123,7 +126,7 @@ public class HatefulFire extends Entity {
             this.advance();
             List<Place> passed = this.way.subList(Math.max(0, from - 1), this.way.size());
             if (this.level.isClientSide) {
-                HatefulFireView.runs(this, this.way.subList(from, this.way.size()), age - this.ran);
+                HatefulFireView.runs(this, List.copyOf(this.way.subList(from, this.way.size())), from, age - this.ran);
             } else {
                 this.strike(passed);
             }
@@ -132,7 +135,7 @@ public class HatefulFire extends Entity {
             if (age % AGAIN == 0) {
                 this.burn(age);
             }
-            if (this.stopped && (this.way.isEmpty() || age > this.way.get(this.way.size() - 1).since + this.getLasting())) {
+            if (this.stopped && age > this.ran + this.getLasting()) {
                 this.discard();
             }
         }
@@ -140,19 +143,16 @@ public class HatefulFire extends Entity {
 
     /** One tick of its way. */
     private void advance() {
-        double until = FIRST + SPEED * this.ran;
-        double last = this.way.isEmpty() ? 0.0D : this.way.get(this.way.size() - 1).way;
+        double step = SPEED / STEPS;
         Vec3 from = this.way.isEmpty() ? this.position() : this.way.get(this.way.size() - 1).ground;
-        while (last < until - 1.0E-6D) {
-            double step = SPEED / STEPS;
-            Vec3 next = last + step > this.entityData.get(RANGE) + 1.0E-6D ? null : this.run.step(this.level, from, this.direction.scale(step));
+        for (double way = step * (this.way.size() + 1); way < FIRST + SPEED * this.ran + step - 1.0E-6D; way += step) {
+            Vec3 next = way > this.entityData.get(RANGE) + 1.0E-6D ? null : this.run.step(this.level, from, this.direction.scale(step));
             if (next == null || !this.level.getFluidState(new BlockPos(next.x, next.y - 0.05D, next.z)).isEmpty()) {
                 this.stopped = true;
                 return;
             }
-            last += step;
+            this.way.add(new Place(next, this.ran, way >= FIRST && Math.abs(GroundSurface.at(this.level, next.x, next.z, next.y, 0.0D, 1) - next.y) < 0.01D));
             from = next;
-            this.way.add(new Place(next, last, this.ran));
         }
     }
 
@@ -164,7 +164,7 @@ public class HatefulFire extends Entity {
             return;
         }
         for (LivingEntity victim : this.near(passed)) {
-            if (this.canReach(passed, victim) && this.blow.struck.add(victim.getId())) {
+            if (this.canReach(passed, victim, HEIGHT) && this.blow.struck.add(victim.getId())) {
                 if (ThorShieldKnockback.hurtAndThrow(victim, this.direction.scale(this.blow.push), this.blow.lift, 0.5D, OnShield.LOWERS,
                         () -> victim.hurt(this.damageSource(), (float) this.blow.damage)).hurt()) {
                     victim.setSecondsOnFire((int) Math.round(this.blow.seconds));
@@ -175,13 +175,13 @@ public class HatefulFire extends Entity {
 
     /** Whoever steps into it later is only burnt, as in any fire. */
     private void burn(int age) {
-        List<Place> burning = this.way.stream().filter(place -> place.way >= FIRST && age > place.since && age <= place.since + this.getLasting()).toList();
+        List<Place> burning = this.way.stream().filter(place -> place.burns && age > place.since && age <= place.since + this.getLasting()).toList();
         if (burning.isEmpty()) {
             return;
         }
         for (LivingEntity victim : this.near(burning)) {
-            if (this.canReach(burning, victim) && victim.hurt(DamageSource.IN_FIRE, HatefulSettings.GROUND_DAMAGE.get().floatValue())) {
-                victim.setSecondsOnFire(CATCHES);
+            if (this.canReach(burning, victim, LOW) && victim.hurt(DamageSource.IN_FIRE, HatefulSettings.GROUND_DAMAGE.get().floatValue())) {
+                victim.setSecondsOnFire((int) Math.round(HatefulSettings.GROUND_CATCHES.get()));
             }
         }
     }
@@ -196,14 +196,14 @@ public class HatefulFire extends Entity {
                 victim -> victim != this.owner && victim.isAlive() && !victim.isSpectator());
     }
 
-    /** Whether their body touches the fire at one of these places, and there is no wall in between. */
-    private boolean canReach(List<Place> places, LivingEntity victim) {
+    /** Whether their body touches the fire, which is so high, at one of these places, and there is no wall in between. */
+    private boolean canReach(List<Place> places, LivingEntity victim, double height) {
         AABB body = victim.getBoundingBox();
         for (Place place : places) {
             Vec3 ground = place.ground;
             double x = ground.x - Mth.clamp(ground.x, body.minX, body.maxX);
             double z = ground.z - Mth.clamp(ground.z, body.minZ, body.maxZ);
-            if (x * x + z * z <= HALF_WIDTH * HALF_WIDTH && body.minY <= ground.y + HEIGHT && body.maxY >= ground.y - 0.4D && this.isOpen(ground.add(0.0D, 0.5D, 0.0D), body)) {
+            if (x * x + z * z <= HALF_WIDTH * HALF_WIDTH && body.minY <= ground.y + height && body.maxY >= ground.y - 0.4D && this.isOpen(ground.add(0.0D, 0.5D, 0.0D), body)) {
                 return true;
             }
         }

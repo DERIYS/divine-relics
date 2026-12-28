@@ -260,7 +260,7 @@ class HatefulShow extends BossShow<Hateful> {
             flare(chest, 1.3D, FIRE, 3.0D, 0.9D);
             lights(ground, 2.6D, FIRE, 7.0D, 0.8D);
             ring(ground, 0.5D, 2.7D, 8.0D, 0.14D, 1.0D);
-            ring(ground, 0.4D, 4.0D, 9.0D, 0.10D, 0.7D);
+            ring(ground, 0.4D, this.boss.getBurst(), 9.0D, 0.10D, 0.7D); // as far as it hurts
             crown(ground.add(0.0D, 0.1D, 0.0D), Tone.FIRE, 18, 1.8D, 0.6D, 0.4D, 0.034D, 0.7D, 9.0D);
             this.dust(ground, 1.0D);
             RunicEffects.shake(ground, 0.8D);
@@ -417,10 +417,11 @@ class HatefulShow extends BossShow<Hateful> {
     private void burns(int tick, double from, double until, double height) {
         if (at(tick, from)) {
             double life = (until - from) * 20.0D;
+            int move = this.boss.getMoveStart();
             for (String side : SIDES) {
                 int shift = Shapes.random().nextInt(100);
                 RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
-                    if (!this.boss.isRemoved()) {
+                    if (!this.boss.isRemoved() && this.boss.getMoveStart() == move) { // not when she dies meanwhile
                         double strong = Curves.smooth(age / 4.0D) * Curves.smooth((1.0D - part) * 5.0D);
                         double high = height * (0.85D + 0.3D * FireColors.noise(canvas.now() * 0.7D, shift)) * (0.3D + 0.7D * strong);
                         canvas.flame(this.at(side + "_fire").subtract(0.0D, height * 0.25D, 0.0D), 0.5D * (0.5D + 0.5D * strong), high, 0.95D * strong, shift);

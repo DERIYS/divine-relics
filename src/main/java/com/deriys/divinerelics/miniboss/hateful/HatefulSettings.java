@@ -21,6 +21,7 @@ public final class HatefulSettings {
     public static ForgeConfigSpec.DoubleValue SLAM_BURNS;
     public static ForgeConfigSpec.DoubleValue GROUND_DAMAGE;
     public static ForgeConfigSpec.DoubleValue GROUND_BURNS;
+    public static ForgeConfigSpec.DoubleValue GROUND_CATCHES;
     public static ForgeConfigSpec.DoubleValue RAGE_PAUSE;
 
     private HatefulSettings() {
@@ -39,10 +40,11 @@ public final class HatefulSettings {
         ROAR_DAMAGE = BossStats.number(builder, "Hateful Roar Damage", "Damage of the burst at the end of her roar. No shield stops it.", 16.0D);
         ROAR_RADIUS = BossStats.number(builder, "Hateful Roar Radius", "How far the burst at the end of her roar reaches, in blocks.", 4.0D);
         DASH_DAMAGE = BossStats.number(builder, "Hateful Dash Damage", "Damage to whoever she runs through with her dash. She stops in front of the one she is after.", 5.0D);
-        AXES_BURN = BossStats.number(builder, "Hateful Axe Fire Seconds", "For how many seconds the flurry and the fan of flames set their victims on fire.", 2.0D);
-        SLAM_BURNS = BossStats.number(builder, "Hateful Slam Fire Seconds", "For how many seconds the slam and its line of fire set their victims on fire.", 4.0D);
-        GROUND_DAMAGE = BossStats.number(builder, "Hateful Burning Ground Damage", "Damage every half second to whoever stands in the fire that her attacks leave on the ground.", 2.0D);
+        AXES_BURN = BossStats.number(builder, "Hateful Axe Fire Seconds", "For how many seconds the flurry and the fan of flames set their victims on fire, rounded to whole ones.", 2.0D);
+        SLAM_BURNS = BossStats.number(builder, "Hateful Slam Fire Seconds", "For how many seconds the slam and its line of fire set their victims on fire, rounded to whole ones.", 4.0D);
+        GROUND_DAMAGE = BossStats.number(builder, "Hateful Burning Ground Damage", "Damage every half second to whoever stands in the fire that her slam leaves on the ground.", 2.0D);
         GROUND_BURNS = BossStats.number(builder, "Hateful Burning Ground Seconds", "For how many seconds the ground burns behind the line of fire.", 2.0D);
+        GROUND_CATCHES = BossStats.number(builder, "Hateful Burning Ground Fire Seconds", "For how many seconds the burning ground sets on fire whoever steps in, rounded to whole ones.", 2.0D);
         RAGE_PAUSE = BossStats.number(builder, "Hateful Rage Pause", "How much is left of the pauses between her attacks after each of her two roars. 1 changes nothing.", 0.6D);
     }
 }

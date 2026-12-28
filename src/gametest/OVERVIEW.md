@@ -20,7 +20,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 11 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 11 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 13 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 3 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
@@ -400,9 +400,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hatefulSlam_sendsALineOfFire` | The slam strikes whoever stands right in front of her, and a line of fire runs 9 blocks away from there. It strikes everybody once, goes through shields, and leaves alone whoever is behind its end or has stepped aside. | HA-5, HA-7, MB-6 |
 | ✔ | `hatefulSlam_leavesBurningGround` | Behind the line the ground burns on for two seconds and hurts whoever steps in. Fire resistance helps against that. | HA-6 |
 | ✔ | `hatefulFire_followsTheGround` | Her fire runs up and down over the ground. It stops at a wall and at water, reaches nobody behind a wall beside it, and sets no block on fire. | HA-7, MB-7 |
+| ✔ | `hatefulFire_goesOutAtACliff` | At a cliff the fire goes out. Nothing of it burns on in the air, and it does not reach whoever stands below. | HA-7 |
 | ✔ | `hatefulSpin_strikesAllAroundOnce` | The fire spin reaches everybody around her once and throws ahead and to her right. | HA-8, MB-5 |
 | ✔ | `hatefulWave_runsInThreeTongues` | The fan of flames strikes everybody once, also where its tongues still run side by side. Far enough away one can stand between them. A shield stops it. | HA-9 |
 | ✔ | `hateful_roarsAt60And30Percent` | She roars at 60 and at 30 percent of her health, not before, and each roar ends in a burst that throws away from her. She remembers it when she is loaded again. | HA-10, HA-11, MB-9 |
+| ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
 

@@ -35,24 +35,30 @@ public class Hateful extends MiniBoss {
     private static final float STEP_TURN = 7.0F;
     /** The fire of the slam and of the fan begins this far ahead of her middle. */
     private static final double FIRE_FROM = 0.6D;
-    /** How far the two outer tongues of the fan are turned away from the middle one, in degrees, and for how many ticks they burn on the ground. */
+    /** How far the two outer tongues of the fan are turned away from the middle one, in degrees. */
     private static final float FAN = 24.0F;
-    private static final int FAN_LASTS = 12;
     /** Her dash ends so many blocks in front of her enemy. */
     private static final double DASH_STOPS = 1.3D;
+    /** An enemy who is only far above or below her is not worth a dash: so many blocks they have to be away on the ground. */
+    private static final double DASH_LEAST = 3.0D;
     /** From tick to tick she is fast enough to run somebody over, if they are so close to her. */
     private static final int[] DASH_STRIKES = {3, 10};
     private static final double DASH_WIDE = 0.4D;
 
     /** How often she has roared. Afterwards she burns everywhere. */
     private static final EntityDataAccessor<Byte> ROARS = SynchedEntityData.defineId(Hateful.class, EntityDataSerializers.BYTE);
+    /** How far the burst of the roar that is on will reach, so that everybody sees the same ring. */
+    private static final EntityDataAccessor<Float> BURST = SynchedEntityData.defineId(Hateful.class, EntityDataSerializers.FLOAT);
 
     /** Server: how much of the longest way her dash goes this time, and whom it has struck already. */
-    private double dash = 1.0D;
+    private double dash;
     private final Set<Integer> runOver = new HashSet<>();
+    /** Server: whether her last attack was a roar. */
+    private boolean hasJustRoared;
 
     public Hateful(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        this.maxUpStep = 1.0F; // nothing in her movements looks like a jump, and a dash must not end at the first step
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -90,10 +96,21 @@ public class Hateful extends MiniBoss {
         return due;
     }
 
-    /** When it is time for her roar, that is what comes next, and it never comes otherwise. */
+    /** How far the burst of her roar reaches. */
+    public float getBurst() {
+        return this.entityData.get(BURST);
+    }
+
+    /** When it is time for her roar, that is what comes next, and it never comes otherwise. If two are due at once, she attacks once in between. */
     @Override
     protected boolean canBegin(BossMove move, LivingEntity target) {
-        return (move == HatefulMoves.ROAR) == (this.roarsDue() > this.getRoars());
+        boolean roars = this.roarsDue() > this.getRoars() && !this.hasJustRoared;
+        return (move == HatefulMoves.ROAR) == roars && (move != HatefulMoves.DASH || this.wayTo(target) >= DASH_LEAST);
+    }
+
+    /** How far it is to somebody over the ground, from body to body. */
+    private double wayTo(LivingEntity target) {
+        return target.position().subtract(this.position()).horizontalDistance() - (this.getBbWidth() + target.getBbWidth()) / 2.0D;
     }
 
     /** The angrier she is, the shorter she waits. The attacks themselves keep their length. */
@@ -106,17 +123,21 @@ public class Hateful extends MiniBoss {
 
     @Override
     protected void during(BossMove move, int tick) {
+        if (tick == 0) {
+            this.hasJustRoared = move == HatefulMoves.ROAR;
+        }
         if (move == HatefulMoves.FLURRY) {
             this.stepAfter(FLURRY_STEPS, tick);
         } else if (move == HatefulMoves.CLEAVE) {
             this.stepAfter(CLEAVE_STEPS, tick);
         } else if (move == HatefulMoves.ROAR && tick == 0) {
-            this.entityData.set(ROARS, (byte) Mth.clamp(this.roarsDue(), this.getRoars() + 1, ROARS_AT.length));
+            this.entityData.set(ROARS, (byte) Math.min(this.getRoars() + 1, ROARS_AT.length));
+            this.entityData.set(BURST, HatefulSettings.ROAR_RADIUS.get().floatValue());
         } else if (move == HatefulMoves.DASH) {
             if (tick == 0) {
                 LivingEntity target = this.getMoveTarget();
                 double longest = move.ahead(move.getDuration());
-                this.dash = target == null ? 1.0D : Mth.clamp(this.distanceBetweenBodies(target) - DASH_STOPS, 0.0D, longest) / longest;
+                this.dash = target == null ? 1.0D : Mth.clamp(this.wayTo(target) - DASH_STOPS, 0.0D, longest) / longest;
                 this.runOver.clear();
             }
             if (tick >= DASH_STRIKES[0] && tick <= DASH_STRIKES[1]) {
@@ -169,10 +190,10 @@ public class Hateful extends MiniBoss {
         } else if (move == HatefulMoves.WAVE) {
             HatefulFire.Blow blow = new HatefulFire.Blow(HatefulSettings.WAVE_DAMAGE.get(), HatefulSettings.AXES_BURN.get(), 1.8D, 0.4D, false, new HashSet<>());
             for (float turned : new float[]{-FAN, 0.0F, FAN}) {
-                HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot() + turned, HatefulSettings.WAVE_RANGE.get(), FAN_LASTS, blow);
+                HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot() + turned, HatefulSettings.WAVE_RANGE.get(), 0, blow);
             }
         } else if (move == HatefulMoves.ROAR) {
-            BossBlow.of(this, HatefulSettings.ROAR_DAMAGE.get()).red().throwing(5.0D, 0.0D, 0.9D).burst(this.position(), HatefulSettings.ROAR_RADIUS.get());
+            BossBlow.of(this, HatefulSettings.ROAR_DAMAGE.get()).red().throwing(5.0D, 0.0D, 0.9D).burst(this.position(), this.getBurst());
         }
     }
 
@@ -212,6 +233,7 @@ public class Hateful extends MiniBoss {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(ROARS, (byte) 0);
+        this.entityData.define(BURST, 0.0F);
     }
 
     @Override

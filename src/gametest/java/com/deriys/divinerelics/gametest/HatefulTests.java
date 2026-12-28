@@ -7,6 +7,7 @@ import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.hateful.Hateful;
 import com.deriys.divinerelics.miniboss.hateful.HatefulFire;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -17,9 +18,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** The Hateful's attacks. What she shares with the other mini bosses is in {@link MiniBossTests}. She looks south (+z), so her right is west (-x). */
 @GameTestHolder("divinerelics")
@@ -37,6 +42,15 @@ public class HatefulTests {
         player.look(180.0F, 0.0F);
         player.hold(shield);
         return player;
+    }
+
+    /** Without the pause after a hit, in which a second blow of the same strength does nothing. Only so it shows whether somebody is struck twice. */
+    private static void withoutPause(Arena arena, Husk... husks) {
+        arena.everyTick(() -> {
+            for (Husk husk : husks) {
+                husk.invulnerableTime = 0;
+            }
+        });
     }
 
     private static double lost(Husk husk) {
@@ -73,31 +87,42 @@ public class HatefulTests {
     /**
      * WHAT: A parry breaks off the flurry and staggers her. A shield that only blocks stops all three blows, and she goes on.
      * WHY: HA-2, HA-3.
-     * HOW: One player raises the Guardian Shield 8 ticks before the first blow, another one holds up an ordinary shield all the time. Neither may lose health. The first Hateful must
-     * stagger and be done with that before she does anything else, the second one must not.
+     * HOW: One player raises the Guardian Shield 8 ticks before the first blow, another one holds up an ordinary shield all the time. Neither may lose health. The first Hateful is after
+     * her player and may do what she wants: she must stagger, do nothing else until that is over, and attack again afterwards. The second one must not stagger.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hatefulFlurry_isBrokenOffByAParry(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Hateful parried = still(arena, -8, 0);
+        Hateful parried = arena.spawn(DREntityTypes.HATEFUL.get(), -8, 0, 0);
+        MiniBossTests.introduced(parried);
+        parried.targetSelector.removeAllGoals();
         Hateful blocked = still(arena, 8, 0);
         TestPlayer parrying = shielded(arena, "Parrying", -8, 2.0, DRItems.GUARDIAN_SHIELD.get());
         TestPlayer blocking = shielded(arena, "Blocking", 8, 2.0, Items.SHIELD);
         BossMove flurry = parried.findMove("flurry");
         blocking.rightClick();
-        arena.after(1, () -> parried.begin(flurry, parrying));
+        arena.after(1, () -> {
+            parried.setYRot(0.0F);
+            parried.setTarget(parrying);
+            parried.begin(flurry, parrying);
+        });
         arena.after(flurry.getHit(0) - 8, parrying::rightClick);
         arena.after(20, () -> blocked.begin(flurry, blocking));
         arena.after(flurry.getHit(0) + 3, () -> {
             arena.expect(parried.isDoing(BossMove.STAGGER), "a parry did not stagger her, she is doing " + parried.getMove());
             arena.expect(parried.getHealth() < parried.getMaxHealth(), "a parry did not strike back");
         });
-        arena.after(flurry.getHit(2) + 5, () -> arena.expect(!parried.isDoing("flurry"), "she went on with the flurry after a parry"));
+        int spent = flurry.getHit(0) + parried.findMove(BossMove.STAGGER).getDuration();
+        arena.after(spent - 2, () -> {
+            arena.expect(parried.isDoing(BossMove.STAGGER), "she did something else before she was done with staggering: " + parried.getMove());
+            arena.expectNear(TestPlayer.lost(parrying, 20.0F), 0.0D, 0.01D, "health lost by the player who parried");
+        });
+        boolean[] again = {false};
+        arena.everyTick(() -> again[0] |= arena.time() > spent && parried.getMove() != null && !parried.isDoing(BossMove.STAGGER));
         arena.after(20 + flurry.getHit(2) + 5, () -> {
             arena.expect(blocked.isDoing("flurry"), "a shield that only blocks broke off the flurry");
-            arena.expectNear(TestPlayer.lost(parrying, 20.0F), 0.0D, 0.01D, "health lost by the player who parried");
             arena.expectNear(TestPlayer.lost(blocking, 20.0F), 0.0D, 0.01D, "health lost by the player who blocked");
-            arena.succeed();
+            arena.when(() -> again[0], arena::succeed);
         });
     }
 
@@ -137,7 +162,8 @@ public class HatefulTests {
      * WHAT: The slam strikes whoever stands right in front of her, and a line of fire runs 9 blocks away from there. It strikes everybody once, goes through shields, and leaves
      * alone whoever is behind its end or has stepped aside.
      * WHY: HA-5, HA-7, MB-6.
-     * HOW: Husks stand 1.8, 6 and 10 blocks ahead of her, one 13 blocks ahead, one 2 blocks beside the line, and a player with a raised shield in front of another Hateful.
+     * HOW: Husks stand 1.8, 6 and 10 blocks ahead of her, one 13 blocks ahead, one 2 blocks beside the line, and a player with a raised shield in front of another Hateful. The closest
+     * husk has no pause after a hit, so a second one would be noticed.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hatefulSlam_sendsALineOfFire(GameTestHelper helper) {
@@ -145,6 +171,7 @@ public class HatefulTests {
         Hateful hateful = still(arena, -8, -10);
         Hateful other = still(arena, 8, -10);
         Husk close = arena.dummy(-8, 0, -8.2, 200);
+        withoutPause(arena, close);
         Husk near = arena.dummy(-8, 0, -4, 200);
         Husk far = arena.dummy(-8, 0, 0, 200);
         Husk beyond = arena.dummy(-8, 0, 3, 200);
@@ -158,7 +185,7 @@ public class HatefulTests {
         });
         arena.after(8 + slam.getHit(0) - 1, () -> arena.expectNear(lost(close) + lost(near), 0.0D, 0.01D, "health lost before the slam"));
         arena.after(8 + slam.getHit(0) + 9, () -> {
-            arena.expectNear(lost(close), 18.0D, 0.5D, "damage of the slam itself");
+            arena.expectNear(lost(close), 18.0D, 1.5D, "damage of the slam itself, with the first burn");
             arena.expectNear(lost(near), 14.0D, 0.5D, "damage of the line of fire after 6 blocks");
             arena.expectNear(lost(far), 14.0D, 0.5D, "damage of the line of fire after 10 blocks");
             arena.expect(near.isOnFire(), "the line of fire did not set its victim on fire");
@@ -205,8 +232,8 @@ public class HatefulTests {
     /**
      * WHAT: Her fire runs up and down over the ground. It stops at a wall and at water, reaches nobody behind a wall beside it, and sets no block on fire.
      * WHY: HA-7, MB-7.
-     * HOW: Four slams next to each other: over a hill of wood, two steps high; against a wall; along a wall with a husk right behind it; and into water. Whoever stands on the hill must
-     * be hurt, everybody else not. Afterwards nothing may be burning.
+     * HOW: Four slams next to each other: over a hill of wood, two steps high; against a wall; along a wall as thin as a trapdoor with a husk right behind it; and into water. Whoever
+     * stands on the hill must be hurt, everybody else not. Afterwards nothing may be burning.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hatefulFire_followsTheGround(GameTestHelper helper) {
@@ -217,8 +244,10 @@ public class HatefulTests {
         for (int x = -7; x <= -3; x++) {
             wall(arena, x, -4);
         }
-        for (int z = -8; z <= 2; z++) {
-            wall(arena, 6, z);
+        for (int z = -7; z <= 2; z++) { // the fire runs so close by that it would reach whoever stands behind them
+            for (int y = 0; y < 3; y++) {
+                arena.setBlock(6, y, z, Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, Direction.EAST).setValue(TrapDoorBlock.OPEN, true));
+            }
         }
         for (int x = 13; x <= 17; x++) {
             for (int z = -5; z <= -3; z++) {
@@ -228,10 +257,10 @@ public class HatefulTests {
         Husk uphill = arena.dummy(-15, 2, -4, 200);
         Husk downhill = arena.dummy(-15, 0, 0, 200);
         Husk behindWall = arena.dummy(-5, 0, -2, 200);
-        Husk besideWall = arena.dummy(6.9, 0, -3, 200);
+        Husk besideWall = arena.dummy(6.02, 0, -3, 200);
         Husk acrossWater = arena.dummy(15, 0, -1, 200);
         BossMove slam = still(arena, -15, -10).findMove("slam");
-        Hateful[] all = {arena.find(Hateful.class).get(0), still(arena, -5, -10), still(arena, 5, -10), still(arena, 15, -10)};
+        Hateful[] all = {arena.find(Hateful.class).get(0), still(arena, -5, -10), still(arena, 5.3, -10), still(arena, 15, -10)};
         arena.after(5, () -> {
             for (Hateful hateful : all) {
                 hateful.begin(slam, null);
@@ -252,6 +281,40 @@ public class HatefulTests {
                     }
                 }
             }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: At a cliff the fire goes out. Nothing of it burns on in the air, and it does not reach whoever stands below.
+     * WHY: HA-7.
+     * HOW: She slams on a floor of stone six blocks up that ends 5 blocks ahead of her. One second later one husk is held in the air where the line would go on, and one is put on the
+     * edge. Only the one on the edge may be burnt. A third one stands below all the time.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hatefulFire_goesOutAtACliff(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -10; z <= -4; z++) {
+                arena.setBlock(x, 5, z, Blocks.STONE);
+            }
+        }
+        Hateful hateful = still(arena, 0, -9);
+        hateful.setPos(arena.at(0, 6, -9));
+        Husk below = arena.dummy(0, 0, -2.5, 200);
+        Husk inTheAir = arena.dummy(10, 0, 0, 200);
+        Husk onTheEdge = arena.dummy(12, 0, 0, 200);
+        inTheAir.setNoGravity(true);
+        BossMove slam = hateful.findMove("slam");
+        arena.after(5, () -> hateful.begin(slam, null));
+        arena.after(5 + slam.getHit(0) + 15, () -> {
+            inTheAir.setPos(arena.at(0, 6, -2.2));
+            onTheEdge.setPos(arena.at(0, 6, -4.5));
+        });
+        arena.after(5 + slam.getHit(0) + 38, () -> {
+            arena.expect(lost(onTheEdge) >= 2.0D, "the ground does not burn up to the edge of the cliff");
+            arena.expectNear(lost(inTheAir), 0.0D, 0.01D, "health lost in the air beyond the edge");
+            arena.expectNear(lost(below), 0.0D, 0.01D, "health lost at the foot of the cliff");
             arena.succeed();
         });
     }
@@ -300,8 +363,8 @@ public class HatefulTests {
     /**
      * WHAT: The fan of flames strikes everybody once, also where its tongues still run side by side. Far enough away one can stand between them. A shield stops it.
      * WHY: HA-9.
-     * HOW: Husks stand 2.5 and 6 blocks ahead of her, 7.5 blocks away between two tongues, 7.5 blocks away in the left one, 12 blocks ahead and behind her. In front of another Hateful
-     * stands a player with a raised shield.
+     * HOW: Husks stand 2.5 and 6 blocks ahead of her, 7.5 blocks away between two tongues, 7.5 blocks away in the left one, 12 blocks ahead and behind her. The closest one has no pause
+     * after a hit, so a second one would be noticed. In front of another Hateful stands a player with a raised shield, who stays there and must not be burnt later either.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hatefulWave_runsInThreeTongues(GameTestHelper helper) {
@@ -309,6 +372,7 @@ public class HatefulTests {
         Hateful hateful = still(arena, -6, -10);
         Hateful other = still(arena, 12, -10);
         Husk close = arena.dummy(-6, 0, -7.5, 200);
+        withoutPause(arena, close);
         Husk middle = arena.dummy(-6, 0, -4, 200);
         Husk left = arena.dummy(-6 + 7.5 * Math.sin(Math.toRadians(24)), 0, -9.4 + 7.5 * Math.cos(Math.toRadians(24)), 200);
         Husk between = arena.dummy(-6 - 7.5 * Math.sin(Math.toRadians(12)), 0, -9.4 + 7.5 * Math.cos(Math.toRadians(12)), 200);
@@ -322,13 +386,13 @@ public class HatefulTests {
             other.begin(wave, player);
         });
         arena.after(8 + wave.getHit(0) + 9, () -> {
-            arena.expectNear(lost(close), 10.0D, 0.5D, "damage of the fan right in front of her");
+            arena.expectNear(lost(close), 10.0D, 1.5D, "damage of the fan right in front of her, with the first burn");
             arena.expectNear(lost(middle), 10.0D, 0.5D, "damage of the middle tongue");
             arena.expectNear(lost(left), 10.0D, 0.5D, "damage of the left tongue");
             arena.expect(middle.isOnFire(), "the fan did not set its victim on fire");
-            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost to the fan behind a shield");
         });
         arena.after(8 + wave.getHit(0) + 40, () -> {
+            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost to the fan behind a shield");
             arena.expectNear(lost(between), 0.0D, 0.01D, "health lost between two tongues");
             arena.expectNear(lost(beyond), 0.0D, 0.01D, "health lost beyond the end of the fan");
             arena.expectNear(lost(behind), 0.0D, 0.01D, "health lost behind her");
@@ -388,6 +452,36 @@ public class HatefulTests {
     }
 
     /**
+     * WHAT: Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between.
+     * WHY: HA-10.
+     * HOW: She fights a husk that is held in place, with a fifth of her health left. Her moves are written down until the second roar.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void hateful_roarsTwiceWhenHurtBadly(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = arena.spawn(DREntityTypes.HATEFUL.get(), 0, 0, 0);
+        MiniBossTests.introduced(hateful);
+        hateful.targetSelector.removeAllGoals();
+        Husk enemy = arena.dummy(0, 0, 2, 100000);
+        hateful.setHealth(hateful.getMaxHealth() * 0.2F);
+        hateful.setTarget(enemy);
+        List<String> moves = new ArrayList<>();
+        int[] begun = {hateful.getMoveStart()};
+        arena.everyTick(() -> {
+            enemy.setPos(arena.at(0, 0, 2));
+            hateful.setPos(arena.at(0, 0, 0));
+            if (hateful.getMove() != null && hateful.getMoveStart() != begun[0]) {
+                begun[0] = hateful.getMoveStart();
+                moves.add(hateful.getMove().getName());
+            }
+        });
+        arena.when(() -> hateful.getRoars() == 2, () -> {
+            arena.expect(moves.size() == 3 && moves.get(0).equals("roar") && !moves.get(1).equals("roar") && moves.get(2).equals("roar"), "she did " + moves);
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: After her roars she waits less between two attacks.
      * WHY: HA-11.
      * HOW: Two of them fight a husk that is held in place for 40 seconds, one calm, one that has roared twice. On average the pauses of the second one must be less than two thirds as long.
@@ -433,7 +527,7 @@ public class HatefulTests {
     /**
      * WHAT: Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks.
      * WHY: HA-12.
-     * HOW: One Hateful dashes at a husk 7 blocks away, with another husk half a block beside her way. A second one dashes at a husk 14 blocks away.
+     * HOW: One Hateful dashes at a husk 7 blocks away, with another husk half a block beside her way. A second one dashes at a husk 14 blocks away, up a step on the way.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hatefulDash_stopsInFrontOfHerEnemy(GameTestHelper helper) {
@@ -442,7 +536,12 @@ public class HatefulTests {
         Hateful other = still(arena, 8, -8);
         Husk enemy = arena.dummy(-8, 0, -1, 200);
         Husk inTheWay = arena.dummy(-7.5, 0, -4.5, 200);
-        Husk far = arena.dummy(8, 0, 6, 200);
+        for (int x = 7; x <= 9; x++) {
+            for (int z = -4; z <= 8; z++) {
+                arena.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        Husk far = arena.dummy(8, 1, 6, 200);
         BossMove dash = hateful.findMove("dash");
         arena.after(1, () -> {
             hateful.begin(dash, enemy);
@@ -455,6 +554,7 @@ public class HatefulTests {
             arena.expectNear(lost(inTheWay), 5.0D, 0.5D, "damage to whoever stood in the way");
             arena.expect(arena.relative(inTheWay.position()).x > -7.0D, "whoever stood in the way was not pushed aside");
             arena.expectNear(arena.relative(other.position()).z, 0.0D, 0.3D, "where the longest dash ends");
+            arena.expectNear(arena.relative(other.position()).y, 1.0D, 0.01D, "how high the step has taken her");
             arena.succeed();
         });
     }

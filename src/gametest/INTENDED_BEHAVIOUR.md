@@ -237,10 +237,10 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **HA-6** Behind the line the ground burns on for 2 seconds. Whoever steps in is burnt, as in any fire: a potion of fire resistance helps. *(Decision)*
 - **HA-7** Her fire follows the ground up and down, one block at a time. It goes out at walls, cliffs and water, reaches nobody behind a wall, sets no block on fire, and does not touch whoever has stepped aside. *(Decision)*
 - **HA-8** Fire spin, red: both axes go all the way round her but count as one blow. 13 damage, throws ahead and to her right. *(Decision)*
-- **HA-9** Fan of flames, from a distance: three tongues of fire run 8 blocks away from her, 24 degrees apart, 10 damage and 2 seconds on fire. It strikes everybody only once, a shield stops it, and far enough away one can stand between the tongues. *(Decision)*
-- **HA-10** Roar, red: as soon as she has only 60 percent of her health left, and again at 30 percent, it is the next thing she does. It always ends in a burst: 16 damage within 4 blocks, throws away from her. *(Decision)*
+- **HA-9** Fan of flames, from a distance: three tongues of fire run 8 blocks away from her, 24 degrees apart, 10 damage and 2 seconds on fire. It strikes everybody only once, a shield stops it, and far enough away one can stand between the tongues. Unlike the slam it leaves nothing behind that hurts. *(Decision)*
+- **HA-10** Roar, red: as soon as she has only 60 percent of her health left, and again at 30 percent, it is the next thing she does. If both are due at once, she attacks once in between. It always ends in a burst: 16 damage within 4 blocks, throws away from her. *(Decision)*
 - **HA-11** After her first roar she burns everywhere, and after each of the two the pauses between her attacks are shorter. The attacks keep their length. Both are kept when her part of the world is loaded again. *(Decision)*
-- **HA-12** Dash: from 4.5 blocks on she rushes at her enemy, up to 8 blocks, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. *(Decision)*
+- **HA-12** Dash: from 4.5 blocks on she rushes at her enemy, up to 8 blocks, also up a step, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. *(Decision)*
 
 ## The Traveller (TR)
 
