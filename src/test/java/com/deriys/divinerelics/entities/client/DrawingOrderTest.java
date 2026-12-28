@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client;
 
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.render.HammerFlightView;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
@@ -22,7 +23,7 @@ class DrawingOrderTest {
     @Test
     void theHammerIsAskedAfterEverybodyWhoDrawsThePlayer() {
         EventPriority hammer = priority(HammerFlightView.class);
-        for (Class<?> each : List.of(BladesClient.class, RunicClient.class, SpearClient.class)) {
+        for (Class<?> each : List.of(BladesClient.class, RunicClient.class, SpearClient.class, MotosignirClient.class)) {
             assertTrue(priority(each).ordinal() < hammer.ordinal(), each.getSimpleName() + " may be asked after the hammer");
         }
     }

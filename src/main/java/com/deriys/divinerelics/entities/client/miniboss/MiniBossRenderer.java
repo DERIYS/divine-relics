@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.miniboss;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.render.GlowLayer;
 import com.deriys.divinerelics.entities.client.render.StuckSpearLayer;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
@@ -54,6 +56,12 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends GeoEntityRend
                                     @Nullable VertexConsumer buffer, int packedLight, ResourceLocation texture) {
         poseStack.scale(this.scale, this.scale, this.scale);
         return super.getRenderType(boss, partialTick, poseStack, buffers, buffer, packedLight, texture);
+    }
+
+    /** Stunned by the Motosignir they tremble, like every creature. */
+    @Override
+    public Vec3 getRenderOffset(T boss, float partialTick) {
+        return super.getRenderOffset(boss, partialTick).add(MotosignirClient.trembles(boss, partialTick));
     }
 
     @Override

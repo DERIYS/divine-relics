@@ -293,7 +293,9 @@ public final class HammerFlight {
 
     private static void end(Player player) {
         flights(player).remove(player);
-        player.setForcedPose(null);
+        if (player.getForcedPose() == Pose.SPIN_ATTACK) { // ours; whoever has just been seized by a Dreki has another one
+            player.setForcedPose(null);
+        }
     }
 
     private boolean beforeMoving(Player player) {

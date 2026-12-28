@@ -9,6 +9,7 @@ import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
+import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.motosignir.SoundWave;
@@ -169,17 +170,21 @@ public final class MotosignirClient {
 
     // ---------------------------------------------------------------- how everybody else sees it
 
+    /** Whether the strike has this player's body right now, so that the spear in their other hand may not pose it. */
+    public static boolean isPosing(Player player, float partialTick) {
+        Strike strike = strikeOf(player);
+        return strike != null && strike.isMoving(partialTick) && holdsIt(player, strike);
+    }
+
     /** Before the {@link com.deriys.divinerelics.entities.client.render.HammerFlightView}, which relies on the player being drawn once it has been asked. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
-        if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator() || player.isInvisible() || RunicClient.isPosing(player)) {
+        if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator() || player.isInvisible() || RunicClient.isPosing(player) || SpearClient.isDragged(player)
+                || !isPosing(player, event.getPartialTick())) {
             return;
         }
         Strike strike = strikeOf(player);
         float partialTick = event.getPartialTick();
-        if (strike == null || !strike.isMoving(partialTick) || !holdsIt(player, strike)) {
-            return;
-        }
         boolean isInMainHand = strike.hand == InteractionHand.MAIN_HAND;
         HumanoidArm arm = arm(player, strike.hand);
         ItemStack fork = player.getItemInHand(strike.hand);

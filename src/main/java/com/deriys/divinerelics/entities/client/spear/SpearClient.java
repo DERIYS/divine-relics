@@ -7,6 +7,7 @@ import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRSounds;
@@ -55,7 +56,7 @@ public final class SpearClient {
     private static final double RING_AHEAD = 0.7D;
     private static final double RING_HEIGHT = 0.08D;
     private static final float LOUD = 2.0F;
-    /** So far a server tells players about a sound of this volume. The recording is in stereo and does not get quieter by itself. */
+    /** So far a server tells players about a sound of this volume. Nobody farther away than this has to do anything for it. */
     private static final double HEARD = 16.0D * LOUD;
     /** How much of the look up and down the spear follows. The shoulder is below the eyes. */
     private static final float AIM = 0.85F;
@@ -127,8 +128,8 @@ public final class SpearClient {
         return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND || player.isAutoSpinAttack();
     }
 
-    /** Whether Mjölnir drags this player along. Their body hangs stretched out behind it then, and with a thrust of ours it would fold up. */
-    private static boolean isDragged(Player player) {
+    /** Whether Mjölnir drags this player along. Their body hangs stretched out behind it then, and with a movement of another weapon it would fold up. */
+    public static boolean isDragged(Player player) {
         HammerFlight flight = HammerFlight.of(player);
         return flight != null && flight.isPowered();
     }
@@ -203,7 +204,7 @@ public final class SpearClient {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
         if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator() || player.isInvisible()
-                || RunicClient.isPosing(player) || isDragged(player) || !isSpear(player.getMainHandItem()) || partsOf(player, event.getPartialTick()).isEmpty()) {
+                || RunicClient.isPosing(player) || MotosignirClient.isPosing(player, event.getPartialTick()) || isDragged(player) || !isSpear(player.getMainHandItem()) || partsOf(player, event.getPartialTick()).isEmpty()) {
             return;
         }
         ItemTransform inHand = inHand(player);
