@@ -829,10 +829,10 @@ public class HeimdallGauntletTests {
     }
 
     /**
-     * WHAT: A dodge never leads through the attacker, not even if they touch the wearer already.
+     * WHAT: A dodge never leads through the attacker, not even if they touch the wearer already, and not right up to them either: whoever walks at them slips past.
      * WHY: HG-10 (Decision). Mobs that hunt somebody come that close.
-     * HOW: A wearer is hit 36 times by somebody right in front of them, from half a block to one block away: first they stand, then they walk straight at the attacker. Every time they must have
-     * moved, and not towards the attacker.
+     * HOW: A wearer is hit 36 times by somebody right in front of them, from half a block to two blocks away: first they stand, then they walk straight at the attacker. Every time they must have
+     * moved, at least 20 degrees past the attacker.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
     public static void heimdallGauntlet_neverDodgesThroughTheAttacker(GameTestHelper helper) {
@@ -848,13 +848,14 @@ public class HeimdallGauntletTests {
                 wearer.setPos(arena.at(0, 0, -10));
             }
         }, i -> {
-            double far = 0.5 + 0.1 * (i % 6);
+            double far = 0.5 + 0.3 * (i % 6);
             attacker.moveTo(wearer.position().add(0, 0, far));
             Vec3 way = dodged(wearer, () -> attacker.doHurtTarget(wearer));
             attacker.moveTo(arena.at(18, 0, 18));
             arena.expect(way.length() > 0.45, "Hit " + i + " from " + far + " blocks away: the wearer should have moved, but only by " + way);
             double through = way.z <= far ? 0 : Math.abs(way.x * far / way.z); // how far they are beside the attacker when they pass
             arena.expect(way.z <= far || through >= 0.45, "Hit " + i + " from " + far + " blocks away: the dodge led through the attacker, by " + way);
+            arena.expect(way.normalize().z < 0.94, "Hit " + i + " from " + far + " blocks away: the dodge led right up to the attacker, by " + way);
         }, arena::succeed);
     }
 

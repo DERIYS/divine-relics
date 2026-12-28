@@ -34,8 +34,8 @@ public final class DodgeWay {
     private static final double MIDDLE = 0.05D;
     /** The way is looked at in steps. They are shorter than a body is wide, so that not even a pane can hide in between. */
     private static final double STEP = 0.25D;
-    /** Half the width of a player, or the wearer would brush through the attacker. */
-    private static final double AROUND_ATTACKER = 0.3D;
+    /** The middle of the wearer passes so far beside the attacker. A shoulder may brush them, or the wearer would have to swerve too far. */
+    private static final double AROUND_ATTACKER = 0.15D;
     /** Whoever already touches the attacker must not go further towards them than that: the cosine of the angle in between. */
     private static final double PAST_ATTACKER = 0.2D;
 
@@ -86,6 +86,9 @@ public final class DodgeWay {
         Vec3 flat = level.lengthSqr() < 1.0E-8D ? new Vec3(1.0D, 0.0D, 0.0D) : level.normalize(); // straight from above any side is fine
         double far = SHORTEST + wearer.getRandom().nextDouble() * (LONGEST - SHORTEST);
         for (Vec3 way : directions(Walking.of(wearer), flat, wearer.getRandom().nextBoolean())) {
+            if (leadsThrough(wearer, attacker, way.scale(LONGEST))) {
+                continue; // nor is a short step right up to the attacker a dodge: whoever walks at them slips past
+            }
             for (double length : new double[]{far, (far + SHORTEST) / 2.0D, SHORTEST}) {
                 Vec3 spot = leadsThrough(wearer, attacker, way.scale(length)) ? null : spot(wearer, way.scale(length));
                 if (spot != null) {
