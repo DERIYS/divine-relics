@@ -34,7 +34,7 @@ import java.util.concurrent.CompletableFuture;
  * when it is there: a second number for the whole picture decides from frame to frame, so nothing has to be painted again.
  */
 @OnlyIn(Dist.CLIENT)
-final class FrostGround {
+public final class FrostGround {
     /** The part of it on one block. It falls when that is broken. */
     private static final class Piece {
         private final GroundPatches.Patch patch;
@@ -96,7 +96,7 @@ final class FrostGround {
     }
 
     /** @param ahead where the slice goes, if it is no whole circle */
-    static void freeze(Vec3 place, IceSheet sheet, Vec3 ahead) {
+    public static void freeze(Vec3 place, IceSheet sheet, Vec3 ahead) {
         ClientLevel level = RunicEffects.level();
         if (level != null && ALL.size() < MOST) {
             ALL.add(new FrostGround(level, place, sheet, ahead));
