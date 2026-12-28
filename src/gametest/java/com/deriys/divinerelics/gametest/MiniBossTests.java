@@ -89,7 +89,8 @@ public class MiniBossTests {
     /**
      * WHAT: It walks as fast as its feet do in the animation.
      * WHY: MB-11.
-     * HOW: Each kind goes for a husk 24 blocks away, each on a lane of its own. Once it is on its way, two seconds must carry it as far as its speed promises.
+     * HOW: Each kind goes for a husk 24 blocks away, each on a lane of its own. Once it is on its way, two seconds must carry it as far as its speed promises,
+     * or the time until it stops for its first attack.
      */
     @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
     public static void miniBoss_walksAsFastAsItsFeet(GameTestHelper helper) {
@@ -100,10 +101,26 @@ public class MiniBossTests {
             introduced(boss);
             boss.targetSelector.removeAllGoals();
             boss.setTarget(arena.dummy(x, 0, 12, 100));
-            arena.after(20, () -> {
-                double promised = BossStats.walked(boss.getAttributeValue(Attributes.MOVEMENT_SPEED)) * 2.0D; // on its way, because one that runs is faster than at first
-                Vec3 from = boss.position();
-                arena.after(40, () -> arena.expectNear(boss.position().distanceTo(from), promised, promised * 0.12D, "how far " + boss.getBossName() + " walks in two seconds"));
+            Vec3[] place = new Vec3[2];
+            double[] promised = new double[1];
+            int[] ticks = new int[1];
+            for (int tick = 20; tick <= 60; tick++) {
+                boolean first = tick == 20;
+                arena.after(tick, () -> {
+                    if (first) {
+                        place[0] = boss.position();
+                    } else if (boss.getMove() == null && ticks[0] >= 0) {
+                        place[1] = boss.position();
+                        promised[0] += BossStats.walked(boss.getAttributeValue(Attributes.MOVEMENT_SPEED)) / 20.0D; // one that runs is faster than at first
+                        ticks[0]++;
+                    } else if (ticks[0] > 0) { // it stands still for an attack
+                        ticks[0] = -ticks[0];
+                    }
+                });
+            }
+            arena.after(61, () -> {
+                arena.expect(Math.abs(ticks[0]) >= 12, boss.getBossName() + " walked for only " + Math.abs(ticks[0]) + " ticks before it attacked");
+                arena.expectNear(place[1].distanceTo(place[0]), promised[0], promised[0] * 0.12D, "how far " + boss.getBossName() + " walked in " + Math.abs(ticks[0]) + " ticks");
             });
             x += 8;
         }
