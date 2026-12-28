@@ -137,6 +137,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return 1.0D;
     }
 
+    /** For so many ticks it still lies there after its last movement, while it dissolves. */
+    protected int getRemains() {
+        return 0;
+    }
+
     /** The animation it moves with. */
     protected String getMovingAnimation() {
         return "walk";
@@ -183,6 +188,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Nullable
     protected final LivingEntity getMoveTarget() {
         return this.progress.getTarget();
+    }
+
+    /** How many ticks pass from the beginning of its death until it is gone. */
+    public final int getDeathTime() {
+        return this.findMove(BossMove.DEATH).getDuration() + this.getRemains();
     }
 
     public final BossMove findMove(String name) {
@@ -254,6 +264,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         LivingEntity target = this.progress.getTarget();
         if (target != null && move.aimsAt(tick)) {
             this.turnTo(target.position(), move.getTurnSpeed());
+            this.hasImpulse |= move.isCarried(); // the clients carry it themselves, so they have to know at once which way it faces, and not only every third tick
         }
         if (move.isCarried()) {
             this.entityData.set(STRIDE, (float) this.stride(move));
@@ -349,6 +360,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             boolean turns = this.lerpSteps > 0;
             this.lerpTo(told.x, told.y, told.z, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 3, false);
         }
+        if (this.level.isClientSide && this.getMove() != null && this.getMove().isCarried()) {
+            this.lerpSteps = Math.min(this.lerpSteps, 1); // it turns at once as well, or it would go the way it faced before
+        }
         super.tick();
         if (this.level.isClientSide) {
             this.carryItself();
@@ -426,7 +440,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     protected void tickDeath() {
-        if (++this.dying >= this.findMove(BossMove.DEATH).getDuration() && !this.level.isClientSide && !this.isRemoved()) {
+        if (++this.dying >= this.getDeathTime() && !this.level.isClientSide && !this.isRemoved()) {
             this.remove(RemovalReason.KILLED);
         }
     }

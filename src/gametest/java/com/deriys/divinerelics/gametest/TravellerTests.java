@@ -57,12 +57,12 @@ public class TravellerTests {
     /**
      * WHAT: The wide sweep hurts when the blade comes round, and throws to his right.
      * WHY: TR-2, MB-3, MB-5.
-     * HOW: A husk stands 2.5 blocks in front of him. It must be unhurt until the blow, then 16 damage and thrown west.
+     * HOW: A husk stands 2.5 blocks in front of him. It must be unhurt until the blow, then 19.2 damage and thrown west.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 200)
     public static void travellerSweep_throwsToHisRight(GameTestHelper helper) {
         attack(helper, "sweep_attack", 2.5D, (arena, husk) -> {
-            arena.expectNear(lost(husk), 16.0D, 0.5D, "damage of the wide sweep");
+            arena.expectNear(lost(husk), 19.2D, 0.5D, "damage of the wide sweep");
             arena.expect(arena.relative(husk.position()).x < -1.5D, "the wide sweep threw to x " + arena.relative(husk.position()).x + " instead of to his right");
             arena.succeed();
         });
@@ -71,12 +71,12 @@ public class TravellerTests {
     /**
      * WHAT: The spin goes the other way round and throws to his left.
      * WHY: TR-3, MB-5.
-     * HOW: The same with the spin: 12 damage, and the husk must fly east.
+     * HOW: The same with the spin: 14.4 damage, and the husk must fly east.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 200)
     public static void travellerSpin_throwsToHisLeft(GameTestHelper helper) {
         attack(helper, "spin_attack", 2.5D, (arena, husk) -> {
-            arena.expectNear(lost(husk), 12.0D, 0.5D, "damage of the spin");
+            arena.expectNear(lost(husk), 14.4D, 0.5D, "damage of the spin");
             arena.expect(arena.relative(husk.position()).x > 1.0D, "the spin threw to x " + arena.relative(husk.position()).x + " instead of to his left");
             arena.succeed();
         });
@@ -97,7 +97,7 @@ public class TravellerTests {
             arena.expectNear(lost(behind), 0.0D, 0.01D, "damage of the sweep right behind him");
             traveller.begin(TravellerMoves.SPIN, null);
             arena.after(TravellerMoves.SPIN.getDuration(), () -> {
-                arena.expectNear(lost(behind), 12.0D, 0.5D, "damage of the spin right behind him");
+                arena.expectNear(lost(behind), 14.4D, 0.5D, "damage of the spin right behind him");
                 arena.succeed();
             });
         });
@@ -147,7 +147,7 @@ public class TravellerTests {
     public static void travellerSlam_leapsAndThrowsStraightBack(GameTestHelper helper) {
         attack(helper, "slam_attack", 5.3D, (arena, husk) -> {
             Vec3 now = arena.relative(husk.position());
-            arena.expectNear(lost(husk), 18.0D, 0.5D, "damage of the leaping slam");
+            arena.expectNear(lost(husk), 21.6D, 0.5D, "damage of the leaping slam");
             arena.expect(now.z > HERE + 5.3D + 1.5D, "the slam threw only to z " + now.z);
             arena.expectNear(now.x, 0.0D, 0.4D, "how far aside the slam throws");
             arena.expectNear(arena.relative(arena.find(Traveller.class).get(0).position()).z, HERE + 2.5D, 0.1D, "where he lands");
@@ -158,7 +158,7 @@ public class TravellerTests {
     /**
      * WHAT: Whoever stands beside the sword when it splits the ground is hurt by the splinters, and less.
      * WHY: TR-4.
-     * HOW: One husk stands where the sword comes down, one 1.8 blocks beside it, one 4 blocks beside it: 18, 8 and no damage.
+     * HOW: One husk stands where the sword comes down, one 1.8 blocks beside it, one 4 blocks beside it: 21.6, 9.6 and no damage.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 100)
     public static void travellerSlam_splintersHurtLess(GameTestHelper helper) {
@@ -169,8 +169,8 @@ public class TravellerTests {
         Husk away = arena.dummy(4, 0, HERE + 5, 200);
         traveller.begin(TravellerMoves.SLAM, below);
         arena.after(TravellerMoves.SLAM.getHit(0) + 5, () -> {
-            arena.expectNear(lost(below), 18.0D, 0.5D, "damage below the sword");
-            arena.expectNear(lost(beside), 8.0D, 0.5D, "damage of the splinters");
+            arena.expectNear(lost(below), 21.6D, 0.5D, "damage below the sword");
+            arena.expectNear(lost(beside), 9.6D, 0.5D, "damage of the splinters");
             arena.expectNear(lost(away), 0.0D, 0.01D, "damage 4 blocks beside the sword");
             arena.succeed();
         });
@@ -269,7 +269,7 @@ public class TravellerTests {
             arena.expectNear(now.z, HERE + 9.5D, 0.1D, "how far south the charge has carried him");
             for (Husk struck : List.of(near, far)) {
                 Vec3 place = arena.relative(struck.position());
-                arena.expectNear(lost(struck), 20.0D, 0.5D, "damage of the charge");
+                arena.expectNear(lost(struck), 24.0D, 0.5D, "damage of the charge");
                 arena.expect(place.z > now.z, "he ran through a victim instead of carrying it along: it is at z " + place.z + ", he at " + now.z);
                 arena.expectNear(place.x, 0.2D, 0.8D, "how far aside the charge throws");
             }
@@ -327,13 +327,13 @@ public class TravellerTests {
         int burst = PlantedSword.BURST.start();
         arena.after(ring + 10, () -> arena.expectNear(lost(near), 0.0D, 0.01D, "damage before the ring has crept to the husk"));
         arena.after(burst - 1, () -> {
-            arena.expectNear(lost(near), 5.0D, 0.3D, "damage of the small rings");
+            arena.expectNear(lost(near), 6.0D, 0.3D, "damage of the small rings");
             arena.expectNear(lost(middle), 0.0D, 0.01D, "damage of the small rings 6 blocks away");
         });
         arena.after(burst + 3, () -> arena.expectNear(lost(middle), 0.0D, 0.01D, "damage before the burst has reached the husk 6 blocks away"));
         arena.after(burst + 40, () -> {
-            arena.expectNear(lost(near), 25.0D, 0.5D, "damage of ring and burst together");
-            arena.expectNear(lost(middle), 20.0D, 0.5D, "damage of the burst");
+            arena.expectNear(lost(near), 30.0D, 0.5D, "damage of ring and burst together");
+            arena.expectNear(lost(middle), 24.0D, 0.5D, "damage of the burst");
             arena.expect(arena.relative(middle.position()).x > 8.0D, "the burst threw only to x " + arena.relative(middle.position()).x);
             arena.expectNear(lost(away), 0.0D, 0.01D, "damage 9 blocks away");
             arena.succeed();
@@ -353,7 +353,7 @@ public class TravellerTests {
         Husk husk = arena.dummy(1.5, 0, HERE + PlantedSword.AHEAD, 200);
         traveller.begin(TravellerMoves.PLANTED, null);
         arena.after(PlantedSword.BURST.start() - 1, () -> {
-            arena.expectNear(lost(husk), 5.0D, 0.3D, "damage of the three small rings");
+            arena.expectNear(lost(husk), 6.0D, 0.3D, "damage of the three small rings");
             arena.expect(arena.relative(husk.position()).x > 1.5D + 1.2D, "the rings pushed the husk only to x " + arena.relative(husk.position()).x);
             arena.succeed();
         });
@@ -396,7 +396,7 @@ public class TravellerTests {
         Traveller traveller = traveller(arena);
         Husk husk = arena.dummy(0, 0, HERE + 12, 200);
         float once = strike(traveller, husk);
-        arena.expectNear(once, CombatRules.getDamageAfterAbsorb(10.0F, 20.0F, 0.0F), 0.01D, "damage before he plants his sword");
+        arena.expectNear(once, CombatRules.getDamageAfterAbsorb(10.0F, 24.0F, 0.0F), 0.01D, "damage before he plants his sword");
         arena.after(12, () -> {
             traveller.begin(TravellerMoves.PLANTED, null);
             Vec3 place = traveller.position();
@@ -453,24 +453,24 @@ public class TravellerTests {
         Arena arena = Arena.of(helper);
         Traveller traveller = traveller(arena);
         TestPlayer viewer = arena.player("Viewer", 8, 0, 0);
-        arena.expect(traveller.getArmorValue() == 20 && traveller.getBroken() == 0, "his armor is " + traveller.getArmorValue() + " at first instead of 20");
+        arena.expect(traveller.getArmorValue() == 24 && traveller.getBroken() == 0, "his armor is " + traveller.getArmorValue() + " at first instead of 24");
         arena.when(() -> ClientCopy.of(viewer, traveller) != null, () -> {
             ClientCopy<Traveller> screen = ClientCopy.of(viewer, traveller);
             traveller.hurt(DamageSource.GENERIC, 100.0F);
-            broken(arena, traveller, 1, 12);
+            broken(arena, traveller, 1, 18);
             arena.after(TravellerMoves.STAGGER.getDuration() + 5, () -> {
                 arena.expect(!traveller.isDoing(BossMove.STAGGER), "he still staggers");
                 screen.tick();
                 arena.expect(screen.entity().getBroken() == 1, "a player sees " + screen.entity().getBroken() + " broken pieces instead of 1");
                 traveller.hurt(DamageSource.GENERIC, 80.0F);
-                broken(arena, traveller, 2, 6);
+                broken(arena, traveller, 2, 12);
                 arena.after(5, () -> {
                     screen.tick();
                     arena.expect(screen.entity().getBroken() == 2, "a player sees " + screen.entity().getBroken() + " broken pieces instead of 2");
                     CompoundTag saved = traveller.saveWithoutId(new CompoundTag());
                     Traveller loaded = DREntityTypes.TRAVELLER.get().create(arena.level());
                     loaded.load(saved);
-                    arena.expect(loaded.getBroken() == 2 && loaded.getArmorValue() == 6, "after loading " + loaded.getBroken() + " pieces are broken and his armor is " + loaded.getArmorValue());
+                    arena.expect(loaded.getBroken() == 2 && loaded.getArmorValue() == 12, "after loading " + loaded.getBroken() + " pieces are broken and his armor is " + loaded.getArmorValue());
                     arena.succeed();
                 });
             });
@@ -484,7 +484,7 @@ public class TravellerTests {
     }
 
     /**
-     * WHAT: From behind his armor counts only 8.
+     * WHAT: From behind his armor counts only 12.
      * WHY: TR-1.
      * HOW: The same blow from a husk in front of him and from one behind him.
      */
@@ -496,11 +496,11 @@ public class TravellerTests {
         Husk behind = arena.dummy(0, 0, HERE - 2, 100);
         float full = traveller.getHealth();
         traveller.hurt(DamageSource.mobAttack(front), 20.0F);
-        arena.expectNear(full - traveller.getHealth(), CombatRules.getDamageAfterAbsorb(20.0F, 20.0F, 0.0F), 0.01D, "damage from the front");
+        arena.expectNear(full - traveller.getHealth(), CombatRules.getDamageAfterAbsorb(20.0F, 24.0F, 0.0F), 0.01D, "damage from the front");
         arena.after(25, () -> {
             float before = traveller.getHealth();
             traveller.hurt(DamageSource.mobAttack(behind), 20.0F);
-            arena.expectNear(before - traveller.getHealth(), CombatRules.getDamageAfterAbsorb(20.0F, 8.0F, 0.0F), 0.01D, "damage from behind");
+            arena.expectNear(before - traveller.getHealth(), CombatRules.getDamageAfterAbsorb(20.0F, 12.0F, 0.0F), 0.01D, "damage from behind");
             arena.succeed();
         });
     }
@@ -523,7 +523,7 @@ public class TravellerTests {
             arena.after(i, () -> husk.moveTo(traveller.position().subtract(Vec3.directionFromRotation(0.0F, traveller.yBodyRot).scale(1.8D))));
         }
         arena.after(200, () -> {
-            arena.expect(lost(husk) >= 23.0D, "in ten seconds right behind him the husk lost only " + lost(husk));
+            arena.expect(lost(husk) >= 28.0D, "in ten seconds right behind him the husk lost only " + lost(husk));
             arena.succeed();
         });
     }

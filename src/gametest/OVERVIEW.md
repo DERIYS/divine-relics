@@ -1,6 +1,6 @@
 # All arena tests
 
-514 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+519 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -20,10 +20,10 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 23 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 15 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 19 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 20 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 17 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 31 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 32 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -431,15 +431,18 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
 | ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |
 | ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
-| ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when the movement is over. | MB-8 |
+| ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
 
 ## The Hateful
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `hatefulFlurry_strikesThreeTimes` | The three blows of the flurry land when the axes do, 8 damage each, and set their victim on fire. The first two throw to her left. She follows two blocks. | HA-2, MB-3, MB-5 |
+| ✔ | `hatefulFlurry_strikesThreeTimes` | The three blows of the flurry land when the axes do, 8 damage each, and set their victim on fire. The first two throw a little to her left. She follows up to two blocks. | HA-2, MB-3, MB-5 |
 | ✔ | `hatefulFlurry_isBrokenOffByAParry` | A parry breaks off the flurry and staggers her. A shield that only blocks stops all three blows, and she goes on. | HA-2, HA-3 |
-| ✔ | `hatefulCleave_throwsToHerRightAndLowersShields` | The first cleave throws to her right, both together do 24 damage, and she covers two blocks. A shield is pushed down by the first one. | HA-4, MB-5 |
+| ✔ | `hatefulCleave_throwsToHerRightAndLowersShields` | The first cleave throws to her right, both together do 24 damage, and she covers up to two blocks. A shield is pushed down by the first one. | HA-4, MB-5 |
+| ✔ | `hateful_strikesWhoeverIsClose` | Nobody is safe right in front of her or beside her: every blow of flurry, cleave and slam strikes whoever is that close, and she does not walk through them. Behind her back they do not reach. | HA-14, HA-2, HA-4, HA-5 |
+| ✔ | `hateful_turnsAfterWhoeverWalksAside` | Walking round her does not help against flurry, cleave and slam: she turns after her enemy until right before each blow. Whoever runs escapes. | HA-13 |
+| ✔ | `hateful_turnsTheSameWayOnAScreen` | While she turns after somebody in the middle of her lunges, she goes the same way on the screen of a player as on the server. | HA-13, MB-13 |
 | ✔ | `hatefulSlam_sendsALineOfFire` | The slam strikes whoever stands right in front of her, and a line of fire runs 9 blocks away from there. It strikes everybody once, goes through shields, and leaves alone whoever is behind its end or has stepped aside. | HA-5, HA-7, MB-6 |
 | ✔ | `hatefulSlam_leavesBurningGround` | Behind the line the ground burns on for two seconds and hurts whoever steps in. Fire resistance helps against that. | HA-6 |
 | ✔ | `hatefulFire_followsTheGround` | Her fire runs up and down over the ground. It stops at a wall and at water, reaches nobody behind a wall beside it, and sets no block on fire. | HA-7, MB-7 |
@@ -450,6 +453,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
+| ✔ | `hatefulDash_leadsIntoTheNextAttack` | Out of her dash she strikes at once. | HA-12 |
 | ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
 | ✔ | `hatefulDash_rightAfterACleaveOnAScreen` | When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well. | MB-13 |
 
@@ -473,7 +477,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `travellerPlantedSword_makesHimWeakButUnmovable` | As long as his sword is in the ground nothing moves him, and he takes exactly twice the damage. | TR-7 |
 | ✔ | `traveller_standsLikeARock` | He has 260 health, and neither a blow nor somebody who runs into him pushes him back. | TR-1 |
 | ✔ | `travellerArmor_breaksOffInTwoSteps` | At two thirds and at one third of his health a part of his armour breaks off. He staggers each time and is easier to hurt afterwards. Everybody who looks at him sees it, also after his part of the world was loaded again. | TR-1, TR-8, MB-9 |
-| ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 8. | TR-1 |
+| ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 12. | TR-1 |
 | ✔ | `traveller_strikesWhoeverStaysBehindHim` | Nobody is safe behind him for long. | TR-3 |
 | ✔ | `travellerSlam_leavesTimeToStrikeBack` | After a row of slams there are two seconds in which one can strike back. | TR-4 |
 | ✔ | `traveller_choosesByWhereHisEnemyIs` | He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
@@ -497,8 +501,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `frostAncientMissiles_ofAnotherOneMeetStone` | The lumps of another Frost Ancient meet stone like anything else. | FA-2, FA-8 |
 | ✔ | `frostAncientMissiles_areStoppedByAShield` | A shield stops the lumps of ice. | FA-7, MB-6 |
 | ✔ | `frostAncientMissiles_canBeStruckBack` | Whoever strikes a lump of ice sends it back into his core. | FA-8 |
-| ✔ | `frostAncientSmash_thenColdBurstsOut` | The arm smash strikes in front of him, and a moment later cold bursts out between his arms. | FA-9, MB-3, MB-5 |
-| ✔ | `frostAncientSmash_forcesAShieldDown` | A shield stops his arm but is forced down, and does not help against the burst. | FA-9, MB-6 |
+| ✔ | `frostAncientSmash_thenColdBurstsOut` | The arm smash strikes whoever the arm comes down on or beside. A shock runs through the ground from there and hurts everybody around less. A moment later cold bursts out between his arms. | FA-9, MB-3, MB-5 |
+| ✔ | `frostAncientSmash_forcesAShieldDown` | A shield stops his arm but is forced down, holds the shock, and does not help against the burst. | FA-9, MB-6 |
 
 ## The Dreki
 
@@ -518,14 +522,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiGrab_leavesNobodyStuck` | Nobody stays stuck in its jaws when it dies or vanishes, and it stays when a player leaves the game in its jaws. | DK-8 |
 | ✔ | `drekiBody_canBeHitFromHeadToTail` | One can hit it where one sees it: at its head three blocks ahead of its middle, and at its tail four blocks behind. | DK-2 |
 | ✔ | `drekiIntro_cannotBeAimedAtInTheGround` | Before it breaks out of the ground nobody can aim at it, afterwards everybody can. | DK-13 |
-| ✔ | `drekiThroat_isSoft` | Throat and belly are soft: a blow there does a good third more than on its hide. While it lies staggered it is soft everywhere. | DK-1 |
+| ✔ | `drekiThroat_isSoft` | Throat and belly are soft: a blow there does more than twice as much as on its hide. While it lies staggered it is soft everywhere. | DK-1 |
 | ✔ | `drekiCharged_fromHalfOfItsHealth` | From half of its health on it is charged, and shows that at once with a discharge. Then its tail does 3 more damage and paralyses for a moment. | DK-5, DK-10 |
 | ✔ | `drekiDischarge_strikesAllRound` | The discharge costs 20 health within 4.5 blocks all round and throws away from it. No shield helps. In the water it strikes everybody in the water twice as far away. | DK-10, MB-5, MB-6 |
 | ✔ | `drekiSpit_burstsWhereItsEnemyStood` | The ball of lightning flies to where its enemy stood, bursts and costs 9 health. Whoever has stepped aside by then is safe. Nothing of it stays. | DK-9 |
 | ✔ | `drekiSpit_leavesANetWhenCharged` | From a charged Dreki the ball leaves a net of lightning on the ground: 2 damage every half second within 2.5 blocks, for 3 seconds. One can walk out of it. | DK-9 |
-| ✔ | `drekiHunt_runsAndThenWalks` | It runs when its enemy is far away and walks when it is near, turns no faster than 90 degrees a second, and stops where its jaws reach them. | DK-11, MB-11 |
+| ✔ | `drekiHunt_runsAndThenWalks` | It runs when its enemy is far away and walks when it is near, turns no faster than 130 degrees a second, and stops where its jaws reach them. | DK-11, MB-11 |
 | ✔ | `drekiHunt_goesStraight` | On open ground it goes straight at its enemy, without weaving from block to block: its feet would slide. | DK-11, MB-11 |
-| ✔ | `drekiHunt_circlesNowAndThen` | After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again. | DK-11 |
+| ✔ | `drekiHunt_circlesNowAndThen` | Now and then it leaves its enemy alone for a moment and circles round them, then it attacks again. | DK-11 |
+| ✔ | `dreki_attacksAgainAndAgain` | It does not let its enemy alone: also whoever stays close to it and walks round it is attacked again and again. | DK-11 |
 | ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
 | ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |
 | ✔ | `drekiHunt_climbsToItsEnemy` | It climbs a slope to its enemy and does not only spit at them because they stand higher. | DK-11 |

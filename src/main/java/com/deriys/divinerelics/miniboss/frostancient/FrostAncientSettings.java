@@ -19,6 +19,7 @@ public final class FrostAncientSettings {
     public static DoubleValue MISSILE_DAMAGE;
     public static DoubleValue MISSILE_RETURNED;
     public static DoubleValue SMASH_DAMAGE;
+    public static DoubleValue SMASH_SHOCK_DAMAGE;
     public static DoubleValue SMASH_BURST_DAMAGE;
 
     private FrostAncientSettings() {
@@ -39,6 +40,7 @@ public final class FrostAncientSettings {
         MISSILE_DAMAGE = BossStats.number(builder, "Frost Ancient Ice Missile Damage", "Damage of each of his two lumps of ice.", 11.0D);
         MISSILE_RETURNED = BossStats.number(builder, "Frost Ancient Returned Ice Missile Damage", "What a lump of ice does to him that somebody has struck back. It always breaks through to his core.", 20.0D);
         SMASH_DAMAGE = BossStats.number(builder, "Frost Ancient Arm Smash Damage", "Damage of his falling arm. A shield stops it but is forced down.", 18.0D);
+        SMASH_SHOCK_DAMAGE = BossStats.number(builder, "Frost Ancient Arm Smash Shock Damage", "Damage of the shock that runs through the ground from there, to those whom the arm itself misses. A shield stops it.", 11.0D);
         SMASH_BURST_DAMAGE = BossStats.number(builder, "Frost Ancient Arm Smash Burst Damage", "Damage of the cold that bursts out between his arms a moment later. No shield stops it.", 10.0D);
     }
 

@@ -10,6 +10,8 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.MiniBoss;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.dreki.Dreki;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSettings;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncientSettings;
 import com.deriys.divinerelics.miniboss.hateful.HatefulSettings;
@@ -707,9 +709,9 @@ public class MiniBossTests {
     }
 
     /**
-     * WHAT: Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when the movement is over.
+     * WHAT: Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved.
      * WHY: MB-8.
-     * HOW: A player strikes the last blow at each kind. Halfway through its death it must still be there, and a second after the end it must be gone.
+     * HOW: A player strikes the last blow at each kind. Right before the end of its death it must still be there, and a second after the end it must be gone.
      */
     @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
     public static void miniBossDeath_dropsSteelAndHacksilver(GameTestHelper helper) {
@@ -718,7 +720,9 @@ public class MiniBossTests {
         int x = -12;
         for (EntityType<? extends MiniBoss> kind : kinds()) {
             MiniBoss boss = still(arena, kind, x, -10);
-            int lasts = boss.findMove(BossMove.DEATH).getDuration();
+            int lasts = boss.getDeathTime();
+            boolean dissolvesLater = boss instanceof Dreki || boss instanceof FrostAncient;
+            arena.expect(lasts >= boss.findMove(BossMove.DEATH).getDuration() + (dissolvesLater ? 20 : 0), boss.getBossName() + " is gone after " + lasts + " ticks, before it can have dissolved");
             boss.hurt(DamageSource.playerAttack(player), 100000.0F);
             arena.expect(boss.isDeadOrDying(), boss.getBossName() + " survived");
             arena.after(lasts - 3, () -> arena.expect(!boss.isRemoved(), boss.getBossName() + " was gone before its death was over"));

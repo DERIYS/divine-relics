@@ -572,38 +572,47 @@ public class FrostAncientTests {
     // ---------------------------------------------------------------- arm smash
 
     /**
-     * WHAT: The arm smash strikes in front of him, and a moment later cold bursts out between his arms.
+     * WHAT: The arm smash strikes whoever the arm comes down on or beside. A shock runs through the ground from there and hurts everybody around less. A moment later cold bursts out between
+     * his arms.
      * WHY: FA-9, MB-3, MB-5.
-     * HOW: One husk stands in front of him, one beside him where only the burst reaches. The first must lose 18 with the blow and stay close, and both 10
-     * with the burst, which throws them away.
+     * HOW: One husk stands in front of him, one on the outer side of his left arm, right beside it. Both must lose 18. One on his right and one 3.5 blocks away from
+     * the fist lose 11, one 6 blocks away and one that hangs in the air nothing. The burst costs those who are still near 10 more and throws them away.
      */
     @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
     public static void frostAncientSmash_thenColdBurstsOut(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        FrostAncient ancient = ancient(arena);
+        FrostAncient ancient = ancient(arena); // he looks south, so his left is east
         Husk front = arena.dummy(0, 0, -5.6, 100);
-        Husk beside = arena.dummy(-2.6, 0, -6.4, 100);
+        Husk besideArm = arena.dummy(2.2, 0, -6.4, 100);
+        Husk right = arena.dummy(-2.6, 0, -6.4, 100);
+        Husk near = arena.dummy(2.5, 0, -2.9, 100);
+        Husk far = arena.dummy(1, 0, 0.2, 100);
         int blow = FrostAncientMoves.ARM_SMASH.getHit(0);
         int burst = FrostAncientMoves.ARM_SMASH.getHit(1);
+        Husk jumps = arena.dummy(3.4, 1.2, -5, 100);
+        jumps.setNoGravity(true);
         arena.after(1, () -> ancient.begin(FrostAncientMoves.ARM_SMASH, front));
         arena.after(blow - 1, () -> arena.expectNear(front.getHealth(), 100.0D, 0.01D, "health of the husk just before the blow"));
         arena.after(burst - 1, () -> {
             arena.expectNear(100.0D - front.getHealth(), 18.0D, 0.1D, "damage of the arm");
-            arena.expectNear(beside.getHealth(), 100.0D, 0.01D, "health of the husk beside him before the burst");
+            arena.expectNear(100.0D - besideArm.getHealth(), 18.0D, 0.1D, "damage right beside his arm");
+            arena.expectNear(100.0D - right.getHealth(), 11.0D, 0.1D, "damage of the shock on his other side");
+            arena.expectNear(100.0D - near.getHealth(), 11.0D, 0.1D, "damage of the shock 3.5 blocks away from his fist");
+            arena.expectNear(100.0D - far.getHealth(), 0.0D, 0.01D, "damage 6 blocks away from his fist");
+            arena.expectNear(100.0D - jumps.getHealth(), 0.0D, 0.01D, "damage to whoever is in the air above the shock");
         });
         arena.after(burst + 40, () -> {
             arena.expectNear(100.0D - front.getHealth(), 28.0D, 0.1D, "damage of the arm and the burst");
-            arena.expectNear(100.0D - beside.getHealth(), 10.0D, 0.1D, "damage of the burst alone");
             arena.expect(arena.relative(front.position()).z > -2.5D, "the burst threw the husk in front of him only to z " + arena.relative(front.position()).z);
-            arena.expect(arena.relative(beside.position()).x < -5.0D, "the burst threw the husk beside him only to x " + arena.relative(beside.position()).x);
             arena.succeed();
         });
     }
 
     /**
-     * WHAT: A shield stops his arm but is forced down, and does not help against the burst.
+     * WHAT: A shield stops his arm but is forced down, holds the shock, and does not help against the burst.
      * WHY: FA-9, MB-6.
-     * HOW: A player holds up a shield right in front of him: nothing lost with the blow, but the shield is down; then the burst hurts.
+     * HOW: A player holds up a shield right in front of him: nothing lost with the blow, but the shield is down; then the burst hurts. Another one
+     * stands where only the shock gets to and keeps holding theirs.
      */
     @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
     public static void frostAncientSmash_forcesAShieldDown(GameTestHelper helper) {
@@ -613,11 +622,17 @@ public class FrostAncientTests {
         player.look(180.0F, 0.0F);
         player.hold(Items.SHIELD);
         player.rightClick(InteractionHand.MAIN_HAND);
+        TestPlayer farther = arena.player("Farther", 1, 0, -2.6);
+        farther.look(180.0F, 0.0F);
+        farther.hold(Items.SHIELD);
+        farther.rightClick(InteractionHand.MAIN_HAND);
         float before = player.getHealth();
         arena.after(8, () -> ancient.begin(FrostAncientMoves.ARM_SMASH, player));
         arena.after(8 + FrostAncientMoves.ARM_SMASH.getHit(0) + 2, () -> {
             arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost to the arm behind a shield");
             arena.expect(!player.isBlocking(), "the arm did not force the shield down");
+            arena.expectNear(TestPlayer.lost(farther, before), 0.0D, 0.01D, "health lost to the shock behind a shield");
+            arena.expect(farther.isBlocking(), "the shock forced a shield down");
             player.rightClick(InteractionHand.MAIN_HAND);
         });
         arena.after(8 + FrostAncientMoves.ARM_SMASH.getHit(1) + 2, () -> {

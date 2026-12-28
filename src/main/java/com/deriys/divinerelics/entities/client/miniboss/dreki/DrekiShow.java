@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,6 +33,9 @@ class DrekiShow extends BossShow<Dreki> {
     private static final String[] CHARGED = {"throat_right", "throat_left", "neck_right", "neck_left", "quill", "quill_front", "quill_back", "chest_top", "tail", "tail_end", "fan"};
     private static final String[] BACK = {"head_top", "neck_top", "chest_top", "back", "hips_top", "tail_top"};
     private static final String[] FEET = {"left_foot", "right_foot", "right_hand", "left_hand"};
+    /** Where flakes come off it while it dissolves. */
+    private static final String[] DISSOLVES = {"head", "neck_top", "crest", "chest", "back", "left_chest", "left_hips", "hips_top", "tail_top", "tail_low", "right_hand", "left_foot"};
+    private static final ResourceLocation SHRED = new ResourceLocation("block/deepslate");
     /** A foot that comes down past this height, in blocks, steps on the ground. */
     private static final double STEPS = 0.30D;
     /** Lightning in the water runs so far. */
@@ -267,6 +271,11 @@ class DrekiShow extends BossShow<Dreki> {
             this.thud("left_head", 0.4D, 2);
         } else if (isAt(tick, 2.02D)) {
             this.thud("tail_low", 0.4D, 1);
+        }
+        if (isIn(tick, 3.0D, 4.9D)) { // its body dissolves
+            for (int i = 0; i < 3; i++) {
+                this.flakes(DISSOLVES[random().nextInt(DISSOLVES.length)], 1, 0.45D, StormLight.TONE, SHRED);
+            }
         }
     }
 

@@ -23,7 +23,6 @@ import java.util.WeakHashMap;
 import static com.deriys.divinerelics.entities.client.miniboss.traveller.SwordLight.BRIGHT;
 import static com.deriys.divinerelics.entities.client.miniboss.traveller.SwordLight.CYAN;
 import static com.deriys.divinerelics.entities.client.miniboss.traveller.SwordLight.SEIDR;
-import static com.deriys.divinerelics.entities.client.runic.Shapes.any;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.many;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
@@ -392,12 +391,6 @@ class TravellerShow extends BossShow<Traveller> {
         });
     }
 
-    private static void spark(Vec3 place, Vec3 speed, int color, double life, double gravity, double drag, double length, double width) {
-        if (many(1.0D) > 0) {
-            RunicEffects.dash(place, speed, color, life, 0.0D, drag, gravity, length, width);
-        }
-    }
-
     /**
      * Sparks that the point of his sword throws off where it scratches over the ground or cuts through the air.
      *
@@ -512,17 +505,6 @@ class TravellerShow extends BossShow<Traveller> {
 
     /** Cyan and dark flakes that come off a part of him. */
     private void flakes(String part, int count, double wide) {
-        for (int i = 0; i < many(count); i++) {
-            Vec3 place = this.at(part).add(any(wide)).add(0.0D, -0.15D, 0.0D);
-            if (some() < 0.5D) {
-                spark(place, new Vec3(0.025D * both(), 0.02D + 0.04D * some(), 0.025D * both()), SEIDR.color(1 + (some() < 0.4D ? 1 : 0)), 12.0D + 12.0D * some(), -0.0006D, 0.96D, 0.8D, 0.016D);
-            } else {
-                Vec3 speed = this.ahead().scale(0.018D * both()).add(0.012D + 0.018D * some(), 0.008D + 0.022D * some(), 0.0D);
-                double size = 0.035D + 0.05D * some();
-                double seed = some();
-                RunicEffects.solid(16.0D + 16.0D * some(), 0.0D, (canvas, age, over) -> // a dark shred that drifts away, turns and shrinks
-                        Shapes.lump(canvas, place.add(speed.scale(age * (1.0D - 0.35D * over))), size * (1.0D - over * over), age * 0.35D, seed, SHRED));
-            }
-        }
+        this.flakes(part, count, wide, SEIDR, SHRED);
     }
 }

@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -11,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -149,6 +151,37 @@ public abstract class BossShow<T extends MiniBoss> {
         return new Vec3(place.x, this.boss.getY() + 0.02D, place.z);
     }
 
+    /** A glowing dash that flies, slows down and goes out. With fewer particles in the settings there are fewer of them. */
+    protected static void spark(Vec3 place, Vec3 speed, int color, double life, double gravity, double drag, double length, double width) {
+        if (Shapes.many(1.0D) > 0) {
+            RunicEffects.dash(place, speed, color, life, 0.0D, drag, gravity, length, width);
+        }
+    }
+
+    /**
+     * Glowing and dark flakes that come off a watched place, rise and go out, while the boss dissolves.
+     *
+     * @param wide  how far around the place they begin
+     * @param tone  the colour of the glowing ones
+     * @param shred the block that the dark ones look like
+     */
+    protected final void flakes(String name, int count, double wide, Shapes.Tone tone, ResourceLocation shred) {
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
+        for (int i = 0; i < Shapes.many(count); i++) {
+            Vec3 place = this.at(name).add(Shapes.any(wide)).add(0.0D, -0.15D, 0.0D);
+            if (Shapes.some() < 0.5D) {
+                Vec3 speed = new Vec3(0.025D * Shapes.both(), 0.02D + 0.04D * Shapes.some(), 0.025D * Shapes.both());
+                spark(place, speed, tone.color(1 + (Shapes.some() < 0.4D ? 1 : 0)), 12.0D + 12.0D * Shapes.some(), -0.0006D, 0.96D, 0.8D, 0.016D);
+            } else {
+                Vec3 speed = ahead.scale(0.018D * Shapes.both()).add(0.012D + 0.018D * Shapes.some(), 0.008D + 0.022D * Shapes.some(), 0.0D);
+                double size = 0.035D + 0.05D * Shapes.some();
+                double seed = Shapes.some();
+                RunicEffects.solid(16.0D + 16.0D * Shapes.some(), 0.0D, (canvas, age, over) -> // a dark shred that drifts away, turns and shrinks
+                        Shapes.lump(canvas, place.add(speed.scale(age * (1.0D - 0.35D * over))), size * (1.0D - over * over), age * 0.35D, seed, shred));
+            }
+        }
+    }
+
     /** Called when the boss has been drawn, so its bones are in the pose of this moment. */
     final void drawn(GeoModel model, float scale, float partialTick) {
         double tick = this.boss.tickCount + partialTick;
@@ -227,7 +260,8 @@ public abstract class BossShow<T extends MiniBoss> {
             }
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
-        while (this.shownTick < Math.min(tick, move.getDuration())) {
+        int last = move.getName().equals(BossMove.DEATH) ? this.boss.getDeathTime() : move.getDuration();
+        while (this.shownTick < Math.min(tick, last)) {
             this.show(move, ++this.shownTick);
         }
     }

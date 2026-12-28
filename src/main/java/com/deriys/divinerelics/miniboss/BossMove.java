@@ -21,6 +21,8 @@ public final class BossMove {
     private int cooldown;
     private int aimsUntil = -1;
     private float turnSpeed = 12.0F;
+    /** So many ticks before each of its blows it stops turning, or -1 if it only aims at the beginning. */
+    private int settles = -1;
     private int freeFrom;
     /** Ticks and blocks ahead of where it began, straight lines in between. */
     private double[][] way = {};
@@ -81,6 +83,13 @@ public final class BossMove {
         return this;
     }
 
+    /** It goes on turning after its enemy, also between its blows, until so many seconds before each of them. After the last one it does not turn any more. */
+    public BossMove follows(double secondsBefore, double degrees) {
+        this.settles = ticks(secondsBefore);
+        this.turnSpeed = (float) degrees;
+        return this;
+    }
+
     /** From then on the next attack may begin, as in the games; undisturbed the animation plays on. */
     public BossMove freeFrom(double seconds) {
         this.freeFrom = ticks(seconds);
@@ -131,6 +140,14 @@ public final class BossMove {
 
     /** Whether it still turns towards its enemy at this tick. */
     public boolean aimsAt(int tick) {
+        if (this.settles >= 0) {
+            for (int hit : this.hits) {
+                if (tick <= hit) {
+                    return tick < hit - this.settles;
+                }
+            }
+            return false;
+        }
         return tick < (this.aimsUntil >= 0 ? this.aimsUntil : this.hits.length == 0 ? 0 : this.hits[0] - 5);
     }
 

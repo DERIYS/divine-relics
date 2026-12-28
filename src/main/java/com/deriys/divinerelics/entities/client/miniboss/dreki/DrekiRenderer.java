@@ -42,6 +42,7 @@ public class DrekiRenderer extends MiniBossRenderer<Dreki> {
 
     public DrekiRenderer(EntityRendererProvider.Context context) {
         super(context, DREntityTypes.DREKI.get(), "dreki", 1.0F, SHADOW, DrekiShow::new);
+        this.dissolves("dreki_dissolve", Dreki.DISSOLVES, Dreki.DISSOLVED, 0.5D, 0.85D);
         this.glows("dreki_glow", dreki -> EYES.containsKey(name(dreki)) ? strength(EYES.get(name(dreki)), seconds(dreki)) : 1.0D);
         this.glows("dreki_charge_glow", 6, 4, 2, DrekiRenderer::storm);
     }

@@ -46,6 +46,8 @@ class FrostAncientShow extends BossShow<FrostAncient> {
     /** A foot is on the ground when it is so low, and in the air when it is so high. */
     private static final double DOWN = 0.05D;
     private static final double LIFTED = 0.12D;
+    /** So many lumps of earth jump up where the shock of his arm runs through the ground. */
+    private static final int SHOCK_LUMPS = 9;
     /** The ice on his left shoulder has slipped when it is so far from its place. */
     private static final double SLIPPED = 0.055D;
 
@@ -227,6 +229,12 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             Vec3 ground = this.below("left_fist");
             slam(ground, 1.25D);
             lumps(ground, 6, 0.22D, 0.3D, 0.12D, 0.6D, SLATE);
+            ring(ground, 0.4D, FrostAncient.SHOCK_RADIUS, 6.0D, 0.3D); // the shock runs through the ground, as far as it hurts
+            for (int i = 0; i < SHOCK_LUMPS; i++) {
+                Vec3 there = ground.add(around((i + some() * 0.6D) / SHOCK_LUMPS * Mth.TWO_PI).scale(FrostAncient.SHOCK_RADIUS * (0.4D + 0.55D * some())));
+                lumps(there, 1, 0.16D, 0.24D, 0.06D, 0.3D, earthAt(there));
+                puffs(there, 1, 0.11D);
+            }
         } else if (at(tick, 0.72D)) {
             thud(this.below("right_fist"), 0.7D);
         } else if (at(tick, 0.95D)) {
@@ -473,6 +481,11 @@ class FrostAncientShow extends BossShow<FrostAncient> {
                 puffs(ground, 4, 0.13D);
                 lumps(ground, 2, 0.14D, 0.12D, 0.08D, 0.5D, SNOW);
                 RunicEffects.sound(ground, SoundEvents.DEEPSLATE_HIT, 0.8D, 0.5D);
+            }
+        }
+        if (between(tick, 2.5D, 4.6D)) { // his stones dissolve
+            for (int i = 0; i < 3; i++) {
+                this.flakes(STONES.get(random().nextInt(STONES.size())) + "_stone", 1, 0.4D, Tone.FROST, Canvas.ICE);
             }
         }
         if (between(tick, 1.4D, 3.0D) && tick % 2 == 0 && some() < 0.35D) {

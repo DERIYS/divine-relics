@@ -23,7 +23,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** A mountain of ice and dark stone around a cold core: he hardly walks, but reaches far. Only his open core can really be hurt, see {@link FrostCore}. */
 public class FrostAncient extends MiniBoss {
@@ -32,6 +34,18 @@ public class FrostAncient extends MiniBoss {
     /** The middle of what bursts out of him when he has dropped onto his arms, in blocks ahead. */
     public static final double BURST_AHEAD = 1.5D;
     public static final double SMASH_BURST_AHEAD = 1.3D;
+    /** Where his left arm comes down in the smash: it lies on the ground beside his middle, from his body to his fist. In blocks ahead and to his right, so less than 0 is his left. */
+    private static final double ARM_ENDS = 3.0D;
+    private static final double ARM_LEFT = -2.0D;
+    private static final double ARM_RIGHT = 0.9D;
+    private static final double FIST_AHEAD = 1.9D;
+    private static final double FIST_RIGHT = -0.95D;
+    /** So far the shock runs through the ground from there. */
+    public static final double SHOCK_RADIUS = 4.5D;
+    /** From this tick of his death to that one his pieces dissolve. A moment later they are gone. */
+    public static final int DISSOLVES = 50;
+    public static final int DISSOLVED = 96;
+    private static final int GONE = DISSOLVED + 2;
     public static final double RISING_AHEAD = 0.6D;
     /** He is much larger than the box that can be hit, and in pieces he lies even farther around: how far he can be seen beyond it. */
     private static final double SEEN_BESIDE = 3.0D;
@@ -78,6 +92,11 @@ public class FrostAncient extends MiniBoss {
         return FrostAncientSettings.STATS;
     }
 
+    @Override
+    protected int getRemains() {
+        return GONE - this.findMove(BossMove.DEATH).getDuration();
+    }
+
     IcyGround getIcyGround() {
         return this.icyGround;
     }
@@ -120,7 +139,10 @@ public class FrostAncient extends MiniBoss {
         } else if (move == FrostAncientMoves.ICE_MISSILES) {
             IceMissile.launch(this, this.getMoveTarget(), hit);
         } else if (move == FrostAncientMoves.ARM_SMASH && hit == 0) {
-            BossBlow.of(this, FrostAncientSettings.SMASH_DAMAGE.get()).onShield(OnShield.LOWERS, 1.0D).throwing(0.7D, 0.0D, 0.0D).strip(0.0D, 3.0D, 0.9D);
+            Set<LivingEntity> met = new HashSet<>(); // whom the arm meets does not feel the shock as well, not even behind a shield
+            BossBlow.of(this, FrostAncientSettings.SMASH_DAMAGE.get()).onShield(OnShield.LOWERS, 1.0D).throwing(0.7D, 0.0D, 0.0D).whom(met::add).strip(0.0D, ARM_ENDS, ARM_LEFT, ARM_RIGHT);
+            BossBlow.of(this, FrostAncientSettings.SMASH_SHOCK_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).throwing(1.4D, 0.0D, 0.35D)
+                    .whom(victim -> BossBlow.isOnTheGround(victim, this.getY()) && met.add(victim)).burst(this.place(FIST_AHEAD, FIST_RIGHT, 0.0D), SHOCK_RADIUS);
         } else if (move == FrostAncientMoves.ARM_SMASH) {
             Vec3 middle = this.place(SMASH_BURST_AHEAD, 0.0D, 0.0D);
             this.icyGround.lay(middle, IcyGround.OF_SMASH);
