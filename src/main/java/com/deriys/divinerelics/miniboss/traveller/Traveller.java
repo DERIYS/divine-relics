@@ -175,12 +175,6 @@ public class Traveller extends MiniBoss {
         super.move(type, this.isBoundToSword() ? new Vec3(0.0D, way.y, 0.0D) : way);
     }
 
-    /** He pushes whoever runs into him, and not the other way round. */
-    @Override
-    public boolean isPushable() {
-        return false;
-    }
-
     // ---------------------------------------------------------------- his armour
 
     @Override

@@ -430,11 +430,6 @@ public class Dreki extends MiniBoss {
     }
 
     @Override
-    public boolean isPushable() {
-        return super.isPushable() && !this.isHidden();
-    }
-
-    @Override
     public @NotNull AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(5.5D, 3.0D, 5.5D);
     }
@@ -581,12 +576,6 @@ public class Dreki extends MiniBoss {
     @Override
     public @NotNull Vec3 getDismountLocationForPassenger(@NotNull LivingEntity victim) {
         return this.grip.placeToLand(victim);
-    }
-
-    /** No minecart picks it up. */
-    @Override
-    protected boolean canRide(@NotNull Entity vehicle) {
-        return false;
     }
 
     @Override

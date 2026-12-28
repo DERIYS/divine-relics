@@ -607,4 +607,45 @@ public class HatefulTests {
             });
         });
     }
+
+    /**
+     * WHAT: When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well.
+     * WHY: MB-13.
+     * HOW: The dash is begun in the last tick in which the cleave carries her. All the time she may be no farther than two of her steps from where the server has her.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hatefulDash_rightAfterACleaveOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = MiniBossTests.still(arena, DREntityTypes.HATEFUL.get(), 0, -10);
+        BossMove cleave = hateful.findMove("cleave");
+        int last = 0;
+        while (last < cleave.getDuration() && (!cleave.isCarriedAt(last) || cleave.isCarriedAt(last + 1))) {
+            last++;
+        }
+        int carried = last;
+        Husk husk = arena.dummy(0, 0, 8, 200);
+        TestPlayer viewer = arena.player("Viewer", 10, 0, 0);
+        arena.when(() -> ClientCopy.of(viewer, hateful) != null, () -> {
+            ClientCopy<Hateful> screen = ClientCopy.of(viewer, hateful);
+            hateful.begin(cleave, husk);
+            double[] apart = {0.0D};
+            double[] from = {0.0D};
+            for (int i = 1; i <= carried + 30; i++) {
+                int tick = i;
+                arena.after(i, () -> {
+                    if (tick == carried) {
+                        from[0] = hateful.getZ();
+                        hateful.begin(hateful.findMove("dash"), husk);
+                    }
+                    screen.tick();
+                    apart[0] = Math.max(apart[0], screen.entity().position().distanceTo(hateful.position()));
+                });
+            }
+            arena.after(carried + 31, () -> {
+                arena.expect(hateful.getZ() - from[0] > 4.0D, "she dashed only " + (hateful.getZ() - from[0]) + " blocks, so this tests nothing");
+                arena.expect(apart[0] < 2.6D, "on the screen she was " + apart[0] + " blocks from where the server had her");
+                arena.succeed();
+            });
+        });
+    }
 }

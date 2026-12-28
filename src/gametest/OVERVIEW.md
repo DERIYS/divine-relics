@@ -1,6 +1,6 @@
 # All arena tests
 
-379 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+484 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -20,8 +20,10 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 23 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 14 |  |
-| [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 3 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 15 |  |
+| [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 20 |  |
+| [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 17 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 30 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -389,7 +391,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBoss_isNotShovedNorCarriedOff` | Nobody who runs into it shoves it aside, and no cart carries it off. Two of them do not stay in one another. | MB-11, MB-12 |
 | ✔ | `miniBoss_doesNotStaggerOutOfItsDeath` | A stagger that comes after its death does not bring it back. | MB-8 |
 | ✔ | `miniBoss_comesOutOfItsEgg` | Each of them comes out of its spawn egg. | MB-1 |
-| ✔ | `miniBoss_followsItsSettings` | Health, armor, knockback resistance and sight are those of the settings. | MB-10 |
+| ✔ | `miniBoss_followsItsSettings` | Health, armor, knockback resistance and sight are those of the settings. | MB-10, HA-1, TR-1, FA-1, DK-1 |
 | ✔ | `miniBossMove_isNotInterruptedByAStroll` | In the middle of a move it does not walk off, even if it has no enemy any more. | MB-3 |
 | ✔ | `miniBosses_canFightOneAnother` | Mini bosses can hurt one another and get angry then. Whoever nothing pushes back is not thrown by another one either. | MB-14, TR-1 |
 | ✔ | `miniBossKilledByAnother_leavesNothing` | Whoever was killed by another mini boss leaves nothing behind, neither things nor experience, even if a player had struck them before. | MB-14 |
@@ -420,6 +422,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
 | ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
+| ✔ | `hatefulDash_rightAfterACleaveOnAScreen` | When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well. | MB-13 |
 
 ## The Traveller
 
