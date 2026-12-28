@@ -272,7 +272,19 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 
 ## The Dreki (DK)
 
-- **DK-1** It has 240 health and 10 armor. *(Setting)*
+- **DK-1** It has 240 health and 10 armor. Its throat and its belly are soft, with only 2 armor and a quarter more damage: one gets at them from the front and low, or when it rears up. While it lies staggered it is soft everywhere. A blow into soft flesh sounds and looks different from one on its hide. *(Setting, Decision)*
+- **DK-2** It is more than eight blocks long, and one can hit it where one sees it: at its snout as well as at the end of its tail. *(Decision)*
+- **DK-3** Side bite: its head whips across to its right and throws that way. 7 damage. A shield holds it. It often leads straight into the big bite. *(Decision)*
+- **DK-4** Big bite: throws straight back. 15 damage. A shield stops it but is forced down; whoever parries it staggers the Dreki. Afterwards it lies there with its chin on the ground for more than a second. *(Decision)*
+- **DK-5** Tail blow: a whole turn of its body. The tail strikes everybody when it gets to them, on its left, in front and on its right, and throws them along its way. 12 damage. Whoever is in the air above it is not hit, and right behind it one is safe until it has turned round. When it is charged it does 3 more and paralyses for a moment. *(Decision)*
+- **DK-6** Leap and grab, red: it leaps up to 10 blocks, to where its enemy stood when it took off, never through a wall. It seizes them (3 damage), slams them into the ground (14), shakes them twice (3 each) and flings them away, ahead and to its right. Whoever has stepped aside is not caught, and it does not attack again for a moment. Creatures that are too large are only bitten. *(Decision)*
+- **DK-7** A hit into its throat frees whoever hangs in its jaws, and staggers it. For the one who hangs there every blow counts. *(Decision)*
+- **DK-8** Nobody stays stuck in its jaws: not when it dies or vanishes, and not when the player leaves the game. Sneaking does not get one out. *(Decision)*
+- **DK-9** Ball of lightning, red: it flies to where its enemy stood and bursts, 9 damage within 1.5 blocks. From a charged Dreki it leaves a net of lightning on the ground, 2.5 blocks around for 3 seconds: 2 damage every half second. *(Decision)*
+- **DK-10** From half of its health on it is charged with lightning, which one sees, and shows that at once with a discharge. Discharge, red, only when charged: 20 damage within 4.5 blocks all round, throws away from it. Three smaller flashes follow at once and cost whoever only comes near then 4. If it is in the water, everybody in the water within 9 blocks is struck as well. *(Decision)*
+- **DK-11** It runs when its enemy is far away, 5.6 blocks a second, and walks when it is near. On open ground it goes straight. It turns no faster than 90 degrees a second. After three to five attacks it leaves its enemy alone for some seconds and circles round them. If somebody stays right behind it, it runs off as well. At whoever stands too high for its jaws, where no way leads, it spits, from some distance if there is room. *(Decision)*
+- **DK-12** It swims as fast as it runs, and dives after its enemy. *(Decision)*
+- **DK-13** Before it breaks out of the ground, only the furrow of its crest gives away where it is: it has no shadow then and cannot be aimed at. *(Decision)*
 
 ## Draugr and Hel Walkers (DR, HW)
 

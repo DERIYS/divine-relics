@@ -104,6 +104,7 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.FROST_ANCIENT.get(), FrostAncientRenderer::new);
                 EntityRenderers.register(DREntityTypes.ICE_MISSILE.get(), NoopRenderer::new); // see IceMissileView
                 EntityRenderers.register(DREntityTypes.DREKI.get(), DrekiRenderer::new);
+                EntityRenderers.register(DREntityTypes.DREKI_SPARK.get(), NoopRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
                 EntityRenderers.register(DREntityTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);

@@ -611,7 +611,7 @@
       "subtitle": "sounds.divinerelics.dreki_tail_sweep",
       "sounds": [
         {
-          "name": "minecraft:entity.ravager.attack",
+          "name": "minecraft:entity.ender_dragon.flap",
           "type": "event"
         }
       ]
@@ -629,7 +629,7 @@
       "subtitle": "sounds.divinerelics.dreki_grab",
       "sounds": [
         {
-          "name": "minecraft:entity.ravager.attack",
+          "name": "minecraft:entity.ravager.roar",
           "type": "event"
         }
       ]
@@ -638,7 +638,7 @@
       "subtitle": "sounds.divinerelics.dreki_discharge",
       "sounds": [
         {
-          "name": "minecraft:entity.ravager.attack",
+          "name": "minecraft:entity.ender_dragon.growl",
           "type": "event"
         }
       ]
@@ -647,7 +647,7 @@
       "subtitle": "sounds.divinerelics.dreki_spit",
       "sounds": [
         {
-          "name": "minecraft:entity.ravager.attack",
+          "name": "minecraft:entity.ender_dragon.shoot",
           "type": "event"
         }
       ]
@@ -674,7 +674,7 @@
       "subtitle": "sounds.divinerelics.dreki_intro",
       "sounds": [
         {
-          "name": "minecraft:entity.ravager.roar",
+          "name": "minecraft:entity.warden.emerge",
           "type": "event"
         }
       ]
