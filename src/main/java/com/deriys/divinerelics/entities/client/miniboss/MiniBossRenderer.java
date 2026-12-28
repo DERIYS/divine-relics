@@ -32,12 +32,12 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends GeoEntityRend
 
     /** A picture of the same layout as the texture that glows in the dark, as strongly as it says. */
     protected final void glows(String picture, ToDoubleFunction<T> strength) {
-        this.addLayer(new GlowLayer<>(this, picture(picture)).withStrength(strength));
+        this.addLayer(new GlowLayer<>(this, picture(picture)).withStrength(strength).onEverySide());
     }
 
     /** The same with several pictures on one sheet, shown one after the other. */
     protected final void glows(String sheet, int columns, int rows, int ticksPerPicture, ToDoubleFunction<T> strength) {
-        this.addLayer(new GlowLayer<>(this, picture(sheet), columns, rows, ticksPerPicture).withStrength(strength));
+        this.addLayer(new GlowLayer<>(this, picture(sheet), columns, rows, ticksPerPicture).withStrength(strength).onEverySide());
     }
 
     protected static ResourceLocation picture(String name) {
