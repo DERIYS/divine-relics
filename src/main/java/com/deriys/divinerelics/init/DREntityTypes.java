@@ -5,6 +5,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
 import com.deriys.divinerelics.miniboss.dreki.Dreki;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.frostancient.IceMissile;
 import com.deriys.divinerelics.miniboss.hateful.Hateful;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import net.minecraft.resources.ResourceLocation;
@@ -93,6 +94,17 @@ public class DREntityTypes {
                             .sized(1.8F, 3.2F)
                             .clientTrackingRange(10)
                             .build(new ResourceLocation(DivineRelics.MODID, "frost_ancient").toString()));
+
+    public static final RegistryObject<EntityType<IceMissile>> ICE_MISSILE =
+            ENTITY_TYPES.register("ice_missile",
+                    () -> EntityType.Builder.<IceMissile>of(IceMissile::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.7F, 0.7F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .build(new ResourceLocation(DivineRelics.MODID, "ice_missile").toString()));
 
     public static final RegistryObject<EntityType<Dreki>> DREKI =
             ENTITY_TYPES.register("dreki",
