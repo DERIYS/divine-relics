@@ -25,14 +25,17 @@ import java.util.List;
  */
 record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
     private static final int CORNER_SIZE = 5;
+    /** So many blocks in front of the body a glow lies that shines on every side. On tilted cubes the two round differently, and the body would show in stripes. */
+    private static final float IN_FRONT = 0.002F;
 
     /**
      * One glowing face, as it lies in its bone.
      *
      * @param corners x, y, z, u and v of each corner
+     * @param out     where each corner goes when its cube grows by one block on every side: in front of the face, and away from the two corners beside it
      * @param flatX   whether its cube has no width; GeckoLib turns the normals of flat cubes to the light, so both of their sides look the same
      */
-    record Face(float[] corners, Vector3f normal, boolean flatX, boolean flatY, boolean flatZ) {
+    record Face(float[] corners, float[] out, Vector3f normal, boolean flatX, boolean flatY, boolean flatZ) {
     }
 
     /** The glowing parts of {@code bones}, leaving out every bone and face where nothing glows in any frame. */
@@ -74,7 +77,25 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
         }
         Vector3f normal = face.normal.copy();
         normal.transform(poseStack.last().normal());
-        return new Face(corners, normal, cube.size.x() == 0.0F, cube.size.y() == 0.0F, cube.size.z() == 0.0F);
+        return new Face(corners, outwards(corners, normal), normal, cube.size.x() == 0.0F, cube.size.y() == 0.0F, cube.size.z() == 0.0F);
+    }
+
+    private static float[] outwards(float[] corners, Vector3f normal) {
+        int count = corners.length / CORNER_SIZE;
+        float[] out = new float[count * 3];
+        for (int i = 0; i < count; i++) {
+            Vector3f way = normal.copy();
+            for (int beside : new int[]{(i + 1) % count, (i + count - 1) % count}) {
+                Vector3f edge = new Vector3f(corners[i * CORNER_SIZE] - corners[beside * CORNER_SIZE], corners[i * CORNER_SIZE + 1] - corners[beside * CORNER_SIZE + 1],
+                        corners[i * CORNER_SIZE + 2] - corners[beside * CORNER_SIZE + 2]);
+                edge.normalize(); // stays 0 on a cube without that side
+                way.add(edge);
+            }
+            out[i * 3] = way.x();
+            out[i * 3 + 1] = way.y();
+            out[i * 3 + 2] = way.z();
+        }
+        return out;
     }
 
     /** Whether any pixel of the texture is visible on {@code face}, in any frame. */
@@ -113,7 +134,8 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
      * Draws the glowing faces of {@code bones} at full brightness, in the pose the model is in and with the given frame of the glow.
      *
      * @param strength from 0, where nothing glows, to 1
-     * @param evenly   whether every face is as bright as one that points up. Otherwise the game still shades them a little, down to less than half
+     * @param evenly   whether every face is as bright as one that points up, and never hidden by the body in some of its pixels. Otherwise the game still shades
+     *                 them a little, down to less than half
      */
     static void draw(List<GlowingBone> bones, PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int frame, float strength,
                      boolean evenly) {
@@ -147,8 +169,9 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
                 float normalY = up != null ? up.y() : face.flatX || face.flatZ ? Math.abs(normal.y()) : normal.y();
                 float normalZ = up != null ? up.z() : face.flatX || face.flatY ? Math.abs(normal.z()) : normal.z();
                 float[] corners = face.corners;
-                for (int c = 0; c < corners.length; c += CORNER_SIZE) {
-                    position.set(corners[c], corners[c + 1], corners[c + 2], 1.0F);
+                float grown = up == null ? 0.0F : IN_FRONT;
+                for (int c = 0, o = 0; c < corners.length; c += CORNER_SIZE, o += 3) {
+                    position.set(corners[c] + face.out[o] * grown, corners[c + 1] + face.out[o + 1] * grown, corners[c + 2] + face.out[o + 2] * grown, 1.0F);
                     position.transform(pose.pose());
                     buffer.vertex(position.x(), position.y(), position.z(), 1.0F, 1.0F, 1.0F, strength,
                             (column + corners[c + 3]) / frames.columns(), (row + corners[c + 4]) / frames.rows(),
