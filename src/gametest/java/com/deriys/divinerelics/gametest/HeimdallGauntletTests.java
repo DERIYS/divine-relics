@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.core.networking.packets.BifrostDodgeS2CPacket;
 import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
@@ -8,9 +9,17 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument;
+import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,12 +33,17 @@ import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -460,8 +474,39 @@ public class HeimdallGauntletTests {
         dodgeNextToLava(helper, Blocks.STONE);
     }
 
-    private static void dodgeNextToLava(GameTestHelper helper, Block belowTheLava) {
+    /**
+     * WHAT: Whoever is hit in the middle of a jump next to lava does not come down in it.
+     * WHY: HG-3, HG-5 ("to a safe spot"; a protection must not kill you).
+     * HOW: The wearer jumps on an island of 3 x 3 blocks in shallow lava and is hit in the air, 18 times from all sides. Until they are down again they must not have been in lava or burning.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void heimdallGauntlet_neverDodgesIntoLavaInAJump(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
+        islandInLava(arena, Blocks.STONE);
+        TestPlayer wearer = wearer(arena, "wearer", 0, 0, 0);
+        Husk attacker = attacker(arena);
+        int[] burnt = {0};
+        repeat(arena, 18, 13, i -> {
+            wearer.jumpFromGround();
+            wearer.movesItself();
+            arena.after(4, () -> {
+                arena.expect(!wearer.isOnGround(), "Set-up: the wearer should be in the air");
+                hitFromSide(arena, attacker, wearer, i);
+            });
+        }, i -> {
+            if (wearer.isInLava() || wearer.isOnFire() || wearer.getHealth() < 20) {
+                burnt[0]++;
+            }
+            wearer.clearFire();
+            wearer.setHealth(20);
+            putBack(arena, wearer, 0, 0, 0);
+        }, () -> {
+            arena.expect(burnt[0] == 0, burnt[0] + " of 18 dodges put the wearer into the lava");
+            arena.succeed();
+        });
+    }
+
+    private static void islandInLava(Arena arena, Block belowTheLava) {
         for (int x = -10; x <= 10; x++) {
             for (int z = -10; z <= 10; z++) {
                 boolean island = Math.abs(x) <= 1 && Math.abs(z) <= 1;
@@ -469,6 +514,11 @@ public class HeimdallGauntletTests {
                 arena.setBlock(x, -1, z, island ? Blocks.STONE : Blocks.LAVA);
             }
         }
+    }
+
+    private static void dodgeNextToLava(GameTestHelper helper, Block belowTheLava) {
+        Arena arena = Arena.of(helper);
+        islandInLava(arena, belowTheLava);
         TestPlayer wearer = wearer(arena, "wearer", 0, 0, 0);
         Husk attacker = attacker(arena);
         int[] burnt = {0};
@@ -504,6 +554,266 @@ public class HeimdallGauntletTests {
             arena.expect(wearer.getHealth() < 20, "After 305 ticks the hit should hurt again");
             arena.succeed();
         });
+    }
+
+    // ---------------------------------------------------------------- the wearer leads the dodge
+
+    /**
+     * WHAT: A dodge never turns the wearer's view. They go on looking where they want, also while the message about it is on its way.
+     * WHY: HG-9 (Decision). It used to turn to the attacker with every dodge.
+     * HOW: A wearer who looks up to the side is hit 12 times from all sides and once by an arrow. Their view must not change, and every message that puts them
+     * somewhere else must tell their game to keep its own view.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void heimdallGauntlet_neverTurnsTheView(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wearer = wearer(arena, "wearer", 0, 0, 0);
+        wearer.look(70, -25);
+        Husk attacker = attacker(arena);
+        wearer.clearMailbox();
+        repeat(arena, 13, 2, i -> {
+            if (i < 13) {
+                hitFromSide(arena, attacker, wearer, i);
+            } else {
+                Arrow arrow = new Arrow(arena.level(), attacker);
+                arrow.setPos(arena.at(0, 1.3, 4));
+                arrow.shoot(0, 0, -1, 2.5F, 0);
+                arena.add(arrow);
+            }
+        }, i -> {
+            arena.expect(wearer.getYRot() == 70 && wearer.getXRot() == -25, "Dodge " + i + " turned the view to " + wearer.getYRot() + ", " + wearer.getXRot());
+            List<ClientboundPlayerPositionPacket> moved = wearer.packets(ClientboundPlayerPositionPacket.class);
+            arena.expect(!moved.isEmpty(), "Set-up: hit " + i + " should have been dodged, but the wearer was not moved");
+            for (ClientboundPlayerPositionPacket message : moved) {
+                arena.expect(message.getRelativeArguments().containsAll(Set.of(RelativeArgument.X_ROT, RelativeArgument.Y_ROT)) && message.getYRot() == 0 && message.getXRot() == 0,
+                        "The wearer's game should keep its own view, but was told " + message.getYRot() + ", " + message.getXRot() + " " + message.getRelativeArguments());
+            }
+            putBack(arena, wearer, 0, 0, 0);
+            wearer.clearMailbox(); // being put back is a message of the same kind
+        }, arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever walks dodges to where they are walking, also past an attacker who stands in the way.
+     * WHY: HG-10 (Decision).
+     * HOW: A wearer walks through the arena and is hit 16 times, in turn from the right, from ahead, from the left and from behind. Every dodge must lead ahead, at most 25 degrees aside, or
+     * 50 if the attacker is right in the way.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void heimdallGauntlet_dodgesToWhereTheWearerWalks(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wearer = wearer(arena, "wearer", 0, 0, -10);
+        wearer.look(0, 0);
+        Husk attacker = attacker(arena);
+        arena.everyTick(() -> wearer.zza = 1); // holds the "walk forward" key
+        repeat(arena, 16, 8, i -> {
+        }, i -> {
+            Vec3 before = wearer.position();
+            hitFromSide(arena, attacker, wearer, i);
+            Vec3 way = wearer.position().subtract(before);
+            double aside = Math.toDegrees(Math.acos(way.normalize().z));
+            arena.expect(way.length() > 0.45, "Hit " + i + " should be dodged, but the wearer moved only " + way.length() + " blocks");
+            arena.expect(aside <= (i % 4 == 1 ? 50 : 25), "Dodge " + i + " should lead ahead, but went " + aside + " degrees aside: " + way);
+            if (arena.relative(wearer.position()).z > 8) {
+                wearer.setPos(arena.at(0, 0, -10));
+            }
+        }, arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever stands dodges straight aside from the blow, now to the left and now to the right.
+     * WHY: HG-10 (Decision). It used to lead anywhere, even towards the attacker.
+     * HOW: A standing wearer is hit 24 times from all sides. Every dodge must be at a right angle to the blow, and both sides must occur.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void heimdallGauntlet_dodgesStraightAsideWhenStanding(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wearer = wearer(arena, "wearer", 0, 0, 0);
+        Husk attacker = attacker(arena);
+        int[] sides = {0, 0};
+        repeat(arena, 24, 9, i -> {
+            Vec3 way = dodged(wearer, () -> hitFromSide(arena, attacker, wearer, i));
+            Vec3 blow = new Vec3[]{new Vec3(-1, 0, 0), new Vec3(0, 0, -1), new Vec3(1, 0, 0), new Vec3(0, 0, 1)}[i % 4];
+            arena.expect(way.length() > 0.45 && Math.abs(way.normalize().dot(blow)) < 0.05, "Dodge " + i + " should lead straight aside, but went " + way);
+            sides[way.cross(blow).y > 0 ? 0 : 1]++;
+            putBack(arena, wearer, 0, 0, 0); // and then they stand there for a while, or being put back would look like walking
+        }, i -> {
+        }, () -> {
+            arena.expect(sides[0] > 0 && sides[1] > 0, "The dodges should lead to both sides, but " + sides[0] + " went to one and " + sides[1] + " to the other");
+            arena.succeed();
+        });
+    }
+
+    private static Vec3 dodged(TestPlayer wearer, Runnable hit) {
+        Vec3 before = wearer.position();
+        hit.run();
+        return wearer.position().subtract(before);
+    }
+
+    /**
+     * WHAT: A dodge never leads through a wall, not even a thin or a low one with room behind it. On slabs below a low ceiling the wearer dodges as well as anywhere else, and stays on the ground.
+     * WHY: HG-10, HG-5 (Decision).
+     * HOW: One wearer stands in a narrow cell of iron bars, one in a pen of fences, one on a floor of slabs with a ceiling two and a half blocks above it. All of them dodge 40 hits from all
+     * sides, now in the middle and now right at the wall. Every time they must have moved. The first two must still be inside, and the third as high as before.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void heimdallGauntlet_neverDodgesThroughWalls(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int round = 0; round < 2; round++) { // the second time everything connects to its neighbours
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    if (x != 0 || z != 0) {
+                        connected(arena, x - 10, 0, z, Blocks.IRON_BARS);
+                        connected(arena, x - 10, 1, z, Blocks.IRON_BARS);
+                        connected(arena, x - 10, 2, z, Blocks.IRON_BARS);
+                        connected(arena, x, 0, z, Blocks.OAK_FENCE);
+                    }
+                }
+            }
+        }
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                arena.setBlock(x + 10, 0, z, Blocks.STONE_SLAB);
+                arena.setBlock(x + 10, 3, z, Blocks.STONE);
+            }
+        }
+        double[] middles = {-10, 0, 10};
+        TestPlayer[] wearers = {wearer(arena, "caged", -10, 0, 0), wearer(arena, "penned", 0, 0, 0), wearer(arena, "onSlabs", 10, 0.5, 0)};
+        Husk attacker = attacker(arena);
+        double[][] places = {{0, 0}, {0.55, 0}, {-0.5, 0.5}, {0, -0.55}, {0.3, 0.1}};
+        repeat(arena, 40, 1, i -> {
+            for (int j = 0; j < 3; j++) {
+                TestPlayer wearer = wearers[j];
+                double[] place = places[i % places.length];
+                wearer.moveTo(arena.at(middles[j] + place[0], j == 2 ? 0.5 : 0, place[1]));
+                Vec3 way = dodged(wearer, () -> hitFromSide(arena, attacker, wearer, i));
+                Vec3 spot = arena.relative(wearer.position()).subtract(middles[j], 0, 0);
+                String where = wearer.getName().getString() + ", dodge " + i + " from " + place[0] + ", " + place[1] + " to " + spot + ": ";
+                arena.expect(way.length() > 0.45, where + "the wearer should have moved");
+                arena.expect(j == 2 || Math.abs(spot.x) < 0.75 && Math.abs(spot.z) < 0.75, where + "that is on the other side of the wall");
+                arena.expect(Math.abs(way.y) < 0.01, where + "it should not lead up or down");
+            }
+        }, i -> {
+        }, arena::succeed);
+    }
+
+    private static void connected(Arena arena, int x, int y, int z, Block block) {
+        BlockPos pos = new BlockPos(arena.at(x, y, z));
+        arena.level().setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(block.defaultBlockState(), arena.level(), pos));
+    }
+
+    /**
+     * WHAT: A dodge never leads through the attacker, not even if they touch the wearer already.
+     * WHY: HG-10 (Decision). Mobs that hunt somebody come that close.
+     * HOW: A wearer is hit 36 times by somebody right in front of them, from half a block to one block away: first they stand, then they walk straight at the attacker. Every time they must have
+     * moved, and not towards the attacker.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void heimdallGauntlet_neverDodgesThroughTheAttacker(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wearer = wearer(arena, "wearer", 0, 0, -10);
+        wearer.look(0, 0);
+        Husk attacker = attacker(arena);
+        boolean[] walks = {false};
+        arena.everyTick(() -> wearer.zza = walks[0] ? 1 : 0); // holds the "walk forward" key
+        repeat(arena, 36, 6, i -> {
+            walks[0] = i > 18;
+            if (arena.relative(wearer.position()).z > 8) {
+                wearer.setPos(arena.at(0, 0, -10));
+            }
+        }, i -> {
+            double far = 0.5 + 0.1 * (i % 6);
+            attacker.moveTo(wearer.position().add(0, 0, far));
+            Vec3 way = dodged(wearer, () -> attacker.doHurtTarget(wearer));
+            attacker.moveTo(arena.at(18, 0, 18));
+            arena.expect(way.length() > 0.45, "Hit " + i + " from " + far + " blocks away: the wearer should have moved, but only by " + way);
+            double through = way.z <= far ? 0 : Math.abs(way.x * far / way.z); // how far they are beside the attacker when they pass
+            arena.expect(way.z <= far || through >= 0.45, "Hit " + i + " from " + far + " blocks away: the dodge led through the attacker, by " + way);
+        }, arena::succeed);
+    }
+
+    /**
+     * WHAT: A dodge never ends over a hole whose open trapdoor is no ground to stand on.
+     * WHY: HG-5 (Minecraft: a protection must not kill you).
+     * HOW: The wearer stands on a platform of 3 x 3 blocks, 30 blocks above the ground, with open trapdoors all around it, and dodges 40 hits from all sides. A moment later they must still be
+     * up there.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void heimdallGauntlet_neverDodgesIntoAHole(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                arena.setBlock(x, 29, z, Math.abs(x) <= 1 && Math.abs(z) <= 1 ? Blocks.STONE.defaultBlockState()
+                        : Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true).setValue(TrapDoorBlock.HALF, Half.TOP));
+            }
+        }
+        TestPlayer wearer = wearer(arena, "wearer", 0, 30, 0);
+        Husk attacker = attacker(arena);
+        repeat(arena, 40, 4, i -> hitFromSide(arena, attacker, wearer, i), i -> {
+            Vec3 spot = arena.relative(wearer.position());
+            arena.expect(wearer.isOnGround() && spot.y > 29.9, "Dodge " + i + ": the wearer fell and is now at " + spot);
+            putBack(arena, wearer, i % 3 - 1, 30, i / 3 % 3 - 1);
+        }, arena::succeed);
+    }
+
+    // ---------------------------------------------------------------- what one sees of it
+
+    /**
+     * WHAT: The protection and the speed make no potion bubbles, but their pictures are shown in the corner of the screen.
+     * WHY: HG-11 (Decision).
+     * HOW: Lets the game work out the colour of the bubbles around somebody with these effects: 0 is none. A potion of the same speed does make them, so the test would notice.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void heimdallGauntlet_makesNoPotionBubbles(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wearer = wearer(arena, "wearer", 0, 0, 0);
+        TestPlayer drinker = arena.player("drinker", 3, 0, 0);
+        drinker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300));
+        arena.after(5, () -> {
+            arena.expect(PotionUtils.getColor(drinker.getActiveEffects()) != 0, "Set-up: a potion should make bubbles");
+            arena.expect(PotionUtils.getColor(wearer.getActiveEffects()) == 0, "There should be no bubbles around the wearer, but there are some: " + wearer.getActiveEffects());
+            arena.expect(wearer.getActiveEffects().size() == 2 && wearer.getActiveEffects().stream().allMatch(MobEffectInstance::showIcon), "Both effects should show their pictures: " + wearer.getActiveEffects());
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Everybody nearby is told when the protection begins and ends, and about every dodge before the wearer is somewhere else. The game itself only tells the wearer.
+     * WHY: HG-12 (Decision).
+     * HOW: An onlooker watches somebody use the gauntlet, dodge a hit and lose the protection again. Another player only comes when it has begun already.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void heimdallGauntlet_everybodySeesProtectionAndDodges(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer onlooker = arena.player("onlooker", 5, 0, 5);
+        TestPlayer user = arena.player("wearer", 0, 0, 0);
+        Husk attacker = attacker(arena);
+        arena.after(5, () -> {
+            onlooker.clearMailbox();
+            user.hold(DRItems.HEIMDALL_GAUNTLET.get());
+            user.rightClick();
+            arena.expect(told(onlooker, user), "An onlooker should be told that the protection has begun");
+        });
+        TestPlayer[] late = {null};
+        arena.after(8, () -> late[0] = arena.player("late", -5, 0, 5));
+        arena.after(14, () -> {
+            arena.expect(told(late[0], user), "Somebody who comes later should be told about the protection");
+            user.clearMailbox();
+            hitFromSide(arena, attacker, user, 0);
+            for (TestPlayer each : new TestPlayer[]{onlooker, late[0], user}) {
+                List<BifrostDodgeS2CPacket> dodges = each.messages(BifrostDodgeS2CPacket.class).stream().filter(message -> message.entityId() == user.getId()).toList(); // other arenas are close by
+                arena.expect(dodges.size() == 1 && dodges.get(0).to().distanceTo(user.position()) < 0.001,
+                        each.getName().getString() + " should be told about one dodge to " + user.position() + ", but got " + dodges.size());
+            }
+            arena.expect(user.packets(Packet.class).get(0) instanceof ClientboundCustomPayloadPacket, "The wearer should be told about the dodge before they are moved");
+            user.removeAllEffects();
+            arena.expect(onlooker.packets(ClientboundRemoveMobEffectPacket.class).stream().anyMatch(message -> message.getEntity(user.level) == user && message.getEffect() == DREffects.BIFROST_PROTECTION.get()), "An onlooker should be told that the protection is over");
+            arena.succeed();
+        });
+    }
+
+    private static boolean told(TestPlayer onlooker, TestPlayer wearer) {
+        return onlooker.packets(ClientboundUpdateMobEffectPacket.class).stream().anyMatch(message -> message.getEntityId() == wearer.getId() && message.getEffect() == DREffects.BIFROST_PROTECTION.get());
     }
 
     // ---------------------------------------------------------------- helpers

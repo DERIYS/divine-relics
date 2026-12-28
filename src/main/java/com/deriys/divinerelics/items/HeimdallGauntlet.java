@@ -1,23 +1,29 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.client.gauntlet.GauntletClient;
 import com.deriys.divinerelics.init.DREffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Random;
-
-import static com.deriys.divinerelics.items.Motosignir.gainMobEffects;
+import java.util.function.Consumer;
 
 public class HeimdallGauntlet extends Item {
 
@@ -42,10 +48,23 @@ public class HeimdallGauntlet extends Item {
         }
     }
 
+    /** It is worn: the arm hangs down as if the hand was empty. */
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+                return HumanoidModel.ArmPose.EMPTY;
+            }
+        });
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
         if (!level.isClientSide()) {
-            gainMobEffects(player, EFFECTS, EFFECTS_DURATION, 0);
+            for (MobEffect effect : EFFECTS) {
+                player.addEffect(new MobEffectInstance(effect, EFFECTS_DURATION, 0, false, false, true)); // without potion bubbles, but with its picture in the corner
+            }
             int cooldown = DivineRelicsCommonConfig.HEIMDALL_GAUNTLET_COOLDOWN.get();
             if (interactionHand == InteractionHand.MAIN_HAND) {
                 player.getCooldowns().addCooldown(this, cooldown);
@@ -53,7 +72,9 @@ public class HeimdallGauntlet extends Item {
             else {
                 player.getCooldowns().addCooldown(this, cooldown + 200);
             }
+        } else {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GauntletClient.switchesOn(player, interactionHand)); // at once, and not when the server has answered
         }
-        return InteractionResultHolder.success(player.getItemInHand(interactionHand));
+        return InteractionResultHolder.consume(player.getItemInHand(interactionHand)); // drawing the light is a movement of its own, instead of the game's swing
     }
 }

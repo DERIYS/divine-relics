@@ -67,6 +67,16 @@ public final class PosedPlayer {
      */
     @Nullable
     public static PoseStack draw(RenderPlayerEvent.Pre event, AbstractClientPlayer player, ItemStack other, boolean holding, double share, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
+        return draw(event, player, ItemStack.EMPTY, other, holding, share, pose);
+    }
+
+    /** The same for somebody whose hands hold what they always do, so that the game draws it by itself. Our pose only adds to its own one. */
+    public static void drawHolding(RenderPlayerEvent.Pre event, AbstractClientPlayer player, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
+        draw(event, player, player.getMainHandItem(), player.getOffhandItem(), false, 0.0D, pose);
+    }
+
+    @Nullable
+    private static PoseStack draw(RenderPlayerEvent.Pre event, AbstractClientPlayer player, ItemStack main, ItemStack other, boolean holding, double share, Consumer<PlayerModel<AbstractClientPlayer>> pose) {
         event.setCanceled(true); // it is drawn right here instead
         drawing = true;
         posing = false;
@@ -82,7 +92,7 @@ public final class PosedPlayer {
         poseStack.pushPose();
         poseStack.translate(0.0D, player.isCrouching() ? PlayerPose.SNEAKING_OFFSET * share : 0.0D, 0.0D);
         try {
-            items.set(selected, ItemStack.EMPTY); // nobody else looks into the hands in the meantime
+            items.set(selected, main); // nobody else looks into the hands in the meantime
             offhand.set(0, other);
             event.getRenderer().render(player, player.getYRot(), event.getPartialTick(), poseStack, new PosingBuffers(event.getMultiBufferSource(), () -> {
                 if (inModel[0] == null && posing) {

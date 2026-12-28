@@ -5,6 +5,7 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
+import com.deriys.divinerelics.entities.client.gauntlet.GauntletClient;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
@@ -17,6 +18,7 @@ import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.event.DRClientGameEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -51,6 +53,13 @@ public final class DRClientPacketHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(playerId) instanceof Player player) {
             HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace);
+        }
+    }
+
+    public static void handleBifrostDodge(int entityId, Vec3 to, Vec3 blow) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(entityId) instanceof AbstractClientPlayer player) {
+            GauntletClient.hearDodge(player, to, blow);
         }
     }
 

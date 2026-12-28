@@ -1,0 +1,113 @@
+{
+ "loader": "forge:composite",
+ "gui_light": "front",
+ "textures": {
+  "particle": "divinerelics:item/heimdall_gauntlet"
+ },
+ "children": {
+  "metal": {
+   "parent": "divinerelics:item/heimdall_gauntlet/metal_left"
+  },
+  "light": {
+   "parent": "divinerelics:item/heimdall_gauntlet/light_left"
+  }
+ },
+ "item_render_order": [
+  "metal",
+  "light"
+ ],
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    -90,
+    -90,
+    0
+   ],
+   "translation": [
+    0,
+    -2,
+    3.5
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    -90,
+    -90,
+    0
+   ],
+   "translation": [
+    0,
+    -2,
+    3.5
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "gui": {
+   "rotation": [
+    24,
+    200,
+    30
+   ],
+   "translation": [
+    -0.35,
+    1.0,
+    0
+   ],
+   "scale": [
+    1.12,
+    1.12,
+    1.12
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    1.5,
+    0
+   ],
+   "scale": [
+    0.7,
+    0.7,
+    0.7
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0.6,
+    -2
+   ],
+   "scale": [
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  "head": {
+   "translation": [
+    0,
+    13.75,
+    0
+   ]
+  }
+ }
+}

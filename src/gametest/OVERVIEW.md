@@ -12,7 +12,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
-| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
+| [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 25 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
@@ -274,7 +274,16 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `heimdallGauntlet_neverDodgesIntoAnAbyss` | Dodging on a one block wide pillar or on a small platform high above the ground never makes the wearer fall. | HG-5 |
 | ✔ | `heimdallGauntlet_neverDodgesIntoDeepLava` | Dodging next to a deep lake of lava never ends in the lava. | HG-3 HG-5 |
 | ✔ | `heimdallGauntlet_neverDodgesIntoShallowLava` | Dodging next to a shallow puddle of lava never ends in the lava either. | HG-3 HG-5 |
+| ✔ | `heimdallGauntlet_neverDodgesIntoLavaInAJump` | Whoever is hit in the middle of a jump next to lava does not come down in it. | HG-3 HG-5 |
 | ✔ | `heimdallGauntlet_stopsProtectingAfter15Seconds` | Once the 15 seconds are over, attacks hurt again. | HG-6 |
+| ✔ | `heimdallGauntlet_neverTurnsTheView` | A dodge never turns the wearer's view. They go on looking where they want, also while the message about it is on its way. | HG-9 |
+| ✔ | `heimdallGauntlet_dodgesToWhereTheWearerWalks` | Whoever walks dodges to where they are walking, also past an attacker who stands in the way. | HG-10 |
+| ✔ | `heimdallGauntlet_dodgesStraightAsideWhenStanding` | Whoever stands dodges straight aside from the blow, now to the left and now to the right. | HG-10 |
+| ✔ | `heimdallGauntlet_neverDodgesThroughWalls` | A dodge never leads through a wall, not even a thin or a low one with room behind it. On slabs below a low ceiling the wearer dodges as well as anywhere else, and stays on the ground. | HG-10 HG-5 |
+| ✔ | `heimdallGauntlet_neverDodgesThroughTheAttacker` | A dodge never leads through the attacker, not even if they touch the wearer already. | HG-10 |
+| ✔ | `heimdallGauntlet_neverDodgesIntoAHole` | A dodge never ends over a hole whose open trapdoor is no ground to stand on. | HG-5 |
+| ✔ | `heimdallGauntlet_makesNoPotionBubbles` | The protection and the speed make no potion bubbles, but their pictures are shown in the corner of the screen. | HG-11 |
+| ✔ | `heimdallGauntlet_everybodySeesProtectionAndDodges` | Everybody nearby is told when the protection begins and ends, and about every dodge before the wearer is somewhere else. | HG-12 |
 
 ## Motosignir
 

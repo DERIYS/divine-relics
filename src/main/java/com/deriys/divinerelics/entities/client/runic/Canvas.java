@@ -43,13 +43,13 @@ public final class Canvas {
     private static final double OWN_LINES = 0.72D;
     private static final int ICE_SHIMMERS = 11;
 
-    final BladesFire.View view;
+    public final BladesFire.View view;
     final ClientLevel level;
     final float partialTick;
     private final MultiBufferSource buffers;
     private final boolean solid;
 
-    Canvas(BladesFire.View view, ClientLevel level, MultiBufferSource buffers, float partialTick, boolean solid) {
+    public Canvas(BladesFire.View view, ClientLevel level, MultiBufferSource buffers, float partialTick, boolean solid) {
         this.view = view;
         this.level = level;
         this.buffers = buffers;
@@ -71,7 +71,7 @@ public final class Canvas {
         return this.view.now / 20.0D;
     }
 
-    MultiBufferSource buffers() {
+    public MultiBufferSource buffers() {
         return this.buffers;
     }
 
@@ -91,7 +91,7 @@ public final class Canvas {
     }
 
     /** Light that shines in the air. */
-    void glow(Vec3 place, double size, int color, double strong) {
+    public void glow(Vec3 place, double size, int color, double strong) {
         Vec3 middle = place.subtract(this.view.eye);
         double far = middle.length();
         double bright = strong;
@@ -110,7 +110,7 @@ public final class Canvas {
     }
 
     /** @param heights how high the ground is around the place, see {@link RunicEffects#heights} */
-    void shine(Vec3 ground, double radius, float[] heights, int color, double strong) {
+    public void shine(Vec3 ground, double radius, float[] heights, int color, double strong) {
         double bright = this.view.firstPerson ? strong * 0.6D : strong;
         if (bright < 0.02D) {
             return;

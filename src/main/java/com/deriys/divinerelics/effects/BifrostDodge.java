@@ -1,12 +1,14 @@
 package com.deriys.divinerelics.effects;
 
+import com.deriys.divinerelics.core.networking.DRMessages;
+import com.deriys.divinerelics.core.networking.packets.BifrostDodgeS2CPacket;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
+import com.deriys.divinerelics.gauntlet.DodgeWay;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.WeaponOwner;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -20,7 +22,6 @@ import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.entity.projectile.ThrownExperienceBottle;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
@@ -28,10 +29,7 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import java.lang.reflect.Field;
 import javax.annotation.Nullable;
 
-import static com.deriys.divinerelics.effects.BifrostProtection.findNormVec;
-import static com.deriys.divinerelics.effects.BifrostProtection.getTPVector;
-
-/** Whoever has {@link BifrostProtection} jumps out of the way of attacks. */
+/** Whoever has {@link BifrostProtection} slips out of the way of attacks. Where to is up to {@link DodgeWay}. */
 public final class BifrostDodge {
     @Nullable
     private static Field piercingIgnoreEntityIds;
@@ -51,37 +49,26 @@ public final class BifrostDodge {
         return !(directAttacker instanceof ThrownDraupnirSpear) && (attacker instanceof LivingEntity livingEntity && !(livingEntity.getMainHandItem().getItem() == DRItems.DRAUPNIR_SPEAR.get() && directAttacker == attacker) && !(livingEntity instanceof ThorEntity));
     }
 
-    /** Teleports {@code target} out of the way of an attack coming along {@code attackDirection}. */
+    /** Moves {@code target} out of the way of an attack coming along {@code attackDirection}. They go on looking where they want. */
     public static void dodge(LivingEntity target, Entity attacker, Vec3 attackDirection) {
         Level level = target.getLevel();
-        Vec3 targetPos = target.position();
-        jumpAside(target, new Vec2((float) attackDirection.x, (float) attackDirection.z));
+        Vec3 from = target.position();
+        if (target.isPassenger()) {
+            target.stopRiding();
+        }
+        Vec3 to = DodgeWay.find(target, attacker, attackDirection);
+        DRMessages.sendToTrackingEntityAndSelf(new BifrostDodgeS2CPacket(target.getId(), to, attackDirection), target); // first of all, so that the way there can be seen
+        DodgeWay.putAt(target, to);
         if (!(attacker instanceof Player)) {
-            level.playSound(null, new BlockPos(targetPos), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, 1f, 1f);
+            level.playSound(null, new BlockPos(from), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, 1f, 1f);
         }
-        target.lookAt(EntityAnchorArgument.Anchor.EYES, attacker.getEyePosition());
-    }
-
-    private static void jumpAside(LivingEntity hurtEntity, Vec2 attackVector) {
-        if (hurtEntity.isPassenger()) {
-            hurtEntity.stopRiding();
-        }
-
-        Vec2 attackVNorm = findNormVec(attackVector);
-
-        double scale = hurtEntity.getRandom().nextFloat() * 1.5 + 0.5;
-
-        Vec3 tpVector = getTPVector(hurtEntity, attackVNorm, scale);
-
-        hurtEntity.teleportTo(tpVector.x, tpVector.y, tpVector.z);
     }
 
     /**
      * Projectiles fly on past an entity that dodges them with Bifrost Protection, the way they fly past an enderman,
      * instead of bouncing off it.
      * <p>
-     * Runs on both sides: the client knows its own player's effects, so that player sees the projectile fly on at
-     * once. For everyone else, the server re-sends the projectile's motion.
+     * Runs on both sides: every client knows who is protected, so everybody sees the projectile fly on at once.
      */
     public static void letFlyPast(ProjectileImpactEvent event) {
         if (!(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target)) {

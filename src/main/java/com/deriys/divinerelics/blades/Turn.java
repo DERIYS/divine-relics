@@ -51,6 +51,11 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
                 v.z * v.x * k - v.y, v.z * v.y * k + v.x, v.z * v.z * k + cos);
     }
 
+    /** The way back. */
+    public Turn reversed() {
+        return new Turn(this.a, this.d, this.g, this.b, this.e, this.h, this.c, this.f, this.i);
+    }
+
     /** First the other turn, then this one. */
     public Turn times(Turn o) {
         return new Turn(this.a * o.a + this.b * o.d + this.c * o.g, this.a * o.b + this.b * o.e + this.c * o.h, this.a * o.c + this.b * o.f + this.c * o.i,

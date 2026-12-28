@@ -17,6 +17,7 @@ import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.*;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,9 +40,12 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -56,6 +60,9 @@ import java.util.function.UnaryOperator;
 public final class TestPlayer extends ServerPlayer {
     /** Highest speed per axis that fits into Minecraft's own motion message. */
     private static final double MAX_SENT_SPEED = 3.9D;
+
+    /** Who is only moved along by the server keeps their speed. */
+    private static final Set<RelativeArgument> MOVED_ALONG = EnumSet.of(RelativeArgument.X, RelativeArgument.Y, RelativeArgument.Z);
 
     private final Arena arena;
     private Mailbox mailbox;
@@ -423,7 +430,7 @@ public final class TestPlayer extends ServerPlayer {
                 this.pushes.add(before -> speed);
             } else if (packet instanceof ClientboundExplodePacket explosion) {
                 this.pushes.add(before -> before.add(explosion.getKnockbackX(), explosion.getKnockbackY(), explosion.getKnockbackZ()));
-            } else if (packet instanceof ClientboundPlayerPositionPacket position && position.getRelativeArguments().isEmpty()) {
+            } else if (packet instanceof ClientboundPlayerPositionPacket position && Collections.disjoint(position.getRelativeArguments(), MOVED_ALONG)) {
                 this.pushes.add(before -> Vec3.ZERO); // a teleported client stops
             } else if (packet instanceof ClientboundCustomPayloadPacket custom && "divinerelics".equals(custom.getIdentifier().getNamespace())
                     && decode(new FriendlyByteBuf(custom.getData().copy())) instanceof ThorKnockbackS2CPacket knockback) {

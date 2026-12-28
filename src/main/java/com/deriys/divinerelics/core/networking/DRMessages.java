@@ -14,7 +14,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public class DRMessages {
     /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos,
      * 1.7: without the gauntlet's particles, 1.8: runic attacks, spears that go right through somebody). */
-    private static final String PROTOCOL_VERSION = "2.0";
+    private static final String PROTOCOL_VERSION = "2.1";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -105,6 +105,12 @@ public class DRMessages {
                 .decoder(HammerFlightS2CPacket::new)
                 .encoder(HammerFlightS2CPacket::toBytes)
                 .consumerMainThread(HammerFlightS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(BifrostDodgeS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(BifrostDodgeS2CPacket::new)
+                .encoder(BifrostDodgeS2CPacket::toBytes)
+                .consumerMainThread(BifrostDodgeS2CPacket::handle)
                 .add();
 
         net.messageBuilder(BladesActionC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
