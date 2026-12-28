@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss.dreki;
 
+import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -36,6 +37,11 @@ public class Dreki extends MiniBoss {
     @Override
     protected BossStats getStats() {
         return DrekiSettings.STATS;
+    }
+
+    @Override
+    public BossColor getColor() {
+        return BossColor.YELLOW;
     }
 
     @Override

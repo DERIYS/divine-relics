@@ -226,7 +226,8 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-11** It walks as fast as its feet do in the animation, so they do not slide over the ground. Two of them do not stand in one another. *(Decision)*
 - **MB-12** It is too heavy to be pulled, dragged along, shoved aside, carried off by a cart or frozen solid. The Frost Ancient is a creature of ice as well. *(Decision)*
 - **MB-13** A leap or a charge looks the same on every screen: the body is where its animation and its blow are, and it ends where the server has it. *(Decision)*
-- **MB-14** Mini bosses neither hurt nor throw one another. *(Decision)*
+- **MB-14** Mini bosses can hurt one another and then fight it out, like other monsters. Whoever was killed by another one leaves neither things nor experience behind, even if a player had struck them before. *(Decision)*
+- **MB-15** Each has its own colour, for its boss bar and its name: the Hateful red, the Traveller green, the Frost Ancient blue, the Dreki yellow. *(Decision)*
 
 ## The Hateful (HA)
 

@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss.frostancient;
 
+import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -36,6 +37,11 @@ public class FrostAncient extends MiniBoss {
     @Override
     protected BossStats getStats() {
         return FrostAncientSettings.STATS;
+    }
+
+    @Override
+    public BossColor getColor() {
+        return BossColor.BLUE;
     }
 
     @Override

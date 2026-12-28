@@ -7,8 +7,10 @@ import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.ShieldReactions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
@@ -138,7 +140,8 @@ public final class ThorShieldKnockback {
     }
 
     /**
-     * A blow that throws its victim into a direction of its own, such as along the swing of a sword, and not simply away from whoever strikes.
+     * A blow that throws its victim into a direction of its own, such as along the swing of a sword, and not simply away from whoever strikes. Creatures that
+     * hardly anything pushes back are hardly thrown either.
      *
      * @param way         where to, on the ground: as long as the throw is far, in blocks on level ground
      * @param height      how high it lifts them, in blocks
@@ -152,10 +155,11 @@ public final class ThorShieldKnockback {
         if (!outcome.hurt && !outcome.blocked) {
             return outcome;
         }
-        double distance = way.horizontalDistance() * (outcome.blocked ? blockedPart : 1.0D);
+        double resists = target instanceof Player ? 0.0D : Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0D, 1.0D);
+        double distance = way.horizontalDistance() * (outcome.blocked ? blockedPart : 1.0D) * (1.0D - resists);
         double multiplier = outcome.parried ? DivineRelicsCommonConfig.THOR_PARRY_KNOCKBACK_MULTIPLIER.get() : 1.0D;
-        if (distance > 0.0D || height > 0.0D) {
-            launchTowards(target, new Vec3(way.x, 0.0D, way.z).normalize(), distance, height, multiplier);
+        if (resists < 1.0D && (distance > 0.0D || height > 0.0D)) {
+            launchTowards(target, new Vec3(way.x, 0.0D, way.z).normalize(), distance, height * (1.0D - resists), multiplier);
         }
         if (target instanceof Player player) {
             if (outcome.parried) {

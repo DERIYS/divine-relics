@@ -65,13 +65,14 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private static final EntityDataAccessor<Boolean> INTRODUCED = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
-    private final ServerBossEvent bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+    private final ServerBossEvent bossEvent = new ServerBossEvent(this.getDisplayName(), this.getColor().ofBar(), BossEvent.BossBarOverlay.PROGRESS);
     /** Server: how far the current move is. */
     private final TimedAttack progress = new TimedAttack();
     /** Server: the age at which each move may be chosen again. */
     private final int[] ready = new int[this.getMoves().size()];
     /** How often it has staggered because it lost so much health. */
     private int staggers;
+    private boolean killedByAnother;
     /** So long it has been dying. Minecraft's own counter would lay it on its side and paint it red. */
     private int dying;
     /** Client: up to which tick it has carried itself ahead, in the move that began at {@code carriedMove}, and how long it still trusts itself afterwards. */
@@ -96,6 +97,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public abstract List<BossMove> getMoves();
 
     protected abstract BossStats getStats();
+
+    public abstract BossColor getColor();
 
     /** One of its blows lands. */
     protected abstract void strike(BossMove move, int hit);
@@ -400,9 +403,6 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
             return false;
         }
-        if (source.getEntity() instanceof MiniBoss && source.getEntity() != this) {
-            return false; // they leave one another alone
-        }
         boolean hurt = super.hurt(source, amount);
         double[] staggersAt = this.getStaggers();
         if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
@@ -414,6 +414,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     public void die(@NotNull DamageSource source) {
+        // Fire, for one, has no owner any more. Who struck before that has to be asked now: while it dies the game forgets it.
+        this.killedByAnother = (source.getEntity() instanceof LivingEntity killer ? killer : this.getKillCredit()) instanceof MiniBoss;
         super.die(source);
         if (!this.level.isClientSide && this.dead && !this.isDoing(BossMove.DEATH)) {
             this.begin(this.findMove(BossMove.DEATH), null);
@@ -442,6 +444,19 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     protected SoundEvent getDeathSound() {
         return null;
+    }
+
+    /** Whoever was killed by another mini boss leaves nothing behind, neither things nor experience, even if a player had struck them before. */
+    @Override
+    protected void dropAllDeathLoot(@NotNull DamageSource source) {
+        if (!this.killedByAnother) {
+            super.dropAllDeathLoot(source);
+        }
+    }
+
+    @Override
+    public @NotNull Component getDisplayName() {
+        return super.getDisplayName().copy().withStyle(style -> style.withColor(this.getColor().ofName()));
     }
 
     @Override

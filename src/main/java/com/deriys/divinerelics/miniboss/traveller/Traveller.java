@@ -2,6 +2,7 @@ package com.deriys.divinerelics.miniboss.traveller;
 
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
+import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -38,6 +39,11 @@ public class Traveller extends MiniBoss {
     @Override
     protected BossStats getStats() {
         return TravellerSettings.STATS;
+    }
+
+    @Override
+    public BossColor getColor() {
+        return BossColor.GREEN;
     }
 
     /** He gives way to nothing: every blow goes the way of his sword. */

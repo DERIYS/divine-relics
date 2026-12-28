@@ -30,6 +30,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -39,7 +40,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
@@ -435,24 +438,90 @@ public class MiniBossTests {
     }
 
     /**
-     * WHAT: Mini bosses neither hurt nor throw one another, so they do not start to fight among themselves.
-     * WHY: MB-14.
-     * HOW: The Hateful stands right before the Traveller, who strikes a blow that throws four blocks.
+     * WHAT: Mini bosses can hurt one another and get angry then. Whoever nothing pushes back is not thrown by another one either.
+     * WHY: MB-14, TR-1.
+     * HOW: The Hateful and the Traveller strike each other with the same blow, which throws four blocks. She must fly, he must not.
      */
-    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 40)
-    public static void miniBosses_leaveOneAnotherAlone(GameTestHelper helper) {
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 60)
+    public static void miniBosses_canFightOneAnother(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, -4);
-        MiniBoss other = still(arena, DREntityTypes.HATEFUL.get(), 0, -1.5);
+        MiniBoss traveller = still(arena, DREntityTypes.TRAVELLER.get(), 0, -4);
+        MiniBoss hateful = still(arena, DREntityTypes.HATEFUL.get(), 0, -1.5);
         arena.after(5, () -> {
-            Vec3 place = other.position();
-            BossBlow.of(boss, 10.0D).throwing(4.0D, 0.0D, 0.5D).swing(3.0D, -90.0D, 90.0D);
+            Vec3 his = traveller.position();
+            Vec3 hers = hateful.position();
+            BossBlow.of(hateful, 10.0D).throwing(4.0D, 0.0D, 0.5D).one(traveller);
+            BossBlow.of(traveller, 10.0D).throwing(4.0D, 0.0D, 0.5D).one(hateful);
             arena.after(20, () -> {
-                arena.expectNear(other.getHealth(), other.getMaxHealth(), 0.01D, "health of a mini boss that another one has struck");
-                arena.expectNear(other.position().distanceTo(place), 0.0D, 0.3D, "how far one mini boss threw another");
-                arena.expect(other.getLastHurtByMob() == null, "one mini boss is angry with another");
+                arena.expect(hateful.getHealth() < hateful.getMaxHealth() && traveller.getHealth() < traveller.getMaxHealth(), "a mini boss did not hurt another one");
+                arena.expect(hateful.getLastHurtByMob() == traveller, "she is not angry with the Traveller");
+                arena.expect(hateful.position().distanceTo(hers) > 1.0D, "she was not thrown");
+                arena.expectNear(traveller.position().distanceTo(his), 0.0D, 0.05D, "how far the Traveller was thrown");
                 arena.succeed();
             });
+        });
+    }
+
+    /**
+     * WHAT: Whoever was killed by another mini boss leaves nothing behind, neither things nor experience, even if a player had struck them before.
+     * WHY: MB-14.
+     * HOW: A player strikes one of each kind. Then the Traveller deals the last blow to three of them, and the fourth one burns to death after his blow.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 60)
+    public static void miniBossKilledByAnother_leavesNothing(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Helper", 0, 0, 12);
+        MiniBoss killer = still(arena, DREntityTypes.TRAVELLER.get(), 0, 8);
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss victim = still(arena, kind, x, -10);
+            victim.hurt(DamageSource.playerAttack(player), 2.0F);
+            victim.invulnerableTime = 0;
+            boolean burns = kind == DREntityTypes.DREKI.get();
+            victim.hurt(DamageSource.mobAttack(killer), burns ? 60.0F : 100000.0F);
+            if (burns) {
+                victim.invulnerableTime = 0;
+                victim.hurt(new DamageSource("test_fire").bypassArmor(), 100000.0F);
+            }
+            arena.expect(victim.isDeadOrDying(), victim.getBossName() + " survived");
+            x += 8;
+        }
+        arena.after(20, () -> {
+            arena.expect(arena.find(ItemEntity.class).isEmpty(), "a mini boss killed by another one dropped " + arena.find(ItemEntity.class).size() + " things");
+            arena.expect(arena.find(ExperienceOrb.class).isEmpty(), "a mini boss killed by another one gave experience");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Each kind has its own colour, for its bar and for its name: the Hateful red, the Traveller green, the Frost Ancient blue and the Dreki yellow.
+     * WHY: MB-15.
+     * HOW: The bars on the screen of a player who sees all four are compared with these colours.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 60)
+    public static void miniBossBar_hasTheColorOfItsBoss(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer viewer = arena.player("Viewer", 0, 0, 8);
+        Map<EntityType<?>, BossEvent.BossBarColor> promised = Map.of(DREntityTypes.HATEFUL.get(), BossEvent.BossBarColor.RED, DREntityTypes.TRAVELLER.get(), BossEvent.BossBarColor.GREEN,
+                DREntityTypes.FROST_ANCIENT.get(), BossEvent.BossBarColor.BLUE, DREntityTypes.DREKI.get(), BossEvent.BossBarColor.YELLOW);
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            still(arena, kind, x, -4);
+            x += 8;
+        }
+        arena.after(10, () -> {
+            Map<String, BossEvent.BossBarColor> bars = new HashMap<>();
+            viewer.packets(ClientboundBossEventPacket.class).forEach(packet -> packet.dispatch(new ClientboundBossEventPacket.Handler() {
+                @Override
+                public void add(UUID id, Component name, float progress, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay, boolean dark, boolean music, boolean fog) {
+                    arena.expect(name.getStyle().getColor() != null, "the name on the bar of " + name.getString() + " has no colour");
+                    bars.put(name.getString(), color);
+                }
+            }));
+            for (EntityType<? extends MiniBoss> kind : kinds()) {
+                arena.expect(bars.get(kind.getDescription().getString()) == promised.get(kind), "the bar of " + kind.getDescription().getString() + " is " + bars.get(kind.getDescription().getString()));
+            }
+            arena.succeed();
         });
     }
 
