@@ -68,14 +68,16 @@ class GlowingBoneTest {
                     assertSame(expected.get(face).get(corner), glow.faces().get(face).get(corner));
                 }
             }
-            // A glow that shines on every side is the same, only shaded as if every face pointed up.
+            // A glow that shines on every side is the same, only shaded as if every face pointed up, and a hair's breadth in front of the body.
             Recorder even = new Recorder();
             GlowingBone.draw(glowing, poseStack, even, 0, frames, frame, 1.0F, true);
             assertEquals(expected.size(), even.faces().size());
             for (int face = 0; face < expected.size(); face++) {
                 for (int corner = 0; corner < 4; corner++) {
                     Corner lit = even.faces().get(face).get(corner);
-                    assertEquals(expected.get(face).get(corner).x, lit.x, 1.0E-4F);
+                    Corner body = expected.get(face).get(corner);
+                    double out = (lit.x - body.x) * body.normalX + (lit.y - body.y) * body.normalY + (lit.z - body.z) * body.normalZ;
+                    assertEquals(0.002D, Math.abs(out), 1.0E-4D);
                     assertEquals(0.0F, lit.normalX, 1.0E-4F);
                     assertEquals(1.0F, lit.normalY, 1.0E-4F);
                     assertEquals(0.0F, lit.normalZ, 1.0E-4F);
