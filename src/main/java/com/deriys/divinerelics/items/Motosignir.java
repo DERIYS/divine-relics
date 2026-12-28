@@ -80,7 +80,7 @@ public class Motosignir extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
-            return InteractionResultHolder.success(stack);
+            return InteractionResultHolder.pass(stack); // nothing at all, or the arm would wave as long as the button is held
         }
         if (player instanceof ServerPlayer user) {
             int cooldown = Math.max(SoundWave.STRIKES + 1, DivineRelicsCommonConfig.MOTOSIGNIR_COOLDOWN.get() * (hand == InteractionHand.MAIN_HAND ? 1 : 2)); // one strike has to be over before the next one

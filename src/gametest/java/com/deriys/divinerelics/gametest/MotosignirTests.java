@@ -218,7 +218,7 @@ public class MotosignirTests {
     }
 
     /**
-     * WHAT: Motosignir stays silent while its user is sneaking.
+     * WHAT: Motosignir stays silent while its user is sneaking, and their arm still.
      * WHY: MO-7 (Decision).
      * HOW: The user sneaks and right-clicks: the husk beside him must not be hurt. Then he stands up and right-clicks: now it must be.
      */
@@ -230,7 +230,7 @@ public class MotosignirTests {
         Husk husk = arena.dummy(0, 0, 3, 100);
         user.setShiftKeyDown(true);
         arena.after(5, () -> {
-            user.rightClick();
+            arena.expect(!user.rightClick().consumesAction(), "While sneaking the right-click should be left to the other hand, and the arm should not wave");
             arena.after(OVER, () -> {
                 arena.expect(husk.getHealth() == 100, "While sneaking nothing should happen, but the husk lost " + (100 - husk.getHealth()) + " health");
                 user.setShiftKeyDown(false);
