@@ -506,6 +506,60 @@ public class TravellerTests {
     }
 
     /**
+     * WHAT: Nobody is safe behind him for long.
+     * WHY: TR-3.
+     * HOW: He fights a husk that is put right behind his back again in every tick, better than any player could do it. In ten seconds he must strike it at least
+     * twice.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 300)
+    public static void traveller_strikesWhoeverStaysBehindHim(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Traveller traveller = arena.spawn(DREntityTypes.TRAVELLER.get(), 0, 0, 0);
+        MiniBossTests.introduced(traveller);
+        traveller.targetSelector.removeAllGoals();
+        Husk husk = arena.dummy(0, 0, -1.8, 1000);
+        traveller.setTarget(husk);
+        for (int i = 1; i < 200; i++) {
+            arena.after(i, () -> husk.moveTo(traveller.position().subtract(Vec3.directionFromRotation(0.0F, traveller.yBodyRot).scale(1.8D))));
+        }
+        arena.after(200, () -> {
+            arena.expect(lost(husk) >= 23.0D, "in ten seconds right behind him the husk lost only " + lost(husk));
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: After a row of slams there are two seconds in which one can strike back.
+     * WHY: TR-4.
+     * HOW: With 120 of 260 health he slams three times at a husk that is put back in front of him, and goes on fighting it. From the blow of the last slam
+     * until he begins anything else, at least 40 ticks must pass.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 500)
+    public static void travellerSlam_leavesTimeToStrikeBack(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Traveller traveller = arena.spawn(DREntityTypes.TRAVELLER.get(), 0, 0, HERE);
+        MiniBossTests.introduced(traveller);
+        traveller.targetSelector.removeAllGoals();
+        traveller.setHealth(120.0F);
+        Husk husk = arena.dummy(0, 0, HERE + 3, 1000);
+        traveller.setTarget(husk);
+        traveller.begin(TravellerMoves.SLAM, husk);
+        List<Integer> starts = new ArrayList<>();
+        arena.everyTick(() -> {
+            husk.moveTo(traveller.place(3.0D, 0.0D, 0.0D));
+            if (traveller.getMove() == null || starts.contains(traveller.getMoveStart())) {
+                return;
+            }
+            starts.add(traveller.getMoveStart());
+            if (starts.size() == 4) {
+                int pause = starts.get(3) - starts.get(2) - TravellerMoves.SLAM.getHit(0);
+                arena.expect(pause >= 40, "only " + pause + " ticks after the last slam he began " + traveller.getMove());
+                arena.succeed();
+            }
+        });
+    }
+
+    /**
      * WHAT: He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far
      * away.
      * WHY: TR-3, TR-5.
