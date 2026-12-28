@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
@@ -556,6 +557,54 @@ public class HatefulTests {
             arena.expectNear(arena.relative(other.position()).z, 0.0D, 0.3D, "where the longest dash ends");
             arena.expectNear(arena.relative(other.position()).y, 1.0D, 0.01D, "how high the step has taken her");
             arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server.
+     * WHY: HA-12, MB-13.
+     * HOW: A Hateful who may use nothing but her dash has a husk 10 blocks away at her side, so she has to turn first. A player looks on. When she dashes she must face the husk, and on
+     * the player's screen she may not stray from her way to either side. At the end she must be where the server has her.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void hatefulDash_goesStraightOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = arena.spawn(DREntityTypes.HATEFUL.get(), 0, 0, -8);
+        CompoundTag tag = hateful.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        tag.putIntArray("Pauses", hateful.getMoves().stream().mapToInt(move -> move.getName().equals("dash") ? 0 : 1000).toArray());
+        hateful.load(tag);
+        hateful.targetSelector.removeAllGoals();
+        hateful.setYRot(-90.0F);
+        hateful.yBodyRot = -90.0F;
+        hateful.yHeadRot = -90.0F;
+        Husk husk = arena.dummy(0, 0, 2, 200);
+        hateful.setTarget(husk);
+        TestPlayer viewer = arena.player("Viewer", 10, 0, 0);
+        arena.when(() -> ClientCopy.of(viewer, hateful) != null, () -> {
+            ClientCopy<Hateful> screen = ClientCopy.of(viewer, hateful);
+            Vec3[] from = new Vec3[1];
+            double[] strays = {0.0D};
+            arena.everyTick(() -> {
+                screen.tick();
+                if (from[0] == null && hateful.isDoing("dash")) {
+                    from[0] = hateful.position();
+                    hateful.goalSelector.removeAllGoals(); // she stays where the dash ends
+                    Vec3 way = husk.position().subtract(from[0]).normalize();
+                    arena.expect(way.dot(hateful.forward()) > Math.cos(Math.toRadians(13.0D)), "she dashes without facing the husk");
+                    arena.after(hateful.findMove("dash").getDuration() + 10, () -> {
+                        arena.expect(hateful.position().distanceTo(from[0]) > 5.0D, "she did not get far, so this tests nothing");
+                        arena.expectNear(strays[0], 0.0D, 0.3D, "how far beside her way she was on the screen");
+                        arena.expectNear(screen.entity().position().distanceTo(hateful.position()), 0.0D, 0.05D, "how far apart she is on the screen and on the server after the dash");
+                        arena.succeed();
+                    });
+                }
+                if (from[0] != null) {
+                    Vec3 gone = screen.entity().position().subtract(from[0]);
+                    Vec3 forward = hateful.forward();
+                    strays[0] = Math.max(strays[0], Math.abs(gone.x * forward.z - gone.z * forward.x));
+                }
+            });
         });
     }
 }

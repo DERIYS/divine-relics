@@ -7,10 +7,10 @@ import java.util.List;
 /** Everything the Hateful does. The times are those of her animations. */
 public final class HatefulMoves {
     /** Three blows: the right axe twice, then both together. She follows two blocks. */
-    public static final BossMove FLURRY = BossMove.of("flurry", 3.0D).hits(0.67D, 1.31D, 2.13D).range(0.0D, 2.2D).weight(4).cooldown(2.5D).aims(0.4D, 14.0D)
+    public static final BossMove FLURRY = BossMove.of("flurry", 3.0D).hits(0.67D, 1.31D, 2.13D).range(0.0D, 2.2D).weight(4).cooldown(2.5D).aims(0.3D, 16.0D)
             .way(key(0.44D, 0.0D), key(0.70D, 0.23D), key(0.98D, 0.28D), key(1.28D, 1.07D), key(1.62D, 1.18D), key(1.90D, 1.41D), key(2.13D, 1.97D), key(2.35D, 2.02D));
     /** Two long cuts, one axe after the other, out of two lunges. */
-    public static final BossMove CLEAVE = BossMove.of("cleave", 1.85D).hits(0.65D, 1.22D).range(0.6D, 3.4D).weight(3).cooldown(3.5D).aims(0.4D, 14.0D).freeFrom(1.32D)
+    public static final BossMove CLEAVE = BossMove.of("cleave", 1.85D).hits(0.65D, 1.22D).range(0.6D, 3.4D).weight(3).cooldown(3.5D).aims(0.35D, 15.0D).freeFrom(1.32D)
             .way(key(0.52D, 0.0D), key(0.68D, 0.84D), key(0.95D, 0.96D), key(1.22D, 1.91D), key(1.32D, 1.97D));
     /** Both axes into the ground, and a line of fire that runs away from there. Then she has nothing left. */
     public static final BossMove SLAM = BossMove.of("slam", 2.5D).hits(1.10D).red().range(0.0D, 7.0D).weight(2).cooldown(8.0D).aims(0.8D, 10.0D);
@@ -20,8 +20,8 @@ public final class HatefulMoves {
     public static final BossMove WAVE = BossMove.of("wave", 1.62D).hits(0.85D).range(3.5D, 8.0D).weight(3).cooldown(5.0D).aims(0.55D, 12.0D);
     /** Only when she has lost enough of her health, see {@link Hateful#canBegin}. Then from any distance. */
     public static final BossMove ROAR = BossMove.of("roar", 2.3D).hits(1.83D).red().range(0.0D, 1000.0D).aims(0.0D, 0.0D);
-    /** Closes the distance. The way is the longest one: she stops in front of her enemy. */
-    public static final BossMove DASH = BossMove.of("dash", 0.82D).range(4.5D, 14.0D).weight(4).cooldown(5.0D).aims(0.1D, 30.0D).freeFrom(0.62D)
+    /** Closes the distance. The way is the longest one: she stops in front of her enemy. She is off too soon to turn before, see {@link Hateful#canBegin}. */
+    public static final BossMove DASH = BossMove.of("dash", 0.82D).range(4.5D, 14.0D).weight(4).cooldown(5.0D).aims(0.0D, 0.0D).freeFrom(0.62D)
             .way(key(0.09D, 0.0D), key(0.15D, 0.45D), key(0.46D, 7.31D), key(0.55D, 7.99D));
 
     /** The clients know them by their place in this list. */

@@ -20,7 +20,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 12 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 13 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 14 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 3 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
@@ -408,6 +408,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
+| ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
 
 ## The Traveller
 

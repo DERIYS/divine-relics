@@ -41,6 +41,12 @@ public class Hateful extends MiniBoss {
     private static final double DASH_STOPS = 1.3D;
     /** An enemy who is only far above or below her is not worth a dash: so many blocks they have to be away on the ground. */
     private static final double DASH_LEAST = 3.0D;
+    /**
+     * She only dashes at somebody she is facing, up to so many degrees, and when she has kept her direction for so many ticks: walking she can turn all at once, but a client only sees
+     * it that much later, and there she would rush off to the side.
+     */
+    private static final float DASH_AIM = 10.0F;
+    private static final int DASH_STEADY = 6;
     /** From tick to tick she is fast enough to run somebody over, if they are so close to her. */
     private static final int[] DASH_STRIKES = {3, 10};
     private static final double DASH_WIDE = 0.4D;
@@ -55,6 +61,9 @@ public class Hateful extends MiniBoss {
     private final Set<Integer> runOver = new HashSet<>();
     /** Server: whether her last attack was a roar. */
     private boolean hasJustRoared;
+    /** Server: the direction she has kept until now, and since which age. */
+    private float steadyYaw;
+    private int steadySince;
 
     public Hateful(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -105,7 +114,22 @@ public class Hateful extends MiniBoss {
     @Override
     protected boolean canBegin(BossMove move, LivingEntity target) {
         boolean roars = this.roarsDue() > this.getRoars() && !this.hasJustRoared;
-        return (move == HatefulMoves.ROAR) == roars && (move != HatefulMoves.DASH || this.wayTo(target) >= DASH_LEAST);
+        return (move == HatefulMoves.ROAR) == roars && (move != HatefulMoves.DASH || this.canDashAt(target));
+    }
+
+    private boolean canDashAt(LivingEntity target) {
+        Vec3 way = target.position().subtract(this.position());
+        float aside = Mth.degreesDifferenceAbs(this.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F);
+        return this.wayTo(target) >= DASH_LEAST && aside <= DASH_AIM && this.tickCount - this.steadySince >= DASH_STEADY;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (Mth.degreesDifferenceAbs(this.getYRot(), this.steadyYaw) > DASH_AIM) {
+            this.steadyYaw = this.getYRot();
+            this.steadySince = this.tickCount;
+        }
     }
 
     /** How far it is to somebody over the ground, from body to body. */

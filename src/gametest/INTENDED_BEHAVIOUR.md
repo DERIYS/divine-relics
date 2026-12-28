@@ -240,7 +240,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **HA-9** Fan of flames, from a distance: three tongues of fire run 8 blocks away from her, 24 degrees apart, 10 damage and 2 seconds on fire. It strikes everybody only once, a shield stops it, and far enough away one can stand between the tongues. Unlike the slam it leaves nothing behind that hurts. *(Decision)*
 - **HA-10** Roar, red: as soon as she has only 60 percent of her health left, and again at 30 percent, it is the next thing she does. If both are due at once, she attacks once in between. It always ends in a burst: 16 damage within 4 blocks, throws away from her. *(Decision)*
 - **HA-11** After her first roar she burns everywhere, and after each of the two the pauses between her attacks are shorter. The attacks keep their length. Both are kept when her part of the world is loaded again. *(Decision)*
-- **HA-12** Dash: from 4.5 blocks on she rushes at her enemy, up to 8 blocks, also up a step, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. *(Decision)*
+- **HA-12** Dash: from 4.5 blocks on she rushes at an enemy she is facing, up to 8 blocks, also up a step, without turning on the way, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. *(Decision)*
 
 ## The Traveller (TR)
 
