@@ -99,6 +99,7 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.SINDRI.get(), SindriRenderer::new);
                 EntityRenderers.register(DREntityTypes.THOR.get(), ThorRenderer::new);
                 EntityRenderers.register(DREntityTypes.HATEFUL.get(), HatefulRenderer::new);
+                EntityRenderers.register(DREntityTypes.HATEFUL_FIRE.get(), NoopRenderer::new); // HatefulFireView shows it
                 EntityRenderers.register(DREntityTypes.TRAVELLER.get(), TravellerRenderer::new);
                 EntityRenderers.register(DREntityTypes.FROST_ANCIENT.get(), FrostAncientRenderer::new);
                 EntityRenderers.register(DREntityTypes.ICE_MISSILE.get(), NoopRenderer::new); // see IceMissileView

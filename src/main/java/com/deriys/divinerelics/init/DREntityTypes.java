@@ -7,6 +7,7 @@ import com.deriys.divinerelics.miniboss.dreki.Dreki;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import com.deriys.divinerelics.miniboss.frostancient.IceMissile;
 import com.deriys.divinerelics.miniboss.hateful.Hateful;
+import com.deriys.divinerelics.miniboss.hateful.HatefulFire;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -78,6 +79,18 @@ public class DREntityTypes {
                             .sized(0.9F, 2.3F)
                             .clientTrackingRange(10)
                             .build(new ResourceLocation(DivineRelics.MODID, "hateful").toString()));
+
+    /** The fire that runs away from her axes. The clients move it themselves, so no positions are sent. */
+    public static final RegistryObject<EntityType<HatefulFire>> HATEFUL_FIRE =
+            ENTITY_TYPES.register("hateful_fire",
+                    () -> EntityType.Builder.<HatefulFire>of(HatefulFire::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(8)
+                            .updateInterval(Integer.MAX_VALUE)
+                            .build(new ResourceLocation(DivineRelics.MODID, "hateful_fire").toString()));
 
     public static final RegistryObject<EntityType<Traveller>> TRAVELLER =
             ENTITY_TYPES.register("traveller",
