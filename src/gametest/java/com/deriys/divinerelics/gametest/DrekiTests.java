@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
@@ -746,6 +747,105 @@ public class DrekiTests {
             arena.expectNear(1000.0D - husk.getHealth(), 9.0D, 0.1D, "damage of the ball of lightning");
             arena.succeed();
         });
+    }
+
+    /** A Dreki that goes for a husk by itself, both where the test wants them. */
+    private static Dreki hunts(Arena arena, double x, double y, double z, Husk husk) {
+        Dreki dreki = arena.spawn(DREntityTypes.DREKI.get(), x, y, z);
+        MiniBossTests.introduced(dreki);
+        dreki.targetSelector.removeAllGoals();
+        dreki.setTarget(husk);
+        return dreki;
+    }
+
+    private static void fill(Arena arena, int x0, int x1, int y0, int y1, int z0, int z1, Block block) {
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    arena.setBlock(x, y, z, block);
+                }
+            }
+        }
+    }
+
+    /**
+     * WHAT: It climbs a slope to its enemy and does not only spit at them because they stand higher.
+     * WHY: DK-11.
+     * HOW: Broad steps lead up to a husk that stands five blocks higher.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 500)
+    public static void drekiHunt_climbsToItsEnemy(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int i = 0; i < 5; i++) {
+            fill(arena, -5, 5, i, i, -4 + 2 * i, 16, Blocks.STONE);
+        }
+        Husk husk = arena.dummy(0, 5, 9, 1000);
+        Dreki dreki = hunts(arena, 0, 0, -9, husk);
+        arena.when(() -> dreki.distanceBetweenBodies(husk) < 2.5D && arena.relative(dreki.position()).y > 3.5D, arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever jumps into the water before it is not safe there: it goes in after them.
+     * WHY: DK-12.
+     * HOW: It stands on the shore, four blocks above the bottom of a pool, and its enemy is down there.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 500)
+    public static void drekiHunt_goesIntoTheWater(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        fill(arena, -6, 6, 0, 3, -16, 13, Blocks.STONE);
+        fill(arena, -5, 5, 0, 3, -4, 12, Blocks.WATER);
+        Husk husk = arena.dummy(0, 0, 6, 1000);
+        husk.setNoGravity(true);
+        Dreki dreki = hunts(arena, 0, 4, -10, husk);
+        arena.everyTick(() -> husk.setPos(arena.at(0, 0, 6)));
+        arena.when(() -> arena.relative(dreki.position()).y < 1.8D && dreki.distanceBetweenBodies(husk) < 2.5D, arena::succeed);
+    }
+
+    /**
+     * WHAT: A hole in the ground is no safe place either: it bites into it.
+     * WHY: DK-11.
+     * HOW: A husk stands in a hole two blocks deep and one block wide.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 700)
+    public static void drekiHunt_bitesIntoAHole(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        fill(arena, -12, 12, 0, 1, -12, 12, Blocks.STONE);
+        fill(arena, 0, 0, 0, 1, 0, 0, Blocks.AIR);
+        Husk husk = arena.dummy(0, 0, 0, 1000);
+        hunts(arena, 0, 2, -7, husk);
+        arena.when(() -> husk.getHealth() < 1000.0F, arena::succeed);
+    }
+
+    /**
+     * WHAT: Also in a small room, where it cannot get away far, it spits at whoever stands too high.
+     * WHY: DK-11.
+     * HOW: A husk stands on a pillar three blocks high in the middle of a room of nine by nine blocks.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 700)
+    public static void drekiHunt_spitsInASmallRoom(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        fill(arena, -5, 5, 0, 5, -5, 5, Blocks.GLASS);
+        fill(arena, -4, 4, 0, 5, -4, 4, Blocks.AIR);
+        fill(arena, 0, 0, 0, 2, 0, 0, Blocks.STONE);
+        Husk husk = arena.dummy(0, 3, 0, 1000);
+        hunts(arena, -2.5, 0, -2.5, husk);
+        arena.when(() -> husk.getHealth() < 1000.0F, arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever stands on a pier above it while it swims is spat at as well.
+     * WHY: DK-11, DK-12.
+     * HOW: A husk stands on a pillar three blocks above the surface of a pool.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 700)
+    public static void drekiHunt_spitsOutOfTheWater(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        fill(arena, -11, 11, 0, 3, -11, 11, Blocks.GLASS);
+        fill(arena, -10, 10, 0, 3, -10, 10, Blocks.WATER);
+        fill(arena, 0, 0, 0, 6, 0, 0, Blocks.STONE);
+        Husk husk = arena.dummy(0, 7, 0, 1000);
+        hunts(arena, 0, 2, -6, husk);
+        arena.when(() -> husk.getHealth() < 1000.0F, arena::succeed);
     }
 
     /**

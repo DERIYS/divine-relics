@@ -5,7 +5,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * How its long body lies on uneven ground, on the players' side: on a step or a slope it leans, so that neither the forefeet nor the hind feet hang in the air.
+ * How its long body lies on uneven ground: on a step or a slope it leans, so that neither the forefeet nor the hind feet hang in the air.
  */
 public final class DrekiFooting {
     /** Its feet are so far ahead of its middle and behind it. */

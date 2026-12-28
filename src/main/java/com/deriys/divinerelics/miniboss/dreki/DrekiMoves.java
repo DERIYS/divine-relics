@@ -19,7 +19,7 @@ public final class DrekiMoves {
                     new double[]{1.24D, 4.69D}, new double[]{1.30D, DrekiLeap.USUAL});
     /** The lightning goes into the ground, and three smaller flashes follow. */
     public static final BossMove DISCHARGE = BossMove.of("discharge", 1.42D).hits(0.60D, 0.70D, 0.77D, 0.87D).red().range(0.0D, 3.2D).weight(3).cooldown(8.0D).aims(0.15D, 4.5D);
-    public static final BossMove SPIT = BossMove.of("spit", 1.3D).hits(0.52D).red().range(4.5D, 13.0D).weight(3).cooldown(6.0D).aims(0.40D, 4.5D);
+    public static final BossMove SPIT = BossMove.of("spit", 1.3D).hits(0.52D).red().range(1.5D, 13.0D).weight(3).cooldown(6.0D).aims(0.40D, 4.5D);
     /** The clients know them by their place in this list. */
     public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 5.1D), BossMove.of(BossMove.STAGGER, 3.1D), BossMove.of(BossMove.DEATH, 3.6D),
             SNAP, BITE, TAIL, GRAB, DISCHARGE, SPIT);

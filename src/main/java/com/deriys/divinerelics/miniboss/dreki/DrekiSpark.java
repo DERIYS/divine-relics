@@ -62,7 +62,11 @@ public class DrekiSpark extends Projectile {
     static void spit(Dreki dreki, @Nullable LivingEntity target) {
         DrekiSpark spark = new DrekiSpark(DREntityTypes.DREKI_SPARK.get(), dreki.level);
         Vec3 from = dreki.whereIs(DrekiBody.Place.LIPS, 1.0F);
-        Vec3 to = target != null && target.isAlive() && dreki.isAside(target) < 45.0D ? target.position().add(0.0D, target.getBbHeight() * 0.4D, 0.0D) : dreki.place(12.0D, 0.0D, 0.5D);
+        Vec3 to = dreki.place(12.0D, 0.0D, 0.5D);
+        if (target != null && target.isAlive() && dreki.isAside(target) < 45.0D) {
+            double height = target.getY() > from.y ? 0.8D : 0.4D; // over the edge of what they stand on
+            to = target.position().add(0.0D, target.getBbHeight() * height, 0.0D);
+        }
         Vec3 way = to.subtract(from);
         double ticks = Math.max(1.0D, way.horizontalDistance() / SPEED);
         spark.setOwner(dreki);

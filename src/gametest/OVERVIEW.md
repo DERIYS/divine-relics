@@ -434,6 +434,11 @@ His attacks are not built yet.
 | ✔ | `drekiHunt_circlesNowAndThen` | After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again. | DK-11 |
 | ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
 | ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |
+| ✔ | `drekiHunt_climbsToItsEnemy` | It climbs a slope to its enemy and does not only spit at them because they stand higher. | DK-11 |
+| ✔ | `drekiHunt_goesIntoTheWater` | Whoever jumps into the water before it is not safe there: it goes in after them. | DK-12 |
+| ✔ | `drekiHunt_bitesIntoAHole` | A hole in the ground is no safe place either: it bites into it. | DK-11 |
+| ✔ | `drekiHunt_spitsInASmallRoom` | Also in a small room, where it cannot get away far, it spits at whoever stands too high. | DK-11 |
+| ✔ | `drekiHunt_spitsOutOfTheWater` | Whoever stands on a pier above it while it swims is spat at as well. | DK-11, DK-12 |
 | ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
 
 ## Draugr

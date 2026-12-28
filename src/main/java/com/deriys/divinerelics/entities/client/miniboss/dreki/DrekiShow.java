@@ -197,7 +197,7 @@ class DrekiShow extends BossShow<Dreki> {
             gather(this.at("throat"), StormLight.TONE, 2, 1.3D);
         }
         double radius = this.boss.isInWater() ? IN_WATER : 4.2D;
-        Vec3 ground = this.below("chest").add(0.0D, this.boss.isInWater() ? this.boss.getFluidHeight(FluidTags.WATER) : 0.0D, 0.0D); // over water it runs on top of it
+        Vec3 ground = this.boss.position().add(0.0D, this.boss.isInWater() ? this.boss.getFluidHeight(FluidTags.WATER) : 0.02D, 0.0D); // over water it runs on top of it
         if (tick == DrekiMoves.DISCHARGE.getHit(0)) {
             this.thud("chest", 1.2D, 8);
             StormLight.dome(this.at("chest"), ground, 4.2D, 7.0D, 7);

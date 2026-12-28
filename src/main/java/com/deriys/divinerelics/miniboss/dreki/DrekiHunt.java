@@ -1,21 +1,16 @@
 package com.deriys.divinerelics.miniboss.dreki;
 
-import com.deriys.divinerelics.util.GroundSurface;
-import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where it goes between two attacks. It runs when its enemy is far away and walks when it is near, stops as soon as it can bite, and after a few attacks it
  * runs off and circles round its enemy for a while before it comes back from another side.
  */
 final class DrekiHunt {
-    /** Ticks between two looks for a new way. */
-    private static final int LOOKS_FOR_WAY = 6;
     /** From so far on it runs, until it is so near, in blocks between the two bodies. */
     private static final double FAR = 6.0D;
     private static final double NEAR = 3.0D;
@@ -36,15 +31,23 @@ final class DrekiHunt {
     private static final int MOST_ATTACKS = 5;
     private static final int FEWEST_ATTACKS = 3;
 
-    /** How far ahead it looks whether the way is open, in steps, and so high it climbs without a jump. */
-    private static final double LOOKS_AHEAD = 14.0D;
-    private static final double STEP = 0.75D;
-    private static final double CLIMBS = 1.05D;
+    /** What is so near around its enemy is not in its way, because it stops before. */
+    private static final double LAST_STEPS = 1.8D;
+    /** It looks in so many directions on either side for a place farther away, an eighth of a turn apart, and goes there if it gets so much farther. */
+    private static final int RETREATS = 3;
+    private static final double WORTH_IT = 0.5D;
+    private static final double ARRIVED = 0.5D;
+    /** Ticks until it looks again whether a way leads to somebody who is too high or too low, or away from them. */
+    private static final int LOOKS_AGAIN = 20;
 
     private final Dreki dreki;
-    private int untilWay;
-    /** Whether the way was open when it looked last. */
-    private boolean straight;
+    private final DrekiWay way;
+    private int untilWayThere;
+    private boolean outOfReach;
+    /** Where it can spit from. */
+    @Nullable
+    private Vec3 retreat;
+    private int untilRetreat;
     /** Ticks it still circles. */
     private int circles;
     private int side = 1;
@@ -54,6 +57,7 @@ final class DrekiHunt {
 
     DrekiHunt(Dreki dreki) {
         this.dreki = dreki;
+        this.way = new DrekiWay(dreki);
     }
 
     /** It has begun an attack. */
@@ -75,9 +79,9 @@ final class DrekiHunt {
             this.attacksUntilCircle = Mth.nextInt(this.dreki.getRandom(), FEWEST_ATTACKS, MOST_ATTACKS);
             this.circles = Mth.nextInt(this.dreki.getRandom(), SHORTEST_CIRCLE, LONGEST_CIRCLE);
             this.side = this.dreki.getRandom().nextBoolean() ? 1 : -1;
-            this.untilWay = 0;
+            this.way.forget();
         }
-        if (!this.dreki.isLevelWith(target) && !this.dreki.swims()) {
+        if (this.isOutOfReach(target)) {
             this.circles = 0;
             this.besiege(target);
         } else if (this.circles > 0) {
@@ -88,57 +92,26 @@ final class DrekiHunt {
         }
     }
 
+    /** Whether somebody is too high or too low for it and no way leads there. Whoever is in the water it follows. */
+    private boolean isOutOfReach(LivingEntity target) {
+        if (this.dreki.isLevelWith(target) || target.isInWater()) {
+            this.untilWayThere = 0;
+            return false;
+        }
+        if (--this.untilWayThere <= 0) {
+            this.untilWayThere = LOOKS_AGAIN;
+            Path way = this.dreki.getNavigation().createPath(target, 1);
+            this.outOfReach = way == null || !way.canReach();
+        }
+        return this.outOfReach;
+    }
+
     private void circle(LivingEntity target) {
         this.dreki.setRunning(true);
         double angle = Mth.atan2(this.dreki.getZ() - target.getZ(), this.dreki.getX() - target.getX()) + this.side * ARC;
-        if (!this.go(target.position().add(CIRCLE * Math.cos(angle), 0.0D, CIRCLE * Math.sin(angle)))) {
+        if (!this.way.go(target.position().add(CIRCLE * Math.cos(angle), 0.0D, CIRCLE * Math.sin(angle)), 0.0D)) {
             this.circles = 0; // no room for that
         }
-    }
-
-    /**
-     * Straight to a place if nothing is in the way. Otherwise the game looks for a way, but that leads from block to block, and so long a body would weave along it.
-     *
-     * @return whether there is a way
-     */
-    private boolean go(Vec3 place) {
-        boolean isWay = true;
-        if (--this.untilWay <= 0) {
-            this.untilWay = LOOKS_FOR_WAY;
-            this.straight = this.isOpen(place);
-            if (this.straight) {
-                this.dreki.getNavigation().stop();
-            } else {
-                isWay = this.dreki.getNavigation().moveTo(place.x, place.y, place.z, 1.0D);
-            }
-        }
-        if (this.straight) {
-            this.dreki.getMoveControl().setWantedPosition(place.x, place.y, place.z, 1.0D);
-        }
-        return isWay;
-    }
-
-    /** Whether it can go there straight: no wall, no hole, no lava. */
-    private boolean isOpen(Vec3 place) {
-        Vec3 from = this.dreki.position();
-        Vec3 way = place.subtract(from).multiply(1.0D, 0.0D, 1.0D);
-        double length = Math.min(LOOKS_AHEAD, way.length());
-        way = way.normalize();
-        double height = from.y;
-        for (double far = STEP; far < length; far += STEP) {
-            Vec3 next = from.add(way.scale(far));
-            if (!this.dreki.swims()) {
-                height = GroundSurface.at(this.dreki.level, next.x, next.z, height, 1.0D, 1);
-                if (Double.isInfinite(height) || this.dreki.level.getFluidState(new BlockPos(next.x, height - 0.1D, next.z)).is(FluidTags.LAVA)) {
-                    return false;
-                }
-            }
-            AABB body = this.dreki.getDimensions(Pose.STANDING).makeBoundingBox(next.x, height, next.z);
-            if (!this.dreki.level.noCollision(this.dreki, body.setMinY(height + CLIMBS))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /** Its enemy stands on something it cannot climb, or in a hole: it keeps away so far that it can spit at them. */
@@ -146,14 +119,32 @@ final class DrekiHunt {
         double distance = this.dreki.distanceBetweenBodies(target);
         if (distance > SPITS_UNTIL || !this.dreki.hasLineOfSight(target)) {
             this.approach(target);
-        } else if (distance < SPITS_FROM) {
+        } else if (distance < SPITS_FROM && this.retreats(target)) {
             this.dreki.setRunning(true);
-            Vec3 away = this.dreki.position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D);
-            Vec3 place = target.position().add((away.lengthSqr() < 0.01D ? this.dreki.forward() : away.normalize()).scale(SPITS_FROM + 4.0D));
-            this.go(new Vec3(place.x, this.dreki.getY(), place.z));
+            this.way.go(this.retreat, 0.0D);
         } else {
             this.watch(target);
         }
+    }
+
+    /** Whether there is a place where it gets farther away from its enemy, straight ahead in one of some directions. */
+    private boolean retreats(LivingEntity target) {
+        if (--this.untilRetreat <= 0 || this.retreat != null && this.retreat.subtract(this.dreki.position()).horizontalDistance() < ARRIVED) {
+            this.untilRetreat = LOOKS_AGAIN;
+            this.retreat = null;
+            Vec3 from = this.dreki.position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D);
+            Vec3 away = from.lengthSqr() < 0.01D ? this.dreki.forward().reverse() : from.normalize();
+            double farthest = from.length() + WORTH_IT;
+            for (int i = -RETREATS; i <= RETREATS; i++) {
+                Vec3 direction = away.yRot(i * Mth.HALF_PI / 2.0F);
+                Vec3 there = from.add(direction.scale(this.way.open(direction, SPITS_UNTIL)));
+                if (there.length() > farthest) {
+                    farthest = there.length();
+                    this.retreat = new Vec3(target.getX() + there.x, this.dreki.getY(), target.getZ() + there.z);
+                }
+            }
+        }
+        return this.retreat != null;
     }
 
     /** Stands there and turns to its enemy. */
@@ -169,8 +160,8 @@ final class DrekiHunt {
         double distance = this.dreki.distanceBetweenBodies(target);
         this.dreki.setRunning(distance > (this.dreki.isRunning() ? NEAR : FAR));
         if (distance > BITES || !this.dreki.hasLineOfSight(target) || !this.dreki.isLevelWith(target)) {
-            this.go(target.position());
-            if (!this.straight && this.dreki.getNavigation().isDone() && this.dreki.isAside(target) > ASIDE) { // it does not get any nearer
+            this.way.go(target.position(), LAST_STEPS);
+            if (this.way.isDone() && this.dreki.isAside(target) > ASIDE) { // it does not get any nearer
                 this.dreki.turnTowards(target.position());
             }
         } else {

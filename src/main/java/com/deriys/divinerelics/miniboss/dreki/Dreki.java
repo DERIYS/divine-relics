@@ -70,7 +70,11 @@ public class Dreki extends MiniBoss {
     private static final double BITES_ASIDE = 35.0D;
     private static final double AIMS_ASIDE = 25.0D;
     private static final double REACHES_UP = 2.3D;
-    private static final double REACHES_DOWN = 1.2D;
+    private static final double REACHES_DOWN = 0.7D;
+    /** In the water it first gets down to so far above its enemy. */
+    private static final double DIVES_ONTO = 1.2D;
+    /** Nearer than this it does not spit at anybody it can bite. */
+    private static final double SPITS_FROM = 4.5D;
     /** Its tail does not get to whoever is right behind it: there one is safe until it has turned round. */
     private static final double SWEEPS_ASIDE = 115.0D;
     private static final double SWEEPS_UP = 0.9D;
@@ -144,8 +148,9 @@ public class Dreki extends MiniBoss {
             return false;
         }
         double aside = this.isAside(target);
-        if (move != DrekiMoves.SPIT && move != DrekiMoves.DISCHARGE && !this.isLevelWith(target)) {
-            return false;
+        if (move == DrekiMoves.SPIT ? this.isLevelWith(target) && this.distanceBetweenBodies(target) < SPITS_FROM
+                : !this.isLevelWith(target) && !(move == DrekiMoves.DISCHARGE && this.isInWater())) {
+            return false; // it bites whoever it can bite, and spits at the others
         }
         if (this.isUnderWater() && (move == DrekiMoves.SPIT || move == DrekiMoves.GRAB)) {
             return false; // the ball would burst in its mouth, and a leap goes up
@@ -224,7 +229,7 @@ public class Dreki extends MiniBoss {
 
     /** Its whole weight falls onto its chest, and the lightning in it goes into the ground. Who only comes near when the smaller flashes follow gets less. */
     private void discharge(int hit) {
-        Vec3 middle = this.whereIs(Place.BELLY, 1.0F);
+        Vec3 middle = this.position();
         double damage = hit == 0 ? DrekiSettings.DISCHARGE_DAMAGE.get() : DrekiSettings.DISCHARGE_FLASH_DAMAGE.get();
         BossBlow.of(this, damage).red().throwing(3.4D, 0.0D, 0.6D).burst(middle, DrekiSettings.DISCHARGE_RADIUS.get());
         double far = DrekiSettings.DISCHARGE_WATER_RADIUS.get();
@@ -269,10 +274,10 @@ public class Dreki extends MiniBoss {
         }
     }
 
-    /** Whether somebody is neither so high nor so low that its jaws do not get there. */
+    /** Whether somebody is neither so high nor so low that its jaws do not get there. Out of a hole in the ground it only needs to reach their head. */
     boolean isLevelWith(LivingEntity target) {
         double up = target.getY() - this.getY();
-        return up <= REACHES_UP && up >= -REACHES_DOWN;
+        return up <= REACHES_UP && (this.swims() ? up >= -DIVES_ONTO : up + target.getBbHeight() >= -REACHES_DOWN);
     }
 
     /** Whether somebody stays close behind it, where nothing of it gets to them. */
