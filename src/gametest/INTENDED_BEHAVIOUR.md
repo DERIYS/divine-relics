@@ -218,13 +218,14 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-3** Then it attacks players on sight, one move after the other. Every move plays out to its end, and its blows land when they do in its animation. *(Decision)*
 - **MB-4** A move lasts exactly as long as its animation, which has the times of the original games, so that their sounds fit. *(Decision)*
 - **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. *(Decision)*
-- **MB-6** Red attacks go through every shield, blocked or parried. All others are stopped by one. *(Decision)*
+- **MB-6** Red attacks go through every shield, blocked or parried. A red ring announces them, like Thor's. All others are stopped by a shield. *(Decision)*
 - **MB-7** No blow reaches through a wall or farther than one sees it. *(Decision)*
 - **MB-8** Killed by a player it drops 2 to 4 Svartalfheim Steel Ingots, 4 to 8 Hacksilver Ingots, sometimes Asgardian Steel, and experience. It dies with a movement of its own and is gone when that is over. *(Decision)*
 - **MB-9** It never goes away by itself. When its part of the world is loaded again it has kept its wounds and does not introduce itself again. *(Decision)*
 - **MB-10** Health, armor, knockback resistance, sight, experience and the damage of every attack are settings. *(Decision)*
 - **MB-11** It walks as fast as its feet do in the animation, so they do not slide over the ground. *(Decision)*
 - **MB-12** It is too heavy to be pulled, dragged along or frozen solid. The Frost Ancient is a creature of ice as well. *(Decision)*
+- **MB-13** A leap or a charge looks the same on every screen: the body is where its animation and its blow are, and it ends where the server has it. *(Decision)*
 
 ## The Hateful (HA)
 

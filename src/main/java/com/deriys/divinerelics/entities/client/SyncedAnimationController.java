@@ -40,6 +40,8 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     private boolean blending;
     private boolean animationChanged;
     private double lastTick = Double.NaN;
+    /** How fast animations play from the next picture on, see {@link #setRate}. */
+    private double rate = 1.0D;
 
     public SyncedAnimationController(T animatable, String name, float transitionLengthTicks, IAnimationPredicate<T> predicate) {
         super(animatable, name, transitionLengthTicks, predicate);
@@ -149,8 +151,17 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         this.pendingSkipTicks = Math.max(0.0D, ticksIn);
     }
 
+    /** Lets the animation go on faster or slower from where it is. {@link #setAnimationSpeed} alone would make it jump to another place. */
+    public void setRate(double rate) {
+        this.rate = Math.max(0.01D, rate);
+    }
+
     @Override
     protected double adjustTick(double tick) {
+        if (this.rate != this.animationSpeed) {
+            this.tickOffset = tick - Math.max(0.0D, tick - this.tickOffset) * this.animationSpeed / this.rate;
+            this.animationSpeed = this.rate;
+        }
         // The animation starts running (its time is reset to 0) once the transition to it is over: start it later on.
         boolean startsRunning = this.shouldResetTick && this.getAnimationState() == AnimationState.Running;
         double adjusted = super.adjustTick(tick);

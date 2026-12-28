@@ -377,7 +377,7 @@ final class MjolnirEffects implements AttackEffects {
                     points[i] = middle.add(around(angle).scale(radius)).add(0.0D, high + 0.25D * Math.sin(2.0D * angle + start), 0.0D);
                 }
                 if (burns) {
-                    canvas.band(points, u -> 0.17D * (1.0D - 0.7D * u), u -> (1.0D - u) * strong, number, Tone.LIGHTNING.palette, 9.0D);
+                    canvas.band(points, u -> 0.17D * (1.0D - 0.7D * u), u -> (1.0D - u) * strong, number, Tone.LIGHTNING.palette(), 9.0D);
                 } else {
                     canvas.ribbon(points, 0.034D, number % 2 == 1 ? AIR : VOLT, 0.75D * strong, true);
                 }

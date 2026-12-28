@@ -58,7 +58,9 @@ public final class BossFightGoal extends Goal {
         }
         if (this.boss.getMove() == null) {
             this.boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            this.follow(target);
+            if (!this.boss.hunt(target)) {
+                this.follow(target);
+            }
         }
         if (--this.breath > 0) {
             return;
