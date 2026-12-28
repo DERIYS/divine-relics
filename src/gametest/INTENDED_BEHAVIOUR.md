@@ -209,6 +209,41 @@ All numbers are for the default settings.
 - **TH-29** When he dies in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
 - **TH-30** His fight begins like this: one and a half seconds before his bar is full he shoots down out of the sky, Mjölnir raised, coming towards the nearest player. He strikes the ground exactly when the bar is full, stays down on one knee for a moment and gets up. Only then does he walk and attack; he can be hurt from the landing on. *(Decision)*
 
+## Mini bosses (MB)
+
+What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common. What only one of them does stands in its own section below.
+
+- **MB-1** Each of them comes out of a spawn egg, and only out of that: they live nowhere in the world yet. *(Decision)*
+- **MB-2** It introduces itself first. Until that is over it cannot be hurt and does not attack, and its boss bar fills. Then the bar shows its health. *(Decision)*
+- **MB-3** Then it attacks players on sight, one move after the other. Every move plays out to its end, and its blows land when they do in its animation. *(Decision)*
+- **MB-4** A move lasts exactly as long as its animation, which has the times of the original games, so that their sounds fit. *(Decision)*
+- **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. *(Decision)*
+- **MB-6** Red attacks go through every shield, blocked or parried. All others are stopped by one. *(Decision)*
+- **MB-7** No blow reaches through a wall or farther than one sees it. *(Decision)*
+- **MB-8** Killed by a player it drops 2 to 4 Svartalfheim Steel Ingots, 4 to 8 Hacksilver Ingots, sometimes Asgardian Steel, and experience. It dies with a movement of its own and is gone when that is over. *(Decision)*
+- **MB-9** It never goes away by itself. When its part of the world is loaded again it has kept its wounds and does not introduce itself again. *(Decision)*
+- **MB-10** Health, armor, knockback resistance, sight, experience and the damage of every attack are settings. *(Decision)*
+- **MB-11** It walks as fast as its feet do in the animation, so they do not slide over the ground. *(Decision)*
+
+## The Hateful (HA)
+
+- **HA-1** She has 200 health and 6 armor. *(Setting)*
+
+## The Traveller (TR)
+
+- **TR-1** He has 260 health and 20 armor, and nothing pushes him back. *(Setting)*
+- **TR-2** Wide sweep, red: a level half circle from his left to his right that throws to his right. 16 damage. Right behind him one is safe. *(Decision)*
+- **TR-3** Spin: once all the way round, throws to his left. 12 damage. *(Decision)*
+- **TR-4** Leaping slam: leaps 3.2 blocks ahead and splits the ground in front of him, throws straight back. 18 damage. A shield stops it but cannot be used for a while. *(Decision)*
+
+## The Frost Ancient (FA)
+
+- **FA-1** He has 300 health and 14 armor, and nothing pushes him back. *(Setting)*
+
+## The Dreki (DK)
+
+- **DK-1** It has 240 health and 10 armor. *(Setting)*
+
 ## Draugr and Hel Walkers (DR, HW)
 
 - **DR-1** A Draugr attacks players and villagers on sight. *(Guide)*

@@ -19,6 +19,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 7 |  |
+| [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 3 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -370,6 +372,38 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorDeath_byThrownMjolnirGivesSameReward` | The reward is the same when a thrown Mjölnir deals the last blow. | TH-15 |
 | ✔ | `thorDeath_grantsGodKiller` | Beating Thor grants the advancement "God-Killer". | TH-21 |
 | ✔ | `thor_keepsWoundsAndHammerAfterReload` | Thor survives being unloaded in the middle of a fight, even while his hammer is flying: he keeps his wounds, gets the hammer back and throws it again. | TH-18 |
+
+## Mini bosses: what they share
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `miniBoss_introducesItselfFirst` | A mini boss introduces itself first: it cannot be hurt and does not attack. Then it can be hurt, and it attacks a player it sees. | MB-2, MB-3 |
+| ✔ | `miniBoss_walksAsFastAsItsFeet` | It walks as fast as its feet do in the animation. | MB-11 |
+| ✔ | `miniBossBlow_throwsAlongTheWeapon` | A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle. | MB-5 |
+| ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
+| ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |
+| ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
+| ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when the movement is over. | MB-8 |
+
+## The Hateful
+
+Her attacks are not built yet.
+
+## The Traveller
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `travellerSweep_throwsToHisRight` | The wide sweep hurts when the blade comes round, and throws to his right. | TR-2, MB-3, MB-5 |
+| ✔ | `travellerSpin_throwsToHisLeft` | The spin goes the other way round and throws to his left. | TR-3, MB-5 |
+| ✔ | `travellerSlam_leapsAndThrowsStraightBack` | The leaping slam carries him 3.2 blocks ahead and throws straight back, never aside. | TR-4, MB-5 |
+
+## The Frost Ancient
+
+His attacks are not built yet.
+
+## The Dreki
+
+Its attacks are not built yet.
 
 ## Draugr
 

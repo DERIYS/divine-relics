@@ -8,6 +8,10 @@ import com.deriys.divinerelics.entities.entity.HelWalkerEntity;
 import com.deriys.divinerelics.entities.entity.SindriEntity;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.dreki.Dreki;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.hateful.Hateful;
+import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
@@ -28,6 +32,10 @@ public class DRSetupEvents {
         event.put(DREntityTypes.BROK.get(), BrokEntity.createAttributes().build());
         event.put(DREntityTypes.SINDRI.get(), SindriEntity.createAttributes().build());
         event.put(DREntityTypes.THOR.get(), ThorEntity.createAttributes().build());
+        event.put(DREntityTypes.HATEFUL.get(), Hateful.createAttributes().build());
+        event.put(DREntityTypes.TRAVELLER.get(), Traveller.createAttributes().build());
+        event.put(DREntityTypes.FROST_ANCIENT.get(), FrostAncient.createAttributes().build());
+        event.put(DREntityTypes.DREKI.get(), Dreki.createAttributes().build());
     }
 
     @SubscribeEvent

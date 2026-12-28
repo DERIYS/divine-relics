@@ -120,6 +120,18 @@ public class DRItems {
     public static final RegistryObject<Item> HEL_WALKER_SPAWN_EGG = ITEMS.register("hel_walker_spawn_egg",
             () -> new ForgeSpawnEggItem(DREntityTypes.HEL_WALKER, 0x537196, 0x5dceff, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
 
+    public static final RegistryObject<Item> HATEFUL_SPAWN_EGG = ITEMS.register("hateful_spawn_egg",
+            () -> new ForgeSpawnEggItem(DREntityTypes.HATEFUL, 0x3E2F2B, 0xFF7A1F, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+
+    public static final RegistryObject<Item> TRAVELLER_SPAWN_EGG = ITEMS.register("traveller_spawn_egg",
+            () -> new ForgeSpawnEggItem(DREntityTypes.TRAVELLER, 0x2E7068, 0xB28E4C, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+
+    public static final RegistryObject<Item> FROST_ANCIENT_SPAWN_EGG = ITEMS.register("frost_ancient_spawn_egg",
+            () -> new ForgeSpawnEggItem(DREntityTypes.FROST_ANCIENT, 0x35566B, 0x9FE8FF, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+
+    public static final RegistryObject<Item> DREKI_SPAWN_EGG = ITEMS.register("dreki_spawn_egg",
+            () -> new ForgeSpawnEggItem(DREntityTypes.DREKI, 0x3B3547, 0xB5402E, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
     }

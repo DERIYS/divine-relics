@@ -1,0 +1,472 @@
+package com.deriys.divinerelics.miniboss;
+
+import com.deriys.divinerelics.entities.ai.TimedAttack;
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
+import com.deriys.divinerelics.entities.client.SyncedAnimationController;
+import com.deriys.divinerelics.entities.client.miniboss.BossViews;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.builder.ILoopType;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * What the four mini bosses have in common: they introduce themselves, fight with a list of {@link BossMove}s, stagger, and die with a movement of their
+ * own. The server decides when a move begins and what it hits; the clients only know which one is on and since when, and show everything else themselves.
+ */
+public abstract class MiniBoss extends Monster implements IAnimatable {
+    /** Its moves are heard 32 blocks away. */
+    private static final float FAR_SOUND = 2.0F;
+    /** The place of the current move in {@link #getMoves}, counted from 1. 0 is none. */
+    private static final EntityDataAccessor<Byte> MOVE = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BYTE);
+    /** Game time at which it began on the server: clients play its animation from there. */
+    private static final EntityDataAccessor<Integer> MOVE_START = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> INTRODUCED = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BOOLEAN);
+
+    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    private final ServerBossEvent bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+    /** Server: how far the current move is. */
+    private final TimedAttack progress = new TimedAttack();
+    /** Server: the age at which each move may be chosen again. */
+    private final int[] ready = new int[this.getMoves().size()];
+    /** How often it has staggered because it lost so much health. */
+    private int staggers;
+    /** So long it has been dying. Minecraft's own counter would lay it on its side and paint it red. */
+    private int dying;
+    /** Client: what it shows besides the model. */
+    @Nullable
+    private Object show;
+
+    protected MiniBoss(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+        this.setPersistenceRequired();
+    }
+
+    // ---------------------------------------------------------------- what each of them says about itself
+
+    /** The name of its files, and of its animations between {@code animation.} and the name of the move. */
+    public abstract String getBossName();
+
+    /** Everything it can do, with an introduction, a stagger and a death. The same list for every one of its kind; the clients know the moves by their place in it. */
+    public abstract List<BossMove> getMoves();
+
+    protected abstract BossStats getStats();
+
+    /** One of its blows lands. */
+    protected abstract void strike(BossMove move, int hit);
+
+    /** Every tick of a move, before its blows. */
+    protected void during(BossMove move, int tick) {
+    }
+
+    /** When it has lost so much of its health it staggers, once each: parts of the whole, the largest first. */
+    protected double[] getStaggers() {
+        return new double[0];
+    }
+
+    /** Whether it may begin this now, apart from distance and pause. */
+    protected boolean canBegin(BossMove move, LivingEntity target) {
+        return true;
+    }
+
+    /** The animation it moves with. */
+    protected String getMovingAnimation() {
+        return "walk";
+    }
+
+    protected String getStandingAnimation() {
+        return "idle";
+    }
+
+    // ---------------------------------------------------------------- moves
+
+    @Nullable
+    public final BossMove getMove() {
+        int place = this.entityData.get(MOVE);
+        return place > 0 && place <= this.getMoves().size() ? this.getMoves().get(place - 1) : null;
+    }
+
+    /** Whether a move with this name is on. */
+    public final boolean isDoing(String name) {
+        BossMove move = this.getMove();
+        return move != null && move.getName().equals(name);
+    }
+
+    public final int getMoveStart() {
+        return this.entityData.get(MOVE_START);
+    }
+
+    /** Ticks since the current move began, as seen by a client. */
+    public final double getMoveTick(float partialTick) {
+        return SyncedAnimationController.ticksSince(this.level, this.getMoveStart(), partialTick);
+    }
+
+    /** Server: the tick of the current move, or -1. */
+    public final int getMoveTick() {
+        return this.progress.getTick();
+    }
+
+    /** Server: whom the current move was aimed at. */
+    @Nullable
+    protected final LivingEntity getMoveTarget() {
+        return this.progress.getTarget();
+    }
+
+    public final BossMove findMove(String name) {
+        for (BossMove move : this.getMoves()) {
+            if (move.getName().equals(name)) {
+                return move;
+            }
+        }
+        throw new IllegalArgumentException(this.getBossName() + " has no move " + name);
+    }
+
+    /** Begins a move, whatever it was doing. It plays out by itself, also when its target is gone by then. */
+    public final void begin(BossMove move, @Nullable LivingEntity target) {
+        int place = this.getMoves().indexOf(move);
+        this.entityData.set(MOVE, (byte) (place + 1));
+        this.entityData.set(MOVE_START, (int) this.level.getGameTime());
+        this.ready[place] = this.tickCount + move.getCooldown();
+        this.progress.start(target);
+        this.getNavigation().stop();
+        this.updateControlFlags();
+        SoundEvent sound = BossSounds.of(this.getBossName(), move.getName());
+        if (sound != null) {
+            this.playSound(sound, FAR_SOUND, 1.0F);
+        }
+    }
+
+    /** Whether it can begin an attack: nothing is on, or only the end of one after which the next may follow. */
+    public final boolean isFree() {
+        BossMove move = this.getMove();
+        return move == null || this.progress.getTick() >= move.getFreeFrom();
+    }
+
+    public final boolean isReady(BossMove move) {
+        return this.tickCount >= this.ready[this.getMoves().indexOf(move)];
+    }
+
+    /** Which way it is facing, on the ground. */
+    public final Vec3 forward() {
+        return Vec3.directionFromRotation(0.0F, this.getYRot());
+    }
+
+    /** A place so many blocks ahead of it, to its right and above its feet. */
+    public final Vec3 place(double ahead, double right, double up) {
+        Vec3 forward = this.forward();
+        return this.position().add(forward.x * ahead - forward.z * right, up, forward.z * ahead + forward.x * right);
+    }
+
+    /** Whether there is no wall between them. */
+    public boolean canReach(LivingEntity victim) {
+        return this.hasLineOfSight(victim);
+    }
+
+    private void advanceMove() {
+        BossMove move = this.getMove();
+        if (move == null) {
+            return;
+        }
+        int tick = this.progress.getTick();
+        LivingEntity target = this.progress.getTarget();
+        if (target != null && move.aimsAt(tick)) {
+            this.turnTo(target.position(), move.getTurnSpeed());
+        }
+        if (move.isCarried()) {
+            double step = move.ahead(tick + 1) - move.ahead(tick);
+            if (step != 0.0D) {
+                this.move(MoverType.SELF, this.forward().scale(step));
+            }
+        }
+        this.during(move, tick);
+        if (this.getMove() == move && this.progress.tick(this, move::hitsAt, move.getDuration(), () -> this.strike(move, move.hitNumber(tick)))) {
+            this.end(move);
+        }
+    }
+
+    private void end(BossMove move) {
+        this.entityData.set(MOVE, (byte) 0);
+        if (move.getName().equals(BossMove.INTRO)) {
+            this.entityData.set(INTRODUCED, true);
+        }
+        this.updateControlFlags();
+    }
+
+    protected final void turnTo(Vec3 place, float degrees) {
+        double x = place.x - this.getX();
+        double z = place.z - this.getZ();
+        if (x * x + z * z > 0.01D) {
+            float yaw = Mth.approachDegrees(this.getYRot(), (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F, degrees);
+            this.setYRot(yaw);
+            this.yBodyRot = yaw;
+            this.yHeadRot = yaw;
+        }
+    }
+
+    /** Falls out of whatever it was doing. */
+    public final void stagger() {
+        this.begin(this.findMove(BossMove.STAGGER), this.getTarget());
+    }
+
+    // ---------------------------------------------------------------- what a client keeps for it
+
+    /** What a client shows besides the model, or nothing on a server. It is kept here so that it goes when the boss goes. */
+    @Nullable
+    public final Object getShow() {
+        return this.show;
+    }
+
+    public final void setShow(Object show) {
+        this.show = show;
+    }
+
+    // ---------------------------------------------------------------- its life
+
+    public final boolean isIntroduced() {
+        return this.entityData.get(INTRODUCED);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level.isClientSide) {
+            BossViews.tick(this);
+        } else if (this.isAlive()) {
+            if (!this.isIntroduced() && this.getMove() == null) {
+                this.faceNearestPlayer();
+                this.begin(this.findMove(BossMove.INTRO), null);
+            }
+            this.advanceMove();
+            this.bossEvent.setProgress(this.isIntroduced() ? this.getHealth() / this.getMaxHealth()
+                    : Mth.clamp((float) this.progress.getTick() / this.findMove(BossMove.INTRO).getDuration(), 0.0F, 1.0F));
+        }
+    }
+
+    private void faceNearestPlayer() {
+        Player player = this.level.getNearestPlayer(this, 64.0D);
+        if (player != null) {
+            this.turnTo(player.position(), 360.0F);
+        }
+    }
+
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        if (!this.isIntroduced() && !source.isBypassInvul()) {
+            return false;
+        }
+        boolean hurt = super.hurt(source, amount);
+        double[] staggersAt = this.getStaggers();
+        if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
+            this.staggers++;
+            this.stagger();
+        }
+        return hurt;
+    }
+
+    @Override
+    public void die(@NotNull DamageSource source) {
+        super.die(source);
+        if (!this.level.isClientSide && this.dead && !this.isDoing(BossMove.DEATH)) {
+            this.begin(this.findMove(BossMove.DEATH), null);
+            this.bossEvent.setVisible(false);
+        }
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (++this.dying >= this.findMove(BossMove.DEATH).getDuration() && !this.level.isClientSide && !this.isRemoved()) {
+            this.remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public int getExperienceReward() {
+        return this.getStats().experience().get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(@NotNull DamageSource source) {
+        return BossSounds.of(this.getBossName(), "hurt");
+    }
+
+    /** Its death is a move, with a sound that lasts as long. */
+    @Override
+    protected SoundEvent getDeathSound() {
+        return null;
+    }
+
+    /** It never goes away by itself. The idle timer has to be reset all the same, or it would stop walking about after a while. */
+    @Override
+    public void checkDespawn() {
+        this.noActionTime = 0;
+    }
+
+    @Override
+    public void startSeenByPlayer(@NotNull ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        this.bossEvent.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(@NotNull ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        this.bossEvent.removePlayer(player);
+    }
+
+    // ---------------------------------------------------------------- behaviour
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new BossFightGoal(this));
+        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));
+        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** While a move is on, its feet belong to the animation. */
+    @Override
+    protected void updateControlFlags() {
+        super.updateControlFlags();
+        if (this.getMove() != null) {
+            this.goalSelector.setControlFlag(Goal.Flag.JUMP, false);
+            if (!this.isIntroduced()) {
+                this.goalSelector.setControlFlag(Goal.Flag.MOVE, false);
+                this.goalSelector.setControlFlag(Goal.Flag.LOOK, false);
+            }
+        }
+    }
+
+    /** In a move the whole body follows it. Otherwise a mob may look up to 75 degrees aside. */
+    @Override
+    protected @NotNull BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                if (MiniBoss.this.getMove() != null) {
+                    MiniBoss.this.yBodyRot = Mth.approachDegrees(MiniBoss.this.yBodyRot, MiniBoss.this.getYRot(), 25.0F);
+                    MiniBoss.this.yHeadRot = MiniBoss.this.yBodyRot;
+                } else {
+                    super.clientTick();
+                }
+            }
+        };
+    }
+
+    /** How far it is from this one, from body to body. */
+    public final double distanceBetweenBodies(LivingEntity other) {
+        return ThorShieldKnockback.surfaceDistance(this, other);
+    }
+
+    // ---------------------------------------------------------------- saving
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(MOVE, (byte) 0);
+        this.entityData.define(MOVE_START, 0);
+        this.entityData.define(INTRODUCED, false);
+    }
+
+    @Override
+    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Introduced", this.isIntroduced());
+        tag.putInt("Staggers", this.staggers);
+        BossMove move = this.getMove();
+        if (move != null) {
+            tag.putString("Move", move.getName());
+            tag.putInt("MoveTick", Math.max(0, this.progress.getTick()));
+        }
+        tag.putIntArray("Pauses", Arrays.stream(this.ready).map(age -> Math.max(0, age - this.tickCount)).toArray());
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.entityData.set(INTRODUCED, tag.getBoolean("Introduced"));
+        this.staggers = tag.getInt("Staggers");
+        int[] pauses = tag.getIntArray("Pauses");
+        for (int i = 0; i < Math.min(pauses.length, this.ready.length); i++) {
+            this.ready[i] = this.tickCount + pauses[i];
+        }
+        String saved = tag.getString("Move");
+        for (BossMove move : this.getMoves()) { // an unknown one, from another version, is simply over
+            if (move.getName().equals(saved)) {
+                int tick = tag.getInt("MoveTick");
+                this.entityData.set(MOVE, (byte) (this.getMoves().indexOf(move) + 1));
+                this.entityData.set(MOVE_START, (int) this.level.getGameTime() - tick);
+                this.progress.resume(tick);
+            }
+        }
+        this.bossEvent.setName(this.getDisplayName());
+    }
+
+    // ---------------------------------------------------------------- animation
+
+    private String animation(String name) {
+        return "animation." + this.getBossName() + "." + name;
+    }
+
+    private <E extends IAnimatable> PlayState animate(AnimationEvent<E> event) {
+        BossMove move = this.getMove();
+        if (move != null) {
+            double elapsed = this.getMoveTick(event.getPartialTick());
+            // The dead lie in the last picture until they are gone.
+            if (elapsed < move.getDuration() || move.getName().equals(BossMove.DEATH)) {
+                if (event.getController() instanceof SyncedAnimationController<?> controller) {
+                    controller.playSynced(this.animation(move.getName()), this.getMoveStart(), Math.min(elapsed, move.getDuration() - 0.1D));
+                }
+                return PlayState.CONTINUE;
+            }
+        }
+        String name = event.isMoving() ? this.getMovingAnimation() : this.getStandingAnimation();
+        event.getController().setAnimation(new AnimationBuilder().addAnimation(this.animation(name), ILoopType.EDefaultLoopTypes.LOOP));
+        return PlayState.CONTINUE;
+    }
+
+    @Override
+    public void registerControllers(AnimationData data) {
+        data.addAnimationController(new SyncedAnimationController<>(this, "controller", 0, this::animate).withBlending());
+    }
+
+    @Override
+    public AnimationFactory getFactory() {
+        return this.factory;
+    }
+}

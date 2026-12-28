@@ -3,6 +3,10 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
+import com.deriys.divinerelics.miniboss.dreki.Dreki;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.hateful.Hateful;
+import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -64,6 +68,39 @@ public class DREntityTypes {
                     () -> EntityType.Builder.of(ThrownLeviathanAxe::create, MobCategory.MISC)
                             .sized(0.5F, 0.5F)
                             .build(new ResourceLocation(DivineRelics.MODID, "thrown_leviathan").toString()));
+
+    // ---- the mini bosses
+    public static final RegistryObject<EntityType<Hateful>> HATEFUL =
+            ENTITY_TYPES.register("hateful",
+                    () -> EntityType.Builder.of(Hateful::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(0.9F, 2.3F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "hateful").toString()));
+
+    public static final RegistryObject<EntityType<Traveller>> TRAVELLER =
+            ENTITY_TYPES.register("traveller",
+                    () -> EntityType.Builder.of(Traveller::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(0.9F, 2.75F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "traveller").toString()));
+
+    public static final RegistryObject<EntityType<FrostAncient>> FROST_ANCIENT =
+            ENTITY_TYPES.register("frost_ancient",
+                    () -> EntityType.Builder.of(FrostAncient::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(1.8F, 3.2F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "frost_ancient").toString()));
+
+    public static final RegistryObject<EntityType<Dreki>> DREKI =
+            ENTITY_TYPES.register("dreki",
+                    () -> EntityType.Builder.of(Dreki::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(1.9F, 1.7F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "dreki").toString()));
 
     /** Lightning called down by a relic or by Thor. */
     public static final RegistryObject<EntityType<LightningBolt>> RELIC_LIGHTNING =

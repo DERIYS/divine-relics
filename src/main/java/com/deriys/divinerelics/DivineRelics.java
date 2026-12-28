@@ -1,5 +1,9 @@
 package com.deriys.divinerelics;
 
+import com.deriys.divinerelics.entities.client.miniboss.dreki.DrekiRenderer;
+import com.deriys.divinerelics.entities.client.miniboss.frostancient.FrostAncientRenderer;
+import com.deriys.divinerelics.entities.client.miniboss.hateful.HatefulRenderer;
+import com.deriys.divinerelics.entities.client.miniboss.traveller.TravellerRenderer;
 import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
@@ -93,6 +97,10 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.BROK.get(), BrokRenderer::new);
                 EntityRenderers.register(DREntityTypes.SINDRI.get(), SindriRenderer::new);
                 EntityRenderers.register(DREntityTypes.THOR.get(), ThorRenderer::new);
+                EntityRenderers.register(DREntityTypes.HATEFUL.get(), HatefulRenderer::new);
+                EntityRenderers.register(DREntityTypes.TRAVELLER.get(), TravellerRenderer::new);
+                EntityRenderers.register(DREntityTypes.FROST_ANCIENT.get(), FrostAncientRenderer::new);
+                EntityRenderers.register(DREntityTypes.DREKI.get(), DrekiRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
                 EntityRenderers.register(DREntityTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);
