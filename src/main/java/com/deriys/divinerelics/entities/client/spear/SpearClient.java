@@ -7,6 +7,8 @@ import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
+import com.deriys.divinerelics.entities.client.runic.RunicClient;
+import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.DraupnirSpear;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,6 +32,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -124,6 +127,12 @@ public final class SpearClient {
         return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND || player.isAutoSpinAttack();
     }
 
+    /** Whether Mjölnir drags this player along. Their body hangs stretched out behind it then, and with a thrust of ours it would fold up. */
+    private static boolean isDragged(Player player) {
+        HammerFlight flight = HammerFlight.of(player);
+        return flight != null && flight.isPowered();
+    }
+
     /** Whether the main hand swings, or did so a moment ago. */
     private static boolean isSwinging(Player player) {
         return player.swingingArm != InteractionHand.OFF_HAND && (player.swinging || player.attackAnim > 0.0F || player.oAttackAnim > 0.0F);
@@ -187,11 +196,14 @@ public final class SpearClient {
         return model.getTransforms().getTransform(player.getMainArm() == HumanoidArm.LEFT ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND);
     }
 
-    /** The runic attacks have been asked before, and they come here by themselves. Of somebody invisible there is no body to pose, so their spear swings as the game wants it. */
-    @SubscribeEvent
+    /**
+     * Before the {@link com.deriys.divinerelics.entities.client.render.HammerFlightView}, which relies on the player being drawn once it has been asked. The runic attacks come here by
+     * themselves. Of somebody invisible there is no body to pose, so their spear swings as the game wants it.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
         if (PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator() || player.isInvisible()
-                || !isSpear(player.getMainHandItem()) || partsOf(player, event.getPartialTick()).isEmpty()) {
+                || RunicClient.isPosing(player) || isDragged(player) || !isSpear(player.getMainHandItem()) || partsOf(player, event.getPartialTick()).isEmpty()) {
             return;
         }
         ItemTransform inHand = inHand(player);

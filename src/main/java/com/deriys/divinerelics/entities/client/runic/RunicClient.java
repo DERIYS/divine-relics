@@ -261,6 +261,12 @@ public final class RunicClient {
 
     // ---------------------------------------------------------------- how it looks
 
+    /** Whether a runic attack has this player's body right now, so that nobody else may pose it. */
+    public static boolean isPosing(Player player) {
+        RunicView view = VIEWS.get(player);
+        return view != null && view.isPosing();
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
         if (event.isCanceled() || PosedPlayer.isDrawing() || !(event.getEntity() instanceof AbstractClientPlayer player) || player.isSpectator()) {
