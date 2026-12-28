@@ -102,6 +102,16 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return true;
     }
 
+    /** How many ticks it takes a breath between two moves. */
+    protected int breathe() {
+        return 6 + this.random.nextInt(15);
+    }
+
+    /** How much of the way of a move it covers: less than 1 stops it in front of its enemy. */
+    protected double stride(BossMove move) {
+        return 1.0D;
+    }
+
     /** The animation it moves with. */
     protected String getMovingAnimation() {
         return "walk";
@@ -206,7 +216,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.turnTo(target.position(), move.getTurnSpeed());
         }
         if (move.isCarried()) {
-            double step = move.ahead(tick + 1) - move.ahead(tick);
+            double step = (move.ahead(tick + 1) - move.ahead(tick)) * this.stride(move);
             if (step != 0.0D) {
                 this.move(MoverType.SELF, this.forward().scale(step));
             }

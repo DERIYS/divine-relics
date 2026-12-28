@@ -144,13 +144,13 @@ public final class ThorShieldKnockback {
      * @param height      how high it lifts them, in blocks
      * @param blockedPart how much of the way is left when a shield stops the blow
      * @param hurt        does the damage. A source that ignores shields throws all the way
-     * @return whether the target was hurt
+     * @return what became of it
      */
-    public static boolean hurtAndThrow(LivingEntity target, Vec3 way, double height, double blockedPart, OnShield onShield, BooleanSupplier hurt) {
+    public static Outcome hurtAndThrow(LivingEntity target, Vec3 way, double height, double blockedPart, OnShield onShield, BooleanSupplier hurt) {
         Item shield = target.getUseItem().getItem();
         Outcome outcome = strike(target, hurt);
         if (!outcome.hurt && !outcome.blocked) {
-            return false;
+            return outcome;
         }
         double distance = way.horizontalDistance() * (outcome.blocked ? blockedPart : 1.0D);
         double multiplier = outcome.parried ? DivineRelicsCommonConfig.THOR_PARRY_KNOCKBACK_MULTIPLIER.get() : 1.0D;
@@ -166,11 +166,11 @@ public final class ThorShieldKnockback {
                 ShieldReactions.interruptBlocking(player);
             }
         }
-        return outcome.hurt;
+        return outcome;
     }
 
     /** What became of a blow. */
-    private record Outcome(boolean hurt, boolean blocked, boolean parried) {
+    public record Outcome(boolean hurt, boolean blocked, boolean parried) {
     }
 
     /** Runs {@code hurt} and finds out whether a shield has stopped it. */

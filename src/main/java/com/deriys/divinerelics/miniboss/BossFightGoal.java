@@ -10,9 +10,6 @@ import java.util.EnumSet;
 public final class BossFightGoal extends Goal {
     /** Ticks between two looks for a new way. */
     private static final int LOOKS_FOR_WAY = 8;
-    /** The shortest and longest breath between two moves, in ticks. */
-    private static final int SHORT_BREATH = 6;
-    private static final int LONG_BREATH = 20;
 
     private final MiniBoss boss;
     @Nullable
@@ -56,7 +53,7 @@ public final class BossFightGoal extends Goal {
         }
         if (!this.boss.isFree()) {
             this.boss.getNavigation().stop();
-            this.breath = SHORT_BREATH + this.boss.getRandom().nextInt(LONG_BREATH - SHORT_BREATH + 1);
+            this.breath = this.boss.breathe();
             return;
         }
         if (this.boss.getMove() == null) {

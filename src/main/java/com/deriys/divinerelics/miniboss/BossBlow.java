@@ -34,6 +34,8 @@ public final class BossBlow {
     private boolean red;
     private Consumer<LivingEntity> also = victim -> {
     };
+    private Consumer<LivingEntity> whenParried = victim -> {
+    };
 
     private BossBlow(MiniBoss boss, double damage) {
         this.boss = boss;
@@ -74,6 +76,15 @@ public final class BossBlow {
     /** What else happens to everybody it has hurt, such as burning. */
     public BossBlow also(Consumer<LivingEntity> effect) {
         this.also = effect;
+        return this;
+    }
+
+    /**
+     * What happens when somebody parries it. It is called when the blow is over. A parry strikes back, so by then the boss may be doing something else, or be
+     * dying.
+     */
+    public BossBlow whenParried(Consumer<LivingEntity> effect) {
+        this.whenParried = effect;
         return this;
     }
 
@@ -136,10 +147,14 @@ public final class BossBlow {
         List<LivingEntity> hurt = new ArrayList<>();
         DamageSource source = this.red ? new RedAttackDamage(this.boss, this.boss) : DamageSource.mobAttack(this.boss);
         for (LivingEntity victim : victims) {
-            if (ThorShieldKnockback.hurtAndThrow(victim, this.way(victim, middle), this.height, this.blockedPart, this.onShield,
-                    () -> victim.hurt(source, (float) this.damage))) {
+            ThorShieldKnockback.Outcome outcome = ThorShieldKnockback.hurtAndThrow(victim, this.way(victim, middle), this.height, this.blockedPart,
+                    this.onShield, () -> victim.hurt(source, (float) this.damage));
+            if (outcome.hurt()) {
                 this.also.accept(victim);
                 hurt.add(victim);
+            }
+            if (outcome.parried()) {
+                this.whenParried.accept(victim);
             }
         }
         return hurt;
