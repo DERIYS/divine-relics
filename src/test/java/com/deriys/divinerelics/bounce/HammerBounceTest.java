@@ -31,9 +31,8 @@ class HammerBounceTest {
             ReturnPath.put(tag, "End", new Vec3(start.x + Math.sin(thrown * Mth.DEG_TO_RAD) * way, HammerBounce.STANDING, start.z + Math.cos(thrown * Mth.DEG_TO_RAD) * way));
             tag.putFloat("Yaw", WeaponPose.whole(thrown - 32.0F + 64.0F * random.nextFloat()));
             tag.putFloat("Tilt", WeaponPose.whole(4.0F + 12.0F * random.nextFloat()));
-            tag.putDouble("Top", start.y + 2.3D + 1.1D * random.nextDouble());
-            tag.putDouble("HurryUp", 0.94D + 0.14D * random.nextDouble());
-            tag.putDouble("HurryDown", 0.94D + 0.12D * random.nextDouble());
+            tag.putDouble("Top", start.y + 1.9D + 0.8D * random.nextDouble());
+            Tumble.Tempo.roll(random).save(tag);
             tag.putDouble("Lean", -15.0D + 30.0D * random.nextDouble());
             check.accept(HammerBounce.load(tag), i);
         }
@@ -48,33 +47,36 @@ class HammerBounceTest {
     }
 
     @Test
-    void leavesAtOnceHangsAtTheTopAndFallsFasterAndFaster() {
+    void leavesAtOnceAndAlmostStopsAtTheTop() {
         everyThrow((bounce, i) -> {
             assertEquals(0, bounce.hold(), "It should not wait where it hit");
-            assertTrue(speed(bounce, 0.0D) > 0.5D && speed(bounce, 0.25D) > 0.5D, "Throw " + i + " should come off quickly, but starts with " + speed(bounce, 0.0D));
-            double hangs = 0.0D;
+            assertTrue(speed(bounce, 0.0D) > 0.35D && speed(bounce, 0.25D) > 0.35D, "Throw " + i + " should come off quickly, but starts with " + speed(bounce, 0.0D));
+            double slowest = Double.MAX_VALUE;
             for (double age = 0.0D; age < bounce.duration() - 0.25D; age += 0.25D) {
-                hangs += speed(bounce, age) < 0.2D ? 0.25D : 0.0D;
+                slowest = Math.min(slowest, speed(bounce, age));
             }
-            double last = speed(bounce, bounce.duration() - 0.25D);
-            assertTrue(hangs > 8.0D, "Throw " + i + " should hang at the top for a while, but does so for " + hangs + " ticks");
-            assertTrue(last > 0.6D && last < 1.4D, "Throw " + i + " should fall faster and faster, but not so fast that nobody sees it: " + last);
-            assertTrue(bounce.duration() > 21.0D && bounce.duration() < 34.0D, "Throw " + i + " takes " + bounce.duration() + " ticks");
+            // Out of a hole it goes farther to the side than the axe ever does, so it never gets quite as slow.
+            assertTrue(slowest < 0.2D, "Throw " + i + " should almost stand still at the top, but its slowest moment is " + slowest);
+            assertTrue(bounce.duration() > 12.0D && bounce.duration() < 24.0D, "Throw " + i + " takes " + bounce.duration() + " ticks");
         });
     }
 
+    /** The user likes how the axe does it: with the same height and the same luck, the hammer has to be in the air for as long, and move as fast in every moment. */
     @Test
-    void spinsUntilItFalls() {
+    void isAsFastAsTheLeviathanAxe() {
+        RandomSource random = RandomSource.create(20261228L);
         everyThrow((bounce, i) -> {
-            float turned = bounce.pose(bounce.duration() - 0.001D).angle() - bounce.pose(0.0D).angle();
-            assertTrue(Math.abs(turned) > 360.0F, "Throw " + i + " should turn more than once, but turns by " + turned + " degrees");
-            double top = bounce.duration() - 1.0D;
-            while (bounce.heavy(top - 0.5D).y > bounce.heavy(top).y) {
-                top -= 0.5D;
-            }
-            for (double age = 0.0D; age < top; age++) {
-                double turn = Math.abs(bounce.pose(age + 1.0D).angle() - bounce.pose(age).angle());
-                assertTrue(turn > 10.0D && turn < 70.0D, "Throw " + i + " should spin all the time until it falls, but turns by " + turn + " degrees in tick " + age);
+            CompoundTag tag = bounce.save();
+            float thrown = tag.getFloat("StartYaw");
+            AxeBounce.Dice luck = AxeBounce.Dice.roll(random, thrown);
+            AxeBounce.Dice dice = new AxeBounce.Dice(luck.yaw(), luck.back(), luck.rise(), Tumble.Tempo.load(tag), luck.tilt(), luck.forward(), luck.lean(), luck.twist());
+            WeaponPose start = new WeaponPose(Vec3.ZERO, thrown, 0.0F, AxeBounce.EDGE_FIRST, 0.0F);
+            start = new WeaponPose(bounce.heavy(0.0D).subtract(AxeBounce.heavy(start)), thrown, 0.0F, AxeBounce.EDGE_FIRST, 0.0F);
+            Vec3 end = bounce.heavy(bounce.duration()).subtract(AxeBounce.heavy(new AxeBounce(start, Vec3.ZERO, tag.getDouble("Top"), dice).still()));
+            AxeBounce axe = new AxeBounce(start, end, tag.getDouble("Top"), dice);
+            assertEquals(axe.duration(), bounce.duration(), 1.0E-6D, "Throw " + i + " should be in the air for as long as the axe");
+            for (double age = 0.0D; age <= bounce.duration(); age += 0.5D) {
+                assertTrue(axe.heavy(age).distanceTo(bounce.heavy(age)) < 1.0E-5D, "Throw " + i + " should be where the axe is after " + age + " ticks, but is at " + bounce.heavy(age) + ", not " + axe.heavy(age));
             }
         });
     }
@@ -96,18 +98,41 @@ class HammerBounceTest {
         });
     }
 
+    /** In a gap one block high it hits so low that it has to end up higher than it was. */
     @Test
-    void turnsWithoutJerksAndFallsHeadFirst() {
+    void alsoWorksRightAboveTheGroundAndUnderACeiling() {
+        everyThrow((bounce, i) -> {
+            CompoundTag tag = bounce.save();
+            Vec3 start = ReturnPath.get(tag, "Start");
+            ReturnPath.put(tag, "Start", new Vec3(start.x, 0.0D, start.z));
+            tag.putFloat("StartAngle", 90.0F);
+            tag.putDouble("Top", 0.0D);
+            HammerBounce low = HammerBounce.load(tag);
+            assertTrue(low.duration() > 0.0D && low.duration() < 24.0D, "Throw " + i + " takes " + low.duration() + " ticks");
+            for (double age = 0.0D; age < low.duration() + 2.0D; age++) {
+                assertTrue(handle(low.pose(age)).distanceTo(start) < 8.0D, "Throw " + i + " should stay close, but after " + age + " ticks the handle is at " + handle(low.pose(age)));
+            }
+        });
+    }
+
+    @Test
+    void tumblesAllTheTimeWithoutJerks() {
         everyThrow((bounce, i) -> {
             Vec3 before = handle(bounce.pose(0.0D));
             double lastStep = -1.0D;
+            float lastAngle = bounce.pose(0.0D).angle();
             for (double age = FRAME; age < bounce.duration() + bounce.quiver() + 2; age += FRAME) {
                 WeaponPose pose = bounce.pose(age);
                 double step = handle(pose).distanceTo(before);
-                assertTrue(step < 1.0D, "Throw " + i + ": the end of the handle jumps by " + step + " blocks after " + age + " ticks");
-                assertTrue(lastStep < 0.0D || age > bounce.duration() || Math.abs(step - lastStep) < 0.25D, "Throw " + i + " jerks after " + age + " ticks: " + lastStep + ", " + step);
-                assertTrue(!bounce.isFalling(age) || handle(pose).y > pose.position().y + 0.9D, "Throw " + i + " should fall head first");
+                assertTrue(step < 1.3D, "Throw " + i + ": the end of the handle jumps by " + step + " blocks after " + age + " ticks");
+                if (lastStep >= 0.0D && age < bounce.duration()) {
+                    assertTrue(Math.abs(step - lastStep) < 0.25D, "Throw " + i + " jerks after " + age + " ticks: " + lastStep + ", " + step);
+                    assertTrue(Math.abs(pose.angle() - lastAngle) > 5.0D * FRAME, "Throw " + i + " should keep turning, but hardly does after " + age + " ticks");
+                }
+                // Right after a low hit the handle may hang down. Later nothing but the head gets close to the ground.
+                assertTrue(age < 4.0D || handle(pose).y > -0.05D, "Throw " + i + ": the end of the handle is in the ground after " + age + " of " + bounce.duration() + " ticks");
                 lastStep = step;
+                lastAngle = pose.angle();
                 before = handle(pose);
             }
         });

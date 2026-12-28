@@ -313,7 +313,7 @@ public class MjolnirTests {
 
     /**
      * WHAT: A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a
-     * pause, gets slower and slower on its way up, hangs at the top for a while, falls and stands on the ground on its head. The owner sees all of that, without
+     * pause, gets slower and slower on its way up, tumbles, comes down as fast as the Leviathan Axe and stands on the ground on its head. The owner sees all of that, without
      * jumps, and it is no second blow.
      * WHY: MJ-31 (Decision).
      * HOW: Six hammers are thrown at the ground, at walls of dirt, obsidian and bedrock, up against a ceiling, and through a husk at a wall. The test follows
@@ -347,10 +347,10 @@ public class MjolnirTests {
                 String who = "On a screen " + behind + " ticks behind, the hammer thrown at the " + where;
                 Vec3 end = arena.relative(bounce.weapon.position());
                 double rise = bounce.highest - arena.relative(target).y;
-                arena.expect(where.equals("ceiling") || rise > 1.8D, who + " should bounce up, but gets only " + round(rise) + " blocks higher");
+                arena.expect(where.equals("ceiling") || rise > 1.4D, who + " should bounce up, but gets only " + round(rise) + " blocks higher");
                 arena.expect(bounce.longestPause < 0.5D, who + " should come off at once, but stands still for " + bounce.longestPause + " ticks");
                 boolean room = !where.equals("ceiling");
-                arena.expect(bounce.ticks > (room ? 21 : 7) && bounce.ticks < (room ? 38 : 26), who + " should " + (room ? "stay in the air for more than a second" : "fall at once") + ", but took " + bounce.ticks + " ticks");
+                arena.expect(bounce.ticks > (room ? 11 : 7) && bounce.ticks < 26, who + " should " + (room ? "be in the air for as long as the axe" : "fall at once") + ", but took " + bounce.ticks + " ticks");
                 arena.expect(bounce.ticksShown > bounce.ticks - 3, "The whole bounce should be seen on a screen " + behind + " ticks behind, but at the " + where + " only " + bounce.ticksShown + " of " + bounce.ticks + " ticks of it were");
                 arena.expect(bounce.farthestJump < 0.4D, who + " should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
                 arena.expect(behind < 0 || bounce.farthestFromServer < 1.2D, "Client and server should agree where it is, but at the " + where + " they are " + bounce.farthestFromServer + " blocks apart");
@@ -434,13 +434,13 @@ public class MjolnirTests {
     /**
      * WHAT: The hammer can be called back at any moment of the bounce, and flies off from there without a jump.
      * WHY: MJ-3, MJ-31 (Guide, Decision).
-     * HOW: Four players throw at walls and call their hammers 1, 8, 15 and 22 ticks after the hit. The test follows them on their screens.
+     * HOW: Four players throw at walls and call their hammers 1, 5, 10 and 14 ticks after the hit. The test follows them on their screens.
      */
     @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
     public static void mjolnir_canBeCalledInTheMiddleOfABounce(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         int[] back = {0};
-        int[] moments = {1, 8, 15, 22};
+        int[] moments = {1, 5, 10, 14};
         for (int i = 0; i < moments.length; i++) {
             int x = -12 + 8 * i;
             int moment = moments[i];

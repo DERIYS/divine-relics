@@ -14,6 +14,7 @@ final class Tumble {
     /** How strongly it slows down on its way up and speeds up on its way down: the movement, and the turning. */
     private static final double RISING = 2.3D;
     private static final double FALLING = 2.4D;
+    private static final double FALLING_AT_ONCE = 1.4D;
     private static final double TURNING_UP = 2.6D;
     private static final double TURNING_DOWN = 2.5D;
 
@@ -45,13 +46,14 @@ final class Tumble {
     private final double to;
     private final double up;
     private final double down;
+    private final double falling;
     private final double slow;
     private final double fastUp;
     private final double fastDown;
 
     /**
      * @param from how high the weapon is in the beginning
-     * @param top  how high it gets
+     * @param top  how high it gets. If that is no higher than in the beginning, it falls at once, instead of hanging there.
      * @param to   how high it is in the end
      * @param turn how far it has to turn at least, in degrees. It makes as many whole turns more as there is time for.
      */
@@ -59,14 +61,16 @@ final class Tumble {
         this.from = from;
         this.top = top;
         this.to = to;
-        this.up = Math.max(3.0D, 9.0D * Math.sqrt((top - from) / 1.9D) * tempo.hurryUp);
-        this.down = Math.max(4.0D, 4.0D * Math.sqrt(top - to) * tempo.hurryDown);
+        boolean rises = top - from > 0.001D;
+        this.up = rises ? Math.max(3.0D, 9.0D * Math.sqrt((top - from) / 1.9D) * tempo.hurryUp) : 0.0D;
+        this.falling = rises ? FALLING : FALLING_AT_ONCE;
+        this.down = Math.max(4.0D, 4.0D * Math.sqrt(Math.max(0.0D, top - to)) * tempo.hurryDown);
         double all = Mth.positiveModulo(turn, 360.0D);
         all += 360.0D * Math.max(0L, Math.round((SPIN * this.duration() - all) / 360.0D));
         this.slow = Math.min(tempo.slow, 0.5D * all / this.duration());
         double rest = all - this.slow * this.duration();
-        this.fastUp = tempo.share * rest;
-        this.fastDown = (1.0D - tempo.share) * rest;
+        this.fastUp = rises ? tempo.share * rest : 0.0D;
+        this.fastDown = rest - this.fastUp;
     }
 
     static double between(RandomSource random, double least, double most) {
@@ -77,6 +81,11 @@ final class Tumble {
         return this.up + this.down;
     }
 
+    /** When it is at the top. */
+    double up() {
+        return this.up;
+    }
+
     /** Which part of the way to the side it has gone after {@code age} ticks, 0 to 1. */
     double along(double age) {
         return 1.0D - Math.pow(1.0D - Mth.clamp(age / this.duration(), 0.0D, 1.0D), 2.0D);
@@ -85,12 +94,12 @@ final class Tumble {
     /** How high it is after {@code age} ticks. */
     double height(double age) {
         return age < this.up ? Mth.lerp(1.0D - Math.pow(1.0D - Math.max(0.0D, age / this.up), RISING), this.from, this.top)
-                : Mth.lerp(Math.pow(Math.min(1.0D, (age - this.up) / this.down), FALLING), this.top, this.to);
+                : Mth.lerp(Math.pow(Math.min(1.0D, (age - this.up) / this.down), this.falling), this.top, this.to);
     }
 
     /** How far it has turned after {@code age} ticks, in degrees. */
     double turned(double age) {
-        double rising = this.fastUp * (1.0D - Math.pow(1.0D - Mth.clamp(age / this.up, 0.0D, 1.0D), TURNING_UP));
+        double rising = this.up > 0.0D ? this.fastUp * (1.0D - Math.pow(1.0D - Mth.clamp(age / this.up, 0.0D, 1.0D), TURNING_UP)) : 0.0D;
         double falling = this.fastDown * Math.pow(Mth.clamp((age - this.up) / this.down, 0.0D, 1.0D), TURNING_DOWN);
         return this.slow * age + rising + falling;
     }

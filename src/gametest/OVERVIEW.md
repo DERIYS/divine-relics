@@ -35,7 +35,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnir_restsQuietlyOnTheScreen` | After the impact the hammer rests quietly on the player's screen, wherever it is stuck. | MJ-20 |
 | ✔ | `mjolnir_neverEndsUpInsideOfBlocks` | Wherever the hammer hits, it ends up standing on a block. It never ends up inside of blocks, where it could hardly be seen. | MJ-21 |
 | ✔ | `mjolnir_fallsWhenItsBlockIsGone` | When the ground under the hammer is gone, it falls down and lies on the next one. It does not float. | MJ-21 |
-| ✔ | `mjolnir_bouncesOffTheBlocksItHits` | A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a pause, gets slower and slower on its way up, hangs at the top for a while, falls and stands on the ground on its head. The owner sees all of that, without jumps, and it is no second blow. | MJ-31 |
+| ✔ | `mjolnir_bouncesOffTheBlocksItHits` | A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a pause, gets slower and slower on its way up, tumbles, comes down as fast as the Leviathan Axe and stands on the ground on its head. The owner sees all of that, without jumps, and it is no second blow. | MJ-31 |
 | ✔ | `mjolnir_everyBounceIsDifferent` | No two bounces are the same. | MJ-31 |
 | ✔ | `mjolnir_bouncesInsideANarrowTunnel` | Where there is no room, the bounce is smaller: the hammer does not end up in a wall or on the other side of it. | MJ-31 |
 | ✔ | `mjolnir_canBeCalledInTheMiddleOfABounce` | The hammer can be called back at any moment of the bounce, and flies off from there without a jump. | MJ-3 MJ-31 |
