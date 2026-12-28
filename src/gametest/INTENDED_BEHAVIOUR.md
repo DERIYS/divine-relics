@@ -225,6 +225,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-10** Health, armor, knockback resistance, sight, experience and the damage of every attack are settings. *(Decision)*
 - **MB-11** It walks as fast as its feet do in the animation, so they do not slide over the ground. *(Decision)*
 - **MB-12** It is too heavy to be pulled, dragged along or frozen solid. The Frost Ancient is a creature of ice as well. *(Decision)*
+- **MB-13** A leap or a charge looks the same on every screen: the body is where its animation and its blow are, and it ends where the server has it. *(Decision)*
 
 ## The Hateful (HA)
 

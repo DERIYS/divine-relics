@@ -2,6 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
@@ -25,6 +26,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 
 /** What all four mini bosses have in common. What only one of them does is in a class of its own. */
 @GameTestHolder("divinerelics")
@@ -126,6 +128,92 @@ public class MiniBossTests {
             x += 8;
         }
         arena.succeed();
+    }
+
+    /**
+     * WHAT: A leap carries a mini boss ahead in step with its animation, also on the screen of a player, and it ends where the server has it.
+     * WHY: MB-13.
+     * HOW: The Traveller leaps while a player looks on. On this player's screen he must never be farther than a third of a block from where the animation
+     * wants him, and a second later right where he is on the server.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBossLeap_isInStepOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, -8);
+        BossMove slam = boss.findMove("slam_attack");
+        double from = boss.getZ();
+        double[] worst = new double[1];
+        leapOnAScreen(arena, boss, null, 0.1D, (screen, i) -> {
+            if (screen.getMove() == slam) {
+                worst[0] = Math.max(worst[0], Math.abs(screen.getZ() - from - slam.ahead((int) screen.getMoveTick(0.0F) + 1)));
+                arena.expect(worst[0] < 0.34D, "he was " + worst[0] + " blocks from his place in the leap on the screen of a player");
+            }
+        });
+    }
+
+    /**
+     * WHAT: When it still turns shortly before it leaps, it leaps the right way on the screen of a player as well.
+     * WHY: MB-13.
+     * HOW: The husk he aims at is moved aside in every tick until he takes off. After the leap he may not slide more than a third of a block on the screen.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBossLeap_followsALateTurnOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, -8);
+        Husk target = arena.dummy(0, 0, -3, 500);
+        leapOnAScreen(arena, boss, target, 0.34D, (screen, i) -> {
+            if (i < 21) {
+                target.setPos(arena.at(0.3D * i, 0, -3));
+            } else if (i == 40) {
+                arena.expect(arena.relative(boss.position()).x > 1.0D, "he did not turn after the husk, so this tests nothing");
+            }
+        });
+    }
+
+    /**
+     * WHAT: When it staggers in the middle of a leap, it stops on the screen of a player where it stops on the server.
+     * WHY: MB-13.
+     * HOW: The Traveller is staggered half a tick's way into his leap. On the screen he may go on for one step at most.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBossLeap_canBeBrokenOffOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, -8);
+        leapOnAScreen(arena, boss, null, 0.8D, (screen, i) -> {
+            if (i == 22) {
+                boss.stagger();
+            }
+        });
+    }
+
+    /**
+     * Lets it do the Traveller's leap while a player looks on, and tells about every tick on that player's screen.
+     *
+     * @param slides so far it may be moved on the screen after its leap, until it is where the server has it
+     */
+    private static void leapOnAScreen(Arena arena, MiniBoss boss, Husk target, double slides, BiConsumer<MiniBoss, Integer> each) {
+        TestPlayer viewer = arena.player("Viewer", 8, 0, 0);
+        BossMove slam = boss.findMove("slam_attack");
+        arena.when(() -> ClientCopy.of(viewer, boss) != null, () -> {
+            ClientCopy<MiniBoss> screen = ClientCopy.of(viewer, boss);
+            Vec3[] landed = new Vec3[1];
+            boss.begin(slam, target);
+            for (int i = 1; i < 60; i++) {
+                int tick = i;
+                arena.after(i, () -> {
+                    screen.tick();
+                    each.accept(screen.entity(), tick);
+                    if (tick <= 26 && (landed[0] == null || screen.entity().getMove() == slam)) {
+                        landed[0] = screen.entity().position();
+                    }
+                });
+            }
+            arena.after(60, () -> {
+                arena.expectNear(screen.entity().position().distanceTo(boss.position()), 0.0D, 0.05D, "how far apart it is on the screen and on the server after the leap");
+                arena.expectNear(screen.entity().position().distanceTo(landed[0]), 0.0D, slides, "how far it slid on the screen after its leap");
+                arena.succeed();
+            });
+        });
     }
 
     /**

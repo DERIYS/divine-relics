@@ -158,6 +158,11 @@ public final class BossMove {
         return this.way.length > 0;
     }
 
+    /** Whether it is on its way ahead at this tick. */
+    public boolean isCarriedAt(double tick) {
+        return this.isCarried() && tick + 1.0D > this.way[0][0] * 20.0D && tick < this.way[this.way.length - 1][0] * 20.0D;
+    }
+
     /** How many blocks ahead of its beginning it is at this tick. */
     public double ahead(double tick) {
         if (this.way.length == 0) {
