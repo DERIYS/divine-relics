@@ -61,6 +61,7 @@ All numbers are for the default settings.
 - **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22). *(Decision: as in God of War)*
 - **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
 - **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
+- **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. The recordings, and all sounds of the hammer, stay as they are. *(Decision)*
 
 ## Blades of Chaos (BC)
 
@@ -208,6 +209,7 @@ All numbers are for the default settings.
 - **TH-28** He is left-handed: Mjölnir comes back in a curve on his left side, right into his left hand. *(Decision)*
 - **TH-29** When he dies in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
 - **TH-30** His fight begins like this: one and a half seconds before his bar is full he shoots down out of the sky, Mjölnir raised, coming towards the nearest player. He strikes the ground exactly when the bar is full, stays down on one knee for a moment and gets up. Only then does he walk and attack; he can be hurt from the landing on. *(Decision)*
+- **TH-31** What he says in the fight is heard up to 48 blocks away, his death up to 64. *(Decision)*
 
 ## Mini bosses (MB)
 
@@ -345,6 +347,12 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 ## Settings (ST)
 
 - **ST-1** A setting that a player changed in `config/divinerelics-common.toml` stays that way. *(Changes: "Fixed config reset bug"; Minecraft)*
+
+## Sounds (SO)
+
+- **SO-1** Whatever sounds at a place in the world gets quieter with the distance, until it cannot be heard any more, no matter whether it was recorded in stereo. What sounds at the player's own place, like their shield, is as loud as the recording. *(Decision; Minecraft)*
+- **SO-2** What Draugr, Hel Walkers and Thor do is heard from the side on which they are. Only whoever his hammer has just hit hears his mockery right at their ear. *(Decision; Minecraft)*
+- **SO-3** Thor's fight music does not fade like that, neither in the fight nor on its music disc. *(Decision)*
 
 ## Showroom (SH)
 

@@ -12,13 +12,20 @@ import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
+import com.deriys.divinerelics.init.DRSounds;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,6 +38,7 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -39,9 +47,13 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -531,6 +543,95 @@ public class LeviathanAxeTests {
     private static List<ClientboundLevelParticlesPacket> bursts(Arena arena, TestPlayer player) {
         return player.packets(ClientboundLevelParticlesPacket.class).stream()
                 .filter(packet -> packet.getParticle() == DRParticles.FROST_BURST.get() && arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())).toList();
+    }
+
+    // ---------------------------------------------------------------- how loud it is
+
+    /**
+     * WHAT: Throwing the axe, its hits and its way back are as loud as those of a trident, close by and far away. The hammer sounds as before.
+     * WHY: LA-14 (Decision).
+     * HOW: One player throws the axe at a husk and calls it back, another one throws a trident with Loyalty at a second husk, a third one throws
+     * Mjölnir into the air and calls it back. Next to the husks and far away from them somebody listens. The test works out how loud each sound of the axe
+     * is for everyone, and how loud the trident would be from there.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void leviathanAxe_soundsAsLoudAsATrident(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("kratos", -2, 0, -8);
+        TestPlayer fisher = arena.player("poseidon", 2, 0, -8);
+        TestPlayer thor = arena.player("thor", 9, 0, -9);
+        List<TestPlayer> listeners = List.of(owner, fisher, arena.player("close", 0, 0, 7), arena.player("far", 11, 0, -11));
+        Husk victim = arena.dummy(-2, 0, 4, 200);
+        Husk other = arena.dummy(2, 0, 4, 200);
+        ItemStack trident = new ItemStack(Items.TRIDENT);
+        trident.enchant(Enchantments.LOYALTY, 3);
+        owner.hold(axe());
+        fisher.hold(trident);
+        thor.hold(DRItems.MJOLNIR.get());
+        throwAt(arena, fisher, other.position().add(0, 1.3, 0), () -> { });
+        thor.look(0, -90);
+        arena.after(3, () -> thor.holdRightClickFor(15, () -> arena.after(5, thor::rightClickWithEmptyHand))); // the hammer has to be charged a little longer
+        throwAt(arena, owner, victim.position().add(0, 1.3, 0), () -> arena.after(50, () -> {
+            arena.expect(thrownAxes(arena).size() == 1 && thrownAxes(arena).get(0).isOnGround, "Set-up: the axe should have bounced off the husk into the ground");
+            owner.rightClickWithEmptyHand();
+            arena.after(50, () -> {
+                expectOneAxe(arena, owner, "Called back");
+                for (TestPlayer listener : listeners) {
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_THROW.get(), 0, 0.45, sentVolume(arena, owner, SoundEvents.TRIDENT_THROW));
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 0, 0.35, sentVolume(arena, owner, SoundEvents.TRIDENT_HIT));
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 1, 0.35, 1.0); // in the ground, as any arrow
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_RETURN.get(), 0, 0.35, 0.8 * sentVolume(arena, owner, SoundEvents.TRIDENT_RETURN));
+                }
+                arena.expectNear(sentVolume(arena, thor, DRSounds.MJOLNIR_THROWING.get()), 1.0, 0.001, "The volume of the hammer being thrown");
+                arena.expectNear(sentVolume(arena, thor, DRSounds.MJOLNIR_RETURN.get()), 15.0, 0.001, "The volume of the hammer on its way back");
+                arena.succeed();
+            });
+        }));
+    }
+
+    /**
+     * @param which   the first (0) or second (1) time it is played
+     * @param quieter what the axe's recording has to be multiplied by to be as loud as the trident's right beside it (measured: loudness by ITU-R BS.1770)
+     * @param trident the volume Minecraft plays the trident's sound with; on the way back its own sounds.json multiplies that by 0.8
+     */
+    private static void expectAsLoudAsATrident(Arena arena, TestPlayer owner, TestPlayer listener, SoundEvent sound, int which, double quieter, double trident) {
+        List<ClientboundSoundPacket> played = sounds(arena, owner, sound); // the owner is close enough to hear all of them
+        arena.expect(played.size() > which, "The owner of the axe should hear " + sound.getLocation() + " more than " + which + " times");
+        Vec3 place = new Vec3(played.get(which).getX(), played.get(which).getY(), played.get(which).getZ());
+        double distance = listener.getEyePosition().distanceTo(place);
+        double expected = quieter * loudness(trident, 16.0, distance);
+        double heard = sounds(arena, listener, sound).stream().filter(packet -> place.distanceTo(new Vec3(packet.getX(), packet.getY(), packet.getZ())) < 0.01)
+                .mapToDouble(packet -> loudness(packet.getVolume() * inSoundsJson(sound, "volume", 1.0), inSoundsJson(sound, "attenuation_distance", 16.0), distance)).findAny().orElse(0.0);
+        arena.expectNear(heard, expected, 0.03, "How loud " + sound.getLocation() + " is for the player '" + listener.getName().getString() + "', " + blocks(distance) + " away");
+    }
+
+    /** How loud Minecraft plays a sound, from 0 to 1: a volume above 1 only lets it reach farther. Recordings in stereo fade as well, see StereoSounds. */
+    private static double loudness(double volume, double reach, double distance) {
+        return Math.min(1.0, volume) * Math.max(0.0, 1.0 - distance / (reach * Math.max(1.0, volume)));
+    }
+
+    /** The volume the server has sent this sound with. */
+    private static double sentVolume(Arena arena, TestPlayer listener, SoundEvent sound) {
+        List<Float> volumes = new ArrayList<>(sounds(arena, listener, sound).stream().map(ClientboundSoundPacket::getVolume).toList());
+        listener.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == sound).forEach(packet -> volumes.add(packet.getVolume()));
+        arena.expect(!volumes.isEmpty(), "Set-up: " + listener.getName().getString() + " should hear " + sound.getLocation());
+        return volumes.get(0);
+    }
+
+    /** What this player has heard of a sound in this arena; those of the tests next door can be heard as well. */
+    private static List<ClientboundSoundPacket> sounds(Arena arena, TestPlayer player, SoundEvent sound) {
+        return player.packets(ClientboundSoundPacket.class).stream()
+                .filter(packet -> packet.getSound() == sound && arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())).toList();
+    }
+
+    /** What the player's own game reads about this sound. */
+    private static double inSoundsJson(SoundEvent sound, String what, double otherwise) {
+        try (Reader reader = Files.newBufferedReader(ModList.get().getModFileById("divinerelics").getFile().findResource("assets", "divinerelics", "sounds.json"))) {
+            JsonElement recording = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject(sound.getLocation().getPath()).getAsJsonArray("sounds").get(0);
+            return recording.isJsonObject() && recording.getAsJsonObject().has(what) ? recording.getAsJsonObject().get(what).getAsDouble() : otherwise;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**

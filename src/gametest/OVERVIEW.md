@@ -7,7 +7,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | Area | Tests | Known mismatches |
 |---|---|---|
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
-| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 30 |  |
+| [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
@@ -16,7 +16,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 8 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
-| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 39 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 23 |  |
@@ -107,6 +107,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `leviathanAxe_returnSmashesStoneButSparesChestsAndBedrock` | On its way back the axe smashes blocks in its path, but not unbreakable blocks, chests or shulker boxes. It gets through to its owner all the same. | LA-7 |
 | ✔ | `leviathanAxe_fliesBackInASmoothCurve` | The called axe flies back like the hammer: slowly at first, then faster and faster, in a curve right into the hand. | LA-11 |
 | ✔ | `leviathanAxe_burstsIntoFrostWhereItHits` | Where the axe hits, ice bursts away from the surface, also from a creature. | LA-12 |
+| ✔ | `leviathanAxe_soundsAsLoudAsATrident` | Throwing the axe, its hits and its way back are as loud as those of a trident, close by and far away. The hammer sounds as before. | LA-14 |
 | ✔ | `leviathanAxe_returnsThroughATunnelWithoutBreakingIt` | The curve does not cost blocks: in a tunnel the axe comes back without breaking the walls. | LA-11 |
 | ✔ | `leviathanAxe_returnHitsEachCreatureOnce` | On its way back the axe hits every creature in its path exactly once. | LA-7 |
 | ✔ | `leviathanAxe_bouncesOffIntoTheGround` | The thrown axe bounces off whoever it hits: up and back towards its owner, then down into the ground, where it sticks on its head. It hurts nobody else on that way, and it moves on the owner's screen as on the server, without jumps. Called back, it leaves no hole. | LA-13 |
@@ -347,6 +348,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorQuake_disablesBlockingShieldForFiveSeconds` | Who blocks the ground slam (quake) cannot use the shield for five seconds. | TH-9 |
 | ✔ | `thorBlows_parryHalvesThrow` | Parrying with the Guardian Shield halves the throw, costs no health, and the shield is ready again at once, even after the ground slam. | TH-10 |
 | ✔ | `thorAttacks_beginWithTheirWholeSound` | Hammer throw, shockwave and lightning each begin with a sound of their own, which always plays at the same speed. No other of his sounds plays over it. They are heard far away as well, because he uses these attacks from afar. | TH-27 |
+| ✔ | `thorVoice_isHeardFarAway` | What Thor says is also heard far away in the fight, and his death even farther. | TH-31 |
 | ✔ | `thorShockwave_goesThroughEveryShield` | The shockwave costs much health and throws its victim far away. No shield helps against it, not even a parry with the Guardian Shield. | TH-22 |
 | ✔ | `thorShockwave_followsTheTerrain` | The shockwave runs up and down over the terrain, one block at a time, and over ditches. Whoever steps aside is not hit. | TH-22, TH-23 |
 | ✔ | `thorShockwave_crossesDitchesAtAnyAngle` | A wave of lightning crosses a ditch at any angle, as long as its way over it is not longer than two and a half blocks. | TH-22 |

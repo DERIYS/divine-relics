@@ -80,7 +80,7 @@ public class LeviathanAxe extends AxeItem {
                         binding.addLeviathan(thrownLeviathanAxe.getUUID().toString());
                     });
 
-                    level.playSound(null, player.getOnPos(), DRSounds.LEVIATHAN_AXE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                    level.playSound(null, thrownLeviathanAxe.getX(), thrownLeviathanAxe.getY(), thrownLeviathanAxe.getZ(), DRSounds.LEVIATHAN_AXE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 
                     if (!player.getAbilities().instabuild) {
                         player.getInventory().removeItem(itemStack);

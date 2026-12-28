@@ -15,6 +15,8 @@ import static com.deriys.divinerelics.entities.entity.ThrownMjolnir.*;
 public final class ThorSounds {
     /** Sounds that belong to his far attacks are heard within so many times 16 blocks: he throws at enemies much farther away than 16. */
     public static final float FAR_SOUND = 4.0F;
+    /** What he says is heard within so many times 16 blocks, so that nobody misses it in the fight. */
+    public static final float VOICE = 3.0F;
 
     private ThorSounds() {
     }

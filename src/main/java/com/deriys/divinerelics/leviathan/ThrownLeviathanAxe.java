@@ -150,6 +150,12 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         return DRSounds.LEVIATHAN_AXE_RETURN.get();
     }
 
+    /** 128 blocks, as far as one hears a trident. How loud it is: 8 times the 0.04375 in sounds.json, which is 0.35. */
+    @Override
+    protected float returningVolume() {
+        return 8.0F;
+    }
+
     @Override
     protected boolean fliesBackTo(@Nullable Entity owner) {
         return owner instanceof Player;
@@ -389,7 +395,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         }
 
         Entity owner = this.getOwner();
-        float volume = 1.0F;
         this.dealtDamage = true;
         Vec3 movement = this.getDeltaMovement();
         ImpactBurst.send(this.level, DRParticles.FROST_BURST.get(), entity.getBoundingBox().clip(this.position(), this.position().add(movement)).orElse(this.position()), movement.reverse());
@@ -403,7 +408,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             if (entity instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 livingEntity.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
             }
-            volume = 5.0F;
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }
@@ -423,7 +427,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
                 this.bounce.begin();
             }
         }
-        this.playSound(soundEvent, volume, RAND.nextFloat() * 0.15F + 0.925F);
+        this.playSound(soundEvent, 1.0F, RAND.nextFloat() * 0.15F + 0.925F);
     }
 
     @Override
