@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.spear;
 
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -12,6 +13,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 public record SpearHold(Turn turn, double slide) {
+    /** The hand holds the spear in the middle of its model. */
+    public static final Vec3 GRIP = new Vec3(8.0D, 8.0D, 8.0D);
     public static final SpearHold AS_THE_GAME = new SpearHold(Turn.NONE, 0.0D);
 
     /** @param game where the game would hold the spear in this arm */

@@ -10,6 +10,7 @@ import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
+import com.deriys.divinerelics.entities.client.spear.SpearHold;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.motosignir.SoundWave;
@@ -190,21 +191,27 @@ public final class MotosignirClient {
         ItemStack fork = player.getItemInHand(strike.hand);
         ItemStack mainHand = player.getMainHandItem();
         ItemTransform inHand = WeaponGrip.model(fork, player).getTransforms().getTransform(arm == HumanoidArm.LEFT ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND);
+        boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
+        ItemTransform inMainHand = WeaponGrip.model(mainHand, player).getTransforms().getTransform(leftHanded ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND);
         WeaponGrip[] grip = {null};
         PoseStack[] main = {null};
-        PoseStack feet = PosedPlayer.draw(event, player, isInMainHand ? player.getOffhandItem() : ItemStack.EMPTY, true, 0.0D, model -> {
+        WeaponGrip[] spear = {null};
+        // On top of what the spear in the other hand does meanwhile.
+        PoseStack feet = SpearClient.draw(event, player, isInMainHand ? player.getOffhandItem() : ItemStack.EMPTY, 0.0D, (model, hold) -> {
             grip[0] = new ForkPose(arm, isSlim(player), inHand).add(model, strike.age(partialTick));
             main[0] = WeaponGrip.handOf(model, player.getMainArm());
+            spear[0] = hold == SpearHold.AS_THE_GAME ? null : hold.of(WeaponGrip.ofGame(WeaponGrip.handOf(model, player.getMainArm()), inMainHand, leftHanded, SpearHold.GRIP));
         });
         if (feet == null) {
             return;
         }
         MultiBufferSource buffers = event.getMultiBufferSource();
-        if (!isInMainHand && !mainHand.isEmpty()) { // while the player was drawn, their main hand was empty
+        if (spear[0] != null) {
+            spear[0].draw(feet, buffers, mainHand, WeaponGrip.model(mainHand, player), SpearHold.GRIP, event.getPackedLight());
+        } else if (!isInMainHand && !mainHand.isEmpty()) { // while the player was drawn, their main hand was empty
             feet.pushPose();
             feet.last().pose().multiply(main[0].last().pose());
             feet.last().normal().mul(main[0].last().normal());
-            boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
             Minecraft.getInstance().getItemRenderer().renderStatic(player, mainHand, leftHanded ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND, leftHanded, feet, buffers, player.level, event.getPackedLight(),
                     OverlayTexture.NO_OVERLAY, player.getId());
             feet.popPose();

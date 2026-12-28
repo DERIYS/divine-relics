@@ -27,8 +27,7 @@ import java.util.OptionalDouble;
  */
 @OnlyIn(Dist.CLIENT)
 record SpearPose(HumanoidArm mainArm, boolean slim, ItemTransform inHand, Turn aim, OptionalDouble ground) {
-    /** The hand holds the spear in the middle of its model. */
-    static final Vec3 GRIP = new Vec3(8.0D, 8.0D, 8.0D);
+    static final Vec3 GRIP = SpearHold.GRIP;
     /** From there to its lower end, in blocks. */
     static final double LOWER_END = 1.377D;
     private static final double PIXEL = Motion.PIXEL;
