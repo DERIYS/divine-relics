@@ -25,7 +25,7 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 /** What one sees of the fire that runs away from the Hateful's axes: flames, embers, and burnt ground. */
 @OnlyIn(Dist.CLIENT)
 public final class HatefulFireView {
-    /** So many flames at every place while it runs by. */
+    /** So many flames at every place while it runs by, and as many low ones that stay as long as it hurts there. */
     private static final int FLAMES = 2;
     /** A flame that shows where it still hurts looks after so many times its life at the latest whether it is over. The server decides that, and it may be slow. */
     private static final double SLOWEST = 5.0D;
@@ -56,9 +56,9 @@ public final class HatefulFireView {
                 if (life > 1.0D) {
                     flame(beside(level, place.ground(), heading), life, (stays ? 1.35D : 1.15D) * (0.5D + 0.6D * some()), 0.6D);
                 }
-            }
-            if (stays) {
-                burnsOn(fire, place, beside(level, place.ground(), heading));
+                if (stays) {
+                    burnsOn(fire, place, beside(level, place.ground(), heading));
+                }
             }
             if ((before + i) % HatefulFire.STEPS == 1) { // once for every tick of its way, from the first place that burns on
                 FireWheelEffects.burn(level, place.ground(), some() < 0.5D);
