@@ -331,6 +331,14 @@ public final class TestPlayer extends ServerPlayer {
         this.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoPacket(ClientboundPlayerInfoPacket.Action.REMOVE_PLAYER, this));
     }
 
+    /** What a real server does as well when somebody has left: it no longer keeps their advancements and statistics. Tests may still look at the player. */
+    void isForgotten() {
+        this.getAdvancements().stopListening();
+        Arena.Reflect.<Map<UUID, ?>>get(this.server.getPlayerList(), PlayerList.class, "advancements").remove(this.getUUID());
+        Arena.Reflect.<Map<UUID, ?>>get(this.server.getPlayerList(), PlayerList.class, "stats").remove(this.getUUID());
+        this.clearMailbox();
+    }
+
     /** Leaves the server and joins again with the saved player data; use the returned player. */
     public TestPlayer reconnect() {
         CompoundTag saved = new CompoundTag();
