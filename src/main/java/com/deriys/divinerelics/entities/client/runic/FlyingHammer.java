@@ -253,7 +253,7 @@ final class FlyingHammer {
             Vec3 way = hunt.at(age + 0.3D).subtract(hunt.at(age - 0.6D));
             put(canvas, hunt.hammer, now, Turn.y(Mth.atan2(way.x, way.z) * Mth.RAD_TO_DEG).times(Turn.x(83.0D * age)).times(Turn.y(90.0D)), 1.0D);
             if (tail.length > 3) {
-                canvas.band(tail, u -> 0.26D * (1.0D - 0.8D * u), u -> 1.1D * (1.0D - u), 7.0D, Tone.LIGHTNING.palette, 8.0D);
+                canvas.band(tail, u -> 0.26D * (1.0D - 0.8D * u), u -> 1.1D * (1.0D - u), 7.0D, Tone.LIGHTNING.palette(), 8.0D);
             }
         } else {
             if (tail.length > 3) {
@@ -301,7 +301,7 @@ final class FlyingHammer {
         RunicEffects.solid(9.0D, 0.0D, (canvas, age, part) -> {
             Vec3 now = hand.add(0.0D, 2.6D * age + 0.12D * age * age, 0.0D);
             put(canvas, star.hammer, now, Turn.y(70.0D * age), 1.0D);
-            canvas.band(new Vec3[]{now.add(0.0D, 0.5D, 0.0D), now, hand.add(0.0D, 1.7D * age, 0.0D), hand.add(0.0D, 0.8D * age, 0.0D)}, u -> 0.42D * (1.0D - 0.7D * u), u -> 1.1D * (1.0D - u), 3.0D, Tone.LIGHTNING.palette, 10.0D);
+            canvas.band(new Vec3[]{now.add(0.0D, 0.5D, 0.0D), now, hand.add(0.0D, 1.7D * age, 0.0D), hand.add(0.0D, 0.8D * age, 0.0D)}, u -> 0.42D * (1.0D - 0.7D * u), u -> 1.1D * (1.0D - u), 3.0D, Tone.LIGHTNING.palette(), 10.0D);
         });
         RunicEffects.light(9.0D, 0.0D, (canvas, age, part) -> {
             Vec3 now = hand.add(0.0D, 2.6D * age + 0.12D * age * age, 0.0D);
@@ -337,8 +337,8 @@ final class FlyingHammer {
             for (int i = 0; i < tail.length; i++) {
                 tail[i] = now.subtract(way.scale(1.05D * i - 0.8D));
             }
-            canvas.band(tail, u -> 1.15D * (1.0D - 0.8D * u) * Math.min(1.0D, 0.25D + 5.0D * u), u -> 1.25D * (1.0D - 0.9D * u), 5.0D, Tone.LIGHTNING.palette, 16.0D);
-            canvas.band(tail, u -> 0.55D * (1.0D - 0.8D * u), u -> 1.3D * (1.0D - u), 9.0D, Tone.LIGHTNING.palette, 20.0D);
+            canvas.band(tail, u -> 1.15D * (1.0D - 0.8D * u) * Math.min(1.0D, 0.25D + 5.0D * u), u -> 1.25D * (1.0D - 0.9D * u), 5.0D, Tone.LIGHTNING.palette(), 16.0D);
+            canvas.band(tail, u -> 0.55D * (1.0D - 0.8D * u), u -> 1.3D * (1.0D - u), 9.0D, Tone.LIGHTNING.palette(), 20.0D);
         });
         RunicEffects.light(whole, 0.0D, (canvas, age, part) -> {
             Vec3 now = from.lerp(to, Math.pow(part, 1.15D));

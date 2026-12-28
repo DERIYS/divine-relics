@@ -27,20 +27,17 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /** The shapes that the effects of the runic attacks are made of: bursts, crowns, rings, waves, lumps of ice. */
 @OnlyIn(Dist.CLIENT)
 public final class Shapes {
-    /** Three colours that sparks and lines of one kind share. */
-    public enum Tone {
-        FIRE(FireColors.FIRE, 0xFFDB80, 0xFF8524, 0xFF570F),
-        FROST(FireColors.FROST, 0xFFFFFF, 0x8CD9FF, 0x5CB3FF),
-        WIND(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675),
-        LIGHTNING(FireColors.LIGHTNING, 0xEDFCFF, 0x9CEBFF, 0x4CC3F8);
-
-        final FireColors.Palette palette;
-        private final int[] colors;
-
-        Tone(FireColors.Palette palette, int... colors) {
-            this.palette = palette;
-            this.colors = colors;
-        }
+    /**
+     * The colours that everything of one kind shares.
+     *
+     * @param palette of its sheets
+     * @param colors  of its sparks and lines
+     */
+    public record Tone(FireColors.Palette palette, int... colors) {
+        public static final Tone FIRE = new Tone(FireColors.FIRE, 0xFFDB80, 0xFF8524, 0xFF570F);
+        public static final Tone FROST = new Tone(FireColors.FROST, 0xFFFFFF, 0x8CD9FF, 0x5CB3FF);
+        public static final Tone WIND = new Tone(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675);
+        public static final Tone LIGHTNING = new Tone(FireColors.LIGHTNING, 0xEDFCFF, 0x9CEBFF, 0x4CC3F8);
 
         public int color(int i) {
             return this.colors[Math.floorMod(i, this.colors.length)];
