@@ -1,0 +1,7 @@
+{
+	"textures": {"1": "divinerelics:item/guardian_shield"},
+	"elements": [
+		{"name": "plate_7", "from": [8.63, 1, 6.4087], "to": [9.32, 6, 9.5913], "rotation": {"angle": -22.5, "axis": "x", "origin": [9, 8, 8]}, "faces": {"east": {"uv": [8, 0, 9.5, 2.5], "rotation": 180, "texture": "#1"}, "west": {"uv": [9.5, 0, 11, 2.5], "rotation": 180, "texture": "#1"}, "north": {"uv": [12.75, 0, 13, 2.5], "rotation": 180, "texture": "#1"}, "south": {"uv": [12.75, 0, 13, 2.5], "rotation": 180, "texture": "#1"}}},
+		{"name": "crest_7", "from": [8.38, -0.5, 6.3092], "to": [9.82, 1, 9.6908], "rotation": {"angle": -22.5, "axis": "x", "origin": [9, 8, 8]}, "faces": {"east": {"uv": [2, 4, 3.75, 4.75], "rotation": 180, "texture": "#1"}, "west": {"uv": [2, 4, 3.75, 4.75], "rotation": 180, "texture": "#1"}, "down": {"uv": [5, 2.5, 5.75, 4.25], "texture": "#1"}, "up": {"uv": [5.75, 2.5, 6.5, 4.25], "texture": "#1"}, "north": {"uv": [3.75, 4, 4.5, 4.75], "rotation": 180, "texture": "#1"}, "south": {"uv": [3.75, 4, 4.5, 4.75], "rotation": 180, "texture": "#1"}}}
+	]
+}

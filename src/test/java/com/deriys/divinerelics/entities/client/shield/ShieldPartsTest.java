@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -15,9 +16,14 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The parts of the Guardian Shield while it opens (GS-11). */
@@ -33,39 +39,74 @@ class ShieldPartsTest {
         return new Vec3(moved.x(), moved.y(), moved.z());
     }
 
-    private static boolean isOfTheFoldedShield(ShieldParts.Part part) {
-        return part.model().getPath().contains("folded_");
-    }
-
     @Test
     void theOpenedShieldLooksLikeTheOpenModel() {
         for (ShieldParts.Part part : ShieldParts.ALL) {
-            if (!isOfTheFoldedShield(part)) {
-                assertTrue(part.put(new PoseStack(), 0.9999D), part.model() + " can be seen");
-                for (Vec3 place : PLACES) {
-                    assertTrue(at(part, 0.9999D, place).distanceTo(place) < 0.002D, part.model() + " ends in its place");
-                }
+            for (Vec3 place : PLACES) {
+                assertTrue(at(part, 0.9999D, place).distanceTo(place) < 0.002D, part.model() + " ends in its place");
             }
         }
     }
 
+    /**
+     * Nothing is exchanged when the shield begins to open. Every box of the folded model is one of the parts, and lies exactly where that part begins. The folded model leaves out the plates
+     * that lie farther down in the stacks, so those have to hide in the first ones.
+     */
     @Test
-    void theFoldedShieldBeginsLikeTheFoldedModel() {
+    void theFoldedModelIsMadeOfTheSameParts() throws IOException {
+        Map<String, JsonObject> folded = byName(elements("item/guardian_shield"));
+        Set<String> found = new HashSet<>();
         for (ShieldParts.Part part : ShieldParts.ALL) {
-            if (isOfTheFoldedShield(part)) {
-                for (Vec3 place : PLACES) {
-                    assertTrue(at(part, 1.0E-4D, place).distanceTo(place) < 0.002D, part.model() + " begins in its place");
+            int plate = part.model().getPath().contains("plate_") ? Integer.parseInt(part.model().getPath().replaceAll(".*_", "")) : 0;
+            for (JsonObject box : elements(part.model().getPath())) {
+                if (plate % 8 == 0) {
+                    JsonObject there = folded.get(name(box));
+                    assertNotNull(there, name(box) + " belongs to the folded shield");
+                    found.add(name(box));
+                    for (String corner : List.of("from", "to")) {
+                        double off = at(part, 0.0D, turned(box, fromMiddle(box, corner))).distanceTo(turned(there, fromMiddle(there, corner)));
+                        assertTrue(off < 1.0E-4D, name(box) + " begins " + off + " blocks off its place");
+                    }
+                } else {
+                    JsonObject cover = folded.get((name(box).matches("(rim|crest)_.*") ? "crest_" : "plate_") + (plate < 8 ? 0 : 8));
+                    AABB hidden = turnedUp(part, box);
+                    AABB around = new AABB(fromMiddle(cover, "from"), fromMiddle(cover, "to")).inflate(1.0E-5D);
+                    assertTrue(around.contains(hidden.minX, hidden.minY, hidden.minZ) && around.contains(hidden.maxX, hidden.maxY, hidden.maxZ), name(box) + " sticks out of the folded shield: " + hidden + " in " + around);
                 }
             }
         }
+        assertEquals(folded.keySet(), found, "nothing else belongs to the folded shield");
     }
 
+    /** A box of a plate, which lies along the bar while the shield is folded. */
+    private static AABB turnedUp(ShieldParts.Part part, JsonObject box) {
+        List<Vec3> corners = new ArrayList<>();
+        Vec3 from = fromMiddle(box, "from");
+        Vec3 to = fromMiddle(box, "to");
+        for (int i = 0; i < 8; i++) {
+            corners.add(at(part, 0.0D, turned(box, new Vec3((i & 1) == 0 ? from.x : to.x, (i & 2) == 0 ? from.y : to.y, (i & 4) == 0 ? from.z : to.z))));
+        }
+        AABB all = new AABB(corners.get(0), corners.get(1));
+        for (Vec3 corner : corners) {
+            all = all.minmax(new AABB(corner, corner));
+        }
+        return all;
+    }
+
+    /** Edges of plates that lie on each other in one plane flicker. As long as the shield is hardly open, the two stacks overlap as well. */
     @Test
-    void theDiscBeginsInsideTheFoldedShield() {
-        for (int i = 0; i < 16; i++) {
-            ShieldParts.Slice slice = ShieldParts.slice(1.0E-4D, i * 22.5D, false);
-            assertEquals(i < 8 ? 0.0D : 180.0D, slice.direction(), 0.1D, "both stacks lie in the bar");
-            assertTrue(slice.pushedIn() > 3.8D && slice.thickness() < 0.01D, "and do not stick out of it");
+    void noPlateIsAsWideAsAnotherOneItLiesOn() {
+        for (double open = 0.0D; open < 1.0D; open += 0.02D) {
+            for (int i = 0; i < 16; i++) {
+                for (int other = 0; other < i; other++) {
+                    ShieldParts.Slice one = ShieldParts.slice(open, i * 22.5D);
+                    ShieldParts.Slice two = ShieldParts.slice(open, other * 22.5D);
+                    boolean together = Math.abs(one.direction() - two.direction()) < 0.01D || open < 0.17D;
+                    if (together && one.place() > 0.0D) {
+                        assertTrue(Math.abs(one.width() - two.width()) > 0.004D, "plates " + other + " and " + i + " when it is open by " + open);
+                    }
+                }
+            }
         }
     }
 
@@ -74,31 +115,37 @@ class ShieldPartsTest {
         double step = 0.004D; // a picture at 50 pictures a second is ten times as much
         for (ShieldParts.Part part : ShieldParts.ALL) {
             for (Vec3 place : PLACES) {
-                Vec3 before = null; // as long as it cannot be seen
                 for (double open = step; open < 1.0D; open += step) {
-                    Vec3 now = part.put(new PoseStack(), open) ? at(part, open, place) : null;
-                    assertTrue(before == null || now != null && now.distanceTo(before) < 0.02D, part.model() + " jumps from " + before + " to " + now + " when it is open by " + open);
-                    before = now;
+                    double moved = at(part, open, place).distanceTo(at(part, open - step, place));
+                    assertTrue(moved < 0.02D, part.model() + " jumps by " + moved + " when it is open by " + open);
                 }
             }
         }
     }
 
-    /** The parts are cut out of the models of the shield. If this fails, one of the models has been changed since: export the parts again. */
+    /** The parts are cut out of the open model. If this fails, one of them has been changed since: export the shield again. */
     @Test
-    void thePartsTogetherAreTheModels() throws IOException {
-        double[] open = new double[4];
-        double[] folded = new double[4];
+    void thePartsTogetherAreTheOpenModel() throws IOException {
+        List<JsonObject> parts = new ArrayList<>();
         for (ShieldParts.Part part : ShieldParts.ALL) {
-            measure(elements(part.model().getPath()), isOfTheFoldedShield(part) ? folded : open, 0);
+            parts.addAll(elements(part.model().getPath()));
         }
-        double[] openModel = new double[4];
-        double[] foldedModel = new double[4];
-        measure(elements(ShieldParts.OPEN.getPath()), openModel, 0);
-        measure(elements("item/guardian_shield"), foldedModel, 5); // the strap comes first; the one of the open shield takes its place
-        for (int i = 0; i < 4; i++) {
-            assertEquals(openModel[i], open[i], 0.02D, "the open shield, number " + i);
-            assertEquals(foldedModel[i], folded[i], 0.02D, "the folded shield, number " + i);
+        List<JsonObject> model = elements(ShieldParts.OPEN.getPath());
+        assertEquals(model.size(), parts.size());
+        assertEquals(new HashSet<>(model), new HashSet<>(parts));
+    }
+
+    /** Plates that overlap in one plane flicker, as the fields of the shield once did. */
+    @Test
+    void neighbouringPlatesLieAtDifferentDepths() throws IOException {
+        Map<String, JsonObject> model = byName(elements(ShieldParts.OPEN.getPath()));
+        for (int i = 0; i < 16; i++) {
+            for (int next = i + 1; next <= i + 2; next++) {
+                for (String side : List.of("from", "to")) {
+                    double apart = Math.abs(vector(model.get("plate_" + i), side).x - vector(model.get("plate_" + next % 16), side).x);
+                    assertTrue(apart > 0.03D, "plates " + i + " and " + next % 16 + " are only " + apart + " apart (" + side + ")");
+                }
+            }
         }
     }
 
@@ -112,33 +159,33 @@ class ShieldPartsTest {
         return elements;
     }
 
-    /** Adds how much space the boxes take up, and that times where their middles are. */
-    private static void measure(List<JsonObject> elements, double[] sums, int from) {
-        for (JsonObject element : elements.subList(from, elements.size())) {
-            Vec3 low = vector(element.getAsJsonArray("from"));
-            Vec3 high = vector(element.getAsJsonArray("to"));
-            Vec3 middle = low.add(high).scale(0.5D);
-            JsonObject rotation = element.getAsJsonObject("rotation");
-            if (rotation != null && rotation.get("angle").getAsDouble() != 0.0D) {
-                Vec3 origin = vector(rotation.getAsJsonArray("origin"));
-                Vec3 axis = switch (rotation.get("axis").getAsString()) {
-                    case "x" -> new Vec3(1.0D, 0.0D, 0.0D);
-                    case "y" -> new Vec3(0.0D, 1.0D, 0.0D);
-                    default -> new Vec3(0.0D, 0.0D, 1.0D);
-                };
-                Vector3f turned = new Vector3f(middle.subtract(origin));
-                turned.transform(new Vector3f(axis).rotationDegrees(rotation.get("angle").getAsFloat()));
-                middle = new Vec3(turned).add(origin);
-            }
-            double size = (high.x - low.x) * (high.y - low.y) * (high.z - low.z);
-            sums[0] += size;
-            sums[1] += size * middle.x;
-            sums[2] += size * middle.y;
-            sums[3] += size * middle.z;
-        }
+    private static String name(JsonObject box) {
+        return box.get("name").getAsString();
     }
 
-    private static Vec3 vector(JsonArray numbers) {
+    private static Map<String, JsonObject> byName(List<JsonObject> boxes) {
+        return boxes.stream().collect(Collectors.toMap(ShieldPartsTest::name, box -> box));
+    }
+
+    /** Where a place in a box is after the turn that belongs to the box, in blocks from the middle of the model. */
+    private static Vec3 turned(JsonObject box, Vec3 place) {
+        JsonObject rotation = box.getAsJsonObject("rotation");
+        if (rotation == null) {
+            return place;
+        }
+        assertEquals("x", rotation.get("axis").getAsString(), name(box) + " is only turned round the axis on which the shield faces");
+        Vec3 origin = fromMiddle(rotation, "origin");
+        Vector3f turned = new Vector3f(place.subtract(origin));
+        turned.transform(Vector3f.XP.rotationDegrees(rotation.get("angle").getAsFloat()));
+        return new Vec3(turned).add(origin);
+    }
+
+    private static Vec3 fromMiddle(JsonObject json, String key) {
+        return vector(json, key).subtract(8.0D, 8.0D, 8.0D).scale(1.0D / 16.0D);
+    }
+
+    private static Vec3 vector(JsonObject json, String key) {
+        JsonArray numbers = json.getAsJsonArray(key);
         return new Vec3(numbers.get(0).getAsDouble(), numbers.get(1).getAsDouble(), numbers.get(2).getAsDouble());
     }
 }

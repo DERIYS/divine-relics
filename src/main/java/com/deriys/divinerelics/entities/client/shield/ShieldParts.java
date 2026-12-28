@@ -13,37 +13,46 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The parts of the Guardian Shield, and where they are while it opens. The folded shield shoots out into a bar, and the disc in two stacks with it. Both stacks sweep
- * round the same way, like the hands of a clock, and leave their plates behind where they belong. The folded shield sinks into the disc meanwhile.
+ * The parts of the Guardian Shield, and where they are while it opens. Folded, they are all pushed together: the two halves of the bar with their horns under the boss, and the plates of
+ * the disc behind them in two stacks. Bar and stacks shoot out, then both stacks sweep round the same way, like the hands of a clock, and leave their plates behind where they belong.
  * <p>
- * The parts are cut out of the two models of the shield, so the open and the folded one look exactly like those. Lengths are in units of the model, 16 to a block. The shield
- * faces +x, and directions run from its upper end towards +z.
+ * The open and the folded model are made of the same parts, so nothing is exchanged on the way. Lengths are in units of the model, 16 to a block. The shield faces +x, and directions run
+ * from its upper end towards +z.
  */
 @OnlyIn(Dist.CLIENT)
 final class ShieldParts {
     static final ResourceLocation OPEN = model("_blocking");
-    /** So many plates lie side by side in the disc. */
+    /** So many plates lie side by side in the disc: a spoke and a field with scales in turn. */
     private static final int PLATES = 16;
     private static final double PLATE = 360.0D / PLATES;
-    /** Everything of the disc lies between these two. The stacks are so much thinner that they fit into the folded shield. */
-    private static final double BACK = 8.75D;
+    /** A plate lies about between these two depths. */
+    private static final double BACK = 8.5D;
     private static final double FACE = 9.75D;
-    private static final double BACK_IN_CASE = 8.86D;
-    private static final double FACE_IN_CASE = 9.14D;
-    /** How far the plates of the folded shield are pushed in towards its middle. */
-    private static final double PULLED = 3.9D;
-    /** The golden arcs on the rim are pushed in so much farther, behind their plates. */
-    private static final double ARC = 2.4D;
+    /** In the folded shield the first plate of a stack is as thick as the whole stack, and hides the others. */
+    private static final double FIRST_BACK = 8.5D;
+    private static final double FIRST_FACE = 9.2D;
+    private static final double OTHER_BACK = 8.824D;
+    private static final double OTHER_FACE = 8.904D;
+    /** For every place farther down in the stack a plate lies so much deeper (as long as the shield is folded, and once the plates are thick), and is so much narrower: faces in one plane flicker. */
+    private static final double BEHIND_FOLDED = 0.024D;
+    private static final double BEHIND = 0.05D;
+    private static final double NARROWER = 0.025D;
+    /** The two stacks overlap in the folded shield. The lower one lies so many places farther down. */
+    private static final double LOWER_STACK = 0.5D;
+    /** How far plates and bar are pushed in towards the middle of the folded shield. */
+    private static final double PULLED = 4.0D;
+    /** The folded shield is drawn smaller than the open one, but the arm in its strap is not. The strap grows from where it is fixed. */
+    private static final double FOLDED_STRAP = 1.2D;
+    private static final double STRAP_FIXED = 8.65D;
 
     /** Puts a part where it is, seen from the middle of the shield. */
     private interface Place {
-        /** @return whether the part can be seen */
-        boolean put(PoseStack poseStack, double open);
+        void put(PoseStack poseStack, double open);
     }
 
     record Part(ResourceLocation model, Place place) {
-        boolean put(PoseStack poseStack, double open) {
-            return this.place.put(poseStack, open);
+        void put(PoseStack poseStack, double open) {
+            this.place.put(poseStack, open);
         }
     }
 
@@ -64,93 +73,66 @@ final class ShieldParts {
         List<Part> parts = new ArrayList<>();
         for (int i = 0; i < PLATES; i++) {
             double direction = i * PLATE;
-            parts.add(part("spoke_" + i, (poseStack, open) -> ofDisc(poseStack, open, direction, false, 0.0D)));
+            parts.add(part("plate_" + i, (poseStack, open) -> plate(poseStack, open, direction)));
         }
-        for (int i : new int[]{15, 0, 1, 7, 8, 9}) {
-            double direction = i * PLATE;
-            parts.add(part("rim_" + i, (poseStack, open) -> ofDisc(poseStack, open, direction, false, ARC * (1.0D - ease(open, 0.58D, 0.88D)))));
-        }
-        parts.add(part("bar_up", (poseStack, open) -> ofDisc(poseStack, open, 0.0D, true, 0.0D)));
-        parts.add(part("bar_down", (poseStack, open) -> ofDisc(poseStack, open, 180.0D, true, 0.0D)));
-        parts.add(part("folded_case", (poseStack, open) -> pressed(poseStack, 8.75D, 9.25D, 9.05D, 9.45D, ease(open, 0.35D, 0.8D))));
-        parts.add(part("folded_disc", (poseStack, open) -> pressed(poseStack, 9.25D, 9.8125D, 9.1D, 9.38D, ease(open, 0.22D, 0.58D))));
-        // The large horns go out with the bar, sink in again and give way to the small ones.
-        parts.add(part("folded_ears_up", (poseStack, open) -> ears(poseStack, open, 1.0D, 2.8D)));
-        parts.add(part("folded_ears_down", (poseStack, open) -> ears(poseStack, open, -1.0D, 2.5D)));
-        parts.add(part("horns_up", (poseStack, open) -> horns(poseStack, open, 1.0D)));
-        parts.add(part("horns_down", (poseStack, open) -> horns(poseStack, open, -1.0D)));
-        parts.add(part("boss", (poseStack, open) -> open > 0.2D && pressed(poseStack, 9.5D, 10.0D, 9.05D, 9.2D, 1.0D - ease(open, 0.24D, 0.62D))));
-        parts.add(part("grip", ShieldParts::grip));
+        parts.add(part("bar_up", (poseStack, open) -> poseStack.translate(0.0D, -pushedIn(open) / 16.0D, 0.0D)));
+        parts.add(part("bar_down", (poseStack, open) -> poseStack.translate(0.0D, pushedIn(open) / 16.0D, 0.0D)));
+        parts.add(part("boss", (poseStack, open) -> {
+        }));
+        parts.add(part("strap", ShieldParts::strap));
         return List.copyOf(parts);
     }
 
     /**
-     * Where a piece of the disc is.
+     * Where a plate of the disc is.
      *
      * @param direction in which it lies now
-     * @param pushedIn  how far it still is towards the middle
      * @param thickness from 0, as thin as in the folded shield, to 1
-     * @param behind    how far it lies behind the others of its stack
+     * @param place     how many plates of its stack lie on top of it; fades until it has arrived where it belongs
      */
-    record Slice(double direction, double pushedIn, double thickness, double behind) {
+    record Slice(double direction, double thickness, double place) {
+        /** Compared with its width in the open shield. */
+        double width() {
+            return 1.0D - this.place * NARROWER;
+        }
     }
 
-    /** @param bar the middle bar lies on top of the stacks */
-    static Slice slice(double open, double direction, boolean bar) {
+    static Slice slice(double open, double direction) {
         double stack = direction >= 180.0D ? 180.0D : 0.0D;
         double way = direction - stack;
         double swept = 172.0D * Mth.lerp(0.35D, ease(open, 0.18D, 1.0D), (open - 0.18D) / 0.82D);
-        double behind = bar ? 0.0D : (0.03D + way / PLATE * 0.035D) * (1.0D - Mth.clamp(swept / Math.max(way, 1.0D), 0.0D, 1.0D));
-        return new Slice(stack + Math.min(way, Math.max(0.0D, swept)), PULLED * (1.0D - out(open, 0.40D)), ease(open, 0.02D, 0.34D), behind);
+        double place = way / PLATE + (stack > 0.0D ? LOWER_STACK : 0.0D);
+        return new Slice(stack + Math.min(way, Math.max(0.0D, swept)), ease(open, 0.02D, 0.34D), place * (1.0D - Mth.clamp(swept / Math.max(way, 1.0D), 0.0D, 1.0D)));
     }
 
-    private static boolean ofDisc(PoseStack poseStack, double open, double direction, boolean bar, double tucked) {
-        Slice slice = slice(open, direction, bar);
-        poseStack.translate(-slice.behind / 16.0D, 0.0D, 0.0D);
-        press(poseStack, BACK, FACE, Mth.lerp(slice.thickness, BACK_IN_CASE, BACK), Mth.lerp(slice.thickness, FACE_IN_CASE, FACE));
+    private static void plate(PoseStack poseStack, double open, double direction) {
+        Slice slice = slice(open, direction);
+        boolean first = direction % 180.0D == 0.0D;
+        double behind = slice.place * Mth.lerp(slice.thickness, BEHIND_FOLDED, BEHIND);
+        double back = Mth.lerp(slice.thickness, first ? FIRST_BACK : OTHER_BACK, BACK) - behind;
+        double face = Mth.lerp(slice.thickness, first ? FIRST_FACE : OTHER_FACE, FACE) - behind;
+        poseStack.translate((back - 8.0D) / 16.0D, 0.0D, 0.0D);
+        poseStack.scale((float) ((face - back) / (FACE - BACK)), 1.0F, 1.0F);
+        poseStack.translate((8.0D - BACK) / 16.0D, 0.0D, 0.0D);
         poseStack.mulPose(Vector3f.XP.rotationDegrees((float) slice.direction));
-        poseStack.translate(0.0D, -(slice.pushedIn + tucked) / 16.0D, 0.0D);
+        poseStack.translate(0.0D, -pushedIn(open) / 16.0D, 0.0D);
+        poseStack.scale(1.0F, 1.0F, (float) slice.width());
         poseStack.mulPose(Vector3f.XP.rotationDegrees((float) -direction));
-        return true;
     }
 
-    private static boolean ears(PoseStack poseStack, double open, double up, double length) {
-        double back = ease(open, 0.48D, 0.72D);
-        poseStack.translate(0.25D * back / 16.0D, up * (PULLED * out(open, 0.42D) - length * back) / 16.0D, 0.0D);
-        return true;
+    private static void strap(PoseStack poseStack, double open) {
+        float size = (float) Mth.lerp(ease(open, 0.0D, 0.7D), FOLDED_STRAP, 1.0D);
+        poseStack.translate((STRAP_FIXED - 8.0D) / 16.0D, 0.0D, 0.0D);
+        poseStack.scale(size, size, size);
+        poseStack.translate((8.0D - STRAP_FIXED) / 16.0D, 0.0D, 0.0D);
     }
 
-    private static boolean horns(PoseStack poseStack, double open, double up) {
-        poseStack.translate(0.0D, -up * 2.1D * (1.0D - ease(open, 0.70D, 0.93D)) / 16.0D, 0.0D);
-        return open > 0.5D;
-    }
-
-    /** The strap of the open shield also serves the folded one, where it is a little larger. */
-    private static boolean grip(PoseStack poseStack, double open) {
-        double folded = 1.0D - ease(open, 0.0D, 0.7D);
-        poseStack.translate(-0.02D * folded / 16.0D, 0.0D, 0.0D);
-        poseStack.scale(1.0F, (float) (1.0D + 0.2D * folded), (float) (1.0D + 0.2D * folded));
-        return true;
-    }
-
-    /** What lies between two depths moves to between two others, with share 1 all the way. */
-    private static boolean pressed(PoseStack poseStack, double from, double to, double newFrom, double newTo, double share) {
-        press(poseStack, from, to, Mth.lerp(share, from, newFrom), Mth.lerp(share, to, newTo));
-        return true;
-    }
-
-    private static void press(PoseStack poseStack, double from, double to, double newFrom, double newTo) {
-        poseStack.translate((newFrom - 8.0D) / 16.0D, 0.0D, 0.0D);
-        poseStack.scale((float) ((newTo - newFrom) / (to - from)), 1.0F, 1.0F);
-        poseStack.translate((8.0D - from) / 16.0D, 0.0D, 0.0D);
+    /** How far bar and plates still are towards the middle. They shoot out and come to rest. */
+    static double pushedIn(double open) {
+        return PULLED * Math.pow(1.0D - Mth.clamp(open / 0.40D, 0.0D, 1.0D), 2.4D);
     }
 
     private static double ease(double open, double from, double to) {
         return Curves.smooth((open - from) / (to - from));
-    }
-
-    /** Shoots out and comes to rest. */
-    private static double out(double open, double until) {
-        return 1.0D - Math.pow(1.0D - Mth.clamp(open / until, 0.0D, 1.0D), 2.4D);
     }
 }

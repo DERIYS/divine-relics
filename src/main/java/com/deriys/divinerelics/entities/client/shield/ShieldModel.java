@@ -119,10 +119,9 @@ public final class ShieldModel extends BakedModelWrapper<BakedModel> {
             for (ShieldParts.Part part : ShieldParts.ALL) {
                 PoseStack place = new PoseStack();
                 place.translate(0.5D, 0.5D, 0.5D);
-                if (part.put(place, this.open)) {
-                    place.translate(-0.5D, -0.5D, -0.5D);
-                    quads.addAll(QuadTransformers.applying(new Transformation(place.last().pose())).process(models.getModel(part.model()).getQuads(null, null, random)));
-                }
+                part.put(place, this.open);
+                place.translate(-0.5D, -0.5D, -0.5D);
+                quads.addAll(QuadTransformers.applying(new Transformation(place.last().pose())).process(models.getModel(part.model()).getQuads(null, null, random)));
             }
             return quads;
         }

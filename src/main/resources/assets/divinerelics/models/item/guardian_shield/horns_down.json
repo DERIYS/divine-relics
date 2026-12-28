@@ -1,7 +1,0 @@
-{
-	"credit": "Made by Szombie",
-	"textures": {"1": "divinerelics:item/guardian_shield_blocking"},
-	"elements": [
-		{"from": [9.25, -2, 7], "to": [9.25, 0, 9], "rotation": {"angle": 0, "axis": "y", "origin": [7.875, 8.5, 8]}, "faces": {"north": {"uv": [0, 0, 0, 0.5], "texture": "#1"}, "east": {"uv": [8.25, 1.75, 8.75, 2.25], "texture": "#1"}, "south": {"uv": [0, 0, 0, 0.5], "texture": "#1"}, "west": {"uv": [8.25, 2.25, 8.75, 2.75], "texture": "#1"}, "up": {"uv": [0, 0.5, 0, 0], "texture": "#1"}, "down": {"uv": [0, 0, 0, 0.5], "texture": "#1"}}}
-	]
-}

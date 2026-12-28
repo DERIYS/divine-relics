@@ -1,0 +1,8 @@
+{
+	"textures": {"1": "divinerelics:item/guardian_shield"},
+	"elements": [
+		{"name": "plate_4", "from": [8.75, 6.4087, 10], "to": [9.2, 9.5913, 15], "faces": {"east": {"uv": [5, 0, 6.5, 2.5], "rotation": 270, "texture": "#1"}, "west": {"uv": [6.5, 0, 8, 2.5], "rotation": 90, "texture": "#1"}, "down": {"uv": [12.5, 0, 12.75, 2.5], "texture": "#1"}, "up": {"uv": [12.5, 0, 12.75, 2.5], "rotation": 180, "texture": "#1"}}},
+		{"name": "rim_4", "from": [8.5, 6.4087, 15], "to": [9.7, 9.5913, 16], "faces": {"east": {"uv": [5, 4.25, 6.5, 4.75], "rotation": 270, "texture": "#1"}, "west": {"uv": [6.5, 4.25, 8, 4.75], "rotation": 90, "texture": "#1"}, "south": {"uv": [12.5, 2.5, 13, 4], "texture": "#1"}, "north": {"uv": [0, 2.75, 0.5, 4.25], "rotation": 180, "texture": "#1"}, "down": {"uv": [4.25, 4.75, 4.75, 5.25], "texture": "#1"}, "up": {"uv": [4.75, 4.75, 5.25, 5.25], "rotation": 180, "texture": "#1"}}},
+		{"name": "spoke_4", "from": [9.2, 7.25, 10.5], "to": [9.55, 8.75, 15], "faces": {"east": {"uv": [15, 0, 15.75, 2.25], "rotation": 270, "texture": "#1"}, "down": {"uv": [15.75, 0, 16, 2.25], "texture": "#1"}, "up": {"uv": [15.75, 0, 16, 2.25], "rotation": 180, "texture": "#1"}}}
+	]
+}
