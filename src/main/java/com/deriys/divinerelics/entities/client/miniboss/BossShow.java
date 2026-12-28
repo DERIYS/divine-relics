@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
 import software.bernie.geckolib3.util.RenderUtils;
@@ -22,6 +24,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -68,20 +71,42 @@ public abstract class BossShow<T extends MiniBoss> {
             }
         }
 
-        /** Where it was at that time, between the two moments it was seen next to it. */
+        /** Where it was at that time. Between two moments it was seen it goes on in a curve, or a fast blade would leave corners. */
         private Vec3 when(double tick) {
+            Seen older = null;
             Seen before = null;
-            for (Seen seen : this.seen) {
+            for (Iterator<Seen> all = this.seen.iterator(); all.hasNext(); ) {
+                Seen seen = all.next();
                 if (seen.tick >= tick) {
-                    return before == null ? seen.place : before.place.lerp(seen.place, (tick - before.tick) / (seen.tick - before.tick));
+                    return before == null ? seen.place : curve(older, before, seen, all.hasNext() ? all.next() : null, tick);
                 }
+                older = before;
                 before = seen;
             }
             return before == null ? null : before.place;
         }
     }
 
-    private record Seen(double tick, Vec3 place) {
+    record Seen(double tick, Vec3 place) {
+    }
+
+    /**
+     * A curve through all the places where something was seen.
+     *
+     * @param a     where it was seen last before that time, and {@code older} before that, if at all
+     * @param b     where it was seen first after it, and {@code newer} after that, if at all
+     */
+    static Vec3 curve(@Nullable Seen older, Seen a, Seen b, @Nullable Seen newer, double tick) {
+        double gap = b.tick - a.tick;
+        double part = (tick - a.tick) / gap;
+        Vec3 way = b.place.subtract(a.place);
+        Vec3 out = older == null ? null : b.place.subtract(older.place).scale(gap / (b.tick - older.tick)); // how it goes on from a, and how it comes to b
+        Vec3 in = newer == null ? null : newer.place.subtract(a.place).scale(gap / (newer.tick - a.tick));
+        out = out != null ? out : in == null ? way : way.scale(2.0D).subtract(in);
+        in = in != null ? in : way.scale(2.0D).subtract(out);
+        double p2 = part * part;
+        double p3 = p2 * part;
+        return a.place.scale(2.0D * p3 - 3.0D * p2 + 1.0D).add(out.scale(p3 - 2.0D * p2 + part)).add(b.place.scale(3.0D * p2 - 2.0D * p3)).add(in.scale(p3 - p2));
     }
 
     protected BossShow(T boss) {
@@ -195,6 +220,9 @@ public abstract class BossShow<T extends MiniBoss> {
         if (this.shownMove != this.boss.getMoveStart() || tick - this.shownTick > LONGEST_GAP) {
             this.shownMove = this.boss.getMoveStart();
             this.shownTick = tick <= LONGEST_GAP ? -1 : tick - 1; // what happened before it could be seen is not made up for
+            if (move.isRed() && this.shownTick < 0) { // as with Thor: no shield helps
+                this.boss.level.addParticle(DRParticles.THOR_WARNING.get(), true, this.boss.getX(), this.boss.getY() + this.boss.getBbHeight() * 0.7D, this.boss.getZ(), 0.0D, 0.0D, 0.0D);
+            }
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
         while (this.shownTick < Math.min(tick, move.getDuration())) {

@@ -84,7 +84,7 @@ public final class DRClientPacketHandler {
 
     public static void handleRunicEvent(int playerId, RunicEvent event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
+        if (level != null && (playerId == RunicEvent.NOBODY ? Minecraft.getInstance().player : level.getEntity(playerId)) instanceof Player player) {
             RunicClient.hear(player, event);
         }
     }

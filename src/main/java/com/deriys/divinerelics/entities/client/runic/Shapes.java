@@ -27,22 +27,19 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /** The shapes that the effects of the runic attacks are made of: bursts, crowns, rings, waves, lumps of ice. */
 @OnlyIn(Dist.CLIENT)
 public final class Shapes {
-    /** Three colours that sparks and lines of one kind share. */
-    public enum Tone {
-        FIRE(FireColors.FIRE, 0xFFDB80, 0xFF8524, 0xFF570F),
-        FROST(FireColors.FROST, 0xFFFFFF, 0x8CD9FF, 0x5CB3FF),
-        WIND(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675),
-        LIGHTNING(FireColors.LIGHTNING, 0xEDFCFF, 0x9CEBFF, 0x4CC3F8);
+    /**
+     * The colours that everything of one kind shares.
+     *
+     * @param palette of its sheets
+     * @param colors  of its sparks and lines
+     */
+    public record Tone(FireColors.Palette palette, int... colors) {
+        public static final Tone FIRE = new Tone(FireColors.FIRE, 0xFFDB80, 0xFF8524, 0xFF570F);
+        public static final Tone FROST = new Tone(FireColors.FROST, 0xFFFFFF, 0x8CD9FF, 0x5CB3FF);
+        public static final Tone WIND = new Tone(FireColors.WIND, 0xFFFFFF, 0xF0F6FA, 0xFFD675);
+        public static final Tone LIGHTNING = new Tone(FireColors.LIGHTNING, 0xEDFCFF, 0x9CEBFF, 0x4CC3F8);
 
-        final FireColors.Palette palette;
-        private final int[] colors;
-
-        Tone(FireColors.Palette palette, int... colors) {
-            this.palette = palette;
-            this.colors = colors;
-        }
-
-        int color(int i) {
+        public int color(int i) {
             return this.colors[Math.floorMod(i, this.colors.length)];
         }
     }
@@ -55,6 +52,8 @@ public final class Shapes {
     public static final int FIRE = 0xFF8524;
     public static final int HOT = 0xFFDB80;
     public static final Vec3 UP = new Vec3(0.0D, 1.0D, 0.0D);
+    /** Shorter than this a beam is not drawn. */
+    private static final double SHORTEST_BEAM = 0.2D;
 
     private Shapes() {
     }
@@ -522,5 +521,58 @@ public final class Shapes {
 
     public static Vec3 ahead(float yaw) {
         return Wielder.ahead(yaw);
+    }
+
+    // ---------------------------------------------------------------- a beam
+
+    /**
+     * A beam of ice: the frost that streams along it. {@link #frostBeamLight} belongs to it.
+     *
+     * @param own whether it begins right in front of the eyes, where it is thinner
+     */
+    public static void frostBeam(Canvas canvas, Vec3 from, Vec3 to, boolean own) {
+        Vec3 whole = to.subtract(from);
+        double length = whole.length();
+        if (length < SHORTEST_BEAM) {
+            return;
+        }
+        Vec3[] axes = across(whole.scale(1.0D / length));
+        for (int i = 0; i < 3; i++) {
+            double angle = i * Math.PI / 3.0D;
+            Vec3 side = axes[0].scale(Math.cos(angle)).add(axes[1].scale(Math.sin(angle)));
+            double near = 0.17D * (own ? 0.55D : 0.75D);
+            double wide = 0.17D * 1.45D * (0.9D + 0.1D * Math.sin(canvas.now() * 2.3D + i));
+            canvas.sheet(new Canvas.Edge(from.subtract(side.scale(near)), from.add(side.scale(near)), 0.0D, near * 2.0D, 1.0D),
+                    new Canvas.Edge(to.subtract(side.scale(wide)), to.add(side.scale(wide)), length, wide * 2.0D, 1.0D), i * 60.0D, 14.0D, true, FireColors.FROST);
+        }
+    }
+
+    /** The light of a beam of ice: lines that wind along it, and a glow at both of its ends. */
+    public static void frostBeamLight(Canvas canvas, Vec3 from, Vec3 to, boolean own) {
+        Vec3 whole = to.subtract(from);
+        double length = whole.length();
+        if (length < SHORTEST_BEAM) {
+            return;
+        }
+        Vec3 way = whole.scale(1.0D / length);
+        Vec3[] axes = across(way);
+        double now = canvas.now();
+        int count = Math.max(3, (int) Math.ceil(length * 2.2D));
+        for (int k = 0; k < 3; k++) {
+            Vec3[] points = new Vec3[count + 1];
+            for (int i = 0; i <= count; i++) {
+                double along = (double) i / count * length;
+                double angle = k * Mth.TWO_PI / 3.0D + along * 1.5D - now * 0.8D;
+                double radius = (0.2D + 0.015D * along) * Math.min(1.0D, along * 1.2D + 0.2D);
+                points[i] = from.add(way.scale(along)).add(axes[0].scale(Math.cos(angle) * radius)).add(axes[1].scale(Math.sin(angle) * radius));
+            }
+            canvas.ribbon(points, 0.016D, k == 0 ? PURE : 0xD6F3FA, 0.8D, false);
+        }
+        double end = 0.16D + 0.05D * Math.sin(now * 3.0D);
+        canvas.spot(to, end * 1.6D, 0xD6F3FA, 0.55D);
+        canvas.spot(to, end * 0.88D, PURE, 0.9D);
+        canvas.spot(from, own ? 0.05D : 0.13D, PURE, 0.8D);
+        canvas.glow(from, own ? 0.42D : 0.75D + 0.12D * Math.sin(now * 2.3D), COLD, 0.95D);
+        canvas.glow(to, 0.95D + 0.15D * Math.sin(now * 1.7D), COLD, 0.9D);
     }
 }
