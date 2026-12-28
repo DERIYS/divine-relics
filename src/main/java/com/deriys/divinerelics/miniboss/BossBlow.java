@@ -36,6 +36,7 @@ public final class BossBlow {
     };
     private Consumer<LivingEntity> whenParried = victim -> {
     };
+    private Predicate<LivingEntity> whom = victim -> true;
 
     private BossBlow(MiniBoss boss, double damage) {
         this.boss = boss;
@@ -88,6 +89,12 @@ public final class BossBlow {
         return this;
     }
 
+    /** Only these of all it reaches. It is asked last, so it may keep count of them: a blow that goes on for a while strikes everybody once. */
+    public BossBlow whom(Predicate<LivingEntity> whom) {
+        this.whom = whom;
+        return this;
+    }
+
     // ---------------------------------------------------------------- whom it reaches
 
     /**
@@ -133,7 +140,7 @@ public final class BossBlow {
         AABB box = new AABB(middle.x - radius, this.boss.getY() - SPARE_HEIGHT, middle.z - radius,
                 middle.x + radius, this.boss.getY() + this.boss.getBbHeight() + SPARE_HEIGHT, middle.z + radius);
         return this.boss.level.getEntitiesOfClass(LivingEntity.class, box, victim -> this.canStrike(victim)
-                && victim.position().subtract(middle).horizontalDistance() - victim.getBbWidth() / 2.0D <= radius && also.test(victim));
+                && victim.position().subtract(middle).horizontalDistance() - victim.getBbWidth() / 2.0D <= radius && also.test(victim) && this.whom.test(victim));
     }
 
     private boolean canStrike(LivingEntity victim) {
