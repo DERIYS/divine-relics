@@ -252,7 +252,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     /**
      * The same for any spear that comes along a line.
      *
-     * @param form a whole one goes right through
+     * @param form whether it still has to become short
      */
     public static Vec3 stick(LivingEntity target, StuckSpears spears, Vec3 from, Vec3 direction, float roll, StuckSpear.Form form) {
         AABB box = target.getBoundingBox();
@@ -270,7 +270,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         core = new Vec3(core.x, Mth.clamp(core.y, box.minY + height * CORE_MIN_HEIGHT, box.minY + height * CORE_MAX_HEIGHT), core.z);
         Vec3 entry = box.clip(core.subtract(direction.scale(16.0D)), core).orElse(core);
         // The tip goes in as far as the core, unless that would bury too much of the spear to still see it.
-        float depth = (float) (form == StuckSpear.Form.WHOLE ? 2.0D * entry.distanceTo(core) + StuckSpear.OUT_AT_THE_BACK : Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH));
+        float depth = (float) Mth.clamp(entry.distanceTo(core), MIN_STUCK_DEPTH, StuckSpear.MAX_DEPTH);
         float bodyYaw = target.yBodyRot * Mth.DEG_TO_RAD;
         spears.addSpear(entry.subtract(target.position()).yRot(bodyYaw), direction.yRot(bodyYaw), depth, roll, form);
         return entry;

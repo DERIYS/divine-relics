@@ -216,7 +216,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_iceBreaksGrass` | The ice breaks grass, ferns and flowers where it grows, but neither crops nor saplings, and nothing beyond it. Whoever may not break blocks does not break them with ice either. | RU-24 |
 | ✔ | `runicAttacks_iceFallsWithItsGround` | If the blocks under the ice are broken, it falls onto the ones below and breaks the grass there, and its spikes explode there under whoever steps on them. | RU-24 |
 | ✔ | `runicAttacks_theBlizzardRagesAllAround` | The Breath of Thamur hurts everybody around, also behind the player, and its last gust throws them back. | RU-14 |
-| ✔ | `runicAttacks_theChargeRunsSomebodyThrough` | The Huldra Charge takes the player to the first enemy in the way. The spear goes right through and stays, and the player is free at once. | RU-5 RU-15 RU-17 |
+| ✔ | `runicAttacks_theChargeRunsSomebodyThrough` | The Huldra Charge takes the player to the first enemy in the way. The spear stays in them, short from the first moment, and the player is free at once. | RU-5 RU-15 RU-17 |
 | ✔ | `runicAttacks_theDeadDropTheirSpears` | If a runic attack kills somebody, its spear stays in the body until that vanishes. Then it stands in the ground there and can still explode. | RU-17 |
 | ✔ | `runicAttacks_allSpearsExplodeInTheDying` | If the first of several spears kills their victim, all the others explode in the dying body as well. None of them is left over. | RU-17 |
 | ✔ | `runicAttacks_aShieldStopsTheCharge` | A raised shield stops the charge, and the spear with it. | RU-15 |
