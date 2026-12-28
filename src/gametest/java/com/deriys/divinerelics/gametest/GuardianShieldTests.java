@@ -507,8 +507,10 @@ public class GuardianShieldTests {
         arena.after(ONLY_BLOCKING + 16, () -> {
             arena.expect(evoker.getHealth() < evoker.getMaxHealth(), "Set-up: the fangs should be parried as well");
             List<Integer> all = Stream.of(parrying.getId(), bewitched.getId()).sorted().toList();
-            for (TestPlayer player : new TestPlayer[]{parrying, blocking, bewitched, onlooker}) {
-                List<Integer> parries = player.messages(ShieldParryS2CPacket.class).stream().map(ShieldParryS2CPacket::playerId).sorted().toList();
+            List<TestPlayer> four = List.of(parrying, blocking, bewitched, onlooker);
+            List<Integer> here = four.stream().map(TestPlayer::getId).toList(); // they can also see somebody parry in the arena next door
+            for (TestPlayer player : four) {
+                List<Integer> parries = player.messages(ShieldParryS2CPacket.class).stream().map(ShieldParryS2CPacket::playerId).filter(here::contains).sorted().toList();
                 arena.expect(parries.equals(all), player.getScoreboardName() + " should be told once about the parries of the players " + all + ", but was told about " + parries);
             }
             arena.succeed();
