@@ -13,6 +13,7 @@ import com.deriys.divinerelics.miniboss.MiniBoss;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -27,6 +28,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.stream.IntStream;
 
 /** What all four mini bosses have in common. What only one of them does is in a class of its own. */
 @GameTestHolder("divinerelics")
@@ -230,6 +232,32 @@ public class MiniBossTests {
                 arena.expectNear(screen.entity().position().distanceTo(landed[0]), 0.0D, slides, "how far it slid on the screen after its leap");
                 arena.succeed();
             });
+        });
+    }
+
+    /**
+     * WHAT: A mini boss that stands and turns after its enemy strikes the way one sees it standing.
+     * WHY: MB-5.
+     * HOW: A Traveller who may not attack yet stands right before a husk, which then goes round to his side. When he has turned after it, the direction of
+     * his blows must be that of his body.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBoss_strikesTheWayItStands(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = arena.spawn(DREntityTypes.TRAVELLER.get(), 0, 0, 0);
+        CompoundTag tag = boss.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        tag.putIntArray("Pauses", IntStream.generate(() -> 400).limit(boss.getMoves().size()).toArray());
+        boss.load(tag);
+        boss.targetSelector.removeAllGoals();
+        Husk husk = arena.dummy(0, 0, 1.1, 100);
+        boss.setTarget(husk);
+        arena.after(10, () -> husk.moveTo(arena.at(1.1, 0, 0)));
+        arena.after(60, () -> {
+            arena.expect(boss.getMove() == null, "he attacks although he may not");
+            arena.expectNear(Mth.wrapDegrees(boss.yBodyRot + 90.0F), 0.0D, 30.0D, "how far his body is from facing the husk");
+            arena.expectNear(Mth.wrapDegrees(boss.getYRot() - boss.yBodyRot), 0.0D, 2.0D, "how far the way he strikes is from the way he stands");
+            arena.succeed();
         });
     }
 
