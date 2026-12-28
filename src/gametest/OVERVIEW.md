@@ -1,6 +1,6 @@
 # All arena tests
 
-500 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+501 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -23,7 +23,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 15 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 20 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 17 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 30 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 31 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -521,6 +521,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiHunt_spitsInASmallRoom` | Also in a small room, where it cannot get away far, it spits at whoever stands too high. | DK-11 |
 | ✔ | `drekiHunt_spitsOutOfTheWater` | Whoever stands on a pier above it while it swims is spat at as well. | DK-11, DK-12 |
 | ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
+| ✔ | `dreki_isFrozenByAThrownAxe` | A thrown Leviathan Axe freezes it, wherever it hits. | LA-3, DK-2 |
 
 ## Draugr
 

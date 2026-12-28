@@ -9,9 +9,9 @@ decisions. All tests are listed in [OVERVIEW.md](OVERVIEW.md).
 
 | | |
 |---|---|
-| Tests | 500, in 24 classes |
+| Tests | 501, in 24 classes |
 | Promises covered | 279 of 290. Missing: LA-9, the axe's return speed setting, because settings are only read when the game starts, and RU-6, how calm the body stays, because that is up to the player's own game (RunicMotionTest and PlayerPoseTest check it). Also MB-4: how long every move lasts (BossMovesTest compares it with the animations). Also GS-11: how the shield unfolds and parries (ShieldSignalsTest, ShieldMovesTest, ShieldPartsTest, ShieldInFrontTest). Also GS-13: the fall behind the shield (ShieldFallTest). Also DS-12: the thrust as one sees it (SpearPoseTest, OwnSpearTest). Also DS-14: the spear in the hand (SpearInHandTest). Also MO-10: the pose with the fork (ForkPoseTest, ForkGlowTest). Also SO-1: how sounds in stereo fade (StereoSoundsTest). Also SO-2: the same. Also SO-3: the same |
-| As intended | all 500 |
+| As intended | all 501 |
 | Known mismatches | none |
 
 None of this is part of the released mod file.

@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.bounce.Bounce;
 import com.deriys.divinerelics.bounce.HammerBounce;
 import com.deriys.divinerelics.bounce.WeaponPose;
@@ -383,7 +384,7 @@ public class ThrownMjolnir extends ReturningWeapon {
         Vec3 movement = this.getDeltaMovement();
         ImpactBurst.send(this.level, DRParticles.THUNDER_BURST.get(), entity.getBoundingBox().clip(this.position(), this.position().add(movement)).orElse(this.position()), movement.reverse());
         double damage = DivineRelicsCommonConfig.THROWN_MJOLNIR_DAMAGE.get();
-        if (entity instanceof LivingEntity hitEntity) {
+        if (BladesTargets.whole(entity) instanceof LivingEntity hitEntity) {
             damage += EnchantmentHelper.getDamageBonus(this.weapon, hitEntity.getMobType());
         }
 
@@ -423,7 +424,7 @@ public class ThrownMjolnir extends ReturningWeapon {
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }
-            if (entity instanceof LivingEntity livingEntityHit) {
+            if (BladesTargets.whole(entity) instanceof LivingEntity livingEntityHit) {
                 if (owner instanceof LivingEntity) {
                     EnchantmentHelper.doPostHurtEffects(livingEntityHit, owner);
                     EnchantmentHelper.doPostDamageEffects((LivingEntity)owner, livingEntityHit);

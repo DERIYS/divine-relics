@@ -51,6 +51,11 @@ public final class BladesTargets {
                 && !(target instanceof Player other && !player.canHarmPlayer(other));
     }
 
+    /** The whole creature: a large one, such as a dragon or the Dreki, is hit at one of its parts, which is no creature itself. */
+    public static Entity whole(Entity hit) {
+        return hit instanceof PartEntity<?> part ? part.getParent() : hit;
+    }
+
     /** Thor, golems, and everything else that is large and heavy. */
     public static boolean isHeavy(LivingEntity target) {
         if (target.getType().is(DRTags.EntityTypes.TOO_HEAVY_TO_PULL)) {
@@ -138,7 +143,7 @@ public final class BladesTargets {
         double nearest = wall.getType() == HitResult.Type.MISS ? reach + 0.5D : wall.getLocation().distanceTo(eye);
         LivingEntity best = null;
         for (Entity entity : player.level.getEntities(player, player.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0D + margin), other -> true)) {
-            Entity whole = entity instanceof PartEntity<?> part ? part.getParent() : entity;
+            Entity whole = whole(entity);
             AABB box = entity.getBoundingBox().inflate(margin);
             boolean behind = box.contains(eye) && !entity.getBoundingBox().contains(eye) && box.getCenter().subtract(eye).dot(look) <= 0.0D; // they only stand close by
             double distance = behind ? Double.POSITIVE_INFINITY : box.contains(eye) ? 0.0D : box.clip(eye, end).map(eye::distanceTo).orElse(Double.POSITIVE_INFINITY);

@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.leviathan;
 
+import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.bounce.AxeBounce;
 import com.deriys.divinerelics.bounce.Bounce;
 import com.deriys.divinerelics.bounce.WeaponPose;
@@ -315,8 +316,9 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
 
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity entity = hitResult.getEntity();
+        Entity whole = BladesTargets.whole(entity);
         double damage = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get();
-        if (entity instanceof LivingEntity hitEntity) {
+        if (whole instanceof LivingEntity hitEntity) {
             damage += EnchantmentHelper.getDamageBonus(this.weapon, hitEntity.getMobType());
         }
 
@@ -331,13 +333,13 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             if (owner instanceof Player player) {
                 player.getCooldowns().addCooldown(this.weapon.getItem(), this.COOLDOWN);
             }
-            if (entity instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
+            if (whole instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 livingEntity.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
             }
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }
-            if (entity instanceof LivingEntity livingEntityHit) {
+            if (whole instanceof LivingEntity livingEntityHit) {
                 if (owner instanceof LivingEntity) {
                     EnchantmentHelper.doPostHurtEffects(livingEntityHit, owner);
                     EnchantmentHelper.doPostDamageEffects((LivingEntity)owner, livingEntityHit);

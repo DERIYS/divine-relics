@@ -887,4 +887,24 @@ public class DrekiTests {
             arena.succeed();
         });
     }
+
+    /**
+     * WHAT: A thrown Leviathan Axe freezes it, wherever it hits.
+     * WHY: LA-3, DK-2.
+     * HOW: The Dreki looks at a player, who throws the axe at its head, which is a part of its own. The cold belongs to the whole Dreki.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 150)
+    public static void dreki_isFrozenByAThrownAxe(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki dreki = still(arena);
+        TestPlayer player = arena.player("Thrower", 0, 0, Z + 14);
+        player.hold(DRItems.LEVIATHAN_AXE.get());
+        arena.after(5, () -> {
+            player.face(part(dreki, Place.HEAD).getBoundingBox().getCenter());
+            player.holdRightClickFor(25, () -> arena.when(() -> dreki.getHealth() < dreki.getMaxHealth(), () -> {
+                arena.expect(dreki.getTicksFrozen() > 0, "the axe hurt the Dreki at its head but did not freeze it");
+                arena.succeed();
+            }));
+        });
+    }
 }
