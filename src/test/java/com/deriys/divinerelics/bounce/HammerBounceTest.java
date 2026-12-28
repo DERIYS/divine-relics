@@ -48,18 +48,34 @@ class HammerBounceTest {
     }
 
     @Test
-    void leavesAtOnceAlmostStopsAtTheTopAndFallsLikeABolt() {
+    void leavesAtOnceHangsAtTheTopAndFallsFasterAndFaster() {
         everyThrow((bounce, i) -> {
             assertEquals(0, bounce.hold(), "It should not wait where it hit");
             assertTrue(speed(bounce, 0.0D) > 0.5D && speed(bounce, 0.25D) > 0.5D, "Throw " + i + " should come off quickly, but starts with " + speed(bounce, 0.0D));
-            double slowest = Double.MAX_VALUE;
+            double hangs = 0.0D;
             for (double age = 0.0D; age < bounce.duration() - 0.25D; age += 0.25D) {
-                slowest = Math.min(slowest, speed(bounce, age));
+                hangs += speed(bounce, age) < 0.2D ? 0.25D : 0.0D;
             }
             double last = speed(bounce, bounce.duration() - 0.25D);
-            assertTrue(slowest < 0.15D, "Throw " + i + " should almost stand still at the top, but its slowest moment is " + slowest);
-            assertTrue(last > 1.1D && last > 1.2D * speed(bounce, 0.0D), "Throw " + i + " should fall faster than it rose, speeds " + speed(bounce, 0.0D) + ", " + last);
-            assertTrue(bounce.duration() > 11.0D && bounce.duration() < 22.0D, "Throw " + i + " takes " + bounce.duration() + " ticks");
+            assertTrue(hangs > 8.0D, "Throw " + i + " should hang at the top for a while, but does so for " + hangs + " ticks");
+            assertTrue(last > 0.6D && last < 1.4D, "Throw " + i + " should fall faster and faster, but not so fast that nobody sees it: " + last);
+            assertTrue(bounce.duration() > 21.0D && bounce.duration() < 34.0D, "Throw " + i + " takes " + bounce.duration() + " ticks");
+        });
+    }
+
+    @Test
+    void spinsUntilItFalls() {
+        everyThrow((bounce, i) -> {
+            float turned = bounce.pose(bounce.duration() - 0.001D).angle() - bounce.pose(0.0D).angle();
+            assertTrue(Math.abs(turned) > 360.0F, "Throw " + i + " should turn more than once, but turns by " + turned + " degrees");
+            double top = bounce.duration() - 1.0D;
+            while (bounce.heavy(top - 0.5D).y > bounce.heavy(top).y) {
+                top -= 0.5D;
+            }
+            for (double age = 0.0D; age < top; age++) {
+                double turn = Math.abs(bounce.pose(age + 1.0D).angle() - bounce.pose(age).angle());
+                assertTrue(turn > 10.0D && turn < 70.0D, "Throw " + i + " should spin all the time until it falls, but turns by " + turn + " degrees in tick " + age);
+            }
         });
     }
 

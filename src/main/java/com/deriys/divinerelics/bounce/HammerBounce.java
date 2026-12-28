@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 
 /**
- * How Mjölnir leaves a block it was thrown at, in the moment in which it hits: its own thunder throws it up, slower and slower, with half a
- * somersault. Almost still at the top, it gathers lightning. Then it falls like a bolt, head first, and stands on the ground.
+ * How Mjölnir leaves a block it was thrown at, in the moment in which it hits: its own thunder throws it up, slower and slower. It hangs at the
+ * top for a while, spins there and gathers lightning. Then it straightens up, falls head first and stands on the ground.
  * <p>
  * The heavy point in the middle of its head follows this way and everything else turns around it. It was made in the demonstration
  * (blockbench/remodel/hammer_bounce).
@@ -33,6 +33,10 @@ public final class HammerBounce implements Bounce {
     private static final double HEADROOM = 1.0D;
     /** Less than this it does not rise at all, but falls at once: it would only seem to hang there. */
     private static final double LEAST_RISE = 0.5D;
+    /** From this height on it hangs at the top for the whole time, and there is time for one more somersault. */
+    private static final double FULL_RISE = 1.5D;
+    /** How long it hangs at the top, in ticks. */
+    private static final double HANG = 9.0D;
     /** Half the thickness of the head, for the walls on the way. */
     private static final double HEAD = 0.24D;
     /** Seen from the point that the entity stands for, along the handle: the heavy point, the ridge of the head and the end of the handle. */
@@ -74,8 +78,11 @@ public final class HammerBounce implements Bounce {
     private final Vec3 from;
     private final Vec3 to;
     private final double top;
+    /** How long it takes to get to the top and hang there, and how long to fall, in ticks. */
     private final double up;
     private final double down;
+    /** How much slower it gets on its way up: the longer it hangs at the top, the more, so that it always leaves the block at the same speed. */
+    private final double slowing;
     /** How slowly the fall begins: from the top of a high bounce it does so gently, right under a ceiling it falls at once. */
     private final double ease;
     /** How far it turns, in degrees. */
@@ -91,15 +98,17 @@ public final class HammerBounce implements Bounce {
         this.from = start.point(0.0D, HEAVY);
         this.to = still.point(0.0D, HEAVY);
         double rise = Math.max(0.0D, top - this.from.y);
-        this.up = 9.6D * Math.sqrt(rise / 2.7D) * hurryUp;
-        this.down = Math.max(3.4D, 2.9D * Math.sqrt(Math.max(0.2D, top - this.to.y)) * hurryDown);
-        this.ease = Mth.clampedLerp(1.4D, 2.7D, rise / 1.5D);
+        double climb = 9.6D * Math.sqrt(rise / 2.7D) * hurryUp;
+        this.up = climb + Mth.clampedLerp(0.0D, HANG, rise / FULL_RISE) * hurryUp;
+        this.slowing = climb > 0.0D ? 2.5D * this.up / climb : 1.0D;
+        this.down = Math.max(4.5D, 4.6D * Math.sqrt(Math.max(0.2D, top - this.to.y)) * hurryDown);
+        this.ease = Mth.clampedLerp(1.4D, 2.2D, rise / FULL_RISE);
         // Backwards: the blow throws its head up and back. Without room to rise, right under a ceiling, it takes the shorter way.
         double turn = Mth.positiveModulo(still.angle() - start.angle(), 360.0F);
         if (turn < 150.0D) {
             turn += 360.0D;
         }
-        this.turn = rise < LEAST_RISE && turn > 200.0D ? turn - 360.0D : turn;
+        this.turn = rise >= FULL_RISE ? turn + 360.0D : rise < LEAST_RISE && turn > 200.0D ? turn - 360.0D : turn;
     }
 
     /**
@@ -189,7 +198,7 @@ public final class HammerBounce implements Bounce {
     /** The heavy point after {@code age} ticks. */
     Vec3 heavy(double age) {
         double along = 1.0D - Math.pow(1.0D - Mth.clamp(age / (this.up + 0.4D * this.down), 0.0D, 1.0D), 2.3D);
-        double high = age < this.up ? Mth.lerp(1.0D - Math.pow(1.0D - Math.max(0.0D, age / this.up), 2.5D), this.from.y, this.top)
+        double high = age < this.up ? Mth.lerp(1.0D - Math.pow(1.0D - Math.max(0.0D, age / this.up), this.slowing), this.from.y, this.top)
                 : Mth.lerp(Math.pow(Math.min(1.0D, (age - this.up) / this.down), this.ease), this.top, this.to.y);
         return new Vec3(Mth.lerp(along, this.from.x, this.to.x), high, Mth.lerp(along, this.from.z, this.to.z));
     }
@@ -205,7 +214,7 @@ public final class HammerBounce implements Bounce {
         double turned = Mth.clamp(age / (this.up + 0.55D * this.down), 0.0D, 1.0D);
         float yaw = this.start.yaw() + Mth.wrapDegrees(this.still.yaw() - this.start.yaw()) * AxeBounce.smooth(age / Math.max(3.0D, this.up));
         float lean = (float) (this.lean * Math.sin(Math.PI * turned));
-        float angle = (float) (this.start.angle() + this.turn * (1.0D - Math.pow(1.0D - turned, 2.1D)));
+        float angle = (float) (this.start.angle() + this.turn * (1.0D - Math.pow(1.0D - turned, 1.6D)));
         return new WeaponPose(this.heavy(age).subtract(WeaponPose.turn(yaw, lean, angle, 0.0D, 0.0D, HEAVY)), yaw, lean, angle, 0.0F);
     }
 
@@ -227,7 +236,7 @@ public final class HammerBounce implements Bounce {
         return 0.3F + 0.7F * AxeBounce.smooth((age - 0.45D * this.up) / Math.max(1.5D, 0.55D * this.up)) * AxeBounce.smooth((this.duration() + 1.0D - age) / 1.5D);
     }
 
-    /** Whether it falls like a bolt by now. */
+    /** Whether it falls head first by now. */
     public boolean isFalling(double age) {
         return age > this.up + 0.45D * this.down;
     }

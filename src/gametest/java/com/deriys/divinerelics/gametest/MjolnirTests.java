@@ -313,7 +313,7 @@ public class MjolnirTests {
 
     /**
      * WHAT: A block does not stop the thrown hammer: after the explosion it bounces off. It leaves in the moment in which it hits, without a
-     * pause, gets slower and slower on its way up, falls like a bolt and stands on the ground on its head. The owner sees all of that, without
+     * pause, gets slower and slower on its way up, hangs at the top for a while, falls and stands on the ground on its head. The owner sees all of that, without
      * jumps, and it is no second blow.
      * WHY: MJ-31 (Decision).
      * HOW: Six hammers are thrown at the ground, at walls of dirt, obsidian and bedrock, up against a ceiling, and through a husk at a wall. The test follows
@@ -349,7 +349,8 @@ public class MjolnirTests {
                 double rise = bounce.highest - arena.relative(target).y;
                 arena.expect(where.equals("ceiling") || rise > 1.8D, who + " should bounce up, but gets only " + round(rise) + " blocks higher");
                 arena.expect(bounce.longestPause < 0.5D, who + " should come off at once, but stands still for " + bounce.longestPause + " ticks");
-                arena.expect(bounce.ticks > 7 && bounce.ticks < 26, who + " should land after less than a second, but took " + bounce.ticks + " ticks");
+                boolean room = !where.equals("ceiling");
+                arena.expect(bounce.ticks > (room ? 21 : 7) && bounce.ticks < (room ? 38 : 26), who + " should " + (room ? "stay in the air for more than a second" : "fall at once") + ", but took " + bounce.ticks + " ticks");
                 arena.expect(bounce.ticksShown > bounce.ticks - 3, "The whole bounce should be seen on a screen " + behind + " ticks behind, but at the " + where + " only " + bounce.ticksShown + " of " + bounce.ticks + " ticks of it were");
                 arena.expect(bounce.farthestJump < 0.4D, who + " should move smoothly on the screen, but jumps by " + bounce.farthestJump + " blocks: " + bounce.jumps);
                 arena.expect(behind < 0 || bounce.farthestFromServer < 1.2D, "Client and server should agree where it is, but at the " + where + " they are " + bounce.farthestFromServer + " blocks apart");
@@ -433,13 +434,13 @@ public class MjolnirTests {
     /**
      * WHAT: The hammer can be called back at any moment of the bounce, and flies off from there without a jump.
      * WHY: MJ-3, MJ-31 (Guide, Decision).
-     * HOW: Four players throw at walls and call their hammers 1, 5, 10 and 14 ticks after the hit. The test follows them on their screens.
+     * HOW: Four players throw at walls and call their hammers 1, 8, 15 and 22 ticks after the hit. The test follows them on their screens.
      */
     @GameTest(template = Arena.LARGE, batch = ON_SCREENS, timeoutTicks = 200)
     public static void mjolnir_canBeCalledInTheMiddleOfABounce(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         int[] back = {0};
-        int[] moments = {1, 5, 10, 14};
+        int[] moments = {1, 8, 15, 22};
         for (int i = 0; i < moments.length; i++) {
             int x = -12 + 8 * i;
             int moment = moments[i];
@@ -765,7 +766,7 @@ public class MjolnirTests {
         Arena arena = Arena.of(helper);
         TestPlayer owner = arena.player("owner", 0, 0, -15);
         backstop(arena, 0);
-        throwAt(arena, owner, arena.at(0, 1, 17), () -> arena.after(40, () -> {
+        throwAt(arena, owner, arena.at(0, 1, 17), () -> onceItLies(arena, owner, () -> arena.after(40, () -> {
             arena.expect(hammersOf(owner) == 0 && flying(arena).size() == 1, "The thrown hammer should wait for its owner's call");
             owner.rightClickWithEmptyHand();
             arena.after(60, () -> {
@@ -773,7 +774,7 @@ public class MjolnirTests {
                 arena.expect(flying(arena).isEmpty(), "There should not be a second hammer in the arena");
                 arena.succeed();
             });
-        }));
+        })));
     }
 
     /**
@@ -864,7 +865,7 @@ public class MjolnirTests {
         Arena arena = Arena.of(helper);
         TestPlayer owner = arena.player("owner", 0, 0, -8);
         backstop(arena, 0);
-        throwAt(arena, owner, arena.at(0, 1.6, 17), () -> arena.after(30, () -> {
+        throwAt(arena, owner, arena.at(0, 1.6, 17), () -> onceItLies(arena, owner, () -> {
             WayBack<ThrownMjolnir> wayBack = WayBack.watch(arena, owner, hammerOf(arena, owner));
             owner.rightClickWithEmptyHand();
             arena.after(50, () -> {
@@ -892,7 +893,7 @@ public class MjolnirTests {
         backstop(arena, -8);
         backstop(arena, 8);
         throwAt(arena, early, arena.at(-8, 1.6, 17), () -> arena.after(3, early::rightClickWithEmptyHand));
-        throwAt(arena, runner, arena.at(8, 1.6, 17), () -> arena.after(30, () -> {
+        throwAt(arena, runner, arena.at(8, 1.6, 17), () -> onceItLies(arena, runner, () -> {
             runner.rightClickWithEmptyHand();
             for (int tick = 1; tick <= 15; tick++) {
                 arena.after(tick, () -> runner.setPos(runner.position().add(-0.28D, 0.0D, 0.1D)));
@@ -957,7 +958,7 @@ public class MjolnirTests {
         TestPlayer owner = arena.player("owner", 0, 0, -15);
         backstop(arena, 0);
         List<Float> blows = new ArrayList<>();
-        throwAt(arena, owner, arena.at(0, 1, 17), () -> arena.after(30, () -> {
+        throwAt(arena, owner, arena.at(0, 1, 17), () -> onceItLies(arena, owner, () -> {
             layDown(arena, owner, 0, 16);
             Husk inTheWay = witness(arena, 0, 14, blows);
             Husk beside = target(arena, 10, 0, -6); // out of reach of the lightning around the husk in the way
@@ -995,7 +996,7 @@ public class MjolnirTests {
         }
         List<Float> blows = new ArrayList<>();
         witness(arena, 2.5, 0, blows);
-        throwAt(arena, owner, arena.at(0, 1.4, 4), () -> arena.after(40, () -> {
+        throwAt(arena, owner, arena.at(0, 1.4, 4), () -> onceItLies(arena, owner, () -> {
             long hit = crowd.stream().filter(husk -> husk.getHealth() < 200).count();
             arena.expect(hit == 5, "The hammer should have hit all five husks in its path, but hit " + hit);
             arena.expect(blows.size() == 1, "On the way out the bystander should be struck once, but was struck " + blows.size() + " times");
@@ -1894,7 +1895,7 @@ public class MjolnirTests {
         TestPlayer owner = arena.player("owner", 0, 0, -10);
         TestPlayer other = arena.player("other", 10, 0, -10);
         owner.setGameMode(GameType.CREATIVE);
-        throwAt(arena, owner, arena.at(0, 0, 5), () -> arena.after(20, () -> {
+        throwAt(arena, owner, arena.at(0, 0, 5), () -> onceItLies(arena, owner, () -> {
             arena.expect(hammersOf(owner) == 1, "In creative mode the hammer should stay in the hand");
             arena.expect(flying(arena).size() == 1, "The thrown copy should be out there");
             Vec3 copy = hammerPlace(arena, true);
@@ -2012,6 +2013,11 @@ public class MjolnirTests {
     /** The same until half a second after it has landed. */
     private static void followBounce(Arena arena, TestPlayer owner, int behind, Consumer<BounceWatch<ThrownMjolnir>> afterLanding) {
         watch(arena, owner, behind, bounce -> arena.when(() -> bounce.landed, () -> arena.after(10, () -> afterLanding.accept(bounce))));
+    }
+
+    /** As soon as the thrown hammer has come down after its bounce. */
+    private static void onceItLies(Arena arena, TestPlayer owner, Runnable then) {
+        arena.when(() -> hammerOf(arena, owner) != null && hammerOf(arena, owner).isStuck(), then);
     }
 
     /** Every bounce ends somewhere else. For tests about the way back, this puts the hammer where that way leads through the right place. */
@@ -2136,7 +2142,7 @@ public class MjolnirTests {
         backstop(arena, -8);
         backstop(arena, 8);
         throwAt(arena, first, arena.at(-8, 0, 12), () -> { });
-        throwAt(arena, second, arena.at(8, 0, 12), () -> arena.after(20, () -> {
+        throwAt(arena, second, arena.at(8, 0, 12), () -> onceItLies(arena, first, () -> {
             second.rightClickWithEmptyHand();
             arena.after(2, () -> {
                 arena.expect(hammersOf(first) + hammersOf(second) == 0 && flying(arena).size() == 2, "Both hammers should be out at this moment");
