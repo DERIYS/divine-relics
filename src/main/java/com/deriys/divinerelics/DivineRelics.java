@@ -18,6 +18,7 @@ import com.electronwill.nightconfig.core.io.ParsingException;
 import com.electronwill.nightconfig.core.io.ParsingMode;
 import com.electronwill.nightconfig.toml.TomlParser;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -100,6 +101,7 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.HATEFUL.get(), HatefulRenderer::new);
                 EntityRenderers.register(DREntityTypes.TRAVELLER.get(), TravellerRenderer::new);
                 EntityRenderers.register(DREntityTypes.FROST_ANCIENT.get(), FrostAncientRenderer::new);
+                EntityRenderers.register(DREntityTypes.ICE_MISSILE.get(), NoopRenderer::new); // see IceMissileView
                 EntityRenderers.register(DREntityTypes.DREKI.get(), DrekiRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);

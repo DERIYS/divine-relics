@@ -400,7 +400,21 @@ Her attacks are not built yet.
 
 ## The Frost Ancient
 
-His attacks are not built yet.
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `frostAncientCore_onlyOpenItCanBeHurt` | Only his open core can really be hurt: blows on stone do little, and his core is only met from in front. | FA-2, FA-3 |
+| ✔ | `frostAncientCore_arrowsBounceOffStone` | Arrows bounce off stone, but not off his open core. | FA-2, FA-3 |
+| ✔ | `frostAncientCore_staggersWhenItHasLostEnough` | When his core has lost 60 health he staggers. Blows on stone do not count, nor do those while he staggers. The count is saved with him. | FA-4 |
+| ✔ | `frostAncientBurst_throwsAwayAndFreezes` | The core burst hurts everybody within 4 blocks, throws them away and freezes them solid, also behind a shield. | FA-5, MB-5, MB-6 |
+| ✔ | `frostAncientBurst_answersWhoStaysClose` | The core burst is his answer to somebody who stays close, and to nobody else. | FA-5 |
+| ✔ | `frostAncientBeam_runsFromHisRightToHisLeft` | The beam runs from his right to his left where his chest points and hurts whoever it passes, one after the other, but not behind a wall. | FA-6, MB-3, MB-7 |
+| ✔ | `frostAncientBeam_isHeldByAShield` | The beam follows its enemy more slowly than one walks. A shield holds it but is pushed back. | FA-6 |
+| ✔ | `frostAncientIce_chillsAndMelts` | His ice makes whoever stands on it slow. It melts and changes no block. | FA-10, FA-11 |
+| ✔ | `frostAncientMissiles_flyToWhereOneWas` | Both lumps of ice fly to where their enemy was when they left him. Whoever stands still takes both, whoever steps aside none. | FA-7 |
+| ✔ | `frostAncientMissiles_areStoppedByAShield` | A shield stops the lumps of ice. | FA-7, MB-6 |
+| ✔ | `frostAncientMissiles_canBeStruckBack` | Whoever strikes a lump of ice sends it back into his core. | FA-8 |
+| ✔ | `frostAncientSmash_thenColdBurstsOut` | The arm smash strikes in front of him, and a moment later cold bursts out between his arms. | FA-9, MB-3, MB-5 |
+| ✔ | `frostAncientSmash_forcesAShieldDown` | A shield stops his arm but is forced down, and does not help against the burst. | FA-9, MB-6 |
 
 ## The Dreki
 

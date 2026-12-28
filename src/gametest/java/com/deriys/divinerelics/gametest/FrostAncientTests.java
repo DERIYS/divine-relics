@@ -1,0 +1,494 @@
+package com.deriys.divinerelics.gametest;
+
+import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncientMoves;
+import com.deriys.divinerelics.miniboss.frostancient.FrostBeam;
+import com.deriys.divinerelics.miniboss.frostancient.IceMissile;
+import com.deriys.divinerelics.runic.Frozen;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
+
+/** The Frost Ancient's attacks and his weak spot. What he shares with the other mini bosses is in {@link MiniBossTests}. */
+@GameTestHolder("divinerelics")
+@PrefixGameTestTemplate(false)
+public class FrostAncientTests {
+    /** What 20 damage leave of themselves on stone: a quarter, and of that what 14 armor let through. */
+    private static final double ON_STONE = 2.7D;
+
+    /** He stands at (0, -8) and looks south, so his right is west. */
+    private static FrostAncient ancient(Arena arena) {
+        return MiniBossTests.still(arena, DREntityTypes.FROST_ANCIENT.get(), 0, -8);
+    }
+
+    /** A player strikes him with 20 damage from where they stand. */
+    private static double struck(FrostAncient ancient, TestPlayer player) {
+        float before = ancient.getHealth();
+        ancient.invulnerableTime = 0;
+        ancient.hurt(DamageSource.playerAttack(player), 20.0F);
+        return before - ancient.getHealth();
+    }
+
+    private static void shoot(Arena arena, TestPlayer player, FrostAncient ancient) {
+        Arrow arrow = new Arrow(arena.level(), player);
+        Vec3 from = arena.at(0, 2.0D, -3);
+        arrow.moveTo(from.x, from.y, from.z);
+        arrow.setBaseDamage(4.0D);
+        arrow.setDeltaMovement(0.0D, 0.05D, -2.5D);
+        ancient.invulnerableTime = 0;
+        arena.add(arrow);
+    }
+
+    // ---------------------------------------------------------------- his weak spot
+
+    /**
+     * WHAT: Only his open core can really be hurt: blows on stone do little, and his core is only met from in front.
+     * WHY: FA-2, FA-3.
+     * HOW: A player strikes him with 20 damage while he stands, then from in front and from behind while his chest hangs open.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientCore_onlyOpenItCanBeHurt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer front = arena.player("Front", 0, 0, -5.5);
+        TestPlayer behind = arena.player("Behind", 0, 0, -10.5);
+        arena.after(2, () -> {
+            arena.expectNear(struck(ancient, front), ON_STONE, 0.2D, "damage of a blow on his closed chest");
+            ancient.begin(ancient.findMove(BossMove.STAGGER), null);
+        });
+        arena.after(20, () -> {
+            arena.expectNear(struck(ancient, front), 20.0D, 0.1D, "damage of a blow into his open core");
+            arena.expectNear(struck(ancient, behind), ON_STONE, 0.2D, "damage of a blow on his back");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Arrows bounce off stone, but not off his open core.
+     * WHY: FA-2, FA-3.
+     * HOW: A real arrow flies at his chest while he stands, and one while it hangs open.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientCore_arrowsBounceOffStone(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Archer", 4, 0, 4);
+        arena.after(2, () -> shoot(arena, player, ancient));
+        arena.after(14, () -> {
+            arena.expectNear(ancient.getHealth(), 300.0D, 0.01D, "his health after an arrow against stone");
+            arena.find(Arrow.class).forEach(Arrow::discard);
+            ancient.begin(ancient.findMove(BossMove.STAGGER), null);
+        });
+        arena.after(26, () -> shoot(arena, player, ancient));
+        arena.after(40, () -> {
+            arena.expect(ancient.getHealth() < 295.0F, "an arrow into his open core took only " + (300.0F - ancient.getHealth()));
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: When his core has lost 60 health he staggers. Blows on stone do not count, nor do those while he staggers. The count is saved with him.
+     * WHY: FA-4.
+     * HOW: He is struck in the middle of his beam: twice, then he is saved and loaded again, and the third blow must throw him out of the beam. Four more
+     * while he staggers must not begin it again.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientCore_staggersWhenItHasLostEnough(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Fighter", 0, 0, -5.8);
+        arena.after(1, () -> {
+            for (int i = 0; i < 20; i++) {
+                struck(ancient, player);
+            }
+            arena.expect(ancient.getMove() == null, "blows on stone made him stagger");
+            ancient.begin(FrostAncientMoves.BEAM, null);
+        });
+        arena.after(20, () -> {
+            struck(ancient, player);
+            struck(ancient, player);
+            arena.expect(ancient.isDoing("beam"), "he staggers after two blows into his core");
+            CompoundTag saved = ancient.saveWithoutId(new CompoundTag());
+            ancient.discard();
+            FrostAncient again = DREntityTypes.FROST_ANCIENT.get().create(arena.level());
+            again.load(saved);
+            again.setUUID(UUID.randomUUID());
+            again.goalSelector.removeAllGoals();
+            again.targetSelector.removeAllGoals();
+            arena.add(again);
+            arena.after(2, () -> {
+                arena.expect(again.isDoing("beam"), "loaded again he does not go on with his beam");
+                struck(again, player);
+                arena.expect(again.isDoing(BossMove.STAGGER), "he does not stagger after three blows into his core");
+            });
+            arena.after(12, () -> {
+                int start = again.getMoveStart();
+                for (int i = 0; i < 4; i++) {
+                    struck(again, player);
+                }
+                arena.expect(again.getMoveStart() == start, "he staggers again while he staggers");
+                arena.succeed();
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- core burst
+
+    /**
+     * WHAT: The core burst hurts everybody within 4 blocks, throws them away and freezes them solid, also behind a shield.
+     * WHY: FA-5, MB-5, MB-6.
+     * HOW: A player holds a shield up towards him 2.5 blocks away, a husk stands at his side and one 7 blocks away. The player and the first husk must be
+     * hurt and thrown away from the burst, the player frozen, the other husk unhurt.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientBurst_throwsAwayAndFreezes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Shielded", 0, 0, -5.5);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40.0D); // or the burst would kill them
+        player.setHealth(40.0F);
+        player.look(180.0F, 0.0F);
+        player.hold(Items.SHIELD);
+        player.rightClick(InteractionHand.MAIN_HAND);
+        Husk beside = arena.dummy(2.5, 0, -6.5, 100);
+        Husk far = arena.dummy(0, 0, 0, 100);
+        int burst = FrostAncientMoves.CORE_BURST.getHit(0);
+        arena.after(12, () -> {
+            float before = player.getHealth();
+            ancient.begin(FrostAncientMoves.CORE_BURST, player);
+            arena.after(burst - 1, () -> arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost before the burst"));
+            arena.after(burst + 3, () -> {
+                arena.expect(TestPlayer.lost(player, before) > 15.0F, "the core burst took only " + TestPlayer.lost(player, before) + " health behind a shield");
+                arena.expect(Frozen.isFrozen(player), "the core burst did not freeze the player solid");
+            });
+            arena.after(burst + 40, () -> {
+                arena.expectNear(100.0D - beside.getHealth(), 20.0D, 0.1D, "damage of the core burst");
+                arena.expect(arena.relative(beside.position()).x > 5.5D, "the core burst threw the husk beside him only to x " + arena.relative(beside.position()).x);
+                arena.expect(arena.relative(player.position()).z > -3.0D, "the core burst threw the player only to z " + arena.relative(player.position()).z);
+                arena.expect(!Frozen.isFrozen(player), "the player is still frozen after two seconds");
+                arena.expectNear(far.getHealth(), 100.0D, 0.01D, "health of the husk 6.5 blocks away from the burst");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: The core burst is his answer to somebody who stays close, and to nobody else.
+     * WHY: FA-5.
+     * HOW: He fights a husk that is put back in front of him in every tick. He may burst only after two seconds, but must within fifteen.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient_fight", timeoutTicks = 500)
+    public static void frostAncientBurst_answersWhoStaysClose(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = arena.spawn(DREntityTypes.FROST_ANCIENT.get(), 0, 0, -8);
+        MiniBossTests.introduced(ancient);
+        ancient.targetSelector.removeAllGoals();
+        Husk husk = arena.dummy(0, 0, -5.5, 1000);
+        ancient.setTarget(husk);
+        int[] ticks = {0};
+        boolean[] done = {false};
+        arena.everyTick(() -> {
+            if (done[0]) {
+                return;
+            }
+            ticks[0]++;
+            Vec3 close = ancient.position().add(ancient.forward().scale(2.4D));
+            husk.teleportTo(close.x, close.y, close.z);
+            ancient.setTarget(husk);
+            arena.expect(ticks[0] < 300, "he let somebody stay close for fifteen seconds");
+            if (ancient.isDoing("core_burst")) {
+                arena.expect(ticks[0] >= 40, "he burst after " + ticks[0] + " ticks already");
+                done[0] = true;
+                arena.succeed();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- beam
+
+    /** Somebody so many degrees to his left, 6 blocks from the middle of him. */
+    private static Husk around(Arena arena, double left) {
+        return arena.dummy(6.0D * Math.sin(Math.toRadians(left)), 0, -8.0D + 6.0D * Math.cos(Math.toRadians(left)), 100);
+    }
+
+    /**
+     * WHAT: The beam runs from his right to his left where his chest points and hurts whoever it passes, one after the other, but not behind a wall.
+     * WHY: FA-6, MB-3, MB-7.
+     * HOW: Husks stand to his right, in front of him, to his left, and far aside. One more stands farther away behind a wall. The first three must be hurt
+     * in this order while the beam burns, by 5 to 20 damage.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientBeam_runsFromHisRightToHisLeft(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        Husk[] husks = {around(arena, -23.0D), around(arena, 0.0D), around(arena, 23.0D)};
+        Husk aside = around(arena, 60.0D);
+        for (int x = 1; x <= 3; x++) {
+            for (int y = 0; y < 4; y++) {
+                arena.setBlock(x, y, -5, Blocks.STONE);
+            }
+        }
+        Husk walled = arena.dummy(1.6, 0, -3.4, 100);
+        int[] when = new int[3];
+        int[] tick = {-1};
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.BEAM, null));
+        arena.everyTick(() -> {
+            if (ancient.getMove() == null) {
+                return;
+            }
+            tick[0] = ancient.getMoveTick();
+            for (int i = 0; i < 2; i++) { // the third one stands behind the wall too
+                if (when[i] == 0 && husks[i].getHealth() < 100.0F) {
+                    when[i] = tick[0];
+                }
+            }
+        });
+        arena.after(75, () -> {
+            arena.expect(when[0] >= FrostBeam.BEGINS && when[1] > when[0] && when[1] <= FrostBeam.ENDS + 1, "the beam met the husks at the ticks " + when[0] + " and " + when[1]);
+            for (int i = 0; i < 2; i++) {
+                double lost = 100.0D - husks[i].getHealth();
+                arena.expect(lost >= 5.0D && lost <= 20.0D, "the beam took " + lost + " health from husk " + i);
+            }
+            arena.expectNear(aside.getHealth(), 100.0D, 0.01D, "health of the husk far aside");
+            arena.expectNear(walled.getHealth(), 100.0D, 0.01D, "health of the husk behind the wall");
+            arena.expectNear(husks[2].getHealth(), 100.0D, 0.01D, "health of the husk farther away behind the wall");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: The beam follows its enemy more slowly than one walks. A shield holds it but is pushed back.
+     * WHY: FA-6.
+     * HOW: The player with a shield stands 5 blocks ahead: no damage, but pushed back. While the beam burns his enemy is put beside him: he may turn only
+     * a little.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientBeam_isHeldByAShield(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Shielded", 0, 0, -3);
+        player.look(180.0F, 0.0F);
+        player.hold(Items.SHIELD);
+        player.rightClick(InteractionHand.MAIN_HAND);
+        Husk enemy = arena.dummy(0, 0, 10, 100);
+        float before = player.getHealth();
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.BEAM, enemy));
+        arena.after(FrostBeam.BEGINS, () -> enemy.teleportTo(arena.at(12, 0, -8).x, arena.at(12, 0, -8).y, arena.at(12, 0, -8).z));
+        arena.after(70, () -> {
+            arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost to the beam behind a shield");
+            arena.expect(arena.relative(player.position()).z > -2.5D, "the beam did not push the shield back, the player is at z " + arena.relative(player.position()).z);
+            arena.expect(ancient.getYRot() < -5.0F && ancient.getYRot() > -14.0F, "while his beam burned he turned to " + ancient.getYRot() + " degrees");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: His ice makes whoever stands on it slow. It melts and changes no block.
+     * WHY: FA-10, FA-11.
+     * HOW: After the beam a husk is put where it ended, and one far away from it. The floor must be the same as before, and he himself must not be cold.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 400)
+    public static void frostAncientIce_chillsAndMelts(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        BlockState floor = arena.level().getBlockState(arena.block(0, -1, 1));
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.BEAM, null));
+        arena.after(70, () -> {
+            Husk onIce = arena.dummy(0, 0, 1.2, 100);
+            Husk beside = arena.dummy(-10, 0, 10, 100);
+            arena.after(10, () -> {
+                arena.expect(onIce.getTicksFrozen() > 0, "his ice does not chill");
+                arena.expect(beside.getTicksFrozen() == 0, "somebody far away from his ice is cold");
+                arena.expect(ancient.getTicksFrozen() == 0, "he is cold himself");
+                arena.expect(arena.level().getBlockState(arena.block(0, -1, 1)) == floor && arena.level().getBlockState(arena.block(0, 0, 1)).isAir(), "his ice has changed a block");
+            });
+        });
+        arena.after(200, () -> {
+            Husk late = arena.dummy(0, 0, 1.2, 100);
+            arena.after(10, () -> {
+                arena.expect(late.getTicksFrozen() == 0, "his ice has not melted after seven seconds");
+                arena.succeed();
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- ice missiles
+
+    /**
+     * WHAT: Both lumps of ice fly to where their enemy was when they left him. Whoever stands still takes both, whoever steps aside none.
+     * WHY: FA-7.
+     * HOW: First a husk stands still 8 blocks away: 22 damage. Then the same again, but it is put 4 blocks aside right after the second lump has left.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 300)
+    public static void frostAncientMissiles_flyToWhereOneWas(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        Husk still = arena.dummy(0, 0, 0, 100);
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.ICE_MISSILES, still));
+        arena.after(45, () -> {
+            arena.expectNear(100.0D - still.getHealth(), 22.0D, 0.1D, "damage of the two lumps of ice");
+            arena.expect(still.getTicksFrozen() > 0, "the lumps of ice did not chill");
+            still.discard();
+        });
+        arena.after(60, () -> {
+            Husk quick = arena.dummy(0, 0, 0, 100);
+            ancient.begin(FrostAncientMoves.ICE_MISSILES, quick);
+            arena.after(FrostAncientMoves.ICE_MISSILES.getHit(0) + 1, () -> aside(arena, quick, 4));
+            arena.after(FrostAncientMoves.ICE_MISSILES.getHit(1) + 1, () -> aside(arena, quick, -4));
+            arena.after(45, () -> {
+                arena.expectNear(quick.getHealth(), 100.0D, 0.01D, "health of the husk that stepped aside");
+                arena.expect(arena.find(IceMissile.class).isEmpty(), "a lump of ice is left over");
+                arena.succeed();
+            });
+        });
+    }
+
+    private static void aside(Arena arena, LivingEntity victim, double x) {
+        Vec3 place = arena.at(x, 0, 0);
+        victim.teleportTo(place.x, place.y, place.z);
+    }
+
+    /**
+     * WHAT: A shield stops the lumps of ice.
+     * WHY: FA-7, MB-6.
+     * HOW: A player holds up a shield 8 blocks away.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientMissiles_areStoppedByAShield(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Shielded", 0, 0, 0);
+        player.look(180.0F, 0.0F);
+        player.hold(Items.SHIELD);
+        player.rightClick(InteractionHand.MAIN_HAND);
+        float before = player.getHealth();
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.ICE_MISSILES, player));
+        arena.after(45, () -> {
+            arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost to the lumps of ice behind a shield");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever strikes a lump of ice sends it back into his core.
+     * WHY: FA-8.
+     * HOW: A player strikes the first lump when it is 3 blocks away, and only swings when the second arrives. Both must hurt him by 20, open or not, and
+     * the player must be unhurt. Then arrows meet the lumps right when they leave his chest: they must fly back into him too.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 300)
+    public static void frostAncientMissiles_canBeStruckBack(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Batter", 0, 0, 2);
+        player.look(180.0F, 0.0F);
+        player.hold(Items.DIAMOND_SWORD);
+        float before = player.getHealth();
+        boolean[] struck = {false};
+        boolean[] shot = {false};
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.ICE_MISSILES, player));
+        arena.everyTick(() -> {
+            for (IceMissile missile : arena.find(IceMissile.class)) {
+                double far = missile.distanceTo(player);
+                if (missile.hasBurst() || missile.getDeltaMovement().z < 0.0D) {
+                    continue;
+                }
+                if (shot[0]) {
+                    missile.hurt(DamageSource.arrow(new Arrow(arena.level(), player), player), 4.0F);
+                } else if (!struck[0] && far < 4.0D) {
+                    struck[0] = true;
+                    player.leftClick(missile);
+                } else if (struck[0] && far < 4.0D) {
+                    player.swing(InteractionHand.MAIN_HAND);
+                }
+            }
+        });
+        arena.after(50, () -> {
+            arena.expectNear(300.0D - ancient.getHealth(), 40.0D, 0.1D, "damage of two lumps of ice that were struck back");
+            arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost by whoever struck them back");
+            shot[0] = true;
+            ancient.setHealth(300.0F);
+            ancient.begin(FrostAncientMoves.ICE_MISSILES, player);
+        });
+        arena.after(100, () -> {
+            arena.expect(ancient.getHealth() <= 280.0F, "a lump of ice that was shot did not fly back into him");
+            arena.succeed();
+        });
+    }
+
+    // ---------------------------------------------------------------- arm smash
+
+    /**
+     * WHAT: The arm smash strikes in front of him, and a moment later cold bursts out between his arms.
+     * WHY: FA-9, MB-3, MB-5.
+     * HOW: One husk stands in front of him, one beside him where only the burst reaches. The first must lose 18 with the blow and stay close, and both 10
+     * with the burst, which throws them away.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientSmash_thenColdBurstsOut(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        Husk front = arena.dummy(0, 0, -5.6, 100);
+        Husk beside = arena.dummy(-2.6, 0, -6.4, 100);
+        int blow = FrostAncientMoves.ARM_SMASH.getHit(0);
+        int burst = FrostAncientMoves.ARM_SMASH.getHit(1);
+        arena.after(1, () -> ancient.begin(FrostAncientMoves.ARM_SMASH, front));
+        arena.after(blow - 1, () -> arena.expectNear(front.getHealth(), 100.0D, 0.01D, "health of the husk just before the blow"));
+        arena.after(burst - 1, () -> {
+            arena.expectNear(100.0D - front.getHealth(), 18.0D, 0.1D, "damage of the arm");
+            arena.expectNear(beside.getHealth(), 100.0D, 0.01D, "health of the husk beside him before the burst");
+        });
+        arena.after(burst + 40, () -> {
+            arena.expectNear(100.0D - front.getHealth(), 28.0D, 0.1D, "damage of the arm and the burst");
+            arena.expectNear(100.0D - beside.getHealth(), 10.0D, 0.1D, "damage of the burst alone");
+            arena.expect(arena.relative(front.position()).z > -2.5D, "the burst threw the husk in front of him only to z " + arena.relative(front.position()).z);
+            arena.expect(arena.relative(beside.position()).x < -5.0D, "the burst threw the husk beside him only to x " + arena.relative(beside.position()).x);
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: A shield stops his arm but is forced down, and does not help against the burst.
+     * WHY: FA-9, MB-6.
+     * HOW: A player holds up a shield right in front of him: nothing lost with the blow, but the shield is down; then the burst hurts.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientSmash_forcesAShieldDown(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = ancient(arena);
+        TestPlayer player = arena.player("Shielded", 0, 0, -5.6);
+        player.look(180.0F, 0.0F);
+        player.hold(Items.SHIELD);
+        player.rightClick(InteractionHand.MAIN_HAND);
+        float before = player.getHealth();
+        arena.after(8, () -> ancient.begin(FrostAncientMoves.ARM_SMASH, player));
+        arena.after(8 + FrostAncientMoves.ARM_SMASH.getHit(0) + 2, () -> {
+            arena.expectNear(TestPlayer.lost(player, before), 0.0D, 0.01D, "health lost to the arm behind a shield");
+            arena.expect(!player.isBlocking(), "the arm did not force the shield down");
+            player.rightClick(InteractionHand.MAIN_HAND);
+        });
+        arena.after(8 + FrostAncientMoves.ARM_SMASH.getHit(1) + 2, () -> {
+            arena.expect(TestPlayer.lost(player, before) > 7.0F, "a shield stopped the burst of cold after the arm smash");
+            arena.succeed();
+        });
+    }
+}
