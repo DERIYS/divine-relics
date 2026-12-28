@@ -300,7 +300,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
         double step = move.ahead(tick + 1) - move.ahead(this.carriedTo < 0 ? tick : this.carriedTo);
         if (step > 0.0D) {
-            this.move(MoverType.SELF, this.forward().scale(step * this.entityData.get(STRIDE)));
+            // A little downwards too: only whoever stands on the ground climbs a step.
+            this.move(MoverType.SELF, this.forward().scale(step * this.entityData.get(STRIDE)).add(0.0D, -0.1D, 0.0D));
         }
         this.carriedTo = Math.max(this.carriedTo, tick + 1);
         this.trusts = LAST_WORD;
@@ -332,9 +333,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     public void tick() {
-        if (this.level.isClientSide && this.trusts > 0) { // only turned and lifted by the server
+        if (this.level.isClientSide && this.trusts > 0) { // only turned by the server, and let down where there is no ground
             this.lerpX = this.getX();
             this.lerpZ = this.getZ();
+            this.lerpY = this.onGround ? this.getY() : this.lerpY;
         } else if (this.told != null) {
             this.lerpTo(this.told.x, this.told.y, this.told.z, (float) this.lerpYRot, (float) this.lerpXRot, 3, false);
         }
