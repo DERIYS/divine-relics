@@ -233,10 +233,14 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 
 ## The Traveller (TR)
 
-- **TR-1** He has 260 health and 20 armor, and nothing pushes him back. *(Setting)*
+- **TR-1** He has 260 health and 20 armor, and nothing pushes him back. Against blows from behind his armor counts only 8. *(Setting)*
 - **TR-2** Wide sweep, red: a level half circle from his left to his right that throws to his right. 16 damage. Right behind him one is safe. *(Decision)*
-- **TR-3** Spin: once all the way round, throws to his left. 12 damage. *(Decision)*
-- **TR-4** Leaping slam: leaps 3.2 blocks ahead and splits the ground in front of him, throws straight back. 18 damage. A shield stops it but cannot be used for a while. *(Decision)*
+- **TR-3** Spin: once all the way round, throws to his left. 12 damage. It is his answer to somebody beside or behind him; whoever stands in front of him never sees it. *(Decision)*
+- **TR-4** Leaping slam: leaps up to 3.2 blocks, so that the sword comes down on his enemy, splits the ground there and throws straight back. 18 damage, and 8 by the splinters to those the sword misses within 2 blocks of its point. A shield stops it but cannot be used for a while. Below half his health up to three follow each other, as long as his enemy stays within reach. *(Decision)*
+- **TR-5** Charge, red: against somebody 5 to 12 blocks away. He runs 9.5 blocks in a straight line in less than a second, strikes everybody on his way once and carries them along. 20 damage. A step aside is enough. A wall stops him, and he breaks nothing. Afterwards he lies in the lunge for more than a second with his back to them. *(Decision)*
+- **TR-6** Planted sword, red: he drives it into the ground, and three thin rings creep out up to 4 blocks. The first hurts (5 damage), all of them push a little. One and a half seconds later he throws his weight on the sword, and a burst runs out to 7 blocks: 20 damage, thrown away from the sword. Each strikes when it arrives, and whoever jumps over it is not struck. *(Decision)*
+- **TR-7** While his sword is in the ground nothing moves him, but he takes twice the damage. *(Decision)*
+- **TR-8** At two thirds and at one third of his health a part of his armor breaks off: first the plates of his left arm, then the front of the breastplate and the plume. He staggers each time, and his armor sinks to 12 and to 6. Everybody sees what he has lost, also after his part of the world was loaded again. *(Decision)*
 
 ## The Frost Ancient (FA)
 
