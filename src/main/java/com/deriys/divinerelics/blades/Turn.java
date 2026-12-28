@@ -90,6 +90,23 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
     }
 
+    /** The same at an even rate. {@link #towards} is simpler, but slow at the beginning and the end of a wide turn. Not for exactly half a turn, which could go either way. */
+    public Turn evenly(Turn o, double share) {
+        Turn way = o.times(this.reversed());
+        double angle = Math.acos(Mth.clamp((way.a + way.e + way.i - 1.0D) / 2.0D, -1.0D, 1.0D));
+        Vec3 axis = new Vec3(way.h - way.f, way.c - way.g, way.d - way.b);
+        if (share <= 0.0D || share >= 1.0D || axis.lengthSqr() < 1.0E-10D) {
+            return share < 0.5D ? this : o;
+        }
+        axis = axis.normalize();
+        double cos = Math.cos(angle * share);
+        double sin = Math.sin(angle * share);
+        double k = 1.0D - cos;
+        return new Turn(cos + axis.x * axis.x * k, axis.x * axis.y * k - axis.z * sin, axis.x * axis.z * k + axis.y * sin,
+                axis.y * axis.x * k + axis.z * sin, cos + axis.y * axis.y * k, axis.y * axis.z * k - axis.x * sin,
+                axis.z * axis.x * k - axis.y * sin, axis.z * axis.y * k + axis.x * sin, cos + axis.z * axis.z * k).times(this);
+    }
+
     /** The same for somebody who does everything with the other hand. */
     public Turn mirrored() {
         return new Turn(this.a, -this.b, -this.c, -this.d, this.e, this.f, -this.g, this.h, this.i);

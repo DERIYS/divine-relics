@@ -7,8 +7,9 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * How Motosignir is struck: raised, swung against the other forearm, and straight back to where it is held. Everything is meant for the right hand, seen by somebody who looks along
- * +z, see {@link Turn}. The numbers come from the demo that the user approved (blockbench/remodel/motosignir/export_moves.js), and {@link #moment} says when it is at which of them.
+ * How everybody else sees Motosignir being struck: raised, swung against the other forearm, and straight back to where it is held. For the own view see {@link OwnStrike}. Everything is
+ * meant for the right hand, seen by somebody who looks along +z, see {@link Turn}. The numbers come from the demo that the user approved
+ * (blockbench/remodel/motosignir/export_moves.js), and {@link #moment} says when it is at which of them.
  */
 @OnlyIn(Dist.CLIENT)
 final class ForkMove {
@@ -17,8 +18,6 @@ final class ForkMove {
     private static final double BLUR = 0.42D;
     private static final double BEGINS = 1.6D;
     private static final double ENDS = 5.0D;
-    /** Lower than that the other fist is out of the own picture. */
-    private static final double OUT_OF_SIGHT = -1.1D;
     /** Ticks since the click, and where in the tables that is. After the strike it is almost back soon, and then comes to rest slowly. */
     private static final double[][] PACE = {{0.0D, 0.0D}, {3.3D, 3.3D}, {5.0D, 5.0D}, {8.6D, 13.0D}, {13.5D, 22.0D}, {21.0D, 28.5D}, {LENGTH, LENGTH}};
     private static final double[] SPEED = speeds();
@@ -33,12 +32,6 @@ final class ForkMove {
     /** Where the prongs point, and the direction from one prong to the other. */
     private static final float[][] WAY = table(3, new double[][]{{0.0D, 0.0D, 0.309D, 0.951D}, {3.3D, 0.34D, 0.92D, 0.1D}, {5.0D, 0.985D, -0.05D, 0.16D}, {7.0D, 0.8865D, -0.0141D, 0.2391D}, {32.0D, 0.0D, 0.309D, 0.951D}});
     private static final float[][] EDGE = table(3, new double[][]{{0.0D, 0.0D, 0.951D, -0.309D}, {3.3D, -0.94D, 0.34D, 0.0D}, {5.0D, 0.05D, 1.0D, 0.0D}, {7.0D, 0.045D, 0.9951D, -0.0309D}, {32.0D, 0.0D, 0.951D, -0.309D}});
-    /** The same in the player's own view. Places are to the right, up and ahead of the eyes. */
-    private static final float[][] OWN_PLACE = table(3, new double[][]{{0.0D, 0.7569D, -0.6761D, 1.0041D}, {3.3D, 0.5D, -0.3D, 0.86D}, {5.0D, 0.46D, -0.3D, 0.84D}, {7.0D, 0.4897D, -0.3376D, 0.8564D}, {32.0D, 0.7569D, -0.6761D, 1.0041D}});
-    private static final float[][] OWN_WAY = table(3, new double[][]{{0.0D, 0.0D, 0.9772D, -0.2122D}, {3.1D, 0.04D, 0.95D, 0.26D}, {5.0D, 0.92D, 0.14D, 0.34D}, {7.0D, 0.828D, 0.2237D, 0.2848D}, {32.0D, 0.0D, 0.9772D, -0.2122D}});
-    private static final float[][] OWN_EDGE = table(3, new double[][]{{0.0D, -0.1219D, -0.2106D, -0.9699D}, {3.1D, -0.84D, 0.4D, 0.1D}, {5.0D, -0.12D, 1.0D, 0.0D}, {7.0D, -0.1202D, 0.8789D, -0.097D}, {32.0D, -0.1219D, -0.2106D, -0.9699D}});
-    private static final float[][] OWN_OTHER_FIST = table(3, new double[][]{{0.0D, -0.62D, -1.35D, 0.6D}, {3.2D, -0.06D, -0.36D, 0.84D}, {5.0D, -0.04D, -0.38D, 0.84D}, {6.4D, -0.08D, -0.5D, 0.82D}, {11.0D, -0.52D, -1.2D, 0.66D}, {14.0D, -0.62D, -1.35D, 0.6D},
-            {32.0D, -0.62D, -1.35D, 0.6D}});
 
     private ForkMove() {
     }
@@ -122,26 +115,8 @@ final class ForkMove {
         return frame(at(WAY, moment), at(EDGE, moment));
     }
 
-    /** To the right, up and towards the eyes, as the game counts in the player's own view. */
-    static Vec3 ownPlace(double moment) {
-        return at(OWN_PLACE, moment).multiply(1.0D, 1.0D, -1.0D);
-    }
-
-    static Turn ownFork(double moment) {
-        return frame(at(OWN_WAY, moment).multiply(-1.0D, 1.0D, -1.0D), at(OWN_EDGE, moment).multiply(-1.0D, 1.0D, -1.0D));
-    }
-
-    /** To the right, up and ahead of the eyes. */
-    static Vec3 ownOtherFist(double moment) {
-        return at(OWN_OTHER_FIST, moment);
-    }
-
-    static boolean isInSight(Vec3 ownFist) {
-        return ownFist.y >= OUT_OF_SIGHT;
-    }
-
     /** Turned so that the prongs point there, and one of them lies in the direction of the edge as well as possible. */
-    private static Turn frame(Vec3 way, Vec3 edge) {
+    static Turn frame(Vec3 way, Vec3 edge) {
         Vec3 y = way.normalize();
         Vec3 x = edge.subtract(y.scale(edge.dot(y))).normalize();
         Vec3 z = x.cross(y);

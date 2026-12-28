@@ -63,17 +63,6 @@ record ForkPose(HumanoidArm arm, boolean slim, ItemTransform inHand) {
         PlayerPose.set(arm, moved(arm, hips, moved).add(carried.apply(middle)).subtract(turn.apply(middle)), turn);
     }
 
-    /**
-     * The same through the player's own eyes.
-     *
-     * @param rest where the game holds the fork when nothing happens
-     */
-    static WeaponGrip inOwnView(WeaponGrip rest, double ticks, boolean leftHanded) {
-        double moment = ForkMove.moment(ticks);
-        Turn fork = ForkMove.ownFork(moment);
-        return rest.towards(WeaponGrip.of(mirrored(ForkMove.ownPlace(moment), leftHanded), leftHanded ? fork.mirrored() : fork, rest.size()), ForkMove.share(moment));
-    }
-
     static Vec3 mirrored(Vec3 v, boolean leftHanded) {
         return leftHanded ? new Vec3(-v.x, v.y, v.z) : v;
     }
