@@ -14,8 +14,8 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public class DRMessages {
     /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos,
      * 1.7: without the gauntlet's particles, 1.8: runic attacks, spears that go right through somebody,
-     * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield). */
-    private static final String PROTOCOL_VERSION = "2.2";
+     * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield, 2.3: the strike of the Motosignir). */
+    private static final String PROTOCOL_VERSION = "2.3";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -54,10 +54,16 @@ public class DRMessages {
                 .consumerMainThread(ThorAnimationC2SPacket::handle)
                 .add();
 
-        net.messageBuilder(MotosignirParticleS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-                .decoder(MotosignirParticleS2CPacket::new)
-                .encoder(MotosignirParticleS2CPacket::toBytes)
-                .consumerMainThread(MotosignirParticleS2CPacket::handle)
+        net.messageBuilder(MotosignirStrikeS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(MotosignirStrikeS2CPacket::new)
+                .encoder(MotosignirStrikeS2CPacket::toBytes)
+                .consumerMainThread(MotosignirStrikeS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(MotosignirStunS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(MotosignirStunS2CPacket::new)
+                .encoder(MotosignirStunS2CPacket::toBytes)
+                .consumerMainThread(MotosignirStunS2CPacket::handle)
                 .add();
 
         net.messageBuilder(SpearExplosionParticleS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)

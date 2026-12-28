@@ -402,7 +402,7 @@ public class YggdrasilBranchTests {
         arena.after(20, () -> {
             float before = sameFriend.getHealth();
             motosignir(owner);
-            arena.after(5, () -> {
+            arena.after(20, () -> {
                 arena.expect(stranger.getHealth() < HEALTH, "The wave should hurt the stranger");
                 arena.expect(sameFriend.getHealth() == before, "The wave hurt the allied player: " + TestPlayer.lost(sameFriend, before) + " damage");
                 arena.succeed();

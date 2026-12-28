@@ -1,0 +1,90 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "divinerelics:item/motosignir",
+  "particle": "divinerelics:item/motosignir"
+ },
+ "elements": [
+  {
+   "name": "prong_left",
+   "from": [
+    8.75,
+    12.5,
+    7.25
+   ],
+   "to": [
+    10.25,
+    22,
+    8.75
+   ],
+   "rotation": {
+    "angle": 0,
+    "axis": "z",
+    "origin": [
+     8,
+     11,
+     8
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      0.0,
+      0.75,
+      4.75
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      0.75,
+      0.0,
+      1.5,
+      4.75
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      1.5,
+      0.0,
+      2.25,
+      4.75
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      2.25,
+      0.0,
+      3.0,
+      4.75
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      15.0,
+      1.0,
+      15.75,
+      1.75
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      15.0,
+      1.75,
+      15.75,
+      2.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

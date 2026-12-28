@@ -2,9 +2,11 @@ package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.model.HelWalkerModel;
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.entity.HelWalkerEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 public class HelWalkerRenderer extends GeoEntityRenderer<HelWalkerEntity> {
@@ -23,5 +25,10 @@ public class HelWalkerRenderer extends GeoEntityRenderer<HelWalkerEntity> {
     @Override
     public ResourceLocation getTextureLocation(HelWalkerEntity animatable) {
         return TEXTURE;
+    }
+
+    @Override
+    public Vec3 getRenderOffset(HelWalkerEntity walker, float partialTick) {
+        return super.getRenderOffset(walker, partialTick).add(MotosignirClient.trembles(walker, partialTick));
     }
 }

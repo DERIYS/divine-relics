@@ -66,7 +66,8 @@ public final class DraupnirSpearItemRenderer extends BlockEntityWithoutLevelRend
         poseStack.popPose();
     }
 
-    static void draw(ResourceLocation model, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+    /** One part of an item that draws itself. */
+    public static void draw(ResourceLocation model, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.getItemRenderer().render(stack, ItemTransforms.TransformType.NONE, false, poseStack, buffer, packedLight, packedOverlay, minecraft.getModelManager().getModel(model));
     }

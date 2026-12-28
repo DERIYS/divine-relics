@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.function.IntConsumer;
 
 /**
- * Everything of the runic attacks that hangs in the air, flies or lies on the ground. Every piece knows when it began and works out from that what it looks like, so nothing has
+ * Everything of the runic attacks, and of the sound of Motosignir, that hangs in the air, flies or lies on the ground. Every piece knows when it began and works out from that what it looks like, so nothing has
  * to be moved from tick to tick, and all of it is drawn in a few batches.
  */
 @OnlyIn(Dist.CLIENT)
