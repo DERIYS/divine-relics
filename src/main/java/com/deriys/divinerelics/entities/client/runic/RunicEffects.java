@@ -207,6 +207,7 @@ public final class RunicEffects {
                 draw(canvas, dash);
             }
             game.endBatch(UnshadedRenderType.LIGHTNING);
+            BUFFERS.endBatch(FireRenderType.FIRE); // a sheet that follows a figure drawn in this frame, or it would only be seen in the next one
             BUFFERS.endBatch(FireRenderType.SOFT);
             BUFFERS.endBatch(FireRenderType.LIGHT);
         }
