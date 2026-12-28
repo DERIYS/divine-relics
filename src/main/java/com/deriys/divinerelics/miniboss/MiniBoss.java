@@ -102,6 +102,15 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return true;
     }
 
+    /**
+     * Every tick between two moves: where it goes, if it does not simply walk up to its enemy.
+     *
+     * @return whether it has decided that itself
+     */
+    protected boolean hunt(LivingEntity target) {
+        return false;
+    }
+
     /** How many ticks it takes a breath between two moves. */
     protected int breathe() {
         return 6 + this.random.nextInt(15);
@@ -119,6 +128,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     protected String getStandingAnimation() {
         return "idle";
+    }
+
+    /** How fast the animation it moves or stands with plays, compared with how it was made: at another speed the feet would slide. */
+    protected double getAnimationRate() {
+        return 1.0D;
     }
 
     // ---------------------------------------------------------------- moves
@@ -179,6 +193,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
     }
 
+    /** Goes on with the current move from another of its ticks, for example where it gets up again after it has missed. Whom it was aimed at is forgotten. */
+    protected final void skipTo(int tick) {
+        this.entityData.set(MOVE_START, (int) this.level.getGameTime() - tick);
+        this.progress.resume(tick);
+    }
+
     /** Whether it can begin an attack: nothing is on, or only the end of one after which the next may follow. */
     public final boolean isFree() {
         BossMove move = this.getMove();
@@ -222,7 +242,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             }
         }
         this.during(move, tick);
-        if (this.getMove() == move && this.progress.tick(this, move::hitsAt, move.getDuration(), () -> this.strike(move, move.hitNumber(tick)))) {
+        if (this.getMove() == move && this.progress.tick(this, move::hitsAt, move.getDuration(), () -> this.strike(move, move.hitNumber(this.progress.getTick())))) {
             this.end(move);
         }
     }
@@ -460,6 +480,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             // The dead lie in the last picture until they are gone.
             if (elapsed < move.getDuration() || move.getName().equals(BossMove.DEATH)) {
                 if (event.getController() instanceof SyncedAnimationController<?> controller) {
+                    controller.setRate(1.0D);
                     controller.playSynced(this.animation(move.getName()), this.getMoveStart(), Math.min(elapsed, move.getDuration() - 0.1D));
                 }
                 return PlayState.CONTINUE;
@@ -467,6 +488,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
         String name = event.isMoving() ? this.getMovingAnimation() : this.getStandingAnimation();
         event.getController().setAnimation(new AnimationBuilder().addAnimation(this.animation(name), ILoopType.EDefaultLoopTypes.LOOP));
+        if (event.getController() instanceof SyncedAnimationController<?> controller) {
+            controller.setRate(this.getAnimationRate());
+        }
         return PlayState.CONTINUE;
     }
 

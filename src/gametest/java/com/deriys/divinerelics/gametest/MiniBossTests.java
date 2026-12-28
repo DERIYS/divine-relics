@@ -98,10 +98,11 @@ public class MiniBossTests {
             introduced(boss);
             boss.targetSelector.removeAllGoals();
             boss.setTarget(arena.dummy(x, 0, 12, 100));
-            double promised = BossStats.walked(boss.getAttributeValue(Attributes.MOVEMENT_SPEED)) * 2.0D;
-            Vec3[] from = new Vec3[1];
-            arena.after(20, () -> from[0] = boss.position());
-            arena.after(60, () -> arena.expectNear(boss.position().distanceTo(from[0]), promised, promised * 0.12D, "how far " + boss.getBossName() + " walks in two seconds"));
+            arena.after(20, () -> {
+                double promised = BossStats.walked(boss.getAttributeValue(Attributes.MOVEMENT_SPEED)) * 2.0D; // on its way, because one that runs is faster than at first
+                Vec3 from = boss.position();
+                arena.after(40, () -> arena.expectNear(boss.position().distanceTo(from), promised, promised * 0.12D, "how far " + boss.getBossName() + " walks in two seconds"));
+            });
             x += 8;
         }
         arena.after(65, arena::succeed);

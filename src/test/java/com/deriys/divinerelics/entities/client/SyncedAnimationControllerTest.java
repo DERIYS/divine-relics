@@ -41,6 +41,8 @@ class SyncedAnimationControllerTest {
     private static final double FIRST_ATTACK = 47.0D;
     private static final double SECOND_ATTACK = 101.0D;
     private static final double END = 160.0D;
+    /** While they walk between the two attacks. */
+    private static final double HURRIES = 85.0D;
 
     private final AnimationController.ModelFetcher<Mob> fetcher = animatable -> animatable instanceof Mob mob ? mob.model : null;
 
@@ -139,11 +141,30 @@ class SyncedAnimationControllerTest {
         }
     }
 
+    /** From {@link #HURRIES} on it walks twice as fast: every picture must be the one that comes at twice the time since then, beginning where it was. */
+    @ParameterizedTest
+    @EnumSource(value = Fight.class, names = {"HEL_WALKER_CHOP_THRUST", "DRAUGR_SWEEP_BACKHAND"})
+    void anotherPaceGoesOnFromWhereTheWalkWas(Fight fight) throws Exception {
+        List<Frame> steady = play(new Mob(fight, false), 60);
+        Mob hurrying = new Mob(fight, false);
+        hurrying.hurries = true;
+        List<Frame> faster = play(hurrying, 60);
+        int from = (int) Math.round(HURRIES * 3.0D) + 1; // 3 pictures a tick, and the pace changes from the next one on
+        assertTrue(biggestDifference(steady.get(from), steady.get(from + 20)) > 5.0F, "the walk does not move, so this tests nothing");
+        for (int i = 0; steady.get(from + 2 * i).tick < SECOND_ATTACK - 1.0D; i++) {
+            float off = biggestDifference(faster.get(from + i), steady.get(from + 2 * i));
+            assertTrue(off < 0.1F, off + " degrees off " + i + " pictures after the change of pace");
+        }
+    }
+
     private record Frame(double tick, String animation, Map<String, float[]> rotations) {
     }
 
     private static List<Frame> play(Fight fight, boolean blending, int framesPerSecond) throws Exception {
-        Mob mob = new Mob(fight, blending);
+        return play(new Mob(fight, blending), framesPerSecond);
+    }
+
+    private static List<Frame> play(Mob mob, int framesPerSecond) {
         List<Frame> frames = new ArrayList<>();
         for (double tick = 0.0D; tick < END; tick += 20.0D / framesPerSecond) {
             mob.tick = tick;
@@ -153,7 +174,7 @@ class SyncedAnimationControllerTest {
             for (GeoBone bone : mob.model.bones) {
                 rotations.put(bone.name, new float[]{bone.getRotationX(), bone.getRotationY(), bone.getRotationZ()});
             }
-            frames.add(new Frame(tick, fight.animationAt(tick), rotations));
+            frames.add(new Frame(tick, mob.fight.animationAt(tick), rotations));
         }
         return frames;
     }
@@ -190,6 +211,7 @@ class SyncedAnimationControllerTest {
         private final Fight fight;
         private final Model model;
         private final boolean blending;
+        private boolean hurries;
         private double tick;
 
         private Mob(Fight fight, boolean blending) throws Exception {
@@ -206,6 +228,7 @@ class SyncedAnimationControllerTest {
                 ((SyncedAnimationController<Mob>) event.getController()).playSynced(animation, (int) start, this.tick - start);
             } else {
                 event.getController().setAnimation(new AnimationBuilder().addAnimation(animation, ILoopType.EDefaultLoopTypes.LOOP));
+                ((SyncedAnimationController<Mob>) event.getController()).setRate(this.hurries && this.tick >= HURRIES - 1.0E-6D ? 2.0D : 1.0D);
             }
             return PlayState.CONTINUE;
         }
