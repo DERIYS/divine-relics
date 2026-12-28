@@ -19,7 +19,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 38 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 13 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 15 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 3 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
@@ -385,6 +385,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossLeap_followsALateTurnOnAScreen` | When it still turns shortly before it leaps, it leaps the right way on the screen of a player as well. | MB-13 |
 | ✔ | `miniBossLeap_canBeBrokenOffOnAScreen` | When it staggers in the middle of a leap, it stops on the screen of a player where it stops on the server. | MB-13 |
 | ✔ | `miniBoss_strikesTheWayItStands` | A mini boss that stands and turns after its enemy strikes the way one sees it standing. | MB-5 |
+| ✔ | `miniBoss_isNotShovedNorCarriedOff` | Nobody who runs into it shoves it aside, and no cart carries it off. Two of them do not stay in one another. | MB-11, MB-12 |
+| ✔ | `miniBoss_doesNotStaggerOutOfItsDeath` | A stagger that comes after its death does not bring it back. | MB-8 |
 | ✔ | `miniBossBlow_throwsAlongTheWeapon` | A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle. | MB-5 |
 | ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
 | ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |

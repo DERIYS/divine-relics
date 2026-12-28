@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -279,9 +280,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
     }
 
-    /** Falls out of whatever it was doing. */
+    /** Falls out of whatever it was doing, but not out of its death. */
     public final void stagger() {
-        this.begin(this.findMove(BossMove.STAGGER), this.getTarget());
+        if (this.isAlive()) {
+            this.begin(this.findMove(BossMove.STAGGER), this.getTarget());
+        }
     }
 
     // ---------------------------------------------------------------- the way ahead, on a client
@@ -353,9 +356,34 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
                 this.begin(this.findMove(BossMove.INTRO), null);
             }
             this.advanceMove();
+            this.keepApart();
             this.bossEvent.setProgress(this.isIntroduced() ? this.getHealth() / this.getMaxHealth()
                     : Mth.clamp((float) this.progress.getTick() / this.findMove(BossMove.INTRO).getDuration(), 0.0F, 1.0F));
         }
+    }
+
+    /** Nobody who runs into it shoves it aside. */
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    /** Two of them do not stand in one another all the same. */
+    private void keepApart() {
+        if (this.getMove() != null) {
+            return;
+        }
+        for (MiniBoss other : this.level.getEntitiesOfClass(MiniBoss.class, this.getBoundingBox(), one -> one != this && one.isAlive())) {
+            Vec3 away = this.position().subtract(other.position()).multiply(1.0D, 0.0D, 1.0D);
+            away = away.lengthSqr() < 1.0E-4D ? new Vec3(this.getId() < other.getId() ? 1.0D : -1.0D, 0.0D, 0.0D) : away.normalize();
+            this.push(away.x * 0.05D, 0.0D, away.z * 0.05D);
+        }
+    }
+
+    /** No cart or boat carries it off. */
+    @Override
+    protected boolean canRide(@NotNull Entity vehicle) {
+        return false;
     }
 
     private void faceNearestPlayer() {

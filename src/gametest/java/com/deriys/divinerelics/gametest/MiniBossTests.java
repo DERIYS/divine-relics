@@ -290,6 +290,55 @@ public class MiniBossTests {
     }
 
     /**
+     * WHAT: Nobody who runs into it shoves it aside, and no cart carries it off. Two of them do not stay in one another.
+     * WHY: MB-11, MB-12.
+     * HOW: A husk is put half into a still boss of each kind, and a cart is told to pick it up. The boss must stay where it is. Then a second one appears in
+     * the same place; two seconds later the two must be half a block apart.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBoss_isNotShovedNorCarriedOff(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss boss = still(arena, kind, x, 0);
+            Husk husk = arena.dummy(x + 0.4, 0, 0, 100);
+            arena.after(5, () -> {
+                Vec3 place = boss.position();
+                arena.expect(!boss.startRiding(arena.spawn(EntityType.MINECART, 0, 0, -12)), boss.getBossName() + " rides in a cart");
+                arena.after(20, () -> {
+                    arena.expectNear(boss.position().distanceTo(place), 0.0D, 0.02D, "how far " + boss.getBossName() + " was shoved");
+                    husk.discard();
+                    MiniBoss other = arena.passive(kind, 0, 0, 0);
+                    introduced(other);
+                    other.setPos(boss.position());
+                    arena.after(40, () -> arena.expect(other.position().distanceTo(boss.position()) > 0.5D, "two of " + boss.getBossName() + " stand in one another"));
+                });
+            });
+            x += 8;
+        }
+        arena.after(70, arena::succeed);
+    }
+
+    /**
+     * WHAT: A stagger that comes after its death does not bring it back.
+     * WHY: MB-8.
+     * HOW: A blow that is parried can kill a boss, which then would stagger because of the parry. So each kind is killed and told to stagger.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 20)
+    public static void miniBoss_doesNotStaggerOutOfItsDeath(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss boss = still(arena, kind, x, 0);
+            boss.hurt(DamageSource.GENERIC, 100000.0F);
+            boss.stagger();
+            arena.expect(boss.isDoing(BossMove.DEATH), boss.getBossName() + " staggers although it is dead");
+            x += 8;
+        }
+        arena.succeed();
+    }
+
+    /**
      * WHAT: A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle.
      * WHY: MB-5.
      * HOW: A still boss looks south. Two husks stand right in front of it, one after the other: a blow to its right must send the first one west (its right
