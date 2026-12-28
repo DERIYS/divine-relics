@@ -27,6 +27,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** The Frost Ancient's attacks and his weak spot. What he shares with the other mini bosses is in {@link MiniBossTests}. */
 @GameTestHolder("divinerelics")
@@ -86,6 +87,37 @@ public class FrostAncientTests {
         arena.after(20, () -> {
             arena.expectNear(struck(ancient, front), 20.0D, 0.1D, "damage of a blow into his open core");
             arena.expectNear(struck(ancient, behind), ON_STONE, 0.2D, "damage of a blow on his back");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: His open core is met from the side to which one sees him turned, also when he has only turned on the spot before.
+     * WHY: FA-3.
+     * HOW: He may not attack yet. A husk right before him goes round to his back, and he turns after it. Then he staggers: a blow from where the husk is now
+     * must meet the core, one from where he looked before must meet stone.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientCore_isWhereHeIsTurnedTo(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        FrostAncient ancient = arena.spawn(DREntityTypes.FROST_ANCIENT.get(), 0, 0, 0);
+        CompoundTag tag = ancient.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        tag.putIntArray("Pauses", IntStream.generate(() -> 400).limit(ancient.getMoves().size()).toArray());
+        ancient.load(tag);
+        ancient.targetSelector.removeAllGoals();
+        Husk husk = arena.dummy(0, 0, 1.5, 100);
+        TestPlayer before = arena.player("Before", 0, 0, 3.2);
+        TestPlayer now = arena.player("Now", 0, 0, -3.2);
+        ancient.setTarget(husk);
+        arena.after(10, () -> husk.moveTo(arena.at(0, 0, -1.5)));
+        arena.after(100, () -> {
+            arena.expect(ancient.getMove() == null, "he attacks although he may not");
+            ancient.begin(FrostAncientMoves.STAGGER, null);
+        });
+        arena.after(110, () -> {
+            arena.expectNear(struck(ancient, now), 20.0D, 0.1D, "damage of a blow into his open core from where he has turned to");
+            arena.expectNear(struck(ancient, before), ON_STONE, 0.2D, "damage of a blow on his back, where he looked before");
             arena.succeed();
         });
     }
