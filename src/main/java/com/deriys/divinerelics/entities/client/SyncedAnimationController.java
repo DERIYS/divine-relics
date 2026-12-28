@@ -39,6 +39,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     private final Map<String, PoseBlend> poses = new HashMap<>();
     private boolean blending;
     private boolean animationChanged;
+    private double blendTicks = PoseBlend.USUAL;
     private double lastTick = Double.NaN;
     /** How fast animations play from the next picture on, see {@link #setRate}. */
     private double rate = 1.0D;
@@ -51,6 +52,11 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     public SyncedAnimationController<T> withBlending() {
         this.blending = true;
         return this;
+    }
+
+    /** How long the old pose fades out in the changes from now on: after so many ticks hardly anything of it is left. */
+    public void setBlendTicks(double ticks) {
+        this.blendTicks = ticks;
     }
 
     @Override
@@ -100,7 +106,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
             target[4] = this.valueOf(queue.positionYQueue());
             target[5] = this.valueOf(queue.positionZQueue());
             if (start && pose.isKnown()) {
-                pose.start(target);
+                pose.start(target, this.blendTicks);
             }
             pose.next(target, ticks);
             if (pose.isBlending()) {

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.miniboss.dreki;
 
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossStreak;
 
 import java.util.List;
 
@@ -26,6 +27,12 @@ public final class DrekiMoves {
     /** The clients know them by their place in this list. */
     public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 5.1D), BossMove.of(BossMove.STAGGER, 3.1D), BossMove.of(BossMove.DEATH, 3.6D),
             SNAP, BITE, TAIL, GRAB, DISCHARGE, SPIT);
+
+    /**
+     * The quick bite to the side leads into the big one. The tail throws somebody away, and it leaps after them. Its ball drives them out of their place, and it leaps right behind it. Charged, it
+     * bites, whips somebody away with its tail and spits its lightning after them.
+     */
+    public static final List<BossStreak> STREAKS = List.of(BossStreak.of(SNAP, BITE), BossStreak.of(TAIL, GRAB), BossStreak.of(SPIT, GRAB), BossStreak.of(SNAP, TAIL, SPIT).below(0.5D));
 
     private DrekiMoves() {
     }

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.miniboss.hateful;
 
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossStreak;
 
 import java.util.List;
 
@@ -10,13 +11,13 @@ import java.util.List;
  */
 public final class HatefulMoves {
     /** Three blows: the right axe twice, then both together. She follows two blocks. */
-    public static final BossMove FLURRY = BossMove.of("flurry", 3.0D).hits(0.67D, 1.31D, 2.13D).range(0.0D, 2.2D).weight(4).cooldown(2.5D).follows(0.1D, 12.0D)
+    public static final BossMove FLURRY = BossMove.of("flurry", 3.0D).hits(0.67D, 1.31D, 2.13D).range(0.0D, 2.2D).weight(4).cooldown(2.5D).follows(0.1D, 12.0D).freeFrom(2.6D)
             .way(key(0.44D, 0.0D), key(0.70D, 0.23D), key(0.98D, 0.28D), key(1.28D, 1.07D), key(1.62D, 1.18D), key(1.90D, 1.41D), key(2.13D, 1.97D), key(2.35D, 2.02D));
     /** Two long cuts, one axe after the other, out of two lunges. */
     public static final BossMove CLEAVE = BossMove.of("cleave", 1.85D).hits(0.65D, 1.22D).range(0.0D, 3.4D).weight(3).cooldown(3.5D).follows(0.1D, 12.0D).freeFrom(1.32D)
             .way(key(0.52D, 0.0D), key(0.68D, 0.84D), key(0.95D, 0.96D), key(1.22D, 1.91D), key(1.32D, 1.97D));
     /** Both axes into the ground, and a line of fire that runs away from there. No shield helps, so she stops turning early enough for whoever sprints aside. Then she has nothing left. */
-    public static final BossMove SLAM = BossMove.of("slam", 2.5D).hits(1.10D).red().range(0.0D, 7.0D).weight(2).cooldown(8.0D).follows(0.25D, 10.0D);
+    public static final BossMove SLAM = BossMove.of("slam", 2.5D).hits(1.10D).red().range(0.0D, 7.0D).weight(3).cooldown(8.0D).follows(0.25D, 10.0D);
     /** Both axes pass, one right after the other, but that is one blow. */
     public static final BossMove SPIN = BossMove.of("spin", 1.5D).hits(0.88D).red().range(0.0D, 2.2D).weight(2).cooldown(6.0D).aims(0.6D, 12.0D);
     /** Three tongues of fire, from afar. */
@@ -30,6 +31,13 @@ public final class HatefulMoves {
     /** The clients know them by their place in this list. */
     public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 2.25D), BossMove.of(BossMove.STAGGER, 1.75D), BossMove.of(BossMove.DEATH, 1.85D),
             FLURRY, CLEAVE, SLAM, SPIN, WAVE, ROAR, DASH);
+
+    /**
+     * She lets her fire run ahead, rushes in behind it and cuts. Out of the dash she cuts, too. The two cuts turn her round, and she goes on turning with her fire. The flurry throws somebody
+     * back, and her fire runs after them. Furious, she ends it with both axes in the ground.
+     */
+    public static final List<BossStreak> STREAKS = List.of(BossStreak.of(WAVE, DASH, CLEAVE), BossStreak.of(DASH, CLEAVE), BossStreak.of(CLEAVE, SPIN), BossStreak.of(FLURRY, WAVE),
+            BossStreak.of(CLEAVE, SPIN, SLAM).below(0.6D));
 
     private HatefulMoves() {
     }

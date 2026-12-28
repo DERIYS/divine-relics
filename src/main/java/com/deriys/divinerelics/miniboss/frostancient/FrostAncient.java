@@ -5,6 +5,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
+import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.runic.Frozen;
 import net.minecraft.core.BlockPos;
@@ -107,6 +108,17 @@ public class FrostAncient extends MiniBoss {
     @Override
     protected boolean canBegin(BossMove move, LivingEntity target) {
         return !Frozen.isFrozen(target) && (move != FrostAncientMoves.CORE_BURST || this.closeFor >= PATIENCE);
+    }
+
+    @Override
+    public List<BossStreak> getStreaks() {
+        return FrostAncientMoves.STREAKS;
+    }
+
+    /** Whoever stays close gets his answer before anything else. */
+    @Override
+    protected boolean keepsStreak() {
+        return this.closeFor < PATIENCE || !this.isReady(FrostAncientMoves.CORE_BURST);
     }
 
     @Override

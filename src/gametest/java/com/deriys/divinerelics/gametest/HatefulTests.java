@@ -799,4 +799,14 @@ public class HatefulTests {
             });
         });
     }
+
+    /**
+     * WHAT: Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown.
+     * WHY: HA-15, MB-16.
+     * HOW: See {@link MiniBossTests#streaks}.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 2400)
+    public static void hateful_doesHerStreaks(GameTestHelper helper) {
+        MiniBossTests.streaks(helper, DREntityTypes.HATEFUL.get());
+    }
 }

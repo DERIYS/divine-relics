@@ -54,6 +54,32 @@ class PoseBlendTest {
     }
 
     @Test
+    void aLongerFadeTakesLonger() {
+        PoseBlend quick = new PoseBlend();
+        PoseBlend slow = new PoseBlend();
+        for (PoseBlend blend : new PoseBlend[]{quick, slow}) {
+            blend.next(pose(1.0D, 4.0D), 0.0D);
+        }
+        quick.start(pose(0.0D, 0.0D));
+        slow.start(pose(0.0D, 0.0D), 9.0D);
+        double fastest = 0.0D;
+        for (double t = 0.0D; t < 4.0D; t += FRAME) {
+            double before = slow.value(0);
+            quick.next(pose(0.0D, 0.0D), FRAME);
+            slow.next(pose(0.0D, 0.0D), FRAME);
+            fastest = Math.max(fastest, before - slow.value(0));
+        }
+        assertTrue(quick.value(0) < 0.15D, "" + quick.value(0));
+        assertTrue(slow.value(0) > 0.4D && slow.value(0) < 0.6D, "" + slow.value(0));
+        assertTrue(fastest < 0.07D, "it still jumps by " + fastest);
+        for (double t = 4.0D; t < 24.0D; t += FRAME) {
+            slow.next(pose(0.0D, 0.0D), FRAME);
+        }
+        assertEquals(0.0D, slow.value(0), 1.0E-9D);
+        assertFalse(slow.isBlending());
+    }
+
+    @Test
     void speedCarriesOverFromOneMovementToAnother() {
         PoseBlend blend = new PoseBlend();
         double before = 0.12D;

@@ -71,6 +71,13 @@ class BossMovesTest {
     }
 
     @Test
+    void theWindUpEndsWithTheFirstBlowOrTheFirstStep() {
+        assertEquals(20, BossMove.of("blow", 3.0D).hits(1.0D, 2.0D).getWindUp());
+        assertEquals(10, BossMove.of("leap", 3.0D).hits(1.0D).way(new double[]{0.5D, 0.0D}, new double[]{1.0D, 3.0D}).getWindUp());
+        assertEquals(60, BossMove.of("nothing", 3.0D).getWindUp());
+    }
+
+    @Test
     void theWayAheadRunsEvenlyBetweenItsKeys() {
         BossMove move = BossMove.of("leap", 2.0D).way(new double[]{0.5D, 0.0D}, new double[]{1.0D, 3.0D});
         assertEquals(0.0D, move.ahead(0), 1.0E-9D);

@@ -234,7 +234,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-2** It introduces itself first. Until that is over it cannot be hurt, pushed or stunned and does not attack, and its boss bar fills. Then the bar shows its health, and the name of a name tag. *(Decision)*
 - **MB-3** Then it attacks players on sight, one move after the other. Every move plays out to its end, and its blows land when they do in its animation. *(Decision)*
 - **MB-4** A move lasts exactly as long as its animation, which has the times of the original games, so that their sounds fit. *(Decision)*
-- **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. *(Decision)*
+- **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. A blow all the way round throws everybody outwards and along the weapon, as it meets them where they stand. *(Decision)*
 - **MB-6** Red attacks go through every shield, blocked or parried. A red ring announces them, like Thor's. All others are stopped by a shield. *(Decision)*
 - **MB-7** No blow reaches through a wall or farther than one sees it. *(Decision)*
 - **MB-8** Killed by a player it drops 2 to 4 Svartalfheim Steel Ingots, 4 to 8 Hacksilver Ingots, sometimes Asgardian Steel, and experience. It dies with a movement of its own. The Hateful crumbles in hers and the Traveller dissolves in his; the Frost Ancient and the Dreki fall first and then dissolve in about two seconds. Then it is gone. *(Decision)*
@@ -245,6 +245,8 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-13** A leap or a charge looks the same on every screen: the body is where its animation and its blow are, and it ends where the server has it. *(Decision)*
 - **MB-14** Mini bosses can hurt one another and then fight it out, like other monsters. Whoever was killed by another one leaves neither things nor experience behind, even if a player had struck them before. *(Decision)*
 - **MB-15** Each has its own colour, for its boss bar and its name: the Hateful red, the Traveller green, the Frost Ancient blue, the Dreki yellow. *(Decision)*
+- **MB-16** Streaks: some attacks fit together, because one prepares the next, and then they follow one another without a breath. How often it does that when it could is a setting, half of the time. After a streak it rests a little longer: that is the moment to strike back. *(Decision)*
+- **MB-17** The next attack of a streak only comes if it gets to its enemy within less than a second. Whoever gets away in time breaks the streak, and so does whoever makes the boss stagger. If a blow has not thrown its enemy away, the attack that would go after them does not come either. *(Decision)*
 
 ## The Hateful (HA)
 
@@ -255,24 +257,26 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **HA-5** Slam, red: 18 damage right in front of her, and a line of fire runs away from there, 9 blocks in less than half a second: 14 damage and 4 seconds on fire. Nobody is struck by both. Afterwards she stays bent over, and that is the best moment to strike her. *(Decision)*
 - **HA-6** Behind the line the ground burns on for 2 seconds. Whoever steps in is burnt, as in any fire: a potion of fire resistance helps. *(Decision)*
 - **HA-7** Her fire follows the ground up and down, one block at a time. It goes out at walls, cliffs and water, reaches nobody behind a wall, sets no block on fire, and does not touch whoever has stepped aside. *(Decision)*
-- **HA-8** Fire spin, red: both axes go all the way round her but count as one blow. 13 damage, throws ahead and to her right. *(Decision)*
+- **HA-8** Fire spin, red: both axes go all the way round her but count as one blow. 13 damage, throws outwards and along her axes, in front of her to her right. *(Decision)*
 - **HA-9** Fan of flames, from a distance: three tongues of fire run 8 blocks away from her, 24 degrees apart, 10 damage and 2 seconds on fire. It strikes everybody only once, a shield stops it, and far enough away one can stand between the tongues. Unlike the slam it leaves nothing behind that hurts. *(Decision)*
 - **HA-10** Roar, red: as soon as she has only 60 percent of her health left, and again at 30 percent, it is the next thing she does. If both are due at once, she attacks once in between. It always ends in a burst: 16 damage within 4 blocks, throws away from her. *(Decision)*
 - **HA-11** After her first roar she burns everywhere, and after each of the two the pauses between her attacks are shorter. The attacks keep their length. Both are kept when her part of the world is loaded again. *(Decision)*
 - **HA-12** Dash: from 4.5 blocks on she rushes at an enemy she is facing, up to 8 blocks, also up a step, without turning on the way, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. Her next attack follows at once. *(Decision)*
 - **HA-13** Until right before each blow she turns after her enemy, also between two blows of one attack: to walk aside is not enough. Whoever runs away from her or sprints aside in the last moment escapes, and after the last blow she does not turn any more. *(Decision)*
 - **HA-14** Nobody is safe right in front of her: flurry and cleave strike whoever is less than a block away, also beside her, and the slam whoever is about half a block away. Only behind her back they do not. *(Decision)*
+- **HA-15** Her streaks: the fan of flames, the dash behind it, the cleaves; the dash and the cleaves; the cleaves and the fire spin; the flurry, and the fan after whom it has thrown back. Below 60 percent of her health also the cleaves, the fire spin and the slam. When a roar is due, that comes first. *(Decision)*
 
 ## The Traveller (TR)
 
 - **TR-1** He has 260 health and 24 armor, and nothing pushes him back. Against blows from behind his armor counts only 12. *(Setting)*
 - **TR-2** Wide sweep, red: a level half circle from his left to his right that throws to his right. 19.2 damage. Right behind him one is safe. *(Decision)*
-- **TR-3** Spin: once all the way round, throws to his left. 14.4 damage. He only does it when somebody who fights him stands beside or behind him, so nobody is safe there for long. *(Decision)*
+- **TR-3** Spin: once all the way round, throws outwards and along his blade, in front of him to his left. 14.4 damage. By itself he only does it when somebody who fights him stands beside or behind him, so nobody is safe there for long. *(Decision)*
 - **TR-4** Leaping slam: leaps up to 3.2 blocks, so that the sword comes down on his enemy, splits the ground there and throws straight back. 21.6 damage, and 9.6 by the splinters to those the sword misses within 2 blocks of its point. A shield stops it but cannot be used for a while. Below half his health up to three follow each other, as long as his enemy stays within reach. After the last one there are two seconds in which one can strike back. *(Setting, Decision)*
-- **TR-5** Charge, red: against somebody 5 to 12 blocks away. He runs 9.5 blocks in a straight line in less than a second, strikes everybody on his way once and carries them along. 24 damage. A step aside is enough. A wall stops him, and he breaks nothing. Afterwards he lies in the lunge for more than a second with his back to them. *(Decision)*
+- **TR-5** Charge, red: against somebody 5 to 12 blocks away, and after a spin against whom that has thrown. He runs 9.5 blocks in a straight line in less than a second, strikes everybody on his way once and carries them along. 24 damage. A step aside is enough from 5 blocks on; after a spin he comes from 3.5 blocks on, and then one has to run aside. A wall stops him, and he breaks nothing. Afterwards he lies in the lunge for more than a second with his back to them. *(Decision)*
 - **TR-6** Planted sword, red: he drives it into the ground, and three thin rings creep out up to 4 blocks. The first hurts (6 damage), all of them push a little. One and a half seconds later he throws his weight on the sword, and a burst runs out to 7 blocks: 24 damage, thrown away from the sword. Each strikes when it arrives. Whoever jumps over it is not struck, and neither is anybody who stands high above it. *(Decision)*
 - **TR-7** As long as his sword is in the ground, for more than two seconds, nothing moves him, but he takes twice the damage. *(Decision)*
 - **TR-8** At two thirds and at one third of his health a part of his armor breaks off: first the plates of his left arm, then the front of the breastplate and the plume. He staggers each time, and his armor sinks to 18 and to 12. Everybody sees what he has lost, also after his part of the world was loaded again. *(Setting, Decision)*
+- **TR-9** His streaks: the spin throws somebody away, and he charges after them; the same after the burst out of the planted sword; the sweep, and the leaping slam after whom it has thrown, below half his health with more slams behind it. *(Decision)*
 
 ## The Frost Ancient (FA)
 
@@ -288,12 +292,13 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **FA-10** His cold leaves ice on the ground for a few seconds. Whoever stands on it gets slow. It melts by itself and changes no block. *(Decision)*
 - **FA-11** Cold does not slow him down himself. *(Decision)*
 - **FA-12** Whoever he has frozen solid can neither walk nor strike, but it is no death sentence: he begins no attack against them before the ice has broken, and every attack takes more than half a second until it lands. *(Decision)*
+- **FA-13** His streaks: the arm smash, and ice missiles after whom it has thrown; the beam, and ice missiles after whom it has pushed away. Below half his health the smash, the beam and the ice missiles. Whoever stays close gets the core burst before any of them. *(Decision)*
 
 ## The Dreki (DK)
 
 - **DK-1** It has 240 health and 18 armor. Its throat and its belly are soft, with only 2 armor and a quarter more damage: one gets at them from the front and low, or when it rears up. While it lies staggered it is soft everywhere. A blow into soft flesh sounds and looks different from one on its hide. *(Setting, Decision)*
 - **DK-2** It is more than eight blocks long, and one can hit it where one sees it: at its snout as well as at the end of its tail. *(Decision)*
-- **DK-3** Side bite: its head whips across to its right and throws that way. 7 damage. A shield holds it. It often leads straight into the big bite. *(Decision)*
+- **DK-3** Side bite: its head whips across to its right and throws that way. 7 damage. A shield holds it. *(Decision)*
 - **DK-4** Big bite: throws straight back. 15 damage. A shield stops it but is forced down; whoever parries it staggers the Dreki. Afterwards it lies there with its chin on the ground for almost a second. *(Decision)*
 - **DK-5** Tail blow: a whole turn of its body. The tail strikes everybody when it gets to them, on its left, in front and on its right, and throws them along its way. 12 damage. Whoever is in the air above it is not hit, and right behind it one is safe until it has turned round. When it is charged it does 3 more and paralyses for a moment. *(Decision)*
 - **DK-6** Leap and grab, red: it leaps up to 10 blocks, to where its enemy stood when it took off, never through a wall. It seizes them (3 damage), slams them into the ground (14), shakes them twice (3 each) and flings them away, ahead and to its right. Whoever has stepped aside is not caught, and it does not attack again for a moment. Creatures that are too large are only bitten. *(Decision)*
@@ -304,6 +309,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **DK-11** It runs after its enemy, 5.6 blocks a second, and walks only the last blocks. On open ground it goes straight. While it goes it turns no faster than 130 degrees a second, and while it bites 160. It hardly takes a breath between two attacks, and charged even less, also against somebody who stays close and walks round it. Only after seven to ten attacks it leaves its enemy alone for one or two seconds and circles round them. If somebody stays right behind it, it runs off as well. At whoever stands too high for its jaws, where no way leads, it spits, from some distance if there is room. *(Decision)*
 - **DK-12** It swims as fast as it runs, and dives after its enemy. *(Decision)*
 - **DK-13** Before it breaks out of the ground, only the furrow of its crest gives away where it is: it has no shadow then and cannot be aimed at. *(Decision)*
+- **DK-14** Its streaks, which wait when its first storm is due: the side bite and the big bite; the tail, and the leap after whom it has thrown; the ball of lightning, and the leap right behind it. Charged also the side bite, the tail and the ball of lightning after whom that has thrown. *(Decision)*
 
 ## Draugr and Hel Walkers (DR, HW)
 

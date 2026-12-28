@@ -1,6 +1,6 @@
 # All arena tests
 
-519 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+525 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -19,11 +19,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 23 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 19 |  |
-| [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 20 |  |
-| [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 17 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 32 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 25 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 20 |  |
+| [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
+| [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -431,6 +431,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
 | ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |
 | ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
+| ✔ | `miniBossStreak_beginsAndBreaks` | A mini boss uses its streaks by itself. When its enemy gets away in the middle of one, or when it staggers, the rest of the streak does not come. | MB-16, MB-17 |
+| ✔ | `miniBossStreak_givesWay` | What is more important comes before the rest of a streak: the Hateful's roar, the Dreki's first storm and the Frost Ancient's answer to somebody who stays close. The streaks for a badly hurt boss are only for that one. After a streak it rests longer. | MB-16, HA-10, HA-15, DK-10, DK-14, FA-13 |
 | ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
 
 ## The Hateful
@@ -456,6 +458,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hatefulDash_leadsIntoTheNextAttack` | Out of her dash she strikes at once. | HA-12 |
 | ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
 | ✔ | `hatefulDash_rightAfterACleaveOnAScreen` | When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well. | MB-13 |
+| ✔ | `hateful_doesHerStreaks` | Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | HA-15, MB-16 |
 
 ## The Traveller
 
@@ -480,7 +483,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 12. | TR-1 |
 | ✔ | `traveller_strikesWhoeverStaysBehindHim` | Nobody is safe behind him for long. | TR-3 |
 | ✔ | `travellerSlam_leavesTimeToStrikeBack` | After a row of slams there are two seconds in which one can strike back. | TR-4 |
-| ✔ | `traveller_choosesByWhereHisEnemyIs` | He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
+| ✔ | `traveller_choosesByWhereHisEnemyIs` | By itself he spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
+| ✔ | `traveller_doesHisStreaks` | His streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | TR-9, MB-16 |
 
 ## The Frost Ancient
 
@@ -503,6 +507,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `frostAncientMissiles_canBeStruckBack` | Whoever strikes a lump of ice sends it back into his core. | FA-8 |
 | ✔ | `frostAncientSmash_thenColdBurstsOut` | The arm smash strikes whoever the arm comes down on or beside. A shock runs through the ground from there and hurts everybody around less. A moment later cold bursts out between his arms. | FA-9, MB-3, MB-5 |
 | ✔ | `frostAncientSmash_forcesAShieldDown` | A shield stops his arm but is forced down, holds the shock, and does not help against the burst. | FA-9, MB-6 |
+| ✔ | `frostAncient_doesHisStreaks` | His streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | FA-13, MB-16 |
 
 ## The Dreki
 
@@ -540,6 +545,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiHunt_spitsOutOfTheWater` | Whoever stands on a pier above it while it swims is spat at as well. | DK-11, DK-12 |
 | ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
 | ✔ | `dreki_isFrozenByAThrownAxe` | A thrown Leviathan Axe freezes it, wherever it hits. | LA-3, DK-2 |
+| ✔ | `dreki_doesItsStreaks` | Its streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | DK-14, MB-16 |
 
 ## Draugr
 

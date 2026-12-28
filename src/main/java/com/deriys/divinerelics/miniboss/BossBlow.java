@@ -35,6 +35,7 @@ public final class BossBlow {
     private double blockedPart = 0.5D;
     private OnShield onShield = OnShield.LOWERS;
     private boolean red;
+    private boolean round;
     /** Whoever is so close is struck as well, up to so many degrees from straight ahead. */
     private double close = -1.0D;
     private double closeAside;
@@ -64,6 +65,12 @@ public final class BossBlow {
         this.ahead = ahead;
         this.right = right;
         this.height = height;
+        return this;
+    }
+
+    /** The weapon goes all the way round: {@code ahead} counts away from the boss and {@code right} along the circle, wherever somebody stands, as the weapon meets them. */
+    public BossBlow round() {
+        this.round = true;
         return this;
     }
 
@@ -214,6 +221,10 @@ public final class BossBlow {
         if (middle != null) {
             Vec3 away = victim.position().subtract(middle).multiply(1.0D, 0.0D, 1.0D);
             return (away.lengthSqr() < 1.0E-4D ? forward : away.normalize()).scale(this.ahead);
+        }
+        if (this.round) {
+            Vec3 out = victim.position().subtract(this.boss.position()).multiply(1.0D, 0.0D, 1.0D);
+            forward = out.lengthSqr() < 1.0E-4D ? forward : out.normalize();
         }
         return new Vec3(forward.x * this.ahead - forward.z * this.right, 0.0D, forward.z * this.ahead + forward.x * this.right);
     }

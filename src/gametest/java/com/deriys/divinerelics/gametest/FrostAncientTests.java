@@ -640,4 +640,14 @@ public class FrostAncientTests {
             arena.succeed();
         });
     }
+
+    /**
+     * WHAT: His streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown.
+     * WHY: FA-13, MB-16.
+     * HOW: See {@link MiniBossTests#streaks}.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 2400)
+    public static void frostAncient_doesHisStreaks(GameTestHelper helper) {
+        MiniBossTests.streaks(helper, DREntityTypes.FROST_ANCIENT.get());
+    }
 }

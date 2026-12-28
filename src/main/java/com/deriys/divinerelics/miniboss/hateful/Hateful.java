@@ -5,6 +5,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
+import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -121,6 +122,17 @@ public class Hateful extends MiniBoss {
         return (move == HatefulMoves.ROAR) == roars && (move != HatefulMoves.DASH || this.canDashAt(target));
     }
 
+    @Override
+    public List<BossStreak> getStreaks() {
+        return HatefulMoves.STREAKS;
+    }
+
+    /** Her roar does not wait. */
+    @Override
+    protected boolean keepsStreak() {
+        return this.roarsDue() <= this.getRoars();
+    }
+
     private boolean canDashAt(LivingEntity target) {
         Vec3 way = target.position().subtract(this.position());
         float aside = Mth.degreesDifferenceAbs(this.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F);
@@ -213,7 +225,7 @@ public class Hateful extends MiniBoss {
         } else if (move == HatefulMoves.SLAM) {
             this.slam();
         } else if (move == HatefulMoves.SPIN) {
-            BossBlow.of(this, HatefulSettings.SPIN_DAMAGE.get()).red().throwing(2.1D, 2.1D, 0.5D).swing(2.9D, -180.0D, 180.0D);
+            BossBlow.of(this, HatefulSettings.SPIN_DAMAGE.get()).red().round().throwing(2.1D, 2.1D, 0.5D).swing(2.9D, -180.0D, 180.0D);
         } else if (move == HatefulMoves.WAVE) {
             HatefulFire.Blow blow = new HatefulFire.Blow(HatefulSettings.WAVE_DAMAGE.get(), HatefulSettings.AXES_BURN.get(), 1.8D, 0.4D, false, new HashSet<>());
             for (float turned : new float[]{-FAN, 0.0F, FAN}) {

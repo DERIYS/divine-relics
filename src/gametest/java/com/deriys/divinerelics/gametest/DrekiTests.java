@@ -692,11 +692,8 @@ public class DrekiTests {
         dreki.setTarget(husk);
         int[] quiet = new int[1];
         boolean[] circled = new boolean[1];
-        double[] before = new double[1];
         arena.everyTick(() -> {
-            double now = dreki.distanceBetweenBodies(husk);
-            boolean keepsAway = dreki.getMove() == null && now > 3.0D && dreki.isRunning() && now > before[0] - 0.12D; // whoever runs back gets nearer faster than that
-            before[0] = now;
+            boolean keepsAway = dreki.isCircling() && dreki.getMove() == null && dreki.distanceBetweenBodies(husk) > 3.0D && dreki.isRunning();
             quiet[0] = keepsAway ? quiet[0] + 1 : 0;
             circled[0] |= quiet[0] >= 15;
         });
@@ -948,5 +945,15 @@ public class DrekiTests {
                 arena.succeed();
             }));
         });
+    }
+
+    /**
+     * WHAT: Its streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown.
+     * WHY: DK-14, MB-16.
+     * HOW: See {@link MiniBossTests#streaks}.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 2400)
+    public static void dreki_doesItsStreaks(GameTestHelper helper) {
+        MiniBossTests.streaks(helper, DREntityTypes.DREKI.get());
     }
 }

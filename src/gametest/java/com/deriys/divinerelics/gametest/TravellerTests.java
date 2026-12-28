@@ -71,14 +71,22 @@ public class TravellerTests {
     /**
      * WHAT: The spin goes the other way round and throws to his left.
      * WHY: TR-3, MB-5.
-     * HOW: The same with the spin: 14.4 damage, and the husk must fly east.
+     * HOW: The same with the spin: 14.4 damage, and the husk in front of him must fly east. Whoever stands behind him must fly to his other side, because there the blade goes the other way.
      */
     @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 200)
     public static void travellerSpin_throwsToHisLeft(GameTestHelper helper) {
         attack(helper, "spin_attack", 2.5D, (arena, husk) -> {
             arena.expectNear(lost(husk), 14.4D, 0.5D, "damage of the spin");
             arena.expect(arena.relative(husk.position()).x > 1.0D, "the spin threw to x " + arena.relative(husk.position()).x + " instead of to his left");
-            arena.succeed();
+            Traveller traveller = arena.find(Traveller.class).get(0);
+            traveller.setYRot(0.0F);
+            Husk behind = arena.dummy(0, 0, arena.relative(traveller.position()).z - 2, 200);
+            traveller.begin(TravellerMoves.SPIN, null);
+            arena.after(TravellerMoves.SPIN.getHit(0) + 25, () -> {
+                Vec3 thrown = arena.relative(behind.position()).subtract(arena.relative(traveller.position()));
+                arena.expect(thrown.x < -1.0D && thrown.z < -3.5D, "the spin threw whoever stood behind him to " + thrown + " instead of outwards and along the blade");
+                arena.succeed();
+            });
         });
     }
 
@@ -560,7 +568,7 @@ public class TravellerTests {
     }
 
     /**
-     * WHAT: He spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far
+     * WHAT: By itself he spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far
      * away.
      * WHY: TR-3, TR-5.
      * HOW: He is ready for one attack only, all others are on a long pause. A husk stands where this attack is meant for, then where it is not: the first time
@@ -608,5 +616,15 @@ public class TravellerTests {
             husk.discard();
             choices(arena, all, number + 1);
         });
+    }
+
+    /**
+     * WHAT: His streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown.
+     * WHY: TR-9, MB-16.
+     * HOW: See {@link MiniBossTests#streaks}.
+     */
+    @GameTest(template = Arena.LARGE, batch = "traveller", timeoutTicks = 2400)
+    public static void traveller_doesHisStreaks(GameTestHelper helper) {
+        MiniBossTests.streaks(helper, DREntityTypes.TRAVELLER.get());
     }
 }

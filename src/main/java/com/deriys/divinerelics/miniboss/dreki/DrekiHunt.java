@@ -74,7 +74,7 @@ final class DrekiHunt {
     /** Every tick without a move. */
     void tick(LivingEntity target) {
         this.behind = this.dreki.isBehind(target) ? this.behind + 1 : 0;
-        if (this.attacksUntilCircle <= 0 || this.behind > PATIENCE) {
+        if (this.attacksUntilCircle <= 0 && this.dreki.getStreak().next() == null || this.behind > PATIENCE) {
             this.behind = 0;
             this.attacksUntilCircle = Mth.nextInt(this.dreki.getRandom(), FEWEST_ATTACKS, MOST_ATTACKS);
             this.circles = Mth.nextInt(this.dreki.getRandom(), SHORTEST_CIRCLE, LONGEST_CIRCLE);
