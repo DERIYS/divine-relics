@@ -30,7 +30,7 @@ public final class HammerBounce implements Bounce {
     private static final int OUT_OF_THE_HOLE = 20;
     /** How much lower than the hit the ground beside the hole may be. */
     private static final double BESIDE = 0.7D;
-    /** How much room the heavy point keeps to the ceiling: up there the handle stands above it. */
+    /** How much room the heavy point keeps to the ceiling: up there the handle turns around it. */
     private static final double HEADROOM = 1.0D;
     /** Less than this it does not rise at all, but falls at once: it would only seem to hang there. */
     private static final double LEAST_RISE = 0.5D;
@@ -135,15 +135,17 @@ public final class HammerBounce implements Bounce {
 
     private boolean isFree(Projectile hammer, boolean withHandle) {
         Vec3 from = this.from;
+        boolean away = false; // in the beginning the head still touches the block it comes off
         for (double age = 0.5D; age < this.duration() + 0.5D; age += 0.5D) {
             Vec3 to = this.heavy(age);
-            if (BounceFlight.clip(hammer, from, to).getType() != HitResult.Type.MISS
-                    || age > 1.0D && !hammer.level.noCollision(hammer, new AABB(to, to).inflate(HEAD, 0.05D, HEAD))) {
+            boolean room = hammer.level.noCollision(hammer, new AABB(to, to).inflate(HEAD, 0.05D, HEAD));
+            if (away && !room || BounceFlight.clip(hammer, from, to).getType() != HitResult.Type.MISS) {
                 return false;
             }
+            away |= room;
             from = to;
         }
-        return !withHandle || BounceFlight.clip(hammer, this.to, this.still.point(0.0D, HANDLE)).getType() == HitResult.Type.MISS;
+        return away && (!withHandle || BounceFlight.clip(hammer, this.to, this.still.point(0.0D, HANDLE)).getType() == HitResult.Type.MISS);
     }
 
     /** It leaves at once: whoever throws it must not see it stop. */

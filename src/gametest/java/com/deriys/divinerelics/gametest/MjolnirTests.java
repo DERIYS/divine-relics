@@ -13,12 +13,15 @@ import com.deriys.divinerelics.gametest.support.WayBack;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -392,6 +395,46 @@ public class MjolnirTests {
             }
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: Close to its owner, too, the hammer finds a way up from the wall.
+     * WHY: MJ-31 (Decision).
+     * HOW: The ways are only chosen, not flown, so that there can be many of them: 100 each for a player who stands 1, 1.5, 2 and 3 blocks away from a bedrock wall,
+     * straight in front of it, at 45 and at 70 degrees. There must always be one, and hardly ever a low one.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnir")
+    public static void mjolnir_alsoBouncesCloseToItsOwner(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("owner", 0, 0, 0);
+        ThrownMjolnir hammer = new ThrownMjolnir(arena.level(), owner, new ItemStack(DRItems.MJOLNIR.get()));
+        RandomSource random = RandomSource.create(20261228L);
+        cube(arena, 0, 0, 10, Blocks.BEDROCK);
+        for (double distance : new double[]{1.0D, 1.5D, 2.0D, 3.0D}) {
+            for (int degrees : new int[]{0, 45, 70}) {
+                Vec3 hit = arena.at(0, 1.4, 9.5);
+                Vec3 way = new Vec3(Math.sin(degrees * Mth.DEG_TO_RAD), 0.0D, Math.cos(degrees * Mth.DEG_TO_RAD));
+                hammer.setPos(hit);
+                owner.setPos(hit.subtract(way.scale(distance)).subtract(0.0D, 1.4D, 0.0D));
+                int low = 0;
+                for (int i = 0; i < 100; i++) {
+                    HammerBounce bounce = HammerBounce.choose(hammer, new WeaponPose(hit, degrees, 0.0F, 90.0F, 0.0F), Direction.NORTH, false, random);
+                    arena.expect(bounce != null, "Thrown from " + distance + " blocks away at " + degrees + " degrees, the hammer should bounce, but there is no way for it");
+                    low += highest(bounce) < hit.y + 1.5D ? 1 : 0;
+                }
+                arena.expect(low <= 5, "Thrown from " + distance + " blocks away at " + degrees + " degrees, the hammer should bounce up, but " + low + " of 100 times it hardly does");
+            }
+        }
+        arena.succeed();
+    }
+
+    /** How high the heavy point of the hammer gets. */
+    private static double highest(HammerBounce bounce) {
+        double highest = Double.NEGATIVE_INFINITY;
+        for (double age = 0.0D; age < bounce.duration(); age += 0.25D) {
+            highest = Math.max(highest, bounce.pose(age).point(0.0D, 0.17D).y);
+        }
+        return highest;
     }
 
     /**

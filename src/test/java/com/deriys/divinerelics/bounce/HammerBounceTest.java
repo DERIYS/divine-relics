@@ -78,6 +78,9 @@ class HammerBounceTest {
             for (double age = 0.0D; age <= bounce.duration(); age += 0.5D) {
                 assertTrue(axe.heavy(age).distanceTo(bounce.heavy(age)) < 1.0E-5D, "Throw " + i + " should be where the axe is after " + age + " ticks, but is at " + bounce.heavy(age) + ", not " + axe.heavy(age));
             }
+            // Both end upright, so each can only turn as fast as the axe on average, 34 degrees per tick, give or take half a turn.
+            double turned = Math.abs(bounce.pose(bounce.duration() - 1.0E-6D).angle() - bounce.pose(0.0D).angle());
+            assertEquals(34.0D * bounce.duration(), turned, 180.5D, "Throw " + i + " should turn as fast as the axe");
         });
     }
 
