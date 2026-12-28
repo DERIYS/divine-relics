@@ -33,7 +33,7 @@ class DrekiShow extends BossShow<Dreki> {
     private static final String[] BACK = {"head_top", "neck_top", "chest_top", "back", "hips_top", "tail_top"};
     private static final String[] FEET = {"left_foot", "right_foot", "right_hand", "left_hand"};
     /** A foot that comes down past this height, in blocks, steps on the ground. */
-    private static final double STEPS = 0.10D;
+    private static final double STEPS = 0.30D;
     /** Lightning in the water runs so far. */
     private static final double IN_WATER = 8.5D;
 

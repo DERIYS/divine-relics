@@ -430,6 +430,7 @@ His attacks are not built yet.
 | ✔ | `drekiSpit_burstsWhereItsEnemyStood` | The ball of lightning flies to where its enemy stood, bursts and costs 9 health. Whoever has stepped aside by then is safe. Nothing of it stays. | DK-9 |
 | ✔ | `drekiSpit_leavesANetWhenCharged` | From a charged Dreki the ball leaves a net of lightning on the ground: 2 damage every half second within 2.5 blocks, for 3 seconds. One can walk out of it. | DK-9 |
 | ✔ | `drekiHunt_runsAndThenWalks` | It runs when its enemy is far away and walks when it is near, turns no faster than 90 degrees a second, and stops where its jaws reach them. | DK-11, MB-11 |
+| ✔ | `drekiHunt_goesStraight` | On open ground it goes straight at its enemy, without weaving from block to block: its feet would slide. | DK-11, MB-11 |
 | ✔ | `drekiHunt_circlesNowAndThen` | After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again. | DK-11 |
 | ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
 | ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |

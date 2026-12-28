@@ -652,6 +652,31 @@ public class DrekiTests {
     }
 
     /**
+     * WHAT: On open ground it goes straight at its enemy, without weaving from block to block: its feet would slide.
+     * WHY: DK-11, MB-11.
+     * HOW: It already faces its enemy 20 blocks away. Until its first attack it may neither turn by more than three degrees nor leave the line by a tenth of a block.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 200)
+    public static void drekiHunt_goesStraight(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki dreki = arena.spawn(DREntityTypes.DREKI.get(), 0.3, 0, -12);
+        MiniBossTests.introduced(dreki);
+        dreki.targetSelector.removeAllGoals();
+        dreki.setYRot(0.0F);
+        dreki.setTarget(arena.dummy(0.3, 0, 8, 1000));
+        arena.everyTick(() -> {
+            if (dreki.getMove() == null) {
+                arena.expectNear(arena.relative(dreki.position()).x, 0.3D, 0.1D, "how far it gets off the straight line");
+                arena.expectNear(net.minecraft.util.Mth.wrapDegrees(dreki.getYRot()), 0.0D, 3.0D, "how far it turns aside");
+            }
+        });
+        arena.when(() -> dreki.getMove() != null, () -> {
+            arena.expect(arena.relative(dreki.position()).z > -9.0D, "it has not moved");
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again.
      * WHY: DK-11.
      * HOW: It fights a husk that endures everything. After at most five attacks it must keep at least three blocks away for two seconds without attacking, and then go on.
