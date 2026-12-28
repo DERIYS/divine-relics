@@ -41,7 +41,7 @@ public final class IceMissileView {
         if (missile.hasBurst()) {
             if (!burst) {
                 SEEN.put(missile, true);
-                coldBurst(middle, 0.75D, IcyGround.OF_MISSILE, 3, 1.1D);
+                coldBurst(missile.position(), missile.getBbHeight() / 2.0D, 0.75D, IcyGround.OF_MISSILE, 3, 1.1D);
                 puffs(middle, 7, 0.13D);
                 pieces(middle, onGround(middle).y, 5, 0.13D, 0.05D, 0.05D, 0.5D, SNOW);
             }

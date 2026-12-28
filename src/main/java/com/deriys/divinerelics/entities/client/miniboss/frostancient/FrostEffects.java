@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.FrostGround;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.miniboss.frostancient.IcyGround;
 import com.deriys.divinerelics.runic.IceSheet;
 import com.deriys.divinerelics.runic.Wielder;
 import net.minecraft.client.Minecraft;
@@ -21,9 +22,7 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 final class FrostEffects {
     static final ResourceLocation SNOW = new ResourceLocation("block/snow");
     static final ResourceLocation SLATE = new ResourceLocation("block/deepslate");
-    /** Rings that tell what is coming: no shield helps, or a shield holds it but at a price. */
-    static final int RED = 0xFF291F;
-    static final int YELLOW = 0xFFDB6B;
+    private static final int YELLOW = 0xFFDB6B;
     private static final double GRAVITY = 0.055D;
     private static final double SPIKE_GROWS = 2.2D;
     private static final int RING_CORNERS = 40;
@@ -121,10 +120,10 @@ final class FrostEffects {
         });
     }
 
-    /** The ring in front of his chest that tells what is coming. */
-    static void warn(Vec3 core, Vec3 facing, int color) {
+    /** The ring in front of his chest that tells of an attack a shield can hold. A red one, as the red attacks have it, would say that none helps. */
+    static void warn(Vec3 core, Vec3 facing) {
         for (int late = 0; late <= 3; late += 3) {
-            windRing(core.add(facing.scale(0.35D)), facing, 0.25D, 1.35D, 8.0D, late, color);
+            windRing(core.add(facing.scale(0.35D)), facing, 0.25D, 1.35D, 8.0D, late, YELLOW);
         }
     }
 
@@ -137,22 +136,29 @@ final class FrostEffects {
 
     // ---------------------------------------------------------------- cold
 
+    /** The ice that lies on the ground after something cold at this place, where it does on the server too. */
     static void freezeGround(Vec3 place, IceSheet sheet) {
-        FrostGround.freeze(onGround(place), sheet, new Vec3(0.0D, 0.0D, 1.0D));
+        Vec3 ground = Minecraft.getInstance().level == null ? null : IcyGround.below(Minecraft.getInstance().level, place);
+        if (ground != null) {
+            FrostGround.freeze(ground, sheet, new Vec3(0.0D, 0.0D, 1.0D));
+        }
     }
 
     /**
      * Cold bursts out of a place: ice in the air, frost on the ground, spikes of ice around it.
      *
+     * @param low    the place, as the server knows it
+     * @param up     how far above it the cold comes from
      * @param height of the spikes
      */
-    static void coldBurst(Vec3 place, double strong, IceSheet sheet, int spikes, double height) {
-        Vec3 ground = onGround(place);
+    static void coldBurst(Vec3 low, double up, double strong, IceSheet sheet, int spikes, double height) {
+        Vec3 place = low.add(0.0D, up, 0.0D);
+        Vec3 ground = onGround(low);
         double radius = sheet.radius();
         iceBurst(place, 0.8D * strong, 6);
         flare(place, 1.7D * strong, COLD, 3.5D, 0.85D);
         sparkBall(place, 1.6D * strong, 14, Tone.FROST, new Vec3(0.0D, 0.3D, 0.0D), 7.0D);
-        freezeGround(place, sheet);
+        freezeGround(low, sheet);
         ring(ground, 0.4D, radius * 1.15D, 9.0D, 0.16D);
         crown(ground.add(0.0D, 0.1D, 0.0D), Tone.FROST, (int) Math.round(22.0D * strong), 2.1D * strong, 0.55D, 0.4D, 0.038D, 0.8D, 8.0D);
         lumps(ground, (int) Math.round(4.0D * strong), 0.26D, 0.34D, 0.13D, 0.6D, Canvas.ICE);

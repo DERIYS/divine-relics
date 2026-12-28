@@ -29,10 +29,10 @@ public final class FrostBeam {
     private static final float FOLLOWS = 0.6F;
     /** It hurts the same one no more often than this, in ticks. */
     private static final int BETWEEN = 2;
-    /** With this hit it freezes solid. */
-    private static final int COLD_ENOUGH = 3;
     private static final int CHILLS = 40;
-    private static final int EVERY_ICE = 2;
+    private static final int EVERY_ICE = 3;
+    /** It ends a little before what it meets, so the ice lies on the right side of a wall. */
+    private static final double BEFORE = 0.05D;
     /**
      * Read off the animation: tick, how far ahead, to his right and up the core is, and which way the chest points: degrees to his left, degrees up.
      */
@@ -66,9 +66,27 @@ public final class FrostBeam {
         return Mth.lerp(place - before, WAY[before][which], WAY[before + 1][which]);
     }
 
+    /** Where it begins at a tick of the move, when he stands there and faces that way. */
+    public static Vec3 from(Vec3 feet, float yaw, double tick) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
+        double ahead = number(1, tick);
+        double right = number(2, tick);
+        return feet.add(forward.x * ahead - forward.z * right, number(3, tick), forward.z * ahead + forward.x * right);
+    }
+
+    /** Which way it goes then. */
+    public static Vec3 way(float yaw, double tick) {
+        return Vec3.directionFromRotation((float) -number(5, tick), (float) (yaw - number(4, tick)));
+    }
+
     /** Where it ends: at the first block in its way. */
     public static Vec3 end(Level level, FrostAncient ancient, Vec3 from, Vec3 way) {
-        return level.clip(new ClipContext(from, from.add(way.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ancient)).getLocation();
+        return level.clip(new ClipContext(from, from.add(way.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ancient)).getLocation().subtract(way.scale(BEFORE));
+    }
+
+    /** Whether it leaves ice at its end in this tick. */
+    public static boolean laysIceAt(int tick) {
+        return (tick - BEGINS) % EVERY_ICE == 0;
     }
 
     /** Every tick of the move. */
@@ -80,11 +98,9 @@ public final class FrostBeam {
             return;
         }
         this.ancient.follow(FOLLOWS);
-        double left = number(4, tick);
-        Vec3 from = this.ancient.place(number(1, tick), number(2, tick), number(3, tick));
-        Vec3 way = Vec3.directionFromRotation((float) -number(5, tick), (float) (this.ancient.getYRot() - left));
-        Vec3 to = end(this.ancient.level, this.ancient, from, way);
-        if (tick % EVERY_ICE == 0) {
+        Vec3 from = from(this.ancient.position(), this.ancient.getYRot(), tick);
+        Vec3 to = end(this.ancient.level, this.ancient, from, way(this.ancient.getYRot(), tick));
+        if (laysIceAt(tick)) {
             this.ancient.getIcyGround().lay(to, IcyGround.OF_BEAM);
         }
         AABB room = new AABB(from, to).inflate(1.0D);
@@ -94,7 +110,7 @@ public final class FrostBeam {
             if (tick >= touch.next && touch.count < FrostAncientSettings.BEAM_MOST.get()) {
                 touch.next = tick + BETWEEN;
                 touch.count++;
-                this.strike(victim, touch, left);
+                this.strike(victim, touch, number(4, tick));
             }
         }
     }
@@ -107,7 +123,7 @@ public final class FrostBeam {
                 .throwing(push * Math.cos(left * Mth.DEG_TO_RAD), -push * Math.sin(left * Mth.DEG_TO_RAD), 0.0D)
                 .also(hurt -> {
                     Frozen.slow(hurt, CHILLS);
-                    if (touch.count == COLD_ENOUGH) {
+                    if (touch.count == FrostAncientSettings.BEAM_MOST.get()) { // the last one, so nothing hits somebody who cannot move
                         Frozen.freeze(hurt, FrostAncientSettings.BEAM_FREEZES.get());
                     }
                 }).whenParried(parried -> touch.count = FrostAncientSettings.BEAM_MOST.get()).one(victim);

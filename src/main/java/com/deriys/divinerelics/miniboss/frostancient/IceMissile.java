@@ -11,9 +11,11 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.IndirectEntityDamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
@@ -22,6 +24,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -97,6 +100,11 @@ public class IceMissile extends Projectile {
         return this.entityData.get(RETURNED);
     }
 
+    /** Server: whether it came out of this one and somebody has struck it back. */
+    boolean isReturnedTo(FrostAncient ancient) {
+        return this.isReturned() && this.ancient == ancient;
+    }
+
     public Vec3 middle(float partialTick) {
         return this.getPosition(partialTick).add(0.0D, this.getBbHeight() / 2.0D, 0.0D);
     }
@@ -118,7 +126,7 @@ public class IceMissile extends Projectile {
 
     private void fly() {
         HitResult hit = this.nextHit();
-        if (hit.getType() == HitResult.Type.MISS) {
+        if (hit.getType() == HitResult.Type.MISS || ForgeEventFactory.onProjectileImpact(this, hit)) { // or somebody dodges it and it flies on
             this.setPos(this.position().add(this.getDeltaMovement()));
             if (!this.level.isClientSide && this.tickCount > LONGEST) {
                 this.burst(null);
@@ -169,9 +177,9 @@ public class IceMissile extends Projectile {
         return 1.0F;
     }
 
-    /** Whether somebody is swinging at it at the moment it arrives. */
+    /** Whether a player is swinging at it at the moment it arrives. Many mobs never stop swinging once they have begun. */
     private boolean isStruckBy(LivingEntity victim) {
-        return victim.swinging && victim.getLookAngle().dot(this.getDeltaMovement().normalize()) < -0.5D;
+        return victim instanceof Player && victim.swinging && victim.getLookAngle().dot(this.getDeltaMovement().normalize()) < -0.5D;
     }
 
     @Override
@@ -219,10 +227,19 @@ public class IceMissile extends Projectile {
                 ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
+    /** As a blow of his, it does more or less damage to players on other difficulties. */
+    private DamageSource damage() {
+        return new IndirectEntityDamageSource("mob", this, this.getOwner()) {
+            @Override
+            public boolean scalesWithDifficulty() {
+                return !IceMissile.this.isReturned();
+            }
+        };
+    }
+
     /** Whoever it flew into is thrown the way it flew, everybody else away from where it burst. */
     private void strike(LivingEntity victim, Vec3 middle, boolean met) {
-        Entity owner = this.getOwner();
-        DamageSource source = owner instanceof LivingEntity living ? DamageSource.indirectMobAttack(this, living) : DamageSource.GENERIC;
+        DamageSource source = this.damage();
         if (victim == this.ancient) {
             victim.invulnerableTime = 0;
             victim.hurt(source, FrostAncientSettings.MISSILE_RETURNED.get().floatValue());

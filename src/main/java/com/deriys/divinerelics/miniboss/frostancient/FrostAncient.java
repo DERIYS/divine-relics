@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,6 +31,10 @@ public class FrostAncient extends MiniBoss {
     /** The middle of what bursts out of him when he has dropped onto his arms, in blocks ahead. */
     public static final double BURST_AHEAD = 1.5D;
     public static final double SMASH_BURST_AHEAD = 1.3D;
+    public static final double RISING_AHEAD = 0.6D;
+    /** He is much larger than the box that can be hit, and in pieces he lies even farther around: how far he can be seen beyond it. */
+    private static final double SEEN_BESIDE = 3.0D;
+    private static final double SEEN_IN_PIECES = 7.0D;
     /** Somebody who stays so close for so many ticks makes him burst. */
     private static final double CLOSE = 2.4D;
     private static final int PATIENCE = 40;
@@ -78,16 +83,25 @@ public class FrostAncient extends MiniBoss {
 
     // ---------------------------------------------------------------- his attacks
 
+    /** Whoever is frozen solid cannot get out of the way: he waits until they can. */
     @Override
     protected boolean canBegin(BossMove move, LivingEntity target) {
-        return move != FrostAncientMoves.CORE_BURST || this.closeFor >= PATIENCE;
+        return !Frozen.isFrozen(target) && (move != FrostAncientMoves.CORE_BURST || this.closeFor >= PATIENCE);
     }
 
     @Override
     protected void during(BossMove move, int tick) {
         if (move == FrostAncientMoves.BEAM) {
             this.beam.tick(tick);
+        } else if (move == FrostAncientMoves.INTRO && tick == FrostAncientMoves.CORE_OPENS) {
+            this.icyGround.lay(this.place(RISING_AHEAD, 0.0D, 0.0D), IcyGround.OF_RISING);
         }
+    }
+
+    /** The beam ends at the first wall in its way, whatever he sees himself. */
+    @Override
+    public boolean canReach(LivingEntity victim) {
+        return this.getMove() == FrostAncientMoves.BEAM || super.canReach(victim);
     }
 
     @Override
@@ -142,11 +156,12 @@ public class FrostAncient extends MiniBoss {
             return false; // it bounces off
         }
         float before = this.getHealth();
-        double part = met ? FrostAncientSettings.ON_CORE.get() : source.getEntity() == null ? 1.0D : FrostAncientSettings.ON_STONE.get();
+        boolean blow = source.getEntity() != null || !source.isBypassArmor(); // and not a fall or being stuck in a wall
+        double part = met ? FrostAncientSettings.ON_CORE.get() : blow ? FrostAncientSettings.ON_STONE.get() : 1.0D;
         this.coreIsMet = met;
         boolean hurt = super.hurt(source, (float) (amount * part));
         this.coreIsMet = false;
-        if (hurt && source.getEntity() != null) {
+        if (hurt && blow) {
             this.level.broadcastEntityEvent(this, met ? CORE_STRUCK : STONE_STRUCK);
         }
         if (hurt && met && this.core.loses(before - this.getHealth()) && this.isAlive()) {
@@ -163,7 +178,7 @@ public class FrostAncient extends MiniBoss {
 
     @Override
     protected SoundEvent getHurtSound(@NotNull DamageSource source) {
-        return this.coreIsMet || source.getEntity() == null ? super.getHurtSound(source) : SoundEvents.DEEPSLATE_BREAK;
+        return this.coreIsMet ? super.getHurtSound(source) : SoundEvents.DEEPSLATE_BREAK;
     }
 
     /** He is ice himself. */
@@ -179,9 +194,9 @@ public class FrostAncient extends MiniBoss {
 
     // ---------------------------------------------------------------- what the clients know
 
-    /** Whether the stones in front of his core are open, as a client sees him. */
-    public boolean isCoreOpen(float partialTick) {
-        return FrostCore.isOpen(this.getMove(), this.getMoveTick(partialTick));
+    @Override
+    public @NotNull AABB getBoundingBoxForCulling() {
+        return this.getBoundingBox().inflate(this.isDoing(BossMove.DEATH) ? SEEN_IN_PIECES : SEEN_BESIDE);
     }
 
     @Override

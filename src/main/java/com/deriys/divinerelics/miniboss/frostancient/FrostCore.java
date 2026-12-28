@@ -34,8 +34,8 @@ final class FrostCore {
 
     /** Whether a blow lands in the open core and not on stone. */
     boolean isMetBy(DamageSource source) {
-        if (source.getDirectEntity() instanceof IceMissile) {
-            return true; // his own ice, struck back, breaks through
+        if (source.getDirectEntity() instanceof IceMissile missile && missile.isReturnedTo(this.ancient)) {
+            return true; // his own ice breaks through
         }
         Vec3 from = source.getSourcePosition();
         if (from == null || !isOpen(this.ancient.getMove(), this.ancient.getMoveTick())) {

@@ -5,12 +5,12 @@ import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.miniboss.BossShow;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncientMoves;
 import com.deriys.divinerelics.miniboss.frostancient.FrostBeam;
 import com.deriys.divinerelics.miniboss.frostancient.IcyGround;
-import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -198,7 +198,7 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             this.armSmash(tick);
         } else if (move == FrostAncientMoves.STAGGER) {
             this.stagger(tick);
-        } else if (move.getName().equals(BossMove.INTRO)) {
+        } else if (move == FrostAncientMoves.INTRO) {
             this.rise(tick);
         } else if (move.getName().equals(BossMove.DEATH)) {
             this.die(tick);
@@ -206,15 +206,12 @@ class FrostAncientShow extends BossShow<FrostAncient> {
     }
 
     private void coreBurst(int tick) {
-        if (tick == 1) {
-            warn(this.at("core"), this.facing(), RED);
-        }
         this.gathers(tick, 0.12D, 0.5D, 4, 1.5D);
         if (at(tick, 0.74D)) {
             SIDES.forEach(side -> slam(this.below(side + "_fist"), 0.7D));
         } else if (at(tick, 0.81D)) {
             Vec3 middle = this.boss.place(FrostAncient.BURST_AHEAD, 0.0D, 0.0D);
-            coldBurst(middle.add(0.0D, 0.9D, 0.0D), 1.5D, IcyGround.OF_BURST, 9, 1.5D);
+            coldBurst(middle, 0.9D, 1.5D, IcyGround.OF_BURST, 9, 1.5D);
             lights(middle, 6.0D, COLD, 9.0D, 0.5D);
         } else if (at(tick, 1.0D)) {
             this.crumbsFrom("hood_front", 6, 1.2D);
@@ -233,10 +230,11 @@ class FrostAncientShow extends BossShow<FrostAncient> {
         } else if (at(tick, 0.72D)) {
             thud(this.below("right_fist"), 0.7D);
         } else if (at(tick, 0.95D)) {
-            warn(this.at("core"), this.facing(), RED); // no shield helps against what comes now
+            Vec3 core = this.at("core"); // the blow before could be blocked, what comes now cannot
+            this.boss.level.addParticle(DRParticles.THOR_WARNING.get(), true, core.x, core.y, core.z, 0.0D, 0.0D, 0.0D);
         } else if (at(tick, 1.53D)) {
             Vec3 middle = this.boss.place(FrostAncient.SMASH_BURST_AHEAD, 0.0D, 0.0D);
-            coldBurst(middle.add(0.0D, 0.8D, 0.0D), 1.3D, IcyGround.OF_SMASH, 7, 1.3D);
+            coldBurst(middle, 0.8D, 1.3D, IcyGround.OF_SMASH, 7, 1.3D);
             lights(middle, 5.0D, COLD, 9.0D, 0.5D);
         } else if (at(tick, 1.72D)) {
             this.crumbsFrom("hood_front", 6, 1.2D);
@@ -248,7 +246,7 @@ class FrostAncientShow extends BossShow<FrostAncient> {
 
     private void iceMissiles(int tick) {
         if (at(tick, 0.17D)) {
-            warn(this.at("core"), this.facing(), YELLOW);
+            warn(this.at("core"), this.facing());
         }
         this.gathers(tick, 0.2D, 0.68D, 4, 1.4D);
         for (int shot = 0; shot < 2; shot++) {
@@ -270,7 +268,7 @@ class FrostAncientShow extends BossShow<FrostAncient> {
         this.gathers(tick, 0.3D, 0.76D, 3, 1.7D);
         this.gathers(tick, 1.05D, 1.8D, 3, 1.3D);
         if (at(tick, 0.73D)) {
-            warn(this.at("core"), this.facing(), YELLOW);
+            warn(this.at("core"), this.facing());
         } else if (at(tick, 0.8D)) {
             flare(this.at("core"), 2.2D, COLD, 5.0D, 0.9D);
             sparkBall(this.at("core"), 1.5D, 18, Tone.FROST, this.facing(), 9.0D);
@@ -293,11 +291,7 @@ class FrostAncientShow extends BossShow<FrostAncient> {
         }
     }
 
-    private Vec3 beamEnd(Vec3 from) {
-        return FrostBeam.end(this.boss.level, this.boss, from, this.facing());
-    }
-
-    /** It hangs on his chest, so it is drawn after him, and it ends at once when something throws him out of it. */
+    /** Drawn after him because it comes out of his chest. It ends at once when something throws him out of it. */
     private void drawBeam() {
         double seed = this.boss.getId() % 50;
         RunicEffects.light(FrostBeam.ENDS - FrostBeam.BEGINS + 3.0D, 0.0D, (canvas, age, part) -> {
@@ -305,8 +299,10 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             if (this.boss.getMove() != FrostAncientMoves.BEAM || tick > FrostBeam.ENDS + 0.5D || this.boss.isRemoved()) {
                 return;
             }
-            Vec3 from = this.at("core");
-            Vec3 to = from.lerp(this.beamEnd(from), Curves.smooth(age / 3.0D));
+            // Not where his chest was drawn last: he may be outside the picture, and his beam in it.
+            float yaw = Mth.rotLerp(canvas.partialTick, this.boss.yBodyRotO, this.boss.yBodyRot);
+            Vec3 from = FrostBeam.from(this.boss.getPosition(canvas.partialTick), yaw, tick);
+            Vec3 to = from.lerp(FrostBeam.end(this.boss.level, this.boss, from, FrostBeam.way(yaw, tick)), Curves.smooth(age / 3.0D));
             Vec3 middle = from.lerp(to, 0.5D);
             // It must not fill the picture of whoever stands in it.
             double near = canvas.view.eye.distanceTo(nearest(from, to, canvas.view.eye));
@@ -325,24 +321,27 @@ class FrostAncientShow extends BossShow<FrostAncient> {
 
     /** What it does where it ends, and to whoever is in it. */
     private void beamMeets(int tick) {
-        Vec3 from = this.at("core");
-        Vec3 to = this.beamEnd(from);
+        Vec3 from = FrostBeam.from(this.boss.position(), this.boss.yBodyRot, tick);
+        Vec3 way = FrostBeam.way(this.boss.yBodyRot, tick);
+        Vec3 to = FrostBeam.end(this.boss.level, this.boss, from, way);
         Vec3 ground = onGround(to);
         boolean low = to.y - ground.y < 0.4D;
         dash(to, new Vec3(both() * 0.16D, 0.12D + 0.14D * some(), both() * 0.16D), Tone.FROST.color(tick), 8.0D, 0.02D, 1.5D);
         if (tick % 2 == 0) {
             shard(to, new Vec3(both() * 0.14D, 0.14D + 0.14D * some(), both() * 0.14D));
             mist(to, new Vec3(both() * 0.1D, 0.03D, both() * 0.1D), 0.35D);
-            freezeGround(to, IcyGround.OF_BEAM);
             if (low) {
                 puffs(ground, 2, 0.13D);
             }
             AABB room = new AABB(from, to).inflate(1.0D);
             for (LivingEntity met : this.boss.level.getEntitiesOfClass(LivingEntity.class, room, met -> met != this.boss && met.getBoundingBox().inflate(0.2D).clip(from, to).isPresent())) {
                 Vec3 place = met.getBoundingBox().inflate(0.2D).clip(from, to).orElse(to);
-                sparkBall(place, 0.6D, 9, Tone.FROST, this.facing().scale(-1.0D), 6.0D);
+                sparkBall(place, 0.6D, 9, Tone.FROST, way.scale(-1.0D), 6.0D);
                 shard(place, any(0.12D));
             }
+        }
+        if (FrostBeam.laysIceAt(tick)) {
+            freezeGround(to, IcyGround.OF_BEAM);
         }
         if (tick % 5 == 0) {
             RunicEffects.sound(from, SoundEvents.POWDER_SNOW_PLACE, 1.4D, 1.3D);
@@ -417,9 +416,9 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             this.crumbsFrom("right_shoulder_stone", 5, 1.2D);
         }
         this.gathers(tick, 2.45D, 2.86D, 3, 1.6D);
-        if (at(tick, 2.9D)) {
+        if (tick == FrostAncientMoves.CORE_OPENS) {
             Vec3 core = this.at("core");
-            Vec3 ground = this.boss.place(0.6D, 0.0D, 0.0D);
+            Vec3 ground = this.boss.place(FrostAncient.RISING_AHEAD, 0.0D, 0.0D);
             flare(core, 2.6D, COLD, 4.0D, 0.9D);
             sparkBall(core, 1.7D, 20, Tone.FROST, this.facing(), 9.0D);
             RunicEffects.shake(core, 0.7D);

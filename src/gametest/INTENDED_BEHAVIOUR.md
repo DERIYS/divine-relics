@@ -241,16 +241,17 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 ## The Frost Ancient (FA)
 
 - **FA-1** He has 300 health and 14 armor, and nothing pushes him back. *(Setting)*
-- **FA-2** Whatever does not meet his open core meets stone: arrows bounce off, and any other blow does only a quarter of its damage, before his armor. One hears stone. *(Setting, Decision)*
+- **FA-2** Whatever does not meet his open core meets stone: arrows bounce off, and any other blow, also lightning and explosions, does only a quarter of its damage, before his armor. One hears stone. *(Setting, Decision)*
 - **FA-3** The stones in front of his core open when they do in his animation: with every attack for a moment, and as long as he staggers. A blow from in front into the open core does all of its damage, and no armor helps him. From behind it stays stone. *(Setting, Decision)*
 - **FA-4** When his core has lost 60 health he staggers: he sinks onto his arms, and his core lies bare for six seconds. Nothing is counted meanwhile. The count survives when the world is loaded again. *(Setting, Decision)*
 - **FA-5** Core burst, red: his answer to somebody who stays close to him for two seconds. Cold bursts out of him: 20 damage within 4 blocks of a place 1.5 blocks in front of him, throws 6 blocks away from there and freezes solid for a second and a half. *(Setting, Decision)*
-- **FA-6** Beam: goes where his chest points, from his right to his left, up to 16 blocks far or to the first block in its way. It follows its enemy more slowly than one walks. 5 damage every tenth of a second in it, four times at most. The third time one is frozen solid for a second. A shield holds it but is pushed back. *(Setting, Decision)*
+- **FA-6** Beam: goes where his chest points, from his right to his left, up to 16 blocks far or to the first block in its way. It follows its enemy more slowly than one walks. 5 damage every tenth of a second in it, three times at most. The third time one is frozen solid for a second. A shield holds it but is pushed back. *(Setting, Decision)*
 - **FA-7** Ice missiles: two lumps of ice, each aimed at where its enemy is when it leaves him, so one can step aside. Everybody close to where one bursts takes 11 damage and is slow for two seconds; both count. A shield stops them. *(Setting, Decision)*
-- **FA-8** A lump of ice that is struck by a weapon or an arrow, also by a swing at the moment it arrives, flies back and hurts his core by 20, open or not. *(Setting, Decision)*
+- **FA-8** A lump of ice that is struck by a weapon or an arrow, also by a player's swing at the moment it arrives, flies back at the one who threw it and hurts his core by 20, open or not. *(Setting, Decision)*
 - **FA-9** Arm smash: 18 damage in a strip 3 blocks long in front of him. A shield stops it but is forced down. Eight tenths of a second later cold bursts out between his arms: 10 damage within 3.2 blocks, throws 5 blocks away, and no shield stops it; a red ring tells it. *(Setting, Decision)*
 - **FA-10** His cold leaves ice on the ground for a few seconds. Whoever stands on it gets slow. It melts by itself and changes no block. *(Decision)*
 - **FA-11** Cold does not slow him down himself. *(Decision)*
+- **FA-12** Whoever he has frozen solid can neither walk nor strike, but it is no death sentence: he begins no attack against them before the ice has broken, and every attack takes more than half a second until it lands. *(Decision)*
 
 ## The Dreki (DK)
 

@@ -34,8 +34,8 @@ public final class FrostAncientSettings {
         BURST_DAMAGE = BossStats.number(builder, "Frost Ancient Core Burst Damage", "Damage of the cold that bursts out of him when somebody stays close. No shield stops it.", 20.0D);
         BURST_FREEZES = ticks(builder, "Frost Ancient Core Burst Freezing Time", "For how many ticks it freezes its victims solid.", 30);
         BEAM_DAMAGE = BossStats.number(builder, "Frost Ancient Beam Damage", "Damage of his beam, every tenth of a second in it.", 5.0D);
-        BEAM_MOST = builder.comment("How often one beam can hurt the same victim.").defineInRange("Frost Ancient Beam Hits", 4, 1, 10);
-        BEAM_FREEZES = ticks(builder, "Frost Ancient Beam Freezing Time", "For how many ticks it freezes solid whoever is hit three times by it.", 20);
+        BEAM_MOST = builder.comment("How often one beam can hurt the same victim. The last time it freezes them solid.").defineInRange("Frost Ancient Beam Hits", 3, 1, 10);
+        BEAM_FREEZES = ticks(builder, "Frost Ancient Beam Freezing Time", "For how many ticks it freezes solid whoever has been in it for so long.", 20);
         MISSILE_DAMAGE = BossStats.number(builder, "Frost Ancient Ice Missile Damage", "Damage of each of his two lumps of ice.", 11.0D);
         MISSILE_RETURNED = BossStats.number(builder, "Frost Ancient Returned Ice Missile Damage", "What a lump of ice does to him that somebody has struck back. It always breaks through to his core.", 20.0D);
         SMASH_DAMAGE = BossStats.number(builder, "Frost Ancient Arm Smash Damage", "Damage of his falling arm. A shield stops it but is forced down.", 18.0D);
