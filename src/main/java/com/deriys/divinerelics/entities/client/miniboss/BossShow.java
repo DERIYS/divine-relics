@@ -39,6 +39,8 @@ public abstract class BossShow<T extends MiniBoss> {
     /** For so many ticks the places of a weapon are remembered for its trail, and no more often than this. */
     private static final double REMEMBERED = 10.0D;
     private static final double APART = 0.25D;
+    /** The sheet behind a blade is drawn in pieces of so many ticks. A fast one turns 100 degrees in a tick, so longer pieces would show corners. */
+    private static final double PIECE = 0.08D;
 
     protected final T boss;
     private final Map<String, Point> points = new HashMap<>();
@@ -188,12 +190,12 @@ public abstract class BossShow<T extends MiniBoss> {
         RunicEffects.light(lasts + life, 0.0D, (canvas, age, part) -> {
             double clock = this.boss.tickCount + Minecraft.getInstance().getFrameTime(); // the time its places are remembered with, or the sheet would lag behind the blade
             double end = Math.min(from + lasts, clock);
-            int pieces = Math.max(1, (int) Math.ceil((end - Math.max(from, clock - life)) / APART));
+            int pieces = Math.max(1, (int) Math.ceil((end - Math.max(from, clock - life)) / PIECE));
             Canvas.Edge last = null;
             Vec3 tip = null;
             double along = 0.0D;
             for (int piece = pieces; !high.seen.isEmpty() && piece >= 0; piece--) {
-                double tick = Math.max(from, end - piece * APART);
+                double tick = Math.max(from, end - piece * PIECE);
                 Vec3 a = low.when(tick);
                 Vec3 b = high.when(tick);
                 along += tip == null ? 0.0D : tip.distanceTo(b);
