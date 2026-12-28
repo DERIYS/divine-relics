@@ -224,6 +224,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-9** It never goes away by itself. When its part of the world is loaded again it has kept its wounds and does not introduce itself again. *(Decision)*
 - **MB-10** Health, armor, knockback resistance, sight, experience and the damage of every attack are settings. *(Decision)*
 - **MB-11** It walks as fast as its feet do in the animation, so they do not slide over the ground. *(Decision)*
+- **MB-12** It is too heavy to be pulled, dragged along or frozen solid. The Frost Ancient is a creature of ice as well. *(Decision)*
 
 ## The Hateful (HA)
 

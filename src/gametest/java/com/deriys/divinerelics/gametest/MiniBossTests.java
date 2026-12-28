@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
@@ -104,6 +105,26 @@ public class MiniBossTests {
             x += 8;
         }
         arena.after(65, arena::succeed);
+    }
+
+    /**
+     * WHAT: It is too heavy to be pulled or frozen solid, whatever its health is set to. The Frost Ancient is a creature of ice as well.
+     * WHY: MB-12.
+     * HOW: Every kind gets only 20 health and no knockback resistance, and must count as heavy all the same. Of the four only the Frost Ancient may be icy.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 20)
+    public static void miniBoss_isTooHeavyToPull(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss boss = still(arena, kind, x, 0);
+            boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0D);
+            boss.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.0D);
+            arena.expect(BladesTargets.isHeavy(boss), boss.getBossName() + " can be pulled");
+            arena.expect(BladesTargets.isIcy(boss) == (kind == DREntityTypes.FROST_ANCIENT.get()), boss.getBossName() + " is icy or not, the wrong way round");
+            x += 8;
+        }
+        arena.succeed();
     }
 
     /**

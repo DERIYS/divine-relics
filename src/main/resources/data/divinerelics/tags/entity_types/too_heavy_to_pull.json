@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "divinerelics:thor",
+    "divinerelics:hateful",
+    "divinerelics:traveller",
+    "divinerelics:frost_ancient",
+    "divinerelics:dreki",
     "minecraft:iron_golem",
     "minecraft:ravager",
     "minecraft:warden",
