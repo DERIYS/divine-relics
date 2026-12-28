@@ -72,8 +72,8 @@ public final class DraupnirSpearItemRenderer extends BlockEntityWithoutLevelRend
         minecraft.getItemRenderer().render(stack, ItemTransforms.TransformType.NONE, false, poseStack, buffer, packedLight, packedOverlay, minecraft.getModelManager().getModel(model));
     }
 
-    /** A clock of its own: the game's time jumps when the server corrects it, and the wind rests while the game is paused. */
-    double windSeconds() {
+    /** The clock of everything that moves in the wind: the game's time jumps when the server corrects it, and the wind rests while the game is paused. */
+    public double windSeconds() {
         long now = Util.getMillis();
         if (!Minecraft.getInstance().isPaused()) {
             this.windSeconds += Math.min(now - this.lastMillis, MAX_STEP_MILLIS) / 1000.0D;

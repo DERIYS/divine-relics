@@ -191,6 +191,7 @@ All numbers are for the default settings.
 - **YB-4** The bond survives death, returning from the End and reconnecting. *(Changes: "Fixed after-death player capability issue"; Minecraft: what you own stays)*
 - **YB-5** Only the owner's relics spare the ally, not those of other players. *(Guide: "your divine relics")*
 - **YB-6** The owner's weapons and their lightning do not set allies on fire. A fire that is left burning on the ground burns everybody, allies as well. *(Decision)*
+- **YB-7** The branch is held upright like a torch, in both hands and both views, and bends away from its owner. A light wind moves its leaves, which stay on their twigs, and the small mushrooms on it shine by themselves, also in the dark. Neither repeats visibly. *(Decision)*
 
 ## Thor (TH)
 
