@@ -407,7 +407,32 @@ His attacks are not built yet.
 
 ## The Dreki
 
-Its attacks are not built yet.
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `drekiSnap_throwsToItsRight` | The side bite costs 7 health when its jaws pass in front, and throws to its right. | DK-3, MB-3, MB-5 |
+| ✔ | `drekiBite_forcesShieldDown` | The big bite costs 15 health and throws straight back. A raised shield stops it, but is forced down and can be raised again at once. | DK-4, MB-5, MB-6 |
+| ✔ | `drekiBite_staggersWhenParried` | Whoever parries the big bite with the Guardian Shield staggers the Dreki. | DK-4 |
+| ✔ | `drekiTail_strikesOneAfterTheOther` | The tail strikes everybody when it gets to them: first at its left, then in front, then at its right, each along its way. Whoever is in the air above it is not hit. | DK-5, MB-5 |
+| ✔ | `drekiGrab_seizesSlamsAndFlings` | It leaps to its enemy, seizes them, slams them into the ground, shakes them and flings them away, ahead and to its right. | DK-6, MB-5 |
+| ✔ | `drekiGrab_missesWhoeverStepsAside` | It leaps to where its enemy stood when it took off. Whoever steps aside then is not caught, and has a moment before it attacks again. | DK-6 |
+| ✔ | `drekiGrab_stopsAtAWall` | It does not leap through a wall. | DK-6, MB-7 |
+| ✔ | `drekiGrab_onlyBitesWhoeverIsTooLarge` | Whoever is too large for its jaws is only bitten. | DK-6 |
+| ✔ | `drekiGrab_keepsItsVictimOutOfTheGround` | A player who stands one block higher is seized like anybody else, loses as much health, and never gets into the ground. | DK-6, DK-8 |
+| ✔ | `drekiGrab_endsWithAHitIntoItsThroat` | A hit into its throat frees whoever hangs in its jaws, and staggers it. A hit on its hide does not. | DK-7 |
+| ✔ | `drekiGrab_letsAPlayerFightFree` | Sneaking does not get a player out of its jaws, but a blow does. They stand on the ground then, in their full height. | DK-7, DK-8 |
+| ✔ | `drekiGrab_leavesNobodyStuck` | Nobody stays stuck in its jaws when it dies or vanishes, and it stays when a player leaves the game in its jaws. | DK-8 |
+| ✔ | `drekiBody_canBeHitFromHeadToTail` | One can hit it where one sees it: at its head three blocks ahead of its middle, and at its tail four blocks behind. | DK-2 |
+| ✔ | `drekiIntro_cannotBeAimedAtInTheGround` | Before it breaks out of the ground nobody can aim at it, afterwards everybody can. | DK-13 |
+| ✔ | `drekiThroat_isSoft` | Throat and belly are soft: a blow there does a good third more than on its hide. While it lies staggered it is soft everywhere. | DK-1 |
+| ✔ | `drekiCharged_fromHalfOfItsHealth` | From half of its health on it is charged, and shows that at once with a discharge. Then its tail does 3 more damage and paralyses for a moment. | DK-5, DK-10 |
+| ✔ | `drekiDischarge_strikesAllRound` | The discharge costs 20 health within 4.5 blocks all round and throws away from it. No shield helps. In the water it strikes everybody in the water twice as far away. | DK-10, MB-5, MB-6 |
+| ✔ | `drekiSpit_burstsWhereItsEnemyStood` | The ball of lightning flies to where its enemy stood, bursts and costs 9 health. Whoever has stepped aside by then is safe. Nothing of it stays. | DK-9 |
+| ✔ | `drekiSpit_leavesANetWhenCharged` | From a charged Dreki the ball leaves a net of lightning on the ground: 2 damage every half second within 2.5 blocks, for 3 seconds. One can walk out of it. | DK-9 |
+| ✔ | `drekiHunt_runsAndThenWalks` | It runs when its enemy is far away and walks when it is near, turns no faster than 90 degrees a second, and stops where its jaws reach them. | DK-11, MB-11 |
+| ✔ | `drekiHunt_circlesNowAndThen` | After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again. | DK-11 |
+| ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
+| ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |
+| ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
 
 ## Draugr
 

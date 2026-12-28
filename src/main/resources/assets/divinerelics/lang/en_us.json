@@ -169,6 +169,8 @@
   "entity.divinerelics.frost_ancient": "Frost Ancient",
   "item.divinerelics.frost_ancient_spawn_egg": "Frost Ancient Spawn Egg",
   "entity.divinerelics.dreki": "Dreki",
+  "entity.divinerelics.dreki_spark": "Ball of Lightning",
+  "message.divinerelics.dreki_grab": "Strike it to break free!",
   "item.divinerelics.dreki_spawn_egg": "Dreki Spawn Egg",
   "sounds.divinerelics.hateful_slam": "Hateful attacks",
   "sounds.divinerelics.hateful_flurry": "Hateful attacks",

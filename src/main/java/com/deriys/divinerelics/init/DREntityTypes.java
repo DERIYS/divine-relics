@@ -4,6 +4,7 @@ import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
 import com.deriys.divinerelics.miniboss.dreki.Dreki;
+import com.deriys.divinerelics.miniboss.dreki.DrekiSpark;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import com.deriys.divinerelics.miniboss.hateful.Hateful;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
@@ -101,6 +102,18 @@ public class DREntityTypes {
                             .sized(1.9F, 1.7F)
                             .clientTrackingRange(10)
                             .build(new ResourceLocation(DivineRelics.MODID, "dreki").toString()));
+
+    /** The ball of lightning that the Dreki spits, and the net it leaves on the ground. Clients let it fly by themselves. */
+    public static final RegistryObject<EntityType<DrekiSpark>> DREKI_SPARK =
+            ENTITY_TYPES.register("dreki_spark",
+                    () -> EntityType.Builder.<DrekiSpark>of(DrekiSpark::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .build(new ResourceLocation(DivineRelics.MODID, "dreki_spark").toString()));
 
     /** Lightning called down by a relic or by Thor. */
     public static final RegistryObject<EntityType<LightningBolt>> RELIC_LIGHTNING =
