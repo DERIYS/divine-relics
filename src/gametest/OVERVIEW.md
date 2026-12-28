@@ -9,7 +9,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 52 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
-| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 20 |  |
+| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 20 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 16 |  |
@@ -171,6 +171,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `draupnirSpear_blastSparesWielderAndBlocks` | The blasts hurt neither the wielder nor any blocks. | DS-10 |
 | ✔ | `draupnirSpear_canBeThrownAgainAfterDetonating` | After detonating, five new spears can be thrown. | DS-4 |
 | ✔ | `draupnirSpear_needsARestAfterDetonating` | Detonating wears the spear out for a while: two seconds for every spear, and two more. After five spears that is twelve seconds. | DS-11 |
+| ✔ | `draupnirSpear_everybodySeesTheBlowOnTheGround` | Everybody nearby sees how the wielder strikes the ground to detonate, and the first spear explodes 10 ticks after the click. | DS-13 |
 | ✔ | `draupnirSpear_canBeThrownAgainAfterItsVictimDied` | The spear also works again when the creature with the spears in it has died. | DS-4 |
 | ✔ | `draupnirSpear_explodesInTheCreatureThatCarriesIt` | A spear sticks in the creature it hits, goes along with it and explodes wherever the creature is then. | DS-9 DS-3 |
 | ✔ | `draupnirSpear_everybodySeesSpearsInACreature` | Everybody nearby sees the spears that stick in a creature, also players who join or arrive later. After the detonation nobody sees them any more. | DS-9 |

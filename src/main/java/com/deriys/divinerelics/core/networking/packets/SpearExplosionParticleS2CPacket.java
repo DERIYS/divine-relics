@@ -9,13 +9,11 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Shows the burst of a Draupnir Spear, or one of its smaller relatives. */
+/** Shows the burst of a Draupnir Spear, or a spear that goes into a creature. */
 public class SpearExplosionParticleS2CPacket {
     public enum Kind {
         /** A spear bursts. */
         BLAST,
-        /** The wielder strikes the ground to make the spears burst. */
-        STRIKE,
         /** A spear goes into a creature. */
         HIT
     }

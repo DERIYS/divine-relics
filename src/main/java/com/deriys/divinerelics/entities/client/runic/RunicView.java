@@ -6,10 +6,13 @@ import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
+import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.BurningPath;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
+import com.deriys.divinerelics.entities.client.spear.SpearClient;
+import com.deriys.divinerelics.entities.client.spear.SpearHold;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicFight;
@@ -17,16 +20,11 @@ import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
 import com.deriys.divinerelics.runic.strikes.FallenStar;
 import com.deriys.divinerelics.runic.strikes.HuntOfMjolnir;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Vector3f;
-import com.mojang.math.Vector4f;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -74,20 +72,6 @@ final class RunicView {
                 case MJOLNIR -> HAMMER;
                 default -> SPEAR;
             };
-        }
-    }
-
-    /** Where a weapon is: the place of its grip, where its tip and its edge point, and how large it is. */
-    private record Grip(Vec3 place, Vec3 way, Vec3 edge, double size) {
-        private Grip towards(Grip other, double share) {
-            Turn turn = this.turn().towards(other.turn(), share);
-            return new Grip(this.place.lerp(other.place, share), turn.apply(0.0D, 1.0D, 0.0D), turn.apply(-1.0D, 0.0D, 0.0D), Mth.lerp(share, this.size, other.size));
-        }
-
-        private Turn turn() {
-            Vec3 across = this.edge.subtract(this.way.scale(this.edge.dot(this.way))).normalize().scale(-1.0D);
-            Vec3 front = across.cross(this.way);
-            return new Turn(across.x, this.way.x, front.x, across.y, this.way.y, front.y, across.z, this.way.z, front.z);
         }
     }
 
@@ -242,9 +226,14 @@ final class RunicView {
     /** What {@link #pose} finds out for {@link #drawWeapon}. */
     private Vec3 shoulder = Vec3.ZERO;
     private PoseStack gameHand = new PoseStack();
+    private SpearHold hold = SpearHold.AS_THE_GAME;
 
-    /** Poses the model, right after the game has done it in its own way. */
-    void pose(PlayerModel<?> model, Player player, float partialTick, boolean slim) {
+    /**
+     * Poses the model, right after the game has done it in its own way.
+     *
+     * @param hold how the weapon lies in the hand up to now
+     */
+    void pose(PlayerModel<?> model, SpearHold hold, Player player, float partialTick, boolean slim) {
         boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
         double tick = this.tick(partialTick);
         double part = this.share(partialTick);
@@ -273,14 +262,8 @@ final class RunicView {
             PlayerPose.towards(arm, this.mirrored(player, shoulder).subtract(turn.apply(middle)), turn, part);
         }
         PlayerPose.dress(model);
-        this.gameHand = new PoseStack(); // where the game would hold the weapon in this arm, seen from the feet
-        this.gameHand.mulPose(Vector3f.XP.rotationDegrees(180.0F));
-        this.gameHand.scale(0.9375F, 0.9375F, 0.9375F);
-        this.gameHand.translate(0.0D, -1.501D, 0.0D);
-        model.translateToHand(player.getMainArm(), this.gameHand);
-        this.gameHand.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
-        this.gameHand.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-        this.gameHand.translate((leftHanded ? -1.0D : 1.0D) / 16.0D, 0.125D, -0.625D);
+        this.gameHand = WeaponGrip.handOf(model, player.getMainArm());
+        this.hold = hold;
     }
 
     // ---------------------------------------------------------------- the weapon
@@ -295,37 +278,6 @@ final class RunicView {
         };
     }
 
-    private static BakedModel model(ItemStack stack, Player player) {
-        return Minecraft.getInstance().getItemRenderer().getModel(stack, player.level, player, player.getId());
-    }
-
-    /** Where the game itself would hold a weapon. */
-    private static Grip gameGrip(PoseStack hand, BakedModel model, TransformType type, boolean leftHanded, Weapon weapon) {
-        model.getTransforms().getTransform(type).apply(leftHanded, hand);
-        Vec3 place = seen(hand, weapon.grip.scale(1.0D / 16.0D).subtract(0.5D, 0.5D, 0.5D), 1.0F);
-        Vec3 way = seen(hand, new Vec3(0.0D, 1.0D, 0.0D), 0.0F);
-        Vec3 edge = seen(hand, new Vec3(1.0D, 0.0D, 0.0D), 0.0F);
-        return new Grip(place, way.normalize(), edge.normalize(), way.length());
-    }
-
-    private static Vec3 seen(PoseStack poseStack, Vec3 v, float place) {
-        Vector4f seen = new Vector4f((float) v.x, (float) v.y, (float) v.z, place);
-        seen.transform(poseStack.last().pose());
-        return new Vec3(seen.x(), seen.y(), seen.z());
-    }
-
-    private static void draw(PoseStack poseStack, MultiBufferSource buffers, ItemStack stack, BakedModel model, Weapon weapon, Grip grip, int light) {
-        ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
-        poseStack.pushPose();
-        poseStack.translate(grip.place.x, grip.place.y, grip.place.z);
-        PlayerPose.turn(poseStack, grip.turn());
-        poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-        poseStack.scale((float) grip.size, (float) grip.size, (float) grip.size);
-        poseStack.translate((8.0D - weapon.grip.x) / 16.0D, (8.0D - weapon.grip.y) / 16.0D, (8.0D - weapon.grip.z) / 16.0D);
-        renderer.render(stack, TransformType.NONE, false, poseStack, buffers, light, OverlayTexture.NO_OVERLAY, model);
-        poseStack.popPose();
-    }
-
     /** Draws the weapon in the hand of somebody. The pose is the one of the player's feet, looking along +z. */
     void drawWeapon(PoseStack poseStack, MultiBufferSource buffers, Player player, float partialTick, int light) {
         double tick = this.tick(partialTick);
@@ -334,12 +286,12 @@ final class RunicView {
         }
         boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
         ItemStack stack = player.getMainHandItem();
-        BakedModel model = model(stack, player);
+        BakedModel model = WeaponGrip.model(stack, player);
         Weapon weapon = Weapon.of(this.act.attack());
         Motion.Hand hand = this.hand(tick, this.shoulder, partialTick);
-        Grip ours = new Grip(this.mirrored(player, hand.grip), this.mirrored(player, hand.blade), this.mirrored(player, hand.edge), weapon.size);
-        Grip game = gameGrip(this.gameHand, model, leftHanded ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND, leftHanded, weapon);
-        draw(poseStack, buffers, stack, model, weapon, game.towards(ours, this.share(partialTick)), light);
+        WeaponGrip ours = new WeaponGrip(this.mirrored(player, hand.grip), this.mirrored(player, hand.blade), this.mirrored(player, hand.edge), weapon.size);
+        WeaponGrip game = WeaponGrip.ofGame(this.gameHand, model.getTransforms().getTransform(leftHanded ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND), leftHanded, weapon.grip);
+        this.hold.of(game).towards(ours, this.share(partialTick)).draw(poseStack, buffers, stack, model, weapon.grip, light);
     }
 
     /** The frost, the wind or the lightning that the weapon leaves behind in the air. */
@@ -385,14 +337,14 @@ final class RunicView {
         }
         if (!this.isGone(tick)) {
             ItemStack stack = player.getMainHandItem();
-            BakedModel model = model(stack, player);
+            BakedModel model = WeaponGrip.model(stack, player);
             Weapon weapon = Weapon.of(this.act.attack());
             Motion.OwnHand hand = this.own(true, tick, partialTick);
-            Grip ours = new Grip(this.inView(player, hand.grip()), this.inView(player, hand.blade()), this.inView(player, hand.edge()), weapon.size);
+            WeaponGrip ours = new WeaponGrip(this.inView(player, hand.grip()), this.inView(player, hand.blade()), this.inView(player, hand.edge()), weapon.size);
             PoseStack game = new PoseStack();
             game.translate(leftHanded ? -0.56D : 0.56D, -0.52D, -0.72D);
-            Grip held = gameGrip(game, model, leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND, leftHanded, weapon);
-            draw(poseStack, buffers, stack, model, weapon, held.towards(ours, part), light);
+            WeaponGrip held = WeaponGrip.ofGame(game, model.getTransforms().getTransform(leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND), leftHanded, weapon.grip);
+            SpearClient.inOwnView(player, held, partialTick).towards(ours, part).draw(poseStack, buffers, stack, model, weapon.grip, light);
             this.drawOwnPath(poseStack, buffers, player, tick, weapon);
         }
     }
