@@ -1,5 +1,8 @@
 package com.deriys.divinerelics.entities.client.render;
 
+import com.deriys.divinerelics.bounce.BounceFlight;
+import com.deriys.divinerelics.bounce.HammerBounce;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
@@ -37,6 +40,9 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir> {
     /** How many bolts play around its head on the way out, and on the way back. */
     private static final int BOLTS_OUT = 4;
     private static final int BOLTS_BACK = 2;
+    /** How many more than one there are at most while it bounces off, and where the middle of its head is then. */
+    private static final int BOLTS_GATHERED = 5;
+    private static final double HEAD = 0.17D;
     /** From the corners and the middle of the head, and from the handle. */
     private static final ReturnTrail TRAIL = new ReturnTrail(new double[][]{{0.38D, 0.32D}, {-0.38D, 0.32D}, {0.38D, 0.02D}, {-0.38D, 0.02D}, {0.0D, 0.1D}, {0.0D, 0.55D}}, new double[]{0.0D, -SCALE}, new int[]{0x6F, 0xD0, 0xFF});
     private final ItemRenderer itemRenderer;
@@ -61,18 +67,38 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir> {
             if (time > 0.15D && time < 0.9D) {
                 Vec3 head = pose.point(0.0D, -SCALE * pose.grip()).subtract(pose.position());
                 Vec3 back = flight.path().heading(age, ReturnFlight.hand(owner, partialTicks)).reverse();
-                crackle(entityIn, partialTicks, matrixStackIn, bufferIn, head, back, BOLTS_BACK);
+                crackle(entityIn, partialTicks, matrixStackIn, bufferIn, head, back, BOLTS_BACK, 1.0D);
             }
             matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(pose.yaw() - 90.0F));
+            // Called back in the middle of a bounce, it straightens up at first.
+            matrixStackIn.mulPose(Vector3f.XP.rotationDegrees(entityIn.bounce().restLean() * (1.0F - ReturnPose.smooth(time / 0.25D))));
             matrixStackIn.mulPose(Vector3f.ZP.rotationDegrees(pose.angle()));
             matrixStackIn.scale(SCALE, SCALE, SCALE);
             matrixStackIn.translate(Mth.lerp(pose.grip(), 0.0D, 0.0D), Mth.lerp(pose.grip(), 0.75D, -0.25D), 0.0D);
+        } else if (entityIn.bounce().isShown() && entityIn.bounce().path() instanceof HammerBounce way) {
+            if (entityIn.getOwner() instanceof Player rider && HammerFlight.isTowing(entityIn)) {
+                tether(entityIn, rider, partialTicks, matrixStackIn, bufferIn);
+            }
+            BounceFlight bounce = entityIn.bounce();
+            WeaponPose pose = bounce.pose(partialTicks);
+            double time = bounce.time(partialTicks);
+            float strength = ReturnPose.smooth(time / 1.2D) * (1.0F - ReturnPose.smooth(bounce.sinceLanding(partialTicks) / 3.5D));
+            TRAIL.render(bounce::earlier, time, 0.0D, strength, matrixStackIn, bufferIn);
+            if (bounce.sinceLanding(partialTicks) < 0.0D) {
+                float charge = way.charge(time);
+                crackle(entityIn, partialTicks, matrixStackIn, bufferIn, pose.point(0.0D, HEAD).subtract(pose.position()), Vec3.ZERO, Math.round(1.0F + BOLTS_GATHERED * charge), 0.5D + 0.25D * charge);
+            }
+            matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(pose.yaw() - 90.0F));
+            matrixStackIn.mulPose(Vector3f.XP.rotationDegrees(pose.lean()));
+            matrixStackIn.mulPose(Vector3f.ZP.rotationDegrees(pose.angle()));
+            matrixStackIn.scale(SCALE, SCALE, SCALE);
+            matrixStackIn.translate(0.0D, 0.75D, 0.0D);
         } else {
             if (entityIn.getOwner() instanceof Player rider && HammerFlight.isTowing(entityIn)) {
                 tether(entityIn, rider, partialTicks, matrixStackIn, bufferIn);
             }
             if (entityIn.isCrackling()) {
-                crackle(entityIn, partialTicks, matrixStackIn, bufferIn, Vec3.ZERO, entityIn.getDeltaMovement().normalize().reverse(), BOLTS_OUT);
+                crackle(entityIn, partialTicks, matrixStackIn, bufferIn, Vec3.ZERO, entityIn.getDeltaMovement().normalize().reverse(), BOLTS_OUT, 1.0D);
             }
             matrixStackIn.mulPose(Vector3f.YP.rotationDegrees(Mth.lerp(partialTicks, entityIn.yRotO, entityIn.getYRot()) - 90.0F));
             matrixStackIn.mulPose(Vector3f.ZP.rotationDegrees(entityIn.restingAngle(partialTicks)));
@@ -91,8 +117,9 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir> {
      *
      * @param head where the head is, seen from the place that is being drawn
      * @param back against the direction of the flight; most of the bolts go there
+     * @param size how long they are, 1 as in the flight
      */
-    private static void crackle(ThrownMjolnir hammer, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, Vec3 head, Vec3 back, int bolts) {
+    private static void crackle(ThrownMjolnir hammer, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, Vec3 head, Vec3 back, int bolts, double size) {
         VertexConsumer buffer = buffers.getBuffer(UnshadedRenderType.LIGHTNING);
         Matrix4f matrix = poseStack.last().pose();
         double time = hammer.tickCount + partialTicks;
@@ -106,7 +133,7 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir> {
             Random random = new Random(hammer.getId() * 31L + i * 1009L + number * 7907L);
             Vec3 way = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().add(back.scale(0.8D)).normalize();
             Vec3 root = head.add(way.scale(0.28D));
-            LightningArc.draw(buffer, matrix, root, root.add(way.scale(0.6D + 0.8D * random.nextDouble())), random.nextLong() + (long) time, 0.024D, (float) Math.min(1.0D, (0.8D - part) * 4.0D));
+            LightningArc.draw(buffer, matrix, root, root.add(way.scale(size * (0.6D + 0.8D * random.nextDouble()))), random.nextLong() + (long) time, 0.024D, (float) Math.min(1.0D, (0.8D - part) * 4.0D));
         }
     }
 
@@ -141,10 +168,13 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir> {
         return entityIn.returnFlight().path() != null && entityIn.getOwner() instanceof LivingEntity owner ? owner : null;
     }
 
-    /** The game moves entities in straight lines from tick to tick. The way back is a curve and very fast, so it is worked out for every frame. */
+    /** The game moves entities in straight lines from tick to tick. The way back is a curve and very fast, so it is worked out for every frame, and so is a bounce. */
     @Override
     public Vec3 getRenderOffset(ThrownMjolnir entityIn, float partialTicks) {
         LivingEntity owner = returnOwner(entityIn);
+        if (owner == null && entityIn.bounce().isShown()) {
+            return entityIn.bounce().pose(partialTicks).position().subtract(entityIn.getPosition(partialTicks));
+        }
         return owner == null ? super.getRenderOffset(entityIn, partialTicks)
                 : ReturnPose.now(style(owner), entityIn.returnFlight(), owner, partialTicks).position().subtract(entityIn.getPosition(partialTicks));
     }
@@ -152,7 +182,7 @@ public class ThrownMjolnirRenderer extends EntityRenderer<ThrownMjolnir> {
     /** The streaks and the lightning to its owner can still be in view when the weapon itself is not. */
     @Override
     public boolean shouldRender(ThrownMjolnir entityIn, Frustum frustum, double x, double y, double z) {
-        return entityIn.returnFlight().path() != null || HammerFlight.isTowing(entityIn) || super.shouldRender(entityIn, frustum, x, y, z);
+        return entityIn.returnFlight().path() != null || entityIn.bounce().isShown() || HammerFlight.isTowing(entityIn) || super.shouldRender(entityIn, frustum, x, y, z);
     }
 
     @Override

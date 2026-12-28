@@ -1,5 +1,8 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.bounce.Bounce;
+import com.deriys.divinerelics.bounce.HammerBounce;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnPath;
@@ -31,6 +34,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -45,6 +49,14 @@ public class ThrownMjolnir extends ReturningWeapon {
     private boolean caught;
     /** The age of the hammer when it last hit a block, in ticks. */
     private int lastBlockBurst = -10;
+    /** Client: so many blocks behind the server it may be on its way out, two ticks and a bit more. */
+    private static final double BEHIND = 10.0D;
+    /** Client: where it has hit a block that it will bounce off, as soon as the server has said how. */
+    @Nullable
+    private Vec3 atTheBlock;
+    /** Client: where the server said it was while it still flew there by itself. */
+    @Nullable
+    private Vec3 placeOnTheServer;
     public static final double STRIKE_DAMAGE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_DAMAGE.get();
     private static final int COOLDOWN = DivineRelicsCommonConfig.MJOLNIR_THROW_COOLDOWN.get();
     public static double STRIKE_RADIUS = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_RADIUS.get();
@@ -85,11 +97,21 @@ public class ThrownMjolnir extends ReturningWeapon {
         }
 
         if (this.level.isClientSide) {
-            this.inGround = this.isStuck();
+            if (this.isStuck() && this.placeOnTheServer != null) {
+                this.setPos(this.placeOnTheServer);
+            }
+            this.placeOnTheServer = null;
+            this.atTheBlock = null;
+            this.inGround = this.isStuck() || this.bounce.hasLanded();
+        } else if (this.bounce.hasLanded() && !this.inGround) {
+            this.bounce.cancel(); // the ground it stood on is gone
         }
         boolean flyingBack = this.isFlyingBack();
-        if (!flyingBack) {
+        if (flyingBack) {
+            this.bounce.stop();
+        } else if (!this.bounce.isFlying()) {
             this.flight.rest(this.getYRot(), this.restingAngle(1.0F));
+            this.bounce.rest(0.0F, 0.0F);
         }
 
         if (this.inGroundTime > 4) {
@@ -101,7 +123,16 @@ public class ThrownMjolnir extends ReturningWeapon {
             this.setDeltaMovement(FlightPath.towing(this.getDeltaMovement())); // whoever it pulls along slows it down
         }
         Vec3 start = this.position();
+        boolean bouncing = this.tickBounce(flyingBack);
         super.tick();
+        if (bouncing) {
+            WeaponPose pose = this.afterBouncing();
+            this.setXRot(pose.angle() - 90.0F);
+            this.xRotO = this.getXRot();
+            this.yRotO = this.getYRot();
+        } else if (this.atTheBlock != null) {
+            this.setPos(this.atTheBlock);
+        }
 
         if (this.hasReachedOwner()) {
             return;
@@ -112,6 +143,8 @@ public class ThrownMjolnir extends ReturningWeapon {
             this.syncStuck();
         } else if (!flyingBack && this.isCrackling()) {
             this.shedLightning();
+        } else if (bouncing) {
+            this.shedInTheFall();
         }
         if (this.isStuck()) {
             // It has come to rest in a block. AbstractArrow keeps the last flight movement around, and a recall would
@@ -132,8 +165,8 @@ public class ThrownMjolnir extends ReturningWeapon {
      * @param start where the hammer was at the beginning of this tick
      */
     private void stopAtBlocksInTheWay(Vec3 start) {
-        // At most twice: it may smash the first block, but it lands at the next one.
-        for (int i = 0; i < 2 && !this.inGround && !this.isNoPhysics() && !this.isRemoved(); i++) {
+        // At most twice: it may smash the first block, but it lands at the next one, or bounces off at once.
+        for (int i = 0; i < 2 && !this.inGround && !this.isNoPhysics() && !this.isRemoved() && !this.bounce.isFlying(); i++) {
             BlockHitResult block = this.level.clip(new ClipContext(start, this.position(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             if (block.getType() == HitResult.Type.MISS || ForgeEventFactory.onProjectileImpact(this, block)) {
                 return;
@@ -174,6 +207,63 @@ public class ThrownMjolnir extends ReturningWeapon {
     @Override
     protected String savedAs() {
         return "Mjolnir";
+    }
+
+    /** It comes off exactly where the server says. Until then it flies there. */
+    @Override
+    public Bounce loadBounce(CompoundTag tag, @Nullable WeaponPose start) {
+        return HammerBounce.load(tag);
+    }
+
+    /**
+     * Whether it bounces off a block it hits now. Not once it only falls down, and not while it pulls its owner along: then it sticks, and they
+     * climb up there. Thor's hammer never does.
+     */
+    private boolean bouncesOff() {
+        return this.isNoGravity() && !this.isReturning() && !this.thrownByThor && !(this.getOwner() instanceof ThorEntity) && !HammerFlight.isTowing(this);
+    }
+
+    /** @param movement how it flew when it hit the block */
+    private void bounceOff(BlockHitResult hit, Vec3 movement) {
+        this.setNoGravity(false); // without a way for it, or without the ground at its end, it falls down, or sticks where it is
+        double left = 1.0D - Math.min(1.0D, this.position().distanceTo(hit.getLocation()) / Math.max(1.0E-6D, movement.length()));
+        this.setPos(hit.getLocation());
+        this.setDeltaMovement(movement.scale(0.001D)); // still enough to know in which direction it was thrown
+        boolean hole = this.level.getBlockState(hit.getBlockPos()).getCollisionShape(this.level, hit.getBlockPos()).isEmpty();
+        WeaponPose start = new WeaponPose(this.position(), this.getYRot(), 0.0F, this.restingAngle(1.0F), 0.0F);
+        this.bounce.begin(HammerBounce.choose(this, start, hit.getDirection(), hole, this.random), movement, left);
+    }
+
+    /** The hammer comes down after a bounce. What one sees of that is up to the clients, so that it happens when they see it land. */
+    @Override
+    protected void stickInTheGround(BlockHitResult ground, WeaponPose pose) {
+        super.stickInTheGround(ground, pose);
+        for (int i = 0; i < 4 && !this.level.noCollision(new AABB(this.position(), this.position()).inflate(0.01D)); i++) {
+            this.setPos(this.getX(), Math.floor(this.getY()) + 1.0D + HammerBounce.STANDING, this.getZ()); // the place was taken on its way down
+        }
+        if (this.level.isClientSide) {
+            Vec3 place = ground.getLocation();
+            this.level.addParticle(DRParticles.HAMMER_THUD.get(), place.x, place.y, place.z, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    /**
+     * When the hammer hits a block, a client first hears where it is now, and only then that it bounces off. Put there at once, it would skip the
+     * last blocks before the hit, so on the way out it goes there by itself.
+     */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        if (this.bounce.isKnown()) {
+            return;
+        }
+        Vec3 place = new Vec3(x, y, z);
+        boolean flownOn = this.atTheBlock != null && place.subtract(this.atTheBlock).dot(this.getDeltaMovement()) > 0.0D; // there was no block for it on the server
+        this.placeOnTheServer = null;
+        if (this.bouncesOff() && !this.isStuck() && !flownOn && this.position().distanceTo(place) < BEHIND) {
+            this.placeOnTheServer = place;
+        } else {
+            super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
+        }
     }
 
     @Override
@@ -247,6 +337,16 @@ public class ThrownMjolnir extends ReturningWeapon {
         this.shedBolt(start.add(movement.scale(this.random.nextDouble())), 0.4D + 0.6D * this.random.nextDouble());
     }
 
+    /** While it falls after a bounce, it leaves a bolt along its way behind, too. */
+    private void shedInTheFall() {
+        if (this.bounce.isShown() && this.bounce.path() instanceof HammerBounce way && way.isFalling(this.bounce.time(1.0F))) {
+            Vec3 start = this.bounce.pose(0.0F).position();
+            Vec3 movement = this.bounce.pose(1.0F).position().subtract(start);
+            this.level.addParticle(DRParticles.LIGHTNING_ARC.get(), start.x, start.y, start.z, movement.x, movement.y, movement.z);
+            this.shedBolt(start.add(movement.scale(this.random.nextDouble())), 0.4D + 0.4D * this.random.nextDouble());
+        }
+    }
+
     /** On its way back only a small bolt now and then. Not while it breaks loose, and not right in front of its owner's eyes. */
     @Override
     protected void shedOnTheWayBack() {
@@ -263,7 +363,7 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     /** Whether it is on its way out, on the client: then bolts play around its head. Not right in front of the thrower's eyes. */
     public boolean isCrackling() {
-        return this.tickCount >= 2 && !this.isReturning() && !this.isStuck() && !this.relaxed && this.getDeltaMovement().lengthSqr() > 0.25D;
+        return this.tickCount >= 2 && !this.isReturning() && !this.isStuck() && !this.relaxed && !this.bounce.isShown() && this.getDeltaMovement().lengthSqr() > 0.25D;
     }
 
     /**
@@ -343,8 +443,13 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
+        if (this.bounce.hasLanded()) {
+            super.onHitBlock(blockHitResult); // it only comes down, that is no second blow
+            return;
+        }
         BlockPos blockPos = blockHitResult.getBlockPos();
         Vec3 prevMovement = this.getDeltaMovement();
+        boolean bounces = this.bouncesOff();
         if (this.tickCount > this.lastBlockBurst + 2) { // smashing one block and landing at the next is one blow
             this.lastBlockBurst = this.tickCount;
             ImpactBurst.send(this.level, DRParticles.THUNDER_BURST.get(), blockHitResult.getLocation(), Vec3.atLowerCornerOf(blockHitResult.getDirection().getNormal()));
@@ -371,15 +476,22 @@ public class ThrownMjolnir extends ReturningWeapon {
                         canGrief ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE);
                 this.setDeltaMovement(prevMovement.scale(0.8f));
             } else {
-                // Also without an owner (the thrower logged out): the hammer used to ignore the block completely then,
-                // and flew on through walls and terrain for hundreds of blocks.
-                this.setNoGravity(false);
-                super.onHitBlock(blockHitResult);
+                if (!bounces) {
+                    // Also without an owner (the thrower logged out): the hammer used to ignore the block completely then,
+                    // and flew on through walls and terrain for hundreds of blocks.
+                    this.setNoGravity(false);
+                    super.onHitBlock(blockHitResult);
+                }
                 if (owner instanceof LivingEntity livingEntity && !this.hit) {
                     mjolnirHit(livingEntity, level, blockPos, null, blockHitResult.getLocation());
                 }
             }
             this.hit = true;
+            if (bounces) {
+                this.bounceOff(blockHitResult, prevMovement);
+            }
+        } else if (bounces) {
+            this.atTheBlock = blockHitResult.getLocation();
         }
         this.setSoundEvent(DRSounds.MJOLNIR_IMPACT.get());
     }

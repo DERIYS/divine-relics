@@ -1,5 +1,8 @@
 package com.deriys.divinerelics.recall;
 
+import com.deriys.divinerelics.bounce.Bounce;
+import com.deriys.divinerelics.bounce.BounceFlight;
+import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.items.WeaponOwner;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,11 +32,14 @@ public abstract class ReturningWeapon extends AbstractArrow {
      */
     private static final EntityDataAccessor<Boolean> STUCK = SynchedEntityData.defineId(ReturningWeapon.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<CompoundTag> RETURN_PATH = SynchedEntityData.defineId(ReturningWeapon.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> BOUNCE_PATH = SynchedEntityData.defineId(ReturningWeapon.class, EntityDataSerializers.COMPOUND_TAG);
     /** Farther away from its owner than this, it comes back by itself, in blocks. */
     public static final double FARTHEST = 100.0D;
 
     /** The way back into the owner's hand. */
     protected final ReturnFlight flight = new ReturnFlight(this, RETURN_PATH);
+    /** The way off something it has hit, into the ground. */
+    protected final BounceFlight bounce = new BounceFlight(this, BOUNCE_PATH);
     /** The weapon as it was thrown. */
     protected ItemStack weapon;
     public boolean dealtDamage;
@@ -68,6 +75,14 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     /** How far it is turned in the plane of its flight, in degrees, while it is not on its way back. 180 is upright. */
     public abstract float restingAngle(float partialTick);
+
+    /** The way off that the server has chosen. @param start how it is turned on this screen when it comes off, or {@code null} to begin as on the server */
+    public abstract Bounce loadBounce(CompoundTag tag, @Nullable WeaponPose start);
+
+    /** How it is turned on this screen when it bounces off. */
+    public float angleAtTheHit() {
+        return this.restingAngle(1.0F);
+    }
 
     /** Its owner has it back and does not have to call it any more. */
     protected abstract void forgetThrow(Player owner);
@@ -193,6 +208,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     /** Ends the way back where it is now. */
     protected void drop() {
+        this.bounce.cancel();
         this.setReturning(false);
         this.setNoPhysics(false);
         this.setNoGravity(false);
@@ -211,6 +227,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     /** Its owner is dead or away: it falls down and waits. */
     protected void relax() {
+        this.bounce.cancel();
         this.setNoGravity(false);
         this.setNoPhysics(false);
         this.setDeltaMovement(this.getDeltaMovement().multiply(0.001, 0.01, 0.001));
@@ -218,6 +235,61 @@ public abstract class ReturningWeapon extends AbstractArrow {
         this.relaxed = true;
         this.ticksOnTheWayBack = 0;
         this.pickup = Pickup.DISALLOWED;
+    }
+
+    // ---------------------------------------------------------------- off whatever it has hit
+
+    public BounceFlight bounce() {
+        return this.bounce;
+    }
+
+    /** The part of a tick before the weapon moves. Returns whether it is bouncing off right now; then {@link #afterBouncing} follows. */
+    protected boolean tickBounce(boolean flyingBack) {
+        if (flyingBack || !this.bounce.isFlying()) {
+            this.bounce.quiver();
+            return false;
+        }
+        this.setNoPhysics(true);
+        this.setDeltaMovement(this.bounce.step());
+        return true;
+    }
+
+    /** The part of a tick after a bouncing weapon has moved. Returns how it is turned now. */
+    protected WeaponPose afterBouncing() {
+        WeaponPose pose = this.bounce.current().untwisted();
+        this.flight.rest(pose.yaw(), pose.angle());
+        this.bounce.rest(pose.lean(), pose.twist());
+        this.setYRot(pose.yaw());
+        if (this.bounce.hasLanded()) {
+            this.endBounce(pose);
+        }
+        return pose;
+    }
+
+    private void endBounce(WeaponPose pose) {
+        this.setNoPhysics(false);
+        BlockHitResult ground = this.bounce.ground();
+        if (ground == null) {
+            // The ground is gone. It falls on, through the hole.
+            this.setDeltaMovement(0.0D, -0.5D, 0.0D);
+            this.bounce.cancel();
+            return;
+        }
+        this.stickInTheGround(ground, pose);
+    }
+
+    /** The end of a bounce. */
+    protected void stickInTheGround(BlockHitResult ground, WeaponPose pose) {
+        if (!this.level.isClientSide) {
+            this.onHitBlock(ground);
+        }
+        this.setPos(pose.position());
+        this.setDeltaMovement(Vec3.ZERO);
+        this.inGround = true;
+        this.setYRot(pose.yaw());
+        this.setXRot(pose.angle() - 90.0F);
+        this.yRotO = this.getYRot();
+        this.xRotO = this.getXRot();
     }
 
     // ---------------------------------------------------------------- in the ground, and picked up
@@ -244,8 +316,8 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     @Override
     public void playerTouch(Player player) {
-        if (this.isReturning()) {
-            return; // it flies all the way into the hand
+        if (this.isReturning() || this.bounce.isFlying()) {
+            return; // it flies all the way into the hand, or into the ground
         }
         if (this.ownedBy(player) || this.isFree()) {
             super.playerTouch(player);
@@ -286,6 +358,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
         this.entityData.define(SHOULD_RETURN, false);
         this.entityData.define(STUCK, false);
         this.entityData.define(RETURN_PATH, new CompoundTag());
+        this.entityData.define(BOUNCE_PATH, new CompoundTag());
     }
 
     @Override
@@ -294,12 +367,15 @@ public abstract class ReturningWeapon extends AbstractArrow {
         if (RETURN_PATH.equals(data) && this.flight != null) { // null while the super constructor runs
             this.flight.onSyncedPathChanged();
         }
+        if (BOUNCE_PATH.equals(data) && this.bounce != null) {
+            this.bounce.onSyncedPathChanged();
+        }
     }
 
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        // On its way back every client flies the weapon by itself; the server's positions, three ticks apart, would only make it jerk.
-        if (this.flight.path() == null) {
+        // On its way back and off every client flies the weapon by itself; the server's positions, three ticks apart, would only make it jerk.
+        if (this.flight.path() == null && !this.bounce.isShown()) {
             super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
         }
     }
