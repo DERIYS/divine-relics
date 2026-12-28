@@ -37,6 +37,7 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
     private final RenderType glow;
     private final GlowFrames frames;
     private ToDoubleFunction<T> strength = mob -> 1.0D;
+    private boolean evenly;
     /** By model file: a mob can have several, such as Thor with and without his hammer. */
     private final Map<ResourceLocation, GlowingParts> glowingParts = new HashMap<>();
 
@@ -67,6 +68,12 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
         return this;
     }
 
+    /** Lets it shine as brightly from below and from the sides as from above, like a light of its own. */
+    public GlowLayer<T> onEverySide() {
+        this.evenly = true;
+        return this;
+    }
+
     @Override
     public RenderType getRenderType(ResourceLocation texture) {
         return RenderType.entityTranslucentEmissive(texture);
@@ -89,7 +96,7 @@ public class GlowLayer<T extends LivingEntity & IAnimatable> extends GeoLayerRen
         }
         if (!parts.bones.isEmpty()) {
             GlowingBone.draw(parts.bones, poseStack, bufferSource.getBuffer(this.glow),
-                    LivingEntityRenderer.getOverlayCoords(entity, 0.0F), this.frames, this.frames.at(ageInTicks, entity.getId()), Math.min(1.0F, strength));
+                    LivingEntityRenderer.getOverlayCoords(entity, 0.0F), this.frames, this.frames.at(ageInTicks, entity.getId()), Math.min(1.0F, strength), this.evenly);
         }
     }
 
