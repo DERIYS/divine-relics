@@ -343,6 +343,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.carryItself();
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BossViews.tick(this));
         } else if (this.isAlive()) {
+            if (this.getMove() == null) {
+                this.setYRot(this.yBodyRot); // whoever stands turns the body after the head, and its blows have to go that way too
+            }
             if (!this.isIntroduced() && this.getMove() == null) {
                 this.faceNearestPlayer();
                 this.begin(this.findMove(BossMove.INTRO), null);
