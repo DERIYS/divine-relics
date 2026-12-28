@@ -10,23 +10,37 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.MiniBoss;
+import com.deriys.divinerelics.miniboss.dreki.DrekiSettings;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncientSettings;
+import com.deriys.divinerelics.miniboss.hateful.HatefulSettings;
+import com.deriys.divinerelics.miniboss.traveller.TravellerSettings;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
 import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 
@@ -57,20 +71,24 @@ public class MiniBossTests {
     /**
      * WHAT: A mini boss introduces itself first: it cannot be hurt and does not attack. Then it can be hurt, and it attacks a player it sees.
      * WHY: MB-2, MB-3.
-     * HOW: Each kind stands 5 blocks from a player, one after the other. It is struck in the middle of its introduction, where it must lose nothing, and
-     * right after it, where it must. During the introduction it must not have a target move, afterwards it has to come for the player.
+     * HOW: Each kind stands 6 blocks from a player, one after the other. It is struck in the middle of its introduction, where it must lose nothing, and
+     * right after it, where it must. Then it has to come for the player or attack them.
      */
     @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 1200)
     public static void miniBoss_introducesItselfFirst(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        introduce(arena, 0);
+        TestPlayer player = arena.player("Enemy", 0, 0, 6);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0D);
+        introduce(arena, player, 0);
     }
 
-    private static void introduce(Arena arena, int number) {
+    private static void introduce(Arena arena, TestPlayer player, int number) {
         if (number >= kinds().size()) {
             arena.succeed();
             return;
         }
+        player.setHealth(1000.0F);
+        player.setPos(arena.at(0, 0, 6));
         MiniBoss boss = arena.spawn(kinds().get(number), 0, 0, 0);
         int lasts = boss.findMove(BossMove.INTRO).getDuration();
         String name = boss.getBossName();
@@ -83,8 +101,11 @@ public class MiniBossTests {
             arena.expect(boss.isIntroduced(), name + " has not finished its introduction in time");
             boss.hurt(DamageSource.GENERIC, 10.0F);
             arena.expect(boss.getHealth() < boss.getMaxHealth(), name + " cannot be hurt after its introduction");
-            boss.discard();
-            introduce(arena, number + 1);
+            Vec3 place = boss.position();
+            arena.when(() -> boss.getTarget() == player && (boss.getMove() != null || boss.position().distanceTo(place) > 0.5D), () -> {
+                boss.discard();
+                introduce(arena, player, number + 1);
+            });
         });
     }
 
@@ -339,6 +360,170 @@ public class MiniBossTests {
     }
 
     /**
+     * WHAT: Each of them comes out of its spawn egg.
+     * WHY: MB-1.
+     * HOW: A player uses the four eggs on the ground.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 60)
+    public static void miniBoss_comesOutOfItsEgg(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Hatcher", 0, 0, 0);
+        List<Item> eggs = List.of(DRItems.HATEFUL_SPAWN_EGG.get(), DRItems.TRAVELLER_SPAWN_EGG.get(), DRItems.FROST_ANCIENT_SPAWN_EGG.get(), DRItems.DREKI_SPAWN_EGG.get());
+        for (Item egg : eggs) {
+            player.hold(egg);
+            player.rightClickBlock(new BlockPos(arena.at(0, -1, 2)), Direction.UP);
+        }
+        arena.after(5, () -> {
+            for (EntityType<? extends MiniBoss> kind : kinds()) {
+                arena.expect(arena.find(MiniBoss.class).stream().filter(boss -> boss.getType() == kind).count() == 1, "not exactly one " + kind.getDescriptionId() + " came out of its egg");
+            }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Health, armor, knockback resistance and sight are those of the settings.
+     * WHY: MB-10.
+     * HOW: Every kind appears and is compared with its settings.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 20)
+    public static void miniBoss_followsItsSettings(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<BossStats> settings = List.of(HatefulSettings.STATS, TravellerSettings.STATS, FrostAncientSettings.STATS, DrekiSettings.STATS);
+        for (int i = 0; i < settings.size(); i++) {
+            MiniBoss boss = still(arena, kinds().get(i), i * 8 - 12, 0);
+            BossStats stats = settings.get(i);
+            arena.expectNear(boss.getMaxHealth(), stats.health().get(), 0.01D, "health of " + boss.getBossName());
+            arena.expectNear(boss.getAttributeBaseValue(Attributes.ARMOR), stats.armor().get(), 0.01D, "armor of " + boss.getBossName());
+            arena.expectNear(boss.getAttributeBaseValue(Attributes.KNOCKBACK_RESISTANCE), stats.knockbackResistance().get(), 0.01D, "knockback resistance of " + boss.getBossName());
+            arena.expectNear(boss.getAttributeBaseValue(Attributes.FOLLOW_RANGE), stats.followRange().get(), 0.01D, "sight of " + boss.getBossName());
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: In the middle of a move it does not walk off, even if it has no enemy any more.
+     * WHY: MB-3.
+     * HOW: Each kind staggers without having an enemy, and in every tick it is told to take a stroll. It must stay where it is and look the same way.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBossMove_isNotInterruptedByAStroll(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss boss = arena.spawn(kind, x, 0, 0);
+            introduced(boss);
+            arena.after(5, () -> {
+                boss.stagger();
+                Vec3 place = boss.position();
+                float yaw = boss.getYRot();
+                for (int tick = 1; tick < 30; tick++) {
+                    arena.after(tick, () -> boss.goalSelector.getAvailableGoals().forEach(goal -> {
+                        if (goal.getGoal() instanceof RandomStrollGoal stroll) {
+                            stroll.trigger();
+                        }
+                    }));
+                }
+                arena.after(31, () -> {
+                    arena.expectNear(boss.position().distanceTo(place), 0.0D, 0.05D, "how far " + boss.getBossName() + " walked while it staggered");
+                    arena.expectNear(Mth.wrapDegrees(boss.getYRot() - yaw), 0.0D, 1.0D, "how far " + boss.getBossName() + " turned while it staggered");
+                });
+            });
+            x += 8;
+        }
+        arena.after(40, arena::succeed);
+    }
+
+    /**
+     * WHAT: Mini bosses neither hurt nor throw one another, so they do not start to fight among themselves.
+     * WHY: MB-14.
+     * HOW: The Hateful stands right before the Traveller, who strikes a blow that throws four blocks.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 40)
+    public static void miniBosses_leaveOneAnotherAlone(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, -4);
+        MiniBoss other = still(arena, DREntityTypes.HATEFUL.get(), 0, -1.5);
+        arena.after(5, () -> {
+            Vec3 place = other.position();
+            BossBlow.of(boss, 10.0D).throwing(4.0D, 0.0D, 0.5D).swing(3.0D, -90.0D, 90.0D);
+            arena.after(20, () -> {
+                arena.expectNear(other.getHealth(), other.getMaxHealth(), 0.01D, "health of a mini boss that another one has struck");
+                arena.expectNear(other.position().distanceTo(place), 0.0D, 0.3D, "how far one mini boss threw another");
+                arena.expect(other.getLastHurtByMob() == null, "one mini boss is angry with another");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: One that is loaded again in the middle of its death shows no boss bar any more. A name tag changes the name on the bar at once.
+     * WHY: MB-2, MB-9.
+     * HOW: A player looks at the bar of a boss that gets a name. Then the boss is killed, saved and loaded again: no new bar may appear.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBossBar_showsNameAndNoDead(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer viewer = arena.player("Viewer", 0, 0, 8);
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, 0);
+        arena.after(10, () -> {
+            boss.setCustomName(Component.literal("Old Friend"));
+            arena.after(5, () -> {
+                arena.expect(barNames(viewer).contains("Old Friend"), "the boss bar does not show the new name, but " + barNames(viewer));
+                boss.hurt(DamageSource.GENERIC, 100000.0F);
+                arena.after(5, () -> {
+                    CompoundTag saved = boss.saveWithoutId(new CompoundTag());
+                    boss.discard();
+                    viewer.clearMailbox();
+                    MiniBoss after = DREntityTypes.TRAVELLER.get().create(arena.level());
+                    after.load(saved);
+                    after.setUUID(UUID.randomUUID());
+                    arena.add(after);
+                    arena.after(10, () -> {
+                        arena.expect(barNames(viewer).isEmpty(), "a dying boss shows a bar again after loading");
+                        arena.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Every name that a boss bar on this player's screen has had since the mailbox was cleared. */
+    private static List<String> barNames(TestPlayer viewer) {
+        List<String> names = new ArrayList<>();
+        viewer.packets(ClientboundBossEventPacket.class).forEach(packet -> packet.dispatch(new ClientboundBossEventPacket.Handler() {
+            @Override
+            public void add(UUID id, Component name, float progress, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay, boolean dark, boolean music, boolean fog) {
+                names.add(name.getString());
+            }
+
+            @Override
+            public void updateName(UUID id, Component name) {
+                names.add(name.getString());
+            }
+        }));
+        return names;
+    }
+
+    /**
+     * WHAT: When it was too far away from every player to be simulated for a while, its animation goes on where the move goes on.
+     * WHY: MB-3.
+     * HOW: The Traveller stands still for 30 ticks in the middle of his slam. Afterwards the clients must be told a beginning of the move that fits.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBossMove_goesOnAfterAPause(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = still(arena, DREntityTypes.TRAVELLER.get(), 0, 0);
+        boss.begin(boss.findMove("slam_attack"), null);
+        arena.after(8, () -> arena.leavesSimulation(boss, 30));
+        arena.after(45, () -> {
+            arena.expect(boss.getMoveTick() > 8 && boss.getMoveTick() < 25, "the slam is at tick " + boss.getMoveTick() + ", so this tests nothing");
+            arena.expectNear(arena.level().getGameTime() - boss.getMoveStart(), boss.getMoveTick(), 2.5D, "the tick of the slam that clients show");
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle.
      * WHY: MB-5.
      * HOW: A still boss looks south. Two husks stand right in front of it, one after the other: a blow to its right must send the first one west (its right
@@ -438,7 +623,7 @@ public class MiniBossTests {
             before.discard();
             MiniBoss after = kind.create(arena.level());
             after.load(saved);
-            after.setUUID(java.util.UUID.randomUUID());
+            after.setUUID(UUID.randomUUID());
             arena.add(after);
             arena.expectNear(after.getHealth(), before.getHealth(), 0.01D, after.getBossName() + "'s health after loading");
             arena.after(5, () -> arena.expect(!after.isDoing(BossMove.INTRO), after.getBossName() + " introduces itself again"));
@@ -462,10 +647,14 @@ public class MiniBossTests {
             int lasts = boss.findMove(BossMove.DEATH).getDuration();
             boss.hurt(DamageSource.playerAttack(player), 100000.0F);
             arena.expect(boss.isDeadOrDying(), boss.getBossName() + " survived");
-            arena.after(lasts / 2, () -> arena.expect(!boss.isRemoved(), boss.getBossName() + " was gone before its death was over"));
+            arena.after(lasts - 3, () -> arena.expect(!boss.isRemoved(), boss.getBossName() + " was gone before its death was over"));
             arena.after(lasts + 20, () -> arena.expect(boss.isRemoved(), boss.getBossName() + " is still there after its death"));
             x += 8;
         }
+        arena.after(2, () -> { // orbs of the same size may join, so not all of it can be counted
+            int experience = arena.find(ExperienceOrb.class).stream().mapToInt(ExperienceOrb::getValue).sum();
+            arena.expect(experience >= 1200 && experience <= 2100, "four bosses gave " + experience + " experience, their settings say 2100");
+        });
         arena.after(100, () -> {
             int steel = arena.itemsOnGround(DRItems.SVARTALFHEIM_STEEL_INGOT.get());
             int silver = arena.itemsOnGround(DRItems.HACKSILVER_INGOT.get());

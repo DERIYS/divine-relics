@@ -5,6 +5,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.miniboss.BossViews;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -73,12 +74,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private int staggers;
     /** So long it has been dying. Minecraft's own counter would lay it on its side and paint it red. */
     private int dying;
-    /** Client: up to which tick of the current move it has carried itself ahead, or -1, and how long it still trusts itself afterwards. */
-    private int carriedTo = -1;
-    private int trusts;
-    /** Client: where the server has it meanwhile. */
-    @Nullable
-    private Vec3 told;
+    /** Client: up to which tick it has carried itself ahead, in the move that began at {@code carriedMove}, and how long it still trusts itself afterwards. */
+    private int carriedTo;
+    private int carriedMove = Integer.MIN_VALUE;
+    private int trusts = -1;
     /** Client: what it shows besides the model. */
     @Nullable
     private Object show;
@@ -244,6 +243,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             return;
         }
         int tick = this.progress.getTick();
+        int start = (int) this.level.getGameTime() - tick;
+        if (Math.abs(start - this.getMoveStart()) > 2) { // it stood still for a while, too far away from every player to be simulated
+            this.entityData.set(MOVE_START, start);
+        }
         LivingEntity target = this.progress.getTarget();
         if (target != null && move.aimsAt(tick)) {
             this.turnTo(target.position(), move.getTurnSpeed());
@@ -297,23 +300,20 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         BossMove move = this.getMove();
         int tick = (int) this.getMoveTick(0.0F);
         if (move == null || !move.isCarriedAt(tick)) {
-            this.trusts--;
-            this.carriedTo = -1;
+            this.trusts = Math.max(-1, this.trusts - 1);
             return;
         }
-        double step = move.ahead(tick + 1) - move.ahead(this.carriedTo < 0 ? tick : this.carriedTo);
+        if (this.carriedMove != this.getMoveStart()) { // also when one such move follows right on another
+            this.carriedMove = this.getMoveStart();
+            this.carriedTo = tick;
+        }
+        double step = move.ahead(tick + 1) - move.ahead(this.carriedTo);
         if (step > 0.0D) {
             // A little downwards too: only whoever stands on the ground climbs a step.
             this.move(MoverType.SELF, this.forward().scale(step * this.entityData.get(STRIDE)).add(0.0D, -0.1D, 0.0D));
         }
         this.carriedTo = Math.max(this.carriedTo, tick + 1);
         this.trusts = LAST_WORD;
-    }
-
-    @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-        super.lerpTo(x, y, z, yaw, pitch, steps, teleport);
-        this.told = this.trusts > 0 ? new Vec3(x, y, z) : null;
     }
 
     // ---------------------------------------------------------------- what a client keeps for it
@@ -340,8 +340,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.lerpX = this.getX();
             this.lerpZ = this.getZ();
             this.lerpY = this.onGround ? this.getY() : this.lerpY;
-        } else if (this.told != null) {
-            this.lerpTo(this.told.x, this.told.y, this.told.z, (float) this.lerpYRot, (float) this.lerpXRot, 3, false);
+        } else if (this.level.isClientSide && this.trusts == 0) { // now to the last place that the server has told
+            Vec3 told = this.getPositionCodec().decode(0L, 0L, 0L);
+            boolean turns = this.lerpSteps > 0;
+            this.lerpTo(told.x, told.y, told.z, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 3, false);
         }
         super.tick();
         if (this.level.isClientSide) {
@@ -398,6 +400,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
             return false;
         }
+        if (source.getEntity() instanceof MiniBoss && source.getEntity() != this) {
+            return false; // they leave one another alone
+        }
         boolean hurt = super.hurt(source, amount);
         double[] staggersAt = this.getStaggers();
         if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
@@ -439,6 +444,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return null;
     }
 
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        this.bossEvent.setName(this.getDisplayName());
+    }
+
     /** It never goes away by itself. The idle timer has to be reset all the same, or it would stop walking about after a while. */
     @Override
     public void checkDespawn() {
@@ -463,7 +474,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new BossFightGoal(this));
-        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D) {
+            @Override
+            public boolean canUse() {
+                return MiniBoss.this.getMove() == null && super.canUse(); // a move plays out in its place, also when there is no enemy any more
+            }
+        });
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -547,6 +563,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             }
         }
         this.bossEvent.setName(this.getDisplayName());
+        this.bossEvent.setVisible(this.getHealth() > 0.0F); // or somebody who is dying would show a full bar again
     }
 
     // ---------------------------------------------------------------- animation

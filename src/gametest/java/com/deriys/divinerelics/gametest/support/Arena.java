@@ -16,6 +16,7 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTickList;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -321,6 +322,13 @@ public final class Arena {
     }
 
     /** Access to private Minecraft fields a test needs for its set-up. Do not use it on the mod: test what players notice. */
+    /** For so many ticks the entity stands still like one that is too far away from every player to be simulated. It is still there and can be seen. */
+    public void leavesSimulation(Entity entity, int ticks) {
+        EntityTickList ticking = Reflect.get(this.level(), ServerLevel.class, "entityTickList");
+        ticking.remove(entity);
+        this.after(ticks, () -> ticking.add(entity));
+    }
+
     static final class Reflect {
         private Reflect() {
         }
