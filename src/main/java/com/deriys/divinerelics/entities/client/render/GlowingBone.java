@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import net.minecraft.client.renderer.LightTexture;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoCube;
 import software.bernie.geckolib3.geo.render.built.GeoQuad;
@@ -112,18 +113,28 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
      * Draws the glowing faces of {@code bones} at full brightness, in the pose the model is in and with the given frame of the glow.
      *
      * @param strength from 0, where nothing glows, to 1
+     * @param evenly   whether every face is as bright as one that points up. Otherwise the game still shades them a little, down to less than half
      */
-    static void draw(List<GlowingBone> bones, PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int frame, float strength) {
+    static void draw(List<GlowingBone> bones, PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int frame, float strength,
+                     boolean evenly) {
         Vector4f position = new Vector4f();
         Vector3f normal = new Vector3f();
+        Vector3f up = null;
+        if (evenly) {
+            up = new Vector3f(0.0F, 1.0F, 0.0F);
+            up.transform(poseStack.last().normal());
+        }
         for (int i = 0; i < bones.size(); i++) {
-            bones.get(i).draw(poseStack, buffer, packedOverlay, frames, frame % frames.columns(), frame / frames.columns(), strength, position, normal);
+            bones.get(i).draw(poseStack, buffer, packedOverlay, frames, frame % frames.columns(), frame / frames.columns(), strength, up, position, normal);
         }
     }
 
-    /** {@code position} and {@code normal} are only there to be used over and over again. */
+    /**
+     * @param up what is up in the world, if every face is to be shaded as if it pointed there. {@code position} and {@code normal} are only there to be used over
+     *           and over again
+     */
     private void draw(PoseStack poseStack, VertexConsumer buffer, int packedOverlay, GlowFrames frames, int column, int row, float strength,
-                      Vector4f position, Vector3f normal) {
+                      @Nullable Vector3f up, Vector4f position, Vector3f normal) {
         poseStack.pushPose();
         RenderUtils.prepMatrixForBone(poseStack, this.bone);
         if (!this.bone.isHidden() && !this.bone.cubesAreHidden()) {
@@ -132,9 +143,9 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
                 Face face = this.faces.get(i);
                 normal.set(face.normal.x(), face.normal.y(), face.normal.z());
                 normal.transform(pose.normal());
-                float normalX = face.flatY || face.flatZ ? Math.abs(normal.x()) : normal.x();
-                float normalY = face.flatX || face.flatZ ? Math.abs(normal.y()) : normal.y();
-                float normalZ = face.flatX || face.flatY ? Math.abs(normal.z()) : normal.z();
+                float normalX = up != null ? up.x() : face.flatY || face.flatZ ? Math.abs(normal.x()) : normal.x();
+                float normalY = up != null ? up.y() : face.flatX || face.flatZ ? Math.abs(normal.y()) : normal.y();
+                float normalZ = up != null ? up.z() : face.flatX || face.flatY ? Math.abs(normal.z()) : normal.z();
                 float[] corners = face.corners;
                 for (int c = 0; c < corners.length; c += CORNER_SIZE) {
                     position.set(corners[c], corners[c + 1], corners[c + 2], 1.0F);
@@ -147,7 +158,7 @@ record GlowingBone(GeoBone bone, List<Face> faces, List<GlowingBone> children) {
         }
         if (!this.bone.childBonesAreHiddenToo()) {
             for (int i = 0; i < this.children.size(); i++) {
-                this.children.get(i).draw(poseStack, buffer, packedOverlay, frames, column, row, strength, position, normal);
+                this.children.get(i).draw(poseStack, buffer, packedOverlay, frames, column, row, strength, up, position, normal);
             }
         }
         poseStack.popPose();

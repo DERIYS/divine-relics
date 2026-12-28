@@ -57,7 +57,7 @@ class GlowingBoneTest {
             }
             Recorder glow = new Recorder();
             int frame = random.nextInt(frames.count());
-            GlowingBone.draw(glowing, poseStack, glow, 0, frames, frame, 1.0F);
+            GlowingBone.draw(glowing, poseStack, glow, 0, frames, frame, 1.0F, false);
 
             // Same faces, same corners, same order: only those without a glowing pixel are missing, and all use the chosen frame.
             List<List<Corner>> expected = whole.faces().stream().filter(face -> hasGlowingPixel(face, texture, frames, frame))
@@ -66,6 +66,19 @@ class GlowingBoneTest {
             for (int face = 0; face < expected.size(); face++) {
                 for (int corner = 0; corner < 4; corner++) {
                     assertSame(expected.get(face).get(corner), glow.faces().get(face).get(corner));
+                }
+            }
+            // A glow that shines on every side is the same, only shaded as if every face pointed up.
+            Recorder even = new Recorder();
+            GlowingBone.draw(glowing, poseStack, even, 0, frames, frame, 1.0F, true);
+            assertEquals(expected.size(), even.faces().size());
+            for (int face = 0; face < expected.size(); face++) {
+                for (int corner = 0; corner < 4; corner++) {
+                    Corner lit = even.faces().get(face).get(corner);
+                    assertEquals(expected.get(face).get(corner).x, lit.x, 1.0E-4F);
+                    assertEquals(0.0F, lit.normalX, 1.0E-4F);
+                    assertEquals(1.0F, lit.normalY, 1.0E-4F);
+                    assertEquals(0.0F, lit.normalZ, 1.0E-4F);
                 }
             }
             if (i == 0) {
