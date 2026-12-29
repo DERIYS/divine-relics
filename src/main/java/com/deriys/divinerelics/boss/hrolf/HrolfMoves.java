@@ -14,7 +14,7 @@ public final class HrolfMoves {
     /** From the middle of him to the middle of a player there is so much more than from body to body. */
     private static final double BODIES = 0.8D;
 
-    public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 3.8D).way(WAYS.of(BossMove.STAGGER));
+    public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 3.8D).lies(1.0D, 1.9D).way(WAYS.of(BossMove.STAGGER));
     public static final BossMove SMOKE_FALL = move("smoke_fall", 3.2D, 5.0D, 10.5D).hits(1.98D).red().warns(BossWarning.Kind.RED, 1.13D).marks(BossMark.of(1.13D, 1.38D, 1.98D, 3.0D))
             .flies(BossFlight.of(1.45D, 1.98D, 2.5D).looksFrom(0.36D));
     public static final BossMove LEAP_FIST = move("leap_fist", 2.5D, 4.0D, 8.0D).hits(1.32D).warns(BossWarning.Kind.YELLOW, 0.47D).flies(BossFlight.of(1.05D, 1.32D, 1.8D).looksFrom(0.06D))

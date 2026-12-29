@@ -16,7 +16,7 @@ public final class SigrunMoves {
     /** Around a plunge the ground is red so far. */
     private static final double PLUNGE_RADIUS = 3.0D;
 
-    public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 2.0D);
+    public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 2.0D).lies(0.85D, 1.10D);
     public static final BossMove WING_COMBO = move("wing_combo", 2.75D, 2.6D, 5.2D).hits(0.97D, 2.12D, 2.36D)
             .flies(BossFlight.of(0.76D, 0.97D, 2.4D), BossFlight.of(1.93D, 2.12D, 2.65D), BossFlight.of(2.14D, 2.36D, 2.75D));
     public static final BossMove WING_SPEAR = move("wing_spear", 1.9D, 3.2D, 5.6D).hits(0.98D).warns(BossWarning.Kind.YELLOW, 0.13D).flies(BossFlight.of(0.78D, 0.98D, 3.2D));

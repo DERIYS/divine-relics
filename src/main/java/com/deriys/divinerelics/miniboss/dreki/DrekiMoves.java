@@ -25,7 +25,7 @@ public final class DrekiMoves {
     public static final BossMove DISCHARGE = BossMove.of("discharge", 1.42D).hits(0.60D, 0.70D, 0.77D, 0.87D).red().range(0.0D, 3.2D).weight(3).cooldown(6.0D).aims(0.15D, 6.5D).freeFrom(1.15D);
     public static final BossMove SPIT = BossMove.of("spit", 1.3D).hits(0.52D).red().range(1.5D, 13.0D).weight(3).cooldown(4.0D).aims(0.40D, 6.5D).freeFrom(0.9D);
     /** The clients know them by their place in this list. */
-    public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 5.1D), BossMove.of(BossMove.STAGGER, 3.1D), BossMove.of(BossMove.DEATH, 3.6D),
+    public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 5.1D), BossMove.of(BossMove.STAGGER, 3.1D).lies(0.80D, 2.10D), BossMove.of(BossMove.DEATH, 3.6D),
             SNAP, BITE, TAIL, GRAB, DISCHARGE, SPIT);
 
     /**

@@ -3,6 +3,7 @@ package com.deriys.divinerelics.gametest;
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
+import com.deriys.divinerelics.gametest.support.RunicPlayer;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
@@ -12,6 +13,7 @@ import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
+import com.deriys.divinerelics.miniboss.MiniBossSettings;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import com.deriys.divinerelics.miniboss.dreki.Dreki;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSettings;
@@ -20,6 +22,7 @@ import com.deriys.divinerelics.miniboss.hateful.HatefulSettings;
 import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
 import com.deriys.divinerelics.miniboss.traveller.TravellerMoves;
 import com.deriys.divinerelics.miniboss.traveller.TravellerSettings;
+import com.deriys.divinerelics.runic.RunicAttack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -921,6 +924,107 @@ public class MiniBossTests {
             }
         });
         arena.when(() -> ended[1] >= 0 && cases.stream().allMatch(one -> one.done[0] == 1), arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever parries a blow with the Guardian Shield breaks the streak it belongs to and brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt.
+     * WHY: MB-20.
+     * HOW: The Hateful, the Traveller and the Dreki each begin a streak. Their enemy raises the Guardian Shield 4 ticks before the first blow. Right after it each of them has to stagger, without
+     * the rest of the streak, and nothing else until it is up again: after the time in which it goes down and gets up, and the one from the settings. A fourth one, a Traveller, is only blocked by an
+     * ordinary shield: he does not stagger.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBoss_isBroughtDownByAParry(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        parried(arena, DREntityTypes.HATEFUL.get(), -14, 2.0D, "flurry", DRItems.GUARDIAN_SHIELD.get());
+        parried(arena, DREntityTypes.TRAVELLER.get(), -5, 2.2D, "spin_attack", DRItems.GUARDIAN_SHIELD.get());
+        parried(arena, DREntityTypes.DREKI.get(), 5, 3.4D, "snap", DRItems.GUARDIAN_SHIELD.get());
+        parried(arena, DREntityTypes.TRAVELLER.get(), 14, 2.2D, "spin_attack", Items.SHIELD);
+        arena.after(120, arena::succeed);
+    }
+
+    private static void parried(Arena arena, EntityType<? extends MiniBoss> kind, double x, double away, String attack, Item shield) {
+        MiniBoss boss = arena.spawn(kind, x, 0, -4);
+        introduced(boss);
+        boss.targetSelector.removeAllGoals();
+        TestPlayer player = arena.player("Shield " + (int) x, x, 0, -4 + away);
+        player.look(180.0F, 0.0F);
+        player.hold(shield);
+        String name = boss.getBossName();
+        BossMove first = boss.findMove(attack);
+        BossStreak streak = boss.getStreaks().stream().filter(some -> some.first() == first).findFirst().orElse(BossStreak.of(first, first));
+        boolean parries = shield == DRItems.GUARDIAN_SHIELD.get();
+        int hit = 1 + first.getHit(0);
+        arena.after(1, () -> {
+            boss.setYRot(0.0F);
+            boss.setTarget(player);
+            boss.begin(streak, player);
+        });
+        arena.after(parries ? hit - 4 : 1, player::rightClick);
+        arena.after(hit + 2, () -> {
+            arena.expect(boss.isDoing(BossMove.STAGGER) == parries, name + " is doing " + boss.getMove() + " after its " + attack + " met " + shield);
+            arena.expect(!parries || boss.getStreak().get() == null, name + " goes on with its streak after a parry");
+            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who held up " + shield);
+        });
+        if (parries) {
+            BossMove stagger = boss.findMove(BossMove.STAGGER);
+            int down = stagger.getLies()[0] + BossMove.ticks(MiniBossSettings.PARRY_STAGGER.get()) + stagger.getDuration() - stagger.getLies()[1];
+            arena.after(hit + 1, () -> player.setPos(arena.at(x, 0, 16))); // out of reach, or it would be thrown into the next one
+            arena.after(hit + down - 4, () -> arena.expect(boss.isDoing(BossMove.STAGGER), name + " was up again too soon, it is doing " + boss.getMove()));
+            arena.after(hit + down + 4, () -> arena.expect(!boss.isDoing(BossMove.STAGGER), name + " still lies there " + down + " ticks after the parry"));
+        }
+    }
+
+    /**
+     * WHAT: The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck.
+     * WHY: MB-21.
+     * HOW: The Traveller and the Hateful are in the middle of an attack when a player beats Thunder's Drum in front of each of them, which strikes three times. From the first blow on until the
+     * weapon is back they may do nothing but lie there, and the player must not lose any more health. Afterwards they get up and fight on.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 400)
+    public static void miniBoss_isBroughtDownByARunicAttack(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        boolean[] done = new boolean[2];
+        struckByRunes(arena, DREntityTypes.TRAVELLER.get(), -8, "slam_attack", done, 0);
+        struckByRunes(arena, DREntityTypes.HATEFUL.get(), 8, "spin", done, 1);
+        arena.when(() -> done[0] && done[1], arena::succeed);
+    }
+
+    private static void struckByRunes(Arena arena, EntityType<? extends MiniBoss> kind, double x, String attack, boolean[] done, int number) {
+        MiniBoss boss = arena.spawn(kind, x, 0, -4);
+        introduced(boss);
+        boss.targetSelector.removeAllGoals();
+        String name = boss.getBossName();
+        TestPlayer player = arena.player("Drums " + (int) x, x, 0, 1);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0D);
+        player.setHealth(1000.0F);
+        player.look(180.0F, 0.0F);
+        RunicPlayer runes = RunicPlayer.of(arena, player, RunicAttack.THUNDERS_DRUM);
+        boss.setTarget(player);
+        float[] health = {boss.getHealth(), 0.0F};
+        boolean[] struck = {false, false};
+        arena.after(3, () -> runes.perform(RunicAttack.THUNDERS_DRUM, () -> {
+            arena.expect(struck[0], name + " was not hit by Thunder's Drum, so this tests nothing");
+            struck[1] = true;
+            arena.when(() -> boss.getMove() != null && !boss.isDoing(BossMove.STAGGER), () -> done[number] = true);
+        }));
+        arena.everyTick(() -> {
+            if (struck[1] || !boss.isAlive()) {
+                return;
+            }
+            if (!struck[0]) {
+                if (boss.getHealth() < health[0]) {
+                    struck[0] = true;
+                    health[1] = player.getHealth();
+                    health[0] = arena.time();
+                } else if (boss.getMove() == null) { // whenever it is struck, it has to be in the middle of something
+                    boss.begin(boss.findMove(attack), player);
+                }
+            } else if (arena.time() > health[0] + 1) {
+                arena.expect(boss.isDoing(BossMove.STAGGER), name + " does " + boss.getMove() + " in the middle of a runic attack that has struck it");
+                arena.expectNear(player.getHealth(), health[1], 0.01D, "health of the player since the runic attack has struck " + name);
+            }
+        });
     }
 
     /**

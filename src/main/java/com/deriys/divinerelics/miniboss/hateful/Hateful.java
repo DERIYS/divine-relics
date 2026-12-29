@@ -240,19 +240,14 @@ public class Hateful extends MiniBoss {
 
     /** From right to left, again from right to left but wider, and both axes straight down. */
     private void flurry(int hit) {
-        boolean[] parried = {false};
         BossBlow blow = BossBlow.of(this, HatefulSettings.FLURRY_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).also(victim -> burn(victim, HatefulSettings.AXES_BURN))
-                .whenParried(victim -> parried[0] = true).upClose(UP_CLOSE, UP_CLOSE_ASIDE);
+                .upClose(UP_CLOSE, UP_CLOSE_ASIDE);
         if (hit == 0) { // the first two do not throw far, or the next axe would only find air
             blow.throwing(0.4D, -0.4D, 0.1D).swing(2.2D, -45.0D, 60.0D);
         } else if (hit == 1) {
             blow.throwing(0.4D, -0.6D, 0.1D).swing(2.4D, -75.0D, 100.0D);
         } else {
             blow.throwing(2.0D, 0.0D, 0.4D).strip(0.0D, 2.8D, 0.8D);
-        }
-        // A parry hurts her as well: she may be dying by now.
-        if (parried[0] && this.isAlive() && this.getMove() == HatefulMoves.FLURRY) {
-            this.stagger();
         }
     }
 
