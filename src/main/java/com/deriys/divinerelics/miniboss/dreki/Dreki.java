@@ -112,6 +112,8 @@ public class Dreki extends MiniBoss {
     private DrekiPart struck;
     /** Whether its storm has broken loose already. */
     private boolean stormed;
+    /** Whether the storm that is breaking loose just now is its first one. */
+    private boolean isFirstStorm;
     /** It does not attack before it is this old. */
     private int restsUntil;
     /** Client: how fast it really goes, in blocks a tick, and whether it turns. */
@@ -188,6 +190,12 @@ public class Dreki extends MiniBoss {
         return this.stormed || !this.isCharged();
     }
 
+    /** Its first storm shows that it is charged now, and nothing stops that. */
+    @Override
+    protected boolean isUnstoppable(BossMove move) {
+        return super.isUnstoppable(move) || move == DrekiMoves.DISCHARGE && (this.isFirstStorm || !this.stormed);
+    }
+
     /** What it only does when it is hurt it does when it is charged. */
     @Override
     public boolean isFit(BossStreak streak) {
@@ -220,8 +228,11 @@ public class Dreki extends MiniBoss {
 
     @Override
     protected void during(BossMove move, int tick) {
-        if (tick == 0 && move.getWeight() > 0) {
-            this.hunt.attacks();
+        if (tick == 0) {
+            this.isFirstStorm = move == DrekiMoves.DISCHARGE && !this.stormed;
+            if (move.getWeight() > 0) {
+                this.hunt.attacks();
+            }
         }
         if (move == DrekiMoves.GRAB && tick > move.getHit(0) && tick < move.getHit(4) && this.grip.victim() == null) {
             this.skipTo(GETS_UP); // whoever hung in its jaws is dead or gone
@@ -244,7 +255,7 @@ public class Dreki extends MiniBoss {
         } else if (move == DrekiMoves.GRAB) {
             this.grab(hit);
         } else if (move == DrekiMoves.DISCHARGE) {
-            this.stormed = true; // only now: if it is brought down before that, its storm is still to come
+            this.stormed = true;
             this.discharge(hit);
         } else if (move == DrekiMoves.SPIT) {
             DrekiSpark.spit(this, this.getMoveTarget());

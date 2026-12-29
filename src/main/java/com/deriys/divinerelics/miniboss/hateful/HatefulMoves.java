@@ -23,7 +23,7 @@ public final class HatefulMoves {
     /** Three tongues of fire, from afar. */
     public static final BossMove WAVE = BossMove.of("wave", 1.62D).hits(0.85D).range(3.5D, 8.0D).weight(3).cooldown(5.0D).follows(0.15D, 12.0D);
     /** Only when she has lost enough of her health, see {@link Hateful#canBegin}. Then from any distance. */
-    public static final BossMove ROAR = BossMove.of("roar", 2.3D).hits(1.83D).red().range(0.0D, 1000.0D).aims(0.0D, 0.0D);
+    public static final BossMove ROAR = BossMove.of("roar", 2.3D).unstoppable().hits(1.83D).red().range(0.0D, 1000.0D).aims(0.0D, 0.0D);
     /** Closes the distance. The way is the longest one: she stops in front of her enemy. She is off too soon to turn before, see {@link Hateful#canBegin}. */
     public static final BossMove DASH = BossMove.of("dash", 0.82D).range(4.5D, 14.0D).weight(4).cooldown(5.0D).aims(0.0D, 0.0D).freeFrom(0.62D)
             .way(key(0.09D, 0.0D), key(0.15D, 0.45D), key(0.46D, 7.31D), key(0.55D, 7.99D));

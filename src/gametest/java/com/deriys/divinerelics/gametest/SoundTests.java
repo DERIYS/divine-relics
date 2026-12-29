@@ -350,8 +350,8 @@ public class SoundTests {
     /**
      * WHAT: Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more.
      * WHY: SO-8, SO-9.
-     * HOW: A Traveller is struck lightly and hard. In the middle of an attack he is stunned: every game that hears him has to be told to stop the sound of the attack, but not that of an attack
-     * after which the next one follows.
+     * HOW: A Traveller is struck lightly and hard. Then he does one attack after another. As long as the next one only follows when the one before is far enough, both are heard. When it begins in the
+     * middle of the one before, or when he is stunned, every game that hears him has to be told to stop the sound of the attack that was broken off.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
     public static void sounds_ofAMiniBossInPain(GameTestHelper helper) {
@@ -359,6 +359,8 @@ public class SoundTests {
         Traveller boss = MiniBossTests.still(arena, DREntityTypes.TRAVELLER.get(), 0, 0);
         TestPlayer player = arena.player("Listener", 0, 0, 6);
         SoundEvent attack = BossSounds.of("traveller", "sweep_attack");
+        SoundEvent stunned = BossSounds.of("traveller", "spin_attack");
+        int free = 2 + boss.findMove("sweep_attack").getFreeFrom() + 1;
         arena.after(2, () -> {
             boss.hurt(DamageSource.OUT_OF_WORLD, 2.0F);
             expectHeard(arena, player, BossSounds.of("traveller", "hurt"), boss.position(), 1);
@@ -368,14 +370,18 @@ public class SoundTests {
             expectHeard(arena, player, BossSounds.of("traveller", "hurt_heavy"), boss.position(), 1);
             boss.begin(boss.findMove("sweep_attack"), null);
         });
-        arena.after(10, () -> {
+        arena.after(free, () -> {
             boss.begin(boss.findMove("slam_attack"), null);
-            arena.expect(!isStopped(player, attack), "an attack was cut off although another one follows it");
+            arena.expect(!isStopped(player, attack), "an attack was cut off although another one only follows it");
             boss.begin(boss.findMove("sweep_attack"), null);
         });
-        arena.after(15, () -> {
+        arena.after(free + 5, () -> {
+            boss.begin(boss.findMove("spin_attack"), null);
+            arena.expect(isStopped(player, attack), "one still hears the attack that was broken off by another one");
+        });
+        arena.after(free + 10, () -> {
             boss.stagger();
-            arena.expect(isStopped(player, attack), "one still hears the attack out of which he was stunned");
+            arena.expect(isStopped(player, stunned), "one still hears the attack out of which he was stunned");
             arena.succeed();
         });
     }
