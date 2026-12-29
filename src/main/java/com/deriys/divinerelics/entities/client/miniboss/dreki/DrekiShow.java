@@ -341,11 +341,15 @@ class DrekiShow extends BossShow<Dreki> {
         if (this.boss.isCharged() && !this.boss.isDoing(BossMove.STAGGER)) {
             this.crackle(CHARGED.length, 0.5D);
         }
-        boolean runs = this.boss.isRunning() && this.boss.getMove() == null && !this.boss.isInWater();
+        boolean steps = this.boss.getMove() == null && !this.boss.isInWater();
+        boolean runs = this.boss.isRunning() && steps;
         for (int i = 0; i < FEET.length; i++) {
-            double height = this.at(FEET[i]).y - this.boss.getY();
+            double height = this.isDrawn() ? this.at(FEET[i]).y - this.boss.getY() : 0.0D; // before that its feet seem to be in the middle of its body
             if (runs && this.feet[i] > STEPS && height <= STEPS) {
                 this.dust(FEET[i], 0.18D);
+            }
+            if (steps && this.feet[i] > STEPS && height <= STEPS) {
+                this.stepSounds(this.below(FEET[i]));
             }
             this.feet[i] = height;
         }

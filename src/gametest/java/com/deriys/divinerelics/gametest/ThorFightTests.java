@@ -391,7 +391,7 @@ public class ThorFightTests {
             for (ClientboundSoundPacket packet : farAway.packets(ClientboundSoundPacket.class)) {
                 if (arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())) {
                     boolean says = packet.getSound() == DRSounds.THOR_AMBIENT_DUMBASS.get() || List.of(ThorEntity.AMBIENT_SOUNDS).contains(packet.getSound());
-                    arena.expect(!says || packet.getVolume() == 3.0F, "What he says should reach 48 blocks, but reaches " + 16 * packet.getVolume());
+                    arena.expect(!says || 1.0F - 50.0F / (16.0F * packet.getVolume()) > 0.59F, "What he says should keep 60 percent of its loudness over 50 blocks, but it is heard for only " + 16 * packet.getVolume());
                     arena.expect(packet.getSound() != DRSounds.THOR_DEATH_SOUND.get() || packet.getVolume() == 4.0F, "His death should reach 64 blocks, but reaches " + 16 * packet.getVolume());
                 }
             }

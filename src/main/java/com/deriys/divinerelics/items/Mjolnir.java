@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.entities.client.render.HammerFlightView;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.HumanoidArm;
@@ -124,7 +125,8 @@ public class Mjolnir extends AxeItem {
         return InteractionResultHolder.consume(itemStack);
     }
 
-    public boolean hurtEnemy(ItemStack p_43390_, LivingEntity p_43391_, LivingEntity p_43392_) {
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        target.level.playSound(null, target, RelicSound.MJOLNIR_MELEE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         return true;
     }
 

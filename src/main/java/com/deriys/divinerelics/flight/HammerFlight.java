@@ -5,11 +5,11 @@ import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.HammerFlightS2CPacket;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
-import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.Mjolnir;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,6 +66,10 @@ public final class HammerFlight {
     /** Whoever comes down slower than this, in blocks per tick, just lands. From here on the hammer smashes the ground, the faster the harder. */
     private static final double SOFTEST_SMASH = 0.5D;
     private static final double HARDEST_SMASH = 2.5D;
+    /** From this power on, between 0.5 and 1.15, a smash sounds like one. Below, it is only a hard landing. */
+    private static final double LOUD_SMASH = 0.7D;
+    /** Whoever is pulled through a hill crashes into blocks in every tick. One hears it only this often. */
+    private static final int BETWEEN_CRASHES = 6;
     /** Nobody falls faster than this. Whoever does was teleported. */
     private static final double FASTEST_FALL = 4.5D;
 
@@ -98,6 +102,8 @@ public final class HammerFlight {
     /** Pushes the player over the edge above the hammer, for this many more ticks. */
     private Vec3 climbing = Vec3.ZERO;
     private int climbingTicks;
+    /** Server: when one has heard them crash through blocks the last time. */
+    private int lastCrash = -BETWEEN_CRASHES;
     /** The player let go of the hammer in a dive. Now they fall like everybody else, until they dive again. */
     private boolean fallsAsUsual;
 
@@ -165,8 +171,12 @@ public final class HammerFlight {
         }
         int earlier = now != null ? now.pulls : isResting(player) ? 1 : 0;
         start(player, Kind.PULL, LONGEST_PULL, nearest.position().subtract(player.position()).normalize(), nearest.getId(), nearest.position()).pulls = earlier + 1;
-        player.level.playSound(null, player, DRSounds.MJOLNIR_RETURN.get(), SoundSource.PLAYERS, 1.0F, 1.2F);
+        play(player, RelicSound.MJOLNIR_PULL_START, 1.0F);
         return true;
+    }
+
+    private static void play(ServerPlayer player, RelicSound sound, float volume) {
+        player.level.playSound(null, player, sound.get(), SoundSource.PLAYERS, volume, 1.0F);
     }
 
     private static List<ThrownMjolnir> thrownHammers(ServerPlayer player) {
@@ -313,6 +323,9 @@ public final class HammerFlight {
             this.age = 1;
             this.momentum = player.getDeltaMovement();
             this.fallsAsUsual = false;
+            if (player instanceof ServerPlayer diver) {
+                play(diver, RelicSound.MJOLNIR_DIVE_START, 1.0F);
+            }
         } else if (this.kind == Kind.DIVE && !holdsHammer(player)) {
             this.kind = Kind.SAIL;
             this.age = 1;
@@ -382,7 +395,10 @@ public final class HammerFlight {
         boolean comesDown = hammer != null && hammer.bounce().isFlying(); // the ground it will stand on has to stay as well
         double farthest = this.hammerPlace.distanceTo(centre(player)) - (this.hammerStuck || comesDown ? SPARED_AROUND_HAMMER : 0.0D);
         if (player instanceof ServerPlayer serverPlayer) {
-            BreakThrough.smash(serverPlayer, this.momentum, farthest);
+            if (BreakThrough.smash(serverPlayer, this.momentum, farthest) && this.age - this.lastCrash >= BETWEEN_CRASHES) {
+                this.lastCrash = this.age;
+                play(serverPlayer, RelicSound.MJOLNIR_PULL_BREAK, 1.0F);
+            }
         } else if (player.isLocalPlayer()) {
             BreakThrough.clearOnClient(player, this.momentum, farthest);
         }
@@ -457,6 +473,9 @@ public final class HammerFlight {
         }
         owner.setDeltaMovement(this.letGo(owner));
         this.tellEndOfPull(owner);
+        if (this.climbingTicks > 0) {
+            play(owner, RelicSound.MJOLNIR_EDGE, 1.0F);
+        }
         ItemStack stack = owner.getMainHandItem();
         carry(owner, stack);
         if (!(stack.getItem() instanceof Mjolnir)) {
@@ -495,7 +514,8 @@ public final class HammerFlight {
         }
         double power = Mth.clampedLerp(0.5D, 1.15D, (speed - SOFTEST_SMASH) / (HARDEST_SMASH - SOFTEST_SMASH));
         ImpactBurst.send(player.level, DRParticles.HAMMER_LANDING.get(), player.position(), new Vec3(0.0D, 1.0D, 0.0D), power);
-        player.level.playSound(null, player, DRSounds.MJOLNIR_IMPACT.get(), SoundSource.PLAYERS, (float) (0.5D + 0.7D * power), (float) (1.1D - 0.35D * power));
+        player.level.playSound(null, player, (power < LOUD_SMASH ? RelicSound.MJOLNIR_LAND_SOFT : RelicSound.MJOLNIR_DIVE_HIT).get(), SoundSource.PLAYERS, (float) (0.5D + 0.7D * power),
+                (float) (1.1D - 0.35D * power));
         return true;
     }
 

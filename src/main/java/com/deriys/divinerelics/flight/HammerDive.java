@@ -4,7 +4,9 @@ import com.deriys.divinerelics.entities.entity.LightningStrike;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.Mjolnir;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -23,6 +25,8 @@ import java.util.WeakHashMap;
 public final class HammerDive {
     /** From this height on a dive does its full damage, in blocks. */
     private static final float DEEP_FALL = 20.0F;
+    /** Whoever does not fall deeper than this does not get hurt anyway. */
+    private static final float HARMLESS = 3.0F;
     /** Where players flying with Mjölnir were at the start of the last few ticks, newest last. Only touched on the server thread. */
     private static final Map<Player, Deque<Vec3>> FLIGHT_PATHS = new WeakHashMap<>();
     private static final int FLIGHT_PATH_LENGTH = 4;
@@ -65,6 +69,9 @@ public final class HammerDive {
         // Also with Mjölnir in the other hand, as long as this was an ordinary fall.
         if (!landedWithMjolnir && GuardianShield.isHeldAgainstTheGround(player)) {
             breakTheFall(player, event);
+            if (event.getDistance() > HARMLESS) {
+                player.level.playSound(null, player, RelicSound.GUARDIAN_SHIELD_LAND.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
         }
     }
 
@@ -84,6 +91,7 @@ public final class HammerDive {
 
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 80, 2));
         LightningStrike.strike(player.getLevel(), player, player.getOnPos(), player, damageSource, damage, force, 5);
+        player.level.playSound(null, player, RelicSound.MJOLNIR_BOLTS.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 
         if (!HammerFlight.isResting(player)) { // that pause is longer
             player.getCooldowns().addCooldown(mjolnir, 70);

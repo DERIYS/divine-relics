@@ -93,6 +93,35 @@ class StereoSoundsTest {
         assertEquals(1.0D, stereo(12.0F, source -> { }), 0.01D);
     }
 
+    /** SO-12, in mono and in stereo, at the player's own place and farther away. */
+    @Test
+    void whatNobodyMayMissIsLouderThanItWasRecorded() {
+        for (int channels = 1; channels <= 2; channels++) {
+            for (float distance : new float[]{1.0F, 8.0F}) {
+                Change asUsual = source -> StereoSounds.place(source, SoundSource.HOSTILE);
+                double before = play(channels, 0, -distance, 1.0F, asUsual).loudness();
+                double after = play(channels, 0, -distance, 1.0F, source -> {
+                    asUsual.apply(source);
+                    LouderSounds.raise(source, LouderSounds.PARRY);
+                }).loudness();
+                assertEquals(LouderSounds.PARRY, after / before, 0.1D, channels + " channels, " + distance + " blocks away");
+            }
+        }
+    }
+
+    /** A loop fades in at the player's own hand, and then it flies away. */
+    @Test
+    void aLoopThatBeginsSilentlyFadesOnItsWay() {
+        for (float distance : new float[]{8.0F, 12.0F, 17.0F}) {
+            double heard = play(2, 0, 0, 0.0F, source -> {
+                StereoSounds.follow(source);
+                AL10.alSourcef(source, AL10.AL_GAIN, 1.0F);
+                AL10.alSourcefv(source, AL10.AL_POSITION, new float[]{0, 0, -distance});
+            }).loudness() / play(2, 0, 0, 1.0F, source -> { }).loudness();
+            assertEquals(Math.max(0.0D, 1.0D - distance / REACH), heard, 0.03D, distance + " blocks away");
+        }
+    }
+
     @Test
     void theSoundsOfPlayersFade() {
         Change fades = source -> StereoSounds.place(source, SoundSource.PLAYERS);

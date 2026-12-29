@@ -3,6 +3,7 @@ package com.deriys.divinerelics.recall;
 import com.deriys.divinerelics.bounce.Bounce;
 import com.deriys.divinerelics.bounce.BounceFlight;
 import com.deriys.divinerelics.bounce.WeaponPose;
+import com.deriys.divinerelics.entities.client.sound.WeaponSounds;
 import com.deriys.divinerelics.items.WeaponOwner;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +22,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /** A thrown weapon that flies back into the hand of its owner when it is called: Mjölnir and the Leviathan Axe. */
@@ -46,6 +50,11 @@ public abstract class ReturningWeapon extends AbstractArrow {
     /** Whether it has given up on its owner and only falls down. */
     public boolean relaxed;
     private int ticksOnTheWayBack;
+    /** Client: what one hears of it on its way. */
+    @Nullable
+    private Object sounds;
+    /** Server: it lands in a block right now. */
+    private boolean landing;
     /** Entities already hit during the current return flight, so each one is hit at most once per return. */
     private final IntOpenHashSet returnHitEntityIds = new IntOpenHashSet();
 
@@ -67,6 +76,12 @@ public abstract class ReturningWeapon extends AbstractArrow {
     protected abstract double returningSpeed();
 
     protected abstract SoundEvent returningSound();
+
+    /** What one hears when it breaks loose from the place where it was stuck, on top of that. */
+    protected abstract SoundEvent looseSound();
+
+    /** What one hears of a block that it smashes on its way. */
+    protected abstract SoundEvent breakSound();
 
     /** How far away one can hear it: 16 blocks times this. */
     protected float returningVolume() {
@@ -91,7 +106,9 @@ public abstract class ReturningWeapon extends AbstractArrow {
     protected abstract void onCaught(Player owner);
 
     protected void smashBlocksOnTheWayBack(LivingEntity owner, Vec3 from, Vec3 to) {
-        ReturnFlight.smashBlocks(this, owner, from, to);
+        if (ReturnFlight.smashBlocks(this, owner, from, to)) {
+            this.playSound(this.breakSound(), 1.0F, 1.0F);
+        }
     }
 
     /** What it leaves in the air behind it, on the client. */
@@ -189,6 +206,14 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     /** It has just begun to fly back: what one hears of that. */
     protected void onSetOff() {
+        if (this.isStuck()) {
+            this.playSound(this.looseSound(), 1.0F, 1.0F);
+        }
+        this.playReturning();
+    }
+
+    /** The whole way back in one sound. Where there are recordings for its parts, the clients leave it out. */
+    protected void playReturning() {
         this.playSound(this.returningSound(), this.returningVolume(), 1.0F);
     }
 
@@ -295,6 +320,27 @@ public abstract class ReturningWeapon extends AbstractArrow {
         this.setXRot(pose.angle() - 90.0F);
         this.yRotO = this.getYRot();
         this.xRotO = this.getXRot();
+    }
+
+    // ---------------------------------------------------------------- what one hears of it
+
+    /** On the client, at the end of every tick. */
+    protected final void tickSounds() {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> this.sounds = WeaponSounds.tick(this, this.sounds));
+    }
+
+    /** It lands in a block like an arrow, with this sound. */
+    protected final void land(BlockHitResult hit, SoundEvent sound) {
+        this.setSoundEvent(sound);
+        this.landing = true;
+        super.onHitBlock(hit);
+        this.landing = false;
+    }
+
+    /** Minecraft plays the landing of an arrow higher than it was recorded. */
+    @Override
+    public void playSound(@NotNull SoundEvent sound, float volume, float pitch) {
+        super.playSound(sound, volume, this.landing ? 0.95F + 0.1F * this.random.nextFloat() : pitch);
     }
 
     // ---------------------------------------------------------------- in the ground, and picked up

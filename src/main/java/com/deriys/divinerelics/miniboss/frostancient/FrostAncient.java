@@ -4,6 +4,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -218,7 +219,7 @@ public class FrostAncient extends MiniBoss {
 
     @Override
     protected SoundEvent getHurtSound(@NotNull DamageSource source) {
-        return this.coreIsMet ? super.getHurtSound(source) : SoundEvents.DEEPSLATE_BREAK;
+        return this.coreIsMet ? super.getHurtSound(source) : BossSounds.of(this.getBossName(), "hurt_stone");
     }
 
     /** He is ice himself. */

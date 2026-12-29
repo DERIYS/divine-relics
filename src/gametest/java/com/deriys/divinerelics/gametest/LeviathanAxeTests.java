@@ -10,6 +10,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -572,10 +573,10 @@ public class LeviathanAxeTests {
             arena.after(50, () -> {
                 expectOneAxe(arena, owner, "Called back");
                 for (TestPlayer listener : listeners) {
-                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_THROW.get(), 0, 0.45, sentVolume(arena, owner, SoundEvents.TRIDENT_THROW));
-                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 0, 0.35, sentVolume(arena, owner, SoundEvents.TRIDENT_HIT));
-                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 1, 0.35, 1.0); // in the ground, as any arrow
-                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_RETURN.get(), 0, 0.35, 0.8 * sentVolume(arena, owner, SoundEvents.TRIDENT_RETURN));
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_THROW.get(), 0.45, sentVolume(arena, owner, SoundEvents.TRIDENT_THROW));
+                    expectAsLoudAsATrident(arena, owner, listener, RelicSound.LEVIATHAN_HIT_ENEMY.get(), 0.35, sentVolume(arena, owner, SoundEvents.TRIDENT_HIT));
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_IMPACT.get(), 0.35, 1.0); // in the ground, as any arrow
+                    expectAsLoudAsATrident(arena, owner, listener, DRSounds.LEVIATHAN_AXE_RETURN.get(), 0.35, 0.8 * sentVolume(arena, owner, SoundEvents.TRIDENT_RETURN));
                 }
                 arena.expectNear(sentVolume(arena, thor, DRSounds.MJOLNIR_THROWING.get()), 1.0, 0.001, "The volume of the hammer being thrown");
                 arena.expectNear(sentVolume(arena, thor, DRSounds.MJOLNIR_RETURN.get()), 15.0, 0.001, "The volume of the hammer on its way back");
@@ -585,14 +586,13 @@ public class LeviathanAxeTests {
     }
 
     /**
-     * @param which   the first (0) or second (1) time it is played
      * @param quieter what the axe's recording has to be multiplied by to be as loud as the trident's right beside it (measured: loudness by ITU-R BS.1770)
      * @param trident the volume Minecraft plays the trident's sound with; on the way back its own sounds.json multiplies that by 0.8
      */
-    private static void expectAsLoudAsATrident(Arena arena, TestPlayer owner, TestPlayer listener, SoundEvent sound, int which, double quieter, double trident) {
+    private static void expectAsLoudAsATrident(Arena arena, TestPlayer owner, TestPlayer listener, SoundEvent sound, double quieter, double trident) {
         List<ClientboundSoundPacket> played = sounds(arena, owner, sound); // the owner is close enough to hear all of them
-        arena.expect(played.size() > which, "The owner of the axe should hear " + sound.getLocation() + " more than " + which + " times");
-        Vec3 place = new Vec3(played.get(which).getX(), played.get(which).getY(), played.get(which).getZ());
+        arena.expect(!played.isEmpty(), "The owner of the axe should hear " + sound.getLocation());
+        Vec3 place = new Vec3(played.get(0).getX(), played.get(0).getY(), played.get(0).getZ());
         double distance = listener.getEyePosition().distanceTo(place);
         double expected = quieter * loudness(trident, 16.0, distance);
         double heard = sounds(arena, listener, sound).stream().filter(packet -> place.distanceTo(new Vec3(packet.getX(), packet.getY(), packet.getZ())) < 0.01)

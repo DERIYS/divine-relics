@@ -110,7 +110,7 @@ public class ThorLightningTrap extends Entity {
     /**
      * Lightning that is only there to be seen.
      *
-     * @param silent without its thunder, see {@link com.deriys.divinerelics.entities.client.SilentLightning}
+     * @param silent whether its strike is in the sound of the attack already; then its thunder is quieter, see {@link com.deriys.divinerelics.entities.client.QuietLightning}
      */
     static void showBolt(Level level, Vec3 place, boolean silent) {
         LightningBolt bolt = DREntityTypes.RELIC_LIGHTNING.get().create(level);

@@ -4,6 +4,8 @@ import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.bounce.Bounce;
 import com.deriys.divinerelics.bounce.HammerBounce;
 import com.deriys.divinerelics.bounce.WeaponPose;
+import com.deriys.divinerelics.sound.RelicSound;
+import com.deriys.divinerelics.sound.Surface;
 import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnPath;
@@ -22,7 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -148,6 +149,9 @@ public class ThrownMjolnir extends ReturningWeapon {
             return;
         }
 
+        if (this.level.isClientSide) {
+            this.tickSounds();
+        }
         if (!this.level.isClientSide) {
             this.stopAtBlocksInTheWay(start);
             this.syncStuck();
@@ -287,6 +291,16 @@ public class ThrownMjolnir extends ReturningWeapon {
     }
 
     @Override
+    protected SoundEvent looseSound() {
+        return RelicSound.MJOLNIR_LOOSE.get();
+    }
+
+    @Override
+    protected SoundEvent breakSound() {
+        return RelicSound.MJOLNIR_BREAK.get();
+    }
+
+    @Override
     public void setReturning(boolean returning) {
         if (returning && !this.isReturning()) {
             this.areaStruckEntityIds.clear(); // the return is a new flight direction: everything may be struck once more
@@ -299,14 +313,17 @@ public class ThrownMjolnir extends ReturningWeapon {
         if (!this.isCalled()) {
             this.ticksUntilItSetsOff = AFTER_THE_SNAP;
             this.heard = true;
-            super.onSetOff();
+            super.playReturning();
+            if (this.getOwner() instanceof Player owner) {
+                this.level.playSound(null, owner, RelicSound.MJOLNIR_CALL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
         }
     }
 
     @Override
-    protected void onSetOff() {
+    protected void playReturning() {
         if (!this.heard) {
-            super.onSetOff(); // nobody has called it: it comes back by itself, or to Thor
+            super.playReturning(); // nobody has called it: it comes back by itself, or to Thor
         }
         this.heard = false;
     }
@@ -357,7 +374,7 @@ public class ThrownMjolnir extends ReturningWeapon {
         if (owner instanceof ServerPlayer flyer) {
             HammerFlight.caughtOnTheWay(flyer);
         }
-        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 1.0F, 0.8F);
+        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), RelicSound.MJOLNIR_CATCH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     @Override
@@ -492,7 +509,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
         if (this.bounce.hasLanded()) {
-            super.onHitBlock(blockHitResult); // it only comes down, that is no second blow
+            this.land(blockHitResult, RelicSound.MJOLNIR_LAND.get()); // it only comes down, that is no second blow
             return;
         }
         BlockPos blockPos = blockHitResult.getBlockPos();
@@ -506,7 +523,12 @@ public class ThrownMjolnir extends ReturningWeapon {
         Vec3 position = Vec3.atCenterOf(blockPos);
         Level level = this.level;
 
-        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), DRSounds.MJOLNIR_IMPACT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        SoundEvent blow = switch (Surface.of(blockHitResult.getDirection())) {
+            case CEILING -> RelicSound.MJOLNIR_HIT_CEILING.get();
+            case WALL -> RelicSound.MJOLNIR_HIT_WALL.get();
+            default -> DRSounds.MJOLNIR_IMPACT.get();
+        };
+        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), blow, SoundSource.PLAYERS, 1.0F, 1.0F);
 
         if (!level.isClientSide) {
             boolean isBedrock = level.getBlockState(blockPos).getBlock() == Blocks.BEDROCK;
@@ -518,6 +540,9 @@ public class ThrownMjolnir extends ReturningWeapon {
                 boolean canGrief = livingEntity instanceof Player || ForgeEventFactory.getMobGriefingEvent(level, livingEntity);
                 if (isObsidian && canGrief) {
                     level.destroyBlock(blockPos, false);
+                }
+                if (!bounces) {
+                    this.playSound(this.breakSound(), 1.0F, 1.0F); // it flies on
                 }
                 mjolnirHit(livingEntity, level, blockPos, null, blockHitResult.getLocation());
                 level.explode(null, this.getDamageSource(), null, position.x, position.y, position.z, 2f, false,
@@ -549,6 +574,9 @@ public class ThrownMjolnir extends ReturningWeapon {
      * @param impact       where exactly the hammer hit; the strike spreads from there
      */
     private void mjolnirHit(LivingEntity owner, Level level, BlockPos blockPos, @Nullable Entity directTarget, Vec3 impact) {
+        if (!(owner instanceof ThorEntity)) {
+            level.playSound(null, impact.x, impact.y, impact.z, RelicSound.MJOLNIR_BOLTS.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
         // A living target gets its bolt from the area strike below, like everything around it, not a second one here.
         boolean struckAlready = false;
         if (owner instanceof ThorEntity) {

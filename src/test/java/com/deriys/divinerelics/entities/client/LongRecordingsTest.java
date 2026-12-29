@@ -41,9 +41,10 @@ class LongRecordingsTest {
         assertTrue(found >= 8, "only " + found + " long recordings, although Thor, the mini bosses and the discs have one each");
     }
 
+    /** 0 for a recording that is not there yet: sounds.json names those as well (SO-5). */
     private static long size(String name) throws Exception {
-        try (InputStream file = open("sounds/" + name.replace("divinerelics:", "") + ".ogg")) {
-            return file.readAllBytes().length;
+        try (InputStream file = LongRecordingsTest.class.getResourceAsStream("/assets/divinerelics/sounds/" + name.replace("divinerelics:", "") + ".ogg")) {
+            return file == null ? 0L : file.readAllBytes().length;
         }
     }
 }

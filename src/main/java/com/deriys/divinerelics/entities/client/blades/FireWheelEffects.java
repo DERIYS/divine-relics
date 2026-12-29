@@ -4,6 +4,8 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.FireWheel;
 import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.entities.client.CameraShake;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -59,8 +61,10 @@ public final class FireWheelEffects {
         after(level, Timing.FUSE, () -> {
             explode(level, owner, spot, size.wide(), 1.0D, direction);
             CameraShake.start(spot, charged ? 1.2F : 0.9F);
-            sound(level, spot, SoundEvents.GENERIC_EXPLODE, charged ? 1.6F : 1.2F, charged ? 0.62F : 0.8F);
-            sound(level, spot, SoundEvents.FIRECHARGE_USE, 0.9F, 0.55F);
+            if (!Recordings.play(RelicSound.BLADES_WHEEL_EXPLODE.get(), SoundSource.PLAYERS, spot, charged ? 1.6D : 1.2D)) {
+                sound(level, spot, SoundEvents.GENERIC_EXPLODE, charged ? 1.6F : 1.2F, charged ? 0.62F : 0.8F);
+                sound(level, spot, SoundEvents.FIRECHARGE_USE, 0.9F, 0.55F);
+            }
         });
         for (int i = 1; i < places.size(); i++) {
             Vec3 place = places.get(i).add(BladesFire.both() * 0.12D, 0.0D, BladesFire.both() * 0.12D); // or they would look like a row of copies
@@ -70,7 +74,9 @@ public final class FireWheelEffects {
                 group.burnt.add(burnt);
                 group.lasts(burnt.end());
                 CameraShake.start(place, 0.35F);
-                sound(level, place, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.15F + 0.3F * BladesFire.random().nextFloat());
+                if (!Recordings.play(RelicSound.BLADES_WHEEL_SMALL.get(), SoundSource.PLAYERS, place, 1.0D)) {
+                    sound(level, place, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.15F + 0.3F * BladesFire.random().nextFloat());
+                }
             });
         }
     }
@@ -106,7 +112,9 @@ public final class FireWheelEffects {
         BladesFire.add(group);
         BladesFire.sparks(spot.add(0.0D, 0.1D, 0.0D), new Vec3(0.0D, 0.5D, 0.0D), 14);
         dust(level, spot, 14, 0.12D);
-        sound(level, spot, SoundEvents.ANVIL_LAND, 0.35F, 0.55F);
+        if (!Recordings.play(RelicSound.BLADES_WHEEL_GROUND.get(), SoundSource.PLAYERS, spot, 1.0D)) {
+            sound(level, spot, SoundEvents.ANVIL_LAND, 0.35F, 0.55F);
+        }
     }
 
     /** How high the ground is around a place, compared with it. */

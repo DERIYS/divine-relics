@@ -62,7 +62,7 @@ All numbers are for the default settings.
 - **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22), but sets off at once, without waiting for a snap. *(Decision: as in God of War)*
 - **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
 - **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
-- **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. The recordings, and all sounds of the hammer, stay as they are. *(Decision)*
+- **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. These recordings, and all sounds of the hammer, stay as they are; how far those of SO-5 are heard says SO-11. *(Decision)*
 
 ## Blades of Chaos (BC)
 
@@ -222,11 +222,11 @@ All numbers are for the default settings.
 - **TH-24** His lightning attack is for enemies as far away as for the hammer throw and the shockwave, never for somebody close to him. In it four red circles appear one after the other, each in the way of his enemy, and with each of his four blows lightning strikes one. If the enemy does not move, it lies right at their feet. The circles always lie on top of what covers the ground, also of snow. The strikes come exactly when they are heard in the sound of the attack. Whoever stands in it is hurt and cannot move for 1.5 seconds; a shield does not help. A strike on somebody who still cannot move does a third of the damage. *(Decision, Setting)*
 - **TH-25** Mjölnir hangs on his belt and is in his hand only when he fights with it. While it is flying he uses no attack that needs it. *(Decision)*
 - **TH-26** When he has caught his hammer after a throw and the enemy is still that far away, he mostly sends a shockwave next. *(Decision)*
-- **TH-27** Hammer throw, shockwave and lightning each begin with one sound that has the launch or the strikes in it, at the moment at which they happen; it always plays at the same speed. They are heard as far away as he uses these attacks. *(Decision)*
+- **TH-27** Hammer throw, shockwave and lightning each begin with one sound that has the launch or the strikes in it, at the moment at which they happen; it always plays at the same speed. All of his attacks keep at least 60 percent of their loudness as far as they reach, and always within 16 blocks. Only beyond that they get quieter. *(Decision)*
 - **TH-28** He is left-handed: Mjölnir comes back in a curve on his left side, right into his left hand. *(Decision)*
 - **TH-29** When he dies in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
 - **TH-30** His fight begins like this: one and a half seconds before his bar is full he shoots down out of the sky, Mjölnir raised, coming towards the nearest player. He strikes the ground exactly when the bar is full, stays down on one knee for a moment and gets up. Only then does he walk and attack; he can be hurt from the landing on. *(Decision)*
-- **TH-31** What he says in the fight is heard up to 48 blocks away, his death up to 64. *(Decision)*
+- **TH-31** What he says in the fight keeps at least 60 percent of its loudness within 50 blocks, the farthest he attacks from. His death is heard up to 64 blocks away. *(Decision)*
 
 ## Mini bosses (MB)
 
@@ -381,6 +381,14 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-2** What Draugr, Hel Walkers and Thor do is heard from the side on which they are. Only whoever his hammer has just hit hears his mockery right at their ear. *(Decision; Minecraft)*
 - **SO-3** Fight music, Thor's and that of the mini bosses, does not fade like that, neither in the fight nor on a music disc. *(Decision)*
 - **SO-4** Music that lasts for minutes, in fights and on discs, is read bit by bit while it plays. It does not fill the memory. *(Decision)*
+- **SO-5** Whatever happens to the relics, the runic attacks, the mini bosses and Thor has a sound of its own, for which a recording only has to be put into the folder `sounds`, called like the event: `_loop.ogg` at the end for something that lasts, `_1.ogg` to `_3.ogg` for something of which there are several, one of which is enough. From then on only the recordings are heard. Until then the sound that was there before stands in, or nothing is heard. *(Decision)*
+- **SO-6** What lasts as long as the game wants is a loop: a weapon that is held ready, flies, tumbles, falls or comes back, a player who flies with the hammer, falls behind the shield or is protected by the Bifrost, the spears before they explode, what the mini bosses throw, their breath and the open core of the Frost Ancient. Loops fade in and out within a fifth of a second, and of one thing only one is heard at a time. On its way back a weapon gets louder and a little higher. What rushes past a player without hitting them is heard too. *(Decision)*
+- **SO-7** One hears what a thrown weapon hits: ground, wall, ceiling, for axe and spear also wood, or somebody; and whatever else happens to it on its way, at the moment it happens. The recordings of its hits reach as far as that of its flight, and what sounds on its way goes along with it. The same goes for what the mini bosses throw. *(Decision)*
+- **SO-8** A move of a mini boss, a runic attack and Thor's arrival can have one recording from the beginning to the end. Then their effects make no sounds of their own. When a move or a runic attack is broken off, its sound ends too, but not when the next one follows it. *(Decision)*
+- **SO-9** Thor, the Hateful and the Traveller cry out louder when they lose at least 15 health at once. *(Decision)*
+- **SO-10** Where lightning is in a recording already (Thor's lightning attack, the bolts around Mjölnir, Thor's landing), one still hears its thunder, but only 40 percent as loud, so that it does not drown the recording. All other lightning thunders as usual. *(Decision)*
+- **SO-11** Mjölnir and the Leviathan Axe are heard over the whole way they fly, up to 100 blocks: with recordings of their own, at least 60 percent of the loudness of their flight, their way back and their hits is left there. *(Decision)*
+- **SO-12** A parry with the Guardian Shield is played 2.5 times as loud as it was recorded, and what Thor says 1.5 times, or one would miss them in the noise of the fight. *(Decision)*
 
 ## Running smoothly (RS)
 

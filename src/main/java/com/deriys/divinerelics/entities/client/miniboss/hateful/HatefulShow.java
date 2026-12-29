@@ -59,6 +59,11 @@ class HatefulShow extends BossShow<Hateful> {
     private static final int STRUCK = 3;
     private static final double STRUCK_REACH = 5.0D;
 
+    private static final String[] TOES = {"right_toes", "left_toes"};
+    /** A foot that comes down past this height, in blocks, steps on the ground. */
+    private static final double STEPS = 0.08D;
+
+    private final double[] toes = new double[TOES.length];
     private double eyesUntil = Double.NEGATIVE_INFINITY;
     private final Set<Integer> struck = new HashSet<>();
 
@@ -98,6 +103,13 @@ class HatefulShow extends BossShow<Hateful> {
             RunicEffects.light(EYES_LAST, 0.0D, (canvas, age, part) -> this.eyes(canvas));
         }
         BossMove move = this.boss.getMove();
+        for (int i = 0; i < TOES.length; i++) {
+            double height = this.isDrawn() ? this.at(TOES[i]).y - this.boss.getY() : 0.0D;
+            if (move == null && this.toes[i] > STEPS && height <= STEPS) {
+                this.stepSounds(this.below(TOES[i]));
+            }
+            this.toes[i] = height;
+        }
         double seconds = this.seconds(0.0F);
         double eyes = HatefulGlow.eyes(move, seconds) * this.fury(move);
         if (some() < 0.45D * eyes) {

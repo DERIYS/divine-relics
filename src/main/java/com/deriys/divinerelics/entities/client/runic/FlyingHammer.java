@@ -8,6 +8,7 @@ import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.strikes.FallenStar;
 import com.deriys.divinerelics.runic.strikes.HuntOfMjolnir;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
@@ -189,7 +190,7 @@ final class FlyingHammer {
                 boolean wasOut = !hunt.comesBack;
                 hunt.move(hand);
                 if (wasOut && hunt.comesBack) {
-                    RunicEffects.sound(hunt.now(), DRSounds.MJOLNIR_RETURN.get(), 0.7D, 1.2D);
+                    RunicEffects.sound(hunt.now(), RelicSound.MJOLNIR_PULL_START.get(), 0.7D, 1.0D);
                 }
             }
         }

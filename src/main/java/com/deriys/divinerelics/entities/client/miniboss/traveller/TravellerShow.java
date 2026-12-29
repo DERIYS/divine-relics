@@ -87,6 +87,7 @@ class TravellerShow extends BossShow<Traveller> {
         } else if (height < 0.03D && this.footLifted[foot]) {
             this.footLifted[foot] = false;
             if (this.boss.getMove() == null && this.isNear()) {
+                this.stepSounds(this.below(name));
                 this.dust(this.below(name), 0.28D);
             }
         }

@@ -3,7 +3,9 @@ package com.deriys.divinerelics.miniboss.hateful;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.miniboss.hateful.HatefulFireView;
+import com.deriys.divinerelics.entities.client.sound.ShotSounds;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.util.GroundRun;
 import com.deriys.divinerelics.util.GroundSurface;
@@ -25,10 +27,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -109,6 +114,24 @@ public class HatefulFire extends Entity {
         return this.entityData.get(LASTS);
     }
 
+    /** Whether it still runs on. Otherwise the ground at most burns where it has been. */
+    public boolean isRunning() {
+        return !this.stopped && !this.way.isEmpty();
+    }
+
+    /** Where it is now, or where it has gone out. */
+    public Vec3 front() {
+        return this.way.isEmpty() ? this.position() : this.way.get(this.way.size() - 1).ground;
+    }
+
+    /** The place on its way that still burns and is closest to somebody, or {@code null} if it burns nowhere any more. */
+    @Nullable
+    public Vec3 burningNear(Vec3 somebody) {
+        int age = this.getAge();
+        return this.way.stream().filter(place -> place.burns && age > place.since && age <= place.since + this.getLasting()).map(Place::ground)
+                .min(Comparator.comparingDouble(place -> place.distanceToSqr(somebody))).orElse(null);
+    }
+
     public int getAge() {
         return (int) this.level.getGameTime() - this.entityData.get(BORN);
     }
@@ -120,6 +143,7 @@ public class HatefulFire extends Entity {
             return; // a client that has not been told yet how far it runs
         }
         int age = this.getAge();
+        boolean ran = !this.stopped;
         while (this.ran < age && !this.stopped) {
             int from = this.way.size();
             this.ran++;
@@ -131,7 +155,12 @@ public class HatefulFire extends Entity {
                 this.strike(passed);
             }
         }
-        if (!this.level.isClientSide) {
+        if (this.level.isClientSide) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ShotSounds.tick(this));
+        } else {
+            if (ran && this.stopped) {
+                BossSounds.play(this.level, this.front(), "hateful", "flames_end", 2.5F);
+            }
             if (age % AGAIN == 0) {
                 this.burn(age);
             }
@@ -168,6 +197,7 @@ public class HatefulFire extends Entity {
                 if (ThorShieldKnockback.hurtAndThrow(victim, this.direction.scale(this.blow.push), this.blow.lift, 0.5D, OnShield.LOWERS,
                         () -> victim.hurt(this.damageSource(), (float) this.blow.damage)).hurt()) {
                     victim.setSecondsOnFire((int) Math.round(this.blow.seconds));
+                    BossSounds.play(this.level, victim.position(), "hateful", "flames_hit", 2.5F);
                 }
             }
         }

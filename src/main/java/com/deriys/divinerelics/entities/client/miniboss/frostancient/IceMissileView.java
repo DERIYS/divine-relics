@@ -3,6 +3,8 @@ package com.deriys.divinerelics.entities.client.miniboss.frostancient;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.frostancient.IceMissile;
 import com.deriys.divinerelics.miniboss.frostancient.IcyGround;
 import net.minecraft.world.phys.Vec3;
@@ -41,7 +43,8 @@ public final class IceMissileView {
         if (missile.hasBurst()) {
             if (!burst) {
                 SEEN.put(missile, true);
-                coldBurst(missile.position(), missile.getBbHeight() / 2.0D, 0.75D, IcyGround.OF_MISSILE, 3, 1.1D);
+                boolean isRecorded = Recordings.has(BossSounds.of("frost_ancient", "missile_hit")) && Recordings.has(BossSounds.of("frost_ancient", "missile_wall"));
+                RunicEffects.quietly(isRecorded, () -> coldBurst(missile.position(), missile.getBbHeight() / 2.0D, 0.75D, IcyGround.OF_MISSILE, 3, 1.1D));
                 puffs(middle, 7, 0.13D);
                 pieces(middle, onGround(middle).y, 5, 0.13D, 0.05D, 0.05D, 0.5D, SNOW);
             }

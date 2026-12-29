@@ -50,6 +50,9 @@ class FrostAncientShow extends BossShow<FrostAncient> {
     private static final int SHOCK_LUMPS = 9;
     /** The ice on his left shoulder has slipped when it is so far from its place. */
     private static final double SLIPPED = 0.055D;
+    /** In these ticks after he is stunned one hears his core beat: every second beat falls on a swell of its light, see {@link FrostGlow}. */
+    private static final double BEATS_FROM = 5.5D;
+    private static final double BEATS_UNTIL = 120.0D;
 
     private final FrostGlow glow;
     private final boolean[] lifted = new boolean[2];
@@ -151,6 +154,13 @@ class FrostAncientShow extends BossShow<FrostAncient> {
         }
     }
 
+    /** While he is stunned, his open core beats. */
+    @Override
+    protected String loop() {
+        double tick = this.boss.getMoveTick(0.0F);
+        return this.boss.isDoing(BossMove.STAGGER) ? tick >= BEATS_FROM && tick < BEATS_UNTIL ? "core_loop" : null : super.loop();
+    }
+
     /** A blow met stone: nothing but a few splinters and dust, on the side of whoever is closest. */
     private void chips() {
         Player player = this.boss.level.getNearestPlayer(this.boss, 32.0D);
@@ -171,8 +181,10 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             puffs(ground, 6, 0.12D);
             lumps(ground, 3, 0.13D, 0.14D, 0.07D, 0.5D, earthAt(ground));
             RunicEffects.shake(ground, 0.16D);
-            RunicEffects.sound(ground, SoundEvents.RAVAGER_STEP, 0.7D, 0.5D);
-            RunicEffects.sound(ground, SoundEvents.DEEPSLATE_STEP, 0.8D, 0.5D);
+            if (!this.stepSounds(ground)) {
+                RunicEffects.sound(ground, SoundEvents.RAVAGER_STEP, 0.7D, 0.5D);
+                RunicEffects.sound(ground, SoundEvents.DEEPSLATE_STEP, 0.8D, 0.5D);
+            }
         }
     }
 
