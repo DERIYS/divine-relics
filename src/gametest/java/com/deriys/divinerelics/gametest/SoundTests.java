@@ -31,6 +31,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -345,6 +346,32 @@ public class SoundTests {
             });
         }
         arena.after(6, arena::succeed);
+    }
+
+    /**
+     * WHAT: The server does not tie the sound of a Guardian Shield that opens to a place, where it would stay behind.
+     * WHY: SO-16.
+     * HOW: One player raises the shield in the main hand and one in the off hand, a third one stands beside them. Every game plays the sound itself, as soon as it shows the shield
+     * open (ShieldSoundsTest), so nobody may be told about it by the server as well.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 40)
+    public static void sounds_ofAnOpeningShieldDoNotStayBehind(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer listener = arena.player("Listener", 0, 0, 3);
+        TestPlayer main = arena.player("MainHand", -2, 0, 0);
+        TestPlayer off = arena.player("OffHand", 2, 0, 0);
+        main.hold(DRItems.GUARDIAN_SHIELD.get());
+        off.holdOffhand(DRItems.GUARDIAN_SHIELD.get());
+        main.rightClick(InteractionHand.MAIN_HAND);
+        off.rightClick(InteractionHand.OFF_HAND);
+        arena.after(3, () -> {
+            arena.expect(main.isUsingItem() && off.isUsingItem(), "Set-up: both should hold the shield up");
+            for (TestPlayer player : List.of(listener, main, off)) {
+                arena.expect(count(arena, player, DRSounds.GUARDIAN_SHIELD_OPEN.get()) == 0, "The sound stays behind where the shield was opened");
+                arena.expect(!player.heard(DRSounds.GUARDIAN_SHIELD_OPEN.get()), "The sound is heard twice, from the server and from the game of " + player.getName().getString());
+            }
+            arena.succeed();
+        });
     }
 
     /**

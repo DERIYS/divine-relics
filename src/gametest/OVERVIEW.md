@@ -1,6 +1,6 @@
 # All arena tests
 
-554 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+555 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -29,7 +29,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
-| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 12 |  |
+| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 13 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
 
@@ -695,6 +695,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_ofThorsAttacksStayLoudWithinHisReach` | As far as an attack of Thor reaches, and always within 16 blocks, at least 60 percent of its loudness is left. | TH-27 |
 | ✔ | `sounds_ofHammerAndAxeLastOverTheirWholeWay` | Players are told about the hammer and the axe over the whole way they fly. | SO-11 |
 | ✔ | `sounds_ofADodgeReachTheAttackerClearly` | Whoever attacks somebody who slips aside hears that with at least three quarters of its loudness, near or far. | SO-13 |
+| ✔ | `sounds_ofAnOpeningShieldDoNotStayBehind` | The server does not tie the sound of a Guardian Shield that opens to a place, where it would stay behind. | SO-16 |
 | ✔ | `sounds_ofAMiniBossInPain` | Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more. | SO-8, SO-9 |
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 

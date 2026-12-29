@@ -397,6 +397,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-13** Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly: at least three quarters of its loudness are left, from however far away they shot. *(Decision)*
 - **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. All of its explosions are heard up to 48 blocks away, also the small ones that run on away from the player. *(Decision)*
 - **SO-15** One hears the Guardian Shield fold if it was open at least half way, also after a parry, when it folds by itself. If it was hardly open, one does not. *(Decision)*
+- **SO-16** The sounds of a Guardian Shield that opens or folds go along with whoever holds it. They themselves hear them equally loud in both ears, however they move meanwhile. *(Decision)*
 
 ## Running smoothly (RS)
 

@@ -183,6 +183,35 @@ class HeldSoundTest {
         assertEquals(2, this.speaker.played.size());
     }
 
+    /** SO-16: from a place it would come from one side as soon as they move. */
+    @Test
+    void whatOneDoesOneselfIsInBothEars() throws Exception {
+        HeldSound own = HeldSound.with(FLY, true, () -> this.place, () -> this.lasts);
+        assertTrue(own.isRelative());
+        assertEquals(1.0F, volume(own), "it has to be heard from its first moment on");
+        for (int i = 0; i < 10; i++) {
+            this.place = this.place.add(0.3D, 0.0D, 0.0D);
+            own.tick();
+            assertEquals(Vec3.ZERO, new Vec3(own.getX(), own.getY(), own.getZ()), "it is not in the middle any more");
+            assertEquals(1.0F, volume(own));
+        }
+    }
+
+    /** SO-16 */
+    @Test
+    void whatOthersDoGoesAlongWithThem() throws Exception {
+        HeldSound theirs = HeldSound.with(FLY, false, () -> this.place, () -> this.lasts);
+        assertFalse(theirs.isRelative());
+        assertEquals(SoundInstance.Attenuation.LINEAR, theirs.getAttenuation());
+        assertEquals(1.0F, volume(theirs));
+        for (int i = 0; i < 10; i++) {
+            this.place = this.place.add(0.3D, 0.0D, 0.0D);
+            theirs.tick();
+            assertEquals(this.place, new Vec3(theirs.getX(), theirs.getY(), theirs.getZ()), "it stays behind");
+        }
+        assertFalse(theirs.isLooping());
+    }
+
     @Test
     void theWindInTheEarsHasNoPlace() {
         HeldSound wind = HeldSound.loop(FLY, SoundSource.PLAYERS, () -> true).inTheEars();
