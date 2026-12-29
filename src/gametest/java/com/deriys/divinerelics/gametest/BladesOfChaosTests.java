@@ -373,8 +373,7 @@ public class BladesOfChaosTests {
     public static void bladesOfChaos_theChainPullsThePlayerToHeavyTargets(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Mob golem = arena.passive(EntityType.IRON_GOLEM, -9, 0, 6);
-        ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), 9, 0, 6);
-        thor.setSummoningComplete(true); // nobody can hurt him while he is still arriving
+        ThorEntity thor = arena.calmThor(9, 0, 6);
         thor.setNoAi(true);
         boolean[] done = new boolean[2];
         Mob[] targets = {golem, thor};

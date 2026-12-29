@@ -58,7 +58,7 @@ public class ShowroomTests {
         caption(arena, 0, 5.5, -2, "SHOWROOM: Thor's nine attacks");
         caption(arena, 0, 5.2, -2, "Damage, sound and lightning should come exactly when the animation strikes");
         ArmorStand current = caption(arena, 0, 4.7, -2, "Watch in creative mode, his blows hurt everybody nearby");
-        ThorEntity thor = calmThor(arena, 0, 0, 0);
+        ThorEntity thor = arena.calmThor(0, 0, 0);
         Husk dummy = arena.dummy(0, 0, 3, 1000);
         List<ThorAttackState> attacks = List.of(ThorAttackState.MELEE_ATTACK, ThorAttackState.MELEE_ATTACK_LEFT, ThorAttackState.MELEE_ATTACK_RIGHT,
                 ThorAttackState.LEG_ATTACK, ThorAttackState.CLAP_ATTACK, ThorAttackState.GROUND_ATTACK, ThorAttackState.MJOLNIR_THROW,
@@ -153,7 +153,7 @@ public class ShowroomTests {
         thrower.hold(DRItems.DRAUPNIR_SPEAR.get());
         List<Mob> targets = new ArrayList<>(List.of(
                 arena.passive(EntityType.HUSK, -9, 0, 3), arena.passive(EntityType.COW, -4.5, 0, 3),
-                arena.passive(DREntityTypes.DRAUGR.get(), 4.5, 0, 3), calmThor(arena, 9, 0, 3)));
+                arena.passive(DREntityTypes.DRAUGR.get(), 4.5, 0, 3), arena.calmThor(9, 0, 3)));
         for (int y = 0; y < 3; y++) {
             for (int x = -1; x <= 1; x++) {
                 arena.setBlock(x, y, 5, Blocks.OAK_PLANKS);
@@ -272,21 +272,6 @@ public class ShowroomTests {
         Vec3 pos = arena.at(x, y, z);
         stand.moveTo(pos.x, pos.y, pos.z);
         return arena.add(stand);
-    }
-
-    /**
-     * A Thor who does nothing by himself. He is made without the scene of his arrival, which would bring a thunderstorm for the
-     * whole world, music, and half a minute of waiting.
-     */
-    private static ThorEntity calmThor(Arena arena, double x, double y, double z) {
-        ThorEntity thor = new ThorEntity(DREntityTypes.THOR.get(), arena.level());
-        thor.setSummoningComplete(true);
-        thor.setPersistenceRequired();
-        thor.goalSelector.removeAllGoals();
-        thor.targetSelector.removeAllGoals();
-        Vec3 pos = arena.at(x, y, z);
-        thor.moveTo(pos.x, pos.y, pos.z);
-        return arena.add(thor);
     }
 
     /** Puts a creature back to its place, standing still. */

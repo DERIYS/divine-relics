@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.entities.client;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.sounds.SoundSource;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,6 +40,8 @@ class StereoSoundsTest {
 
     @BeforeAll
     static void openALoudspeakerInMemory() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap(); // the sounds of the mod need the registries
         device = SOFTLoopback.alcLoopbackOpenDeviceSOFT((ByteBuffer) null);
         context = ALC10.alcCreateContext(device, new int[]{SOFTLoopback.ALC_FORMAT_CHANNELS_SOFT, SOFTLoopback.ALC_STEREO_SOFT,
                 SOFTLoopback.ALC_FORMAT_TYPE_SOFT, SOFTLoopback.ALC_FLOAT_SOFT, ALC10.ALC_FREQUENCY, RATE, 0});

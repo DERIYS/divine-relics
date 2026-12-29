@@ -249,8 +249,7 @@ public class SoundTests {
     public static void sounds_ofBadlyHurtBosses(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Hateful hateful = MiniBossTests.still(arena, DREntityTypes.HATEFUL.get(), -6, 0);
-        ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), 6, 0, 0);
-        thor.setSummoningComplete(true);
+        ThorEntity thor = arena.calmThor(6, 0, 0);
         TestPlayer player = arena.player("Listener", 0, 0, 6);
         arena.after(2, () -> {
             for (LivingEntity boss : List.of(hateful, thor)) {
@@ -284,8 +283,7 @@ public class SoundTests {
         Map<ThorAttackState, ThorEntity> thors = new EnumMap<>(ThorAttackState.class);
         Husk target = arena.dummy(0, 0, 12, 1000);
         attacks.keySet().forEach(attack -> {
-            ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), -12 + 4 * thors.size(), 0, -12);
-            thor.setSummoningComplete(true);
+            ThorEntity thor = arena.calmThor(-12 + 4 * thors.size(), 0, -12);
             thors.put(attack, thor);
         });
         arena.after(2, () -> thors.forEach((attack, thor) -> thor.startAttack(attack, target)));

@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.gametest.support;
 
+import com.deriys.divinerelics.entities.entity.ThorEntity;
+import com.deriys.divinerelics.init.DREntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -157,6 +159,21 @@ public final class Arena {
         mob.goalSelector.removeAllGoals();
         mob.targetSelector.removeAllGoals();
         return mob;
+    }
+
+    /**
+     * A Thor who does nothing by himself. He is made without the scene of his arrival, which would bring a thunderstorm for the whole world and so put out the fires of other tests, music, and half a
+     * minute of waiting.
+     */
+    public ThorEntity calmThor(double x, double y, double z) {
+        ThorEntity thor = new ThorEntity(DREntityTypes.THOR.get(), this.level());
+        thor.setSummoningComplete(true);
+        thor.setPersistenceRequired();
+        thor.goalSelector.removeAllGoals();
+        thor.targetSelector.removeAllGoals();
+        Vec3 pos = this.at(x, y, z);
+        thor.moveTo(pos.x, pos.y, pos.z);
+        return this.add(thor);
     }
 
     /** The standard victim: a passive husk (does not burn in daylight) with this much health and no armor. */

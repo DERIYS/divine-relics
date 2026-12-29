@@ -1532,9 +1532,7 @@ public class RunicAttacksTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 900)
     public static void runicAttacks_thorStandsFirm(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), 0, 0, 5);
-        thor.setSummoningComplete(true);
-        thor.setNoAi(false);
+        ThorEntity thor = arena.calmThor(0, 0, 5);
         TestPlayer player = arena.player("kratos", 0, 0, 0);
         RunicPlayer runes = RunicPlayer.of(arena, player, FINGER_OF_RUIN);
         double[] highest = {0};
