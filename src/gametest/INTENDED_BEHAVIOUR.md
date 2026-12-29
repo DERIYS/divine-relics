@@ -388,9 +388,10 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-9** Thor, the Hateful and the Traveller cry out louder when they lose at least 15 health at once. *(Decision)*
 - **SO-10** Where lightning is in a recording already (Thor's lightning attack, the bolts around Mjölnir, Thor's landing), one still hears its thunder, but only 40 percent as loud, so that it does not drown the recording. All other lightning thunders as usual. *(Decision)*
 - **SO-11** Mjölnir and the Leviathan Axe are heard over the whole way they fly, up to 100 blocks, and one hears how far away they are: recordings of their own fade as in nature, to half after 24 blocks and a seventh after 100, and get duller. *(Decision)*
-- **SO-12** A parry with the Guardian Shield is played 2.5 times as loud as it was recorded, and what Thor says 1.5 times, or one would miss them in the noise of the fight. *(Decision)*
+- **SO-12** A parry with the Guardian Shield is played 2.5 times as loud as it was recorded, and what Thor says and the end of a dive with Mjölnir 1.5 times, or one would miss them in the noise of the fight. *(Decision)*
 - **SO-13** Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly: at least three quarters of its loudness are left, from however far away they shot. *(Decision)*
-- **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. *(Decision)*
+- **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. All of its explosions are heard up to 48 blocks away, also the small ones that run on away from the player. *(Decision)*
+- **SO-15** One hears the Guardian Shield fold if it was open at least half way, also after a parry, when it folds by itself. If it was hardly open, one does not. *(Decision)*
 
 ## Running smoothly (RS)
 

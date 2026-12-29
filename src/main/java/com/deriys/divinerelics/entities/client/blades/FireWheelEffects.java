@@ -61,7 +61,7 @@ public final class FireWheelEffects {
         after(level, Timing.FUSE, () -> {
             explode(level, owner, spot, size.wide(), 1.0D, direction);
             CameraShake.start(spot, charged ? 1.2F : 0.9F);
-            if (!Recordings.play(RelicSound.BLADES_WHEEL_EXPLODE.get(), SoundSource.PLAYERS, spot, charged ? 1.6D : 1.2D)) {
+            if (!Recordings.play(RelicSound.BLADES_WHEEL_EXPLODE.get(), SoundSource.PLAYERS, spot, 1.0D)) {
                 sound(level, spot, SoundEvents.GENERIC_EXPLODE, charged ? 1.6F : 1.2F, charged ? 0.62F : 0.8F);
                 sound(level, spot, SoundEvents.FIRECHARGE_USE, 0.9F, 0.55F);
             }

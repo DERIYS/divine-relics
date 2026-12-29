@@ -2634,15 +2634,18 @@
       "sounds": [
         {
           "name": "divinerelics:blades_wheel_explode_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:blades_wheel_explode_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:blades_wheel_explode_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -2651,15 +2654,18 @@
       "sounds": [
         {
           "name": "divinerelics:blades_wheel_small_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:blades_wheel_small_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:blades_wheel_small_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -2668,15 +2674,18 @@
       "sounds": [
         {
           "name": "divinerelics:blades_wheel_last_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:blades_wheel_last_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:blades_wheel_last_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },

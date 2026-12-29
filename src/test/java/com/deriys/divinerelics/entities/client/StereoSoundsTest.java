@@ -97,6 +97,13 @@ class StereoSoundsTest {
         assertEquals(1.0D, stereo(12.0F, source -> { }), 0.01D);
     }
 
+    /** SO-12 */
+    @Test
+    void theParryAndTheEndOfADiveAreRaised() {
+        assertEquals(LouderSounds.PARRY, LouderSounds.times(new ResourceLocation("divinerelics", "guardian_shield_parry")));
+        assertEquals(LouderSounds.DIVE, LouderSounds.times(new ResourceLocation("divinerelics", "mjolnir_dive_hit")));
+    }
+
     /** SO-12, in mono and in stereo, at the player's own place and farther away. */
     @Test
     void whatNobodyMayMissIsLouderThanItWasRecorded() {
