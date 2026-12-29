@@ -140,6 +140,15 @@ class SoundFilesTest {
         assertTrue(5.0D * reach(sounds, "mjolnir_thunder") >= 2.0D * ReturningWeapon.FARTHEST, "it is sent with the volume 5");
     }
 
+    /** SO-14: the explosions run on away from the player, and get much farther with charged blades. */
+    @Test
+    void theExplosionsOfTheFireWheelAreHeardFarAway() throws Exception {
+        JsonObject sounds = read("sounds.json");
+        for (String event : List.of("blades_wheel_explode", "blades_wheel_small", "blades_wheel_last")) {
+            assertEquals(48.0D, reach(sounds, event), event);
+        }
+    }
+
     @Test
     void whatStandsInIsThere() throws Exception {
         Set<String> recordings = recordings();
