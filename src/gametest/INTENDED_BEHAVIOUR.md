@@ -382,6 +382,10 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-3** Fight music, Thor's and that of the mini bosses, does not fade like that, neither in the fight nor on a music disc. *(Decision)*
 - **SO-4** Music that lasts for minutes, in fights and on discs, is read bit by bit while it plays. It does not fill the memory. *(Decision)*
 
+## Running smoothly (RS)
+
+- **RS-3** What is over leaves nothing behind in the memory: no picture of ice that has melted, and no world that the player has left. *(Decision)*
+
 ## Showroom (SH)
 
 Things only a person can judge. These arenas show them in a loop; a sign says what you should see. *(Guide, Changes)*
