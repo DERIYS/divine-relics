@@ -160,7 +160,7 @@
   "sounds.divinerelics.thor_ambient_8": "\"You should be better than this!\"",
   "sounds.divinerelics.thor_ambient_9": "\"Now we got us a fight.\"",
   "sounds.divinerelics.thor_ambient_dumbass": "Thor taunts",
-  "sounds.divinerelics.thor_death_sound": "Thor dies",
+  "sounds.divinerelics.thor_death_sound": "Thor accepts his defeat",
 
   "entity.divinerelics.hateful": "The Hateful",
   "entity.divinerelics.hateful_fire": "The Hateful's Fire",
@@ -313,6 +313,7 @@
   "sounds.divinerelics.thor_arrival_fall": "Thor falls from the sky",
   "sounds.divinerelics.thor_arrival_landing": "Thor lands",
   "sounds.divinerelics.thor_arrival_blast": "The ground bursts",
+  "sounds.divinerelics.thor_leaves": "Thor leaves",
   "sounds.divinerelics.thor_hurt": "Thor hurts",
   "sounds.divinerelics.thor_hurt_heavy": "Thor is badly hurt",
   "sounds.divinerelics.runic_wrath_of_the_frost_ancient": "Wrath of the Frost Ancient",

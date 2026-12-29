@@ -531,7 +531,10 @@
     "thor_death_sound": {
       "subtitle": "sounds.divinerelics.thor_death_sound",
       "sounds": [
-        "divinerelics:thor_death_sound"
+        {
+          "name": "divinerelics:thor_death_sound",
+          "preload": true
+        }
       ]
     },
     "harmony": {
@@ -2749,6 +2752,19 @@
         },
         {
           "name": "divinerelics:thor_arrival_blast",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_leaves": {
+      "subtitle": "sounds.divinerelics.thor_leaves",
+      "sounds": [
+        {
+          "name": "minecraft:entity.lightning_bolt.thunder",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:thor_leaves",
           "weight": 1000000
         }
       ]

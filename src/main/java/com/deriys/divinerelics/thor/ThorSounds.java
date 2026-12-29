@@ -15,7 +15,7 @@ import static com.deriys.divinerelics.entities.entity.ThrownMjolnir.*;
 
 /** The sounds of Thor's attacks. */
 public final class ThorSounds {
-    /** His arrival and his death are heard within so many times 16 blocks. */
+    /** His arrival and his last words are heard within so many times 16 blocks. */
     public static final float FAR_SOUND = 4.0F;
     /** As far as an attack reaches, at least this much of its loudness is left. Only beyond that it gets quieter than this. */
     static final double KEEPS = 0.6D;

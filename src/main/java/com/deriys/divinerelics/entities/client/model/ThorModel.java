@@ -1,7 +1,9 @@
 package com.deriys.divinerelics.entities.client.model;
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.entities.client.thor.DefeatPose;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
 
 public class ThorModel extends AnimatedGeoModel<ThorEntity> {
@@ -21,6 +23,16 @@ public class ThorModel extends AnimatedGeoModel<ThorEntity> {
             return MODEL_WITHOUT_MJOLNIR;
         }
         return MODEL_MJOLNIR_PUT_AWAY;
+    }
+
+    /** Once the pose of this moment is there: a beaten Thor turns to whoever he talks to. */
+    @Override
+    @SuppressWarnings("rawtypes")
+    public void setCustomAnimations(ThorEntity thor, int instanceId, AnimationEvent event) {
+        super.setCustomAnimations(thor, instanceId, event);
+        if (thor.defeat().isOn()) {
+            DefeatPose.bend(this.getModel(this.getModelResource(thor)), thor, event.getPartialTick());
+        }
     }
 
     @Override

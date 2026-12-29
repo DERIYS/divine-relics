@@ -12,6 +12,7 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.thor.ThorDefeat;
 import com.deriys.divinerelics.util.GroundRun;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -366,9 +367,9 @@ public class ThorFightTests {
     }
 
     /**
-     * WHAT: What Thor says is also heard far away in the fight, and his death even farther.
+     * WHAT: What Thor says is also heard far away in the fight.
      * WHY: TH-31 (Decision).
-     * HOW: A player stands 35 blocks away from Thor. They must hear what he says, once on his own and once because his hammer has hit somebody, and how he dies.
+     * HOW: A player stands 35 blocks away from Thor. They must hear what he says, once on his own and once because his hammer has hit somebody. (His last words: ThorDefeatTests.)
      */
     @GameTest(template = Arena.LARGE, batch = "thorWave", timeoutTicks = 100)
     public static void thorVoice_isHeardFarAway(GameTestHelper helper) {
@@ -384,15 +385,10 @@ public class ThorFightTests {
         arena.after(10, () -> {
             arena.expect(heardHere(arena, farAway, DRSounds.THOR_AMBIENT_DUMBASS.get()), "His mockery should be heard 35 blocks away");
             arena.expect(Stream.of(ThorEntity.AMBIENT_SOUNDS).anyMatch(line -> heardHere(arena, farAway, line)), "What he says in the fight should be heard 35 blocks away");
-            thor.kill();
-        });
-        arena.after(13, () -> {
-            arena.expect(heardHere(arena, farAway, DRSounds.THOR_DEATH_SOUND.get()), "His death should be heard 35 blocks away");
             for (ClientboundSoundPacket packet : farAway.packets(ClientboundSoundPacket.class)) {
                 if (arena.bounds().contains(packet.getX(), packet.getY(), packet.getZ())) {
                     boolean says = packet.getSound() == DRSounds.THOR_AMBIENT_DUMBASS.get() || List.of(ThorEntity.AMBIENT_SOUNDS).contains(packet.getSound());
                     arena.expect(!says || 1.0F - 50.0F / (16.0F * packet.getVolume()) > 0.59F, "What he says should keep 60 percent of its loudness over 50 blocks, but it is heard for only " + 16 * packet.getVolume());
-                    arena.expect(packet.getSound() != DRSounds.THOR_DEATH_SOUND.get() || packet.getVolume() == 4.0F, "His death should reach 64 blocks, but reaches " + 16 * packet.getVolume());
                 }
             }
             arena.succeed();
@@ -593,7 +589,7 @@ public class ThorFightTests {
     }
 
     /**
-     * WHAT: When Thor dies in the middle of his lightning attack, no more lightning strikes, the red circles are gone, and the sound of the attack stops.
+     * WHAT: When Thor is beaten in the middle of his lightning attack, no more lightning strikes, the red circles are gone, and the sound of the attack stops.
      * WHY: TH-29 (Decision).
      * HOW: Thor attacks a player who stands still. As soon as the first red circle is there he is killed. The player must not be hurt after that and must be told to stop the sound.
      */
@@ -609,7 +605,7 @@ public class ThorFightTests {
             arena.after(2, () -> {
                 arena.expect(arena.find(ThorLightningTrap.class).isEmpty(), "The red circle should vanish with Thor");
                 arena.expect(player.packets(ClientboundStopSoundPacket.class).stream().anyMatch(packet -> DRSounds.THOR_LIGHTNING_ATTACK.get().getLocation().equals(packet.getName())),
-                        "The sound of the attack should stop when Thor dies");
+                        "The sound of the attack should stop when Thor is beaten");
             });
             arena.after(90, () -> {
                 arena.expect(player.getHealth() == 1000, "No lightning should strike after Thor's death, but the player lost " + TestPlayer.lost(player, 1000) + " health");
@@ -1041,9 +1037,9 @@ public class ThorFightTests {
     }
 
     /**
-     * WHAT: Nobody gets Thor's hammer either when he dies while it is flying.
+     * WHAT: Nobody gets Thor's hammer either when he is beaten while it is flying.
      * WHY: TH-11 ("nobody can take it").
-     * HOW: Thor throws at a dummy and is struck dead by a player at once. For ten seconds the player is put onto the hammer wherever
+     * HOW: Thor throws at a dummy and is struck down by a player at once. Until he has left, the player is put onto the hammer wherever
      * it is and keeps calling it. Afterwards he must not have it, and it must not lie around as an item.
      */
     @GameTest(template = Arena.LARGE, batch = "thorFight", timeoutTicks = 500)
@@ -1064,9 +1060,9 @@ public class ThorFightTests {
                     player.rightClickWithEmptyHand();
                 }
             });
-            arena.after(200, () -> {
-                arena.expect(!player.getInventory().contains(new ItemStack(DRItems.MJOLNIR.get())), "The player got the dead Thor's hammer");
-                arena.expect(arena.itemsOnGround(DRItems.MJOLNIR.get()) == 0, "The dead Thor's hammer should not drop as an item");
+            arena.after(280, () -> {
+                arena.expect(!player.getInventory().contains(new ItemStack(DRItems.MJOLNIR.get())), "The player got the beaten Thor's hammer");
+                arena.expect(arena.itemsOnGround(DRItems.MJOLNIR.get()) == 0, "The beaten Thor's hammer should not drop as an item");
                 arena.succeed();
             });
         });
@@ -1378,10 +1374,10 @@ public class ThorFightTests {
         }));
     }
 
-    /** Waits three seconds, then the player walks over everything that was dropped and must own the promised reward. */
+    /** Waits until Thor has left, then the player walks over everything that was dropped and must own the promised reward. */
     private static void collectReward(Arena arena, TestPlayer player) {
-        arena.after(60, () -> arena.everyTick(() -> arena.find(ExperienceOrb.class).stream().findFirst().ifPresent(orb -> player.setPos(orb.position()))));
-        arena.after(65, () -> arena.when(() -> arena.find(ExperienceOrb.class).isEmpty(), () -> {
+        arena.after(ThorDefeat.LEAVES + 10, () -> arena.everyTick(() -> arena.find(ExperienceOrb.class).stream().findFirst().ifPresent(orb -> player.setPos(orb.position()))));
+        arena.after(ThorDefeat.LEAVES + 15, () -> arena.when(() -> arena.find(ExperienceOrb.class).isEmpty(), () -> {
             int ingots = arena.itemsOnGround(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()) + player.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
             arena.expect(ingots >= 2, "Thor should drop Perfect Asgardian Steel Ingots, but there are " + ingots);
             arena.expectNear(player.totalExperience, 2000, 0, "Experience for killing Thor");

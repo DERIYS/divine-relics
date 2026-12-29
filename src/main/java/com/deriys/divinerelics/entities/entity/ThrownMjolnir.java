@@ -7,6 +7,7 @@ import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.sound.Surface;
 import com.deriys.divinerelics.util.ImpactBurst;
+import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.recall.ReturnPath;
 import com.deriys.divinerelics.capabilities.mjolnir.MjolnirBindingProvider;
@@ -42,6 +43,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
+import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
@@ -201,14 +203,14 @@ public class ThrownMjolnir extends ReturningWeapon {
     }
 
     /**
-     * A hammer thrown by Thor is only valid while that Thor is alive and still waiting for exactly this hammer. Before,
+     * A hammer thrown by Thor is only valid while that Thor is alive, or beaten but still there, and still waiting for exactly this hammer. Before,
      * only a loaded, dead Thor released his hammer; one whose Thor was unloaded (or no longer waiting for it) could
      * linger in the world indefinitely.
      */
     private boolean isAbandonedThorHammer() {
         Entity owner = this.getOwner();
         if (owner instanceof ThorEntity thor) {
-            return !thor.isAlive() || !this.getUUID().equals(thor.thrownMjolnirUUID);
+            return !thor.isAlive() && !thor.defeat().isWaitingForMjolnir() || !this.getUUID().equals(thor.thrownMjolnirUUID);
         }
         return this.thrownByThor && this.tickCount > ORPHAN_GRACE_TICKS;
     }
@@ -280,9 +282,35 @@ public class ThrownMjolnir extends ReturningWeapon {
         }
     }
 
+    /** Thor, who has thrown it, is beaten. Until he calls it for the last time it lies where it is, and it harms nobody any more. */
+    private boolean isBeaten() {
+        return this.getOwner() instanceof ThorEntity thor && thor.isDeadOrDying();
+    }
+
+    /** Wherever it is on its way, it falls down there. */
+    public void fallDown() {
+        Vec3 movement = this.getDeltaMovement();
+        this.drop();
+        this.setDeltaMovement(movement.multiply(0.25D, 0.0D, 0.25D));
+        this.hasImpulse = true;
+    }
+
+    @Override
+    protected boolean canHitEntity(@NotNull Entity target) {
+        return !this.isBeaten() && super.canHitEntity(target);
+    }
+
+    @Override
+    protected void smashBlocksOnTheWayBack(LivingEntity owner, Vec3 from, Vec3 to) {
+        if (!this.isBeaten()) {
+            super.smashBlocksOnTheWayBack(owner, from, to);
+        }
+    }
+
+    /** It is in the hand of a beaten Thor exactly when he reaches for it, however far it has flown. */
     @Override
     protected double returningSpeed() {
-        return RETURNING_SPEED;
+        return this.isBeaten() && this.getOwner() instanceof ThorEntity thor ? ReturnPath.speed(this.position().distanceTo(ReturnFlight.hand(thor, 1.0F)), thor.defeat().ticksUntilCatch()) : RETURNING_SPEED;
     }
 
     @Override
@@ -508,7 +536,7 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
-        if (this.bounce.hasLanded()) {
+        if (this.bounce.hasLanded() || this.isBeaten()) {
             this.land(blockHitResult, RelicSound.MJOLNIR_LAND.get()); // it only comes down, that is no second blow
             return;
         }
