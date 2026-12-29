@@ -409,6 +409,7 @@ What Sigrun and King Hrolf have in common, on top of what they share with the mi
 - **SO-13** Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly: at least three quarters of its loudness are left, from however far away they shot. *(Decision)*
 - **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. All of its explosions are heard up to 48 blocks away, also the small ones that run on away from the player. *(Decision)*
 - **SO-15** One hears the Guardian Shield fold if it was open at least half way, also after a parry, when it folds by itself. If it was hardly open, one does not. *(Decision)*
+- **SO-18** All music, in fights and on discs, is equally loud for the ear: -18 LUFS, give or take one. An ending is as much louder or quieter than its music as it was recorded. *(Decision: "can you make all the music the same volume?")*
 
 ## Running smoothly (RS)
 
