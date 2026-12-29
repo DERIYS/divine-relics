@@ -191,8 +191,9 @@ public final class BossBlow {
     }
 
     private List<LivingEntity> around(Vec3 middle, double radius, Predicate<LivingEntity> also) {
-        AABB box = new AABB(middle.x - radius, this.boss.getY() - SPARE_HEIGHT, middle.z - radius,
-                middle.x + radius, this.boss.getY() + this.boss.getBbHeight() + SPARE_HEIGHT, middle.z + radius);
+        // The middle may lie far away from a boss that hangs in the air, on other ground.
+        AABB box = new AABB(middle.x - radius, Math.min(this.boss.getY(), middle.y) - SPARE_HEIGHT, middle.z - radius,
+                middle.x + radius, Math.max(this.boss.getY(), middle.y) + this.boss.getBbHeight() + SPARE_HEIGHT, middle.z + radius);
         return this.boss.level.getEntitiesOfClass(LivingEntity.class, box, victim -> this.canStrike(victim)
                 && victim.position().subtract(middle).horizontalDistance() - victim.getBbWidth() / 2.0D <= radius && also.test(victim) && this.whom.test(victim));
     }

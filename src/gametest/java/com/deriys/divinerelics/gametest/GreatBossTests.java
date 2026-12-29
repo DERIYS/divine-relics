@@ -231,7 +231,7 @@ public class GreatBossTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
     public static void greatBossBlow_strikesWhatTheWeaponGoesThrough(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()));
+        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()), 0.8D);
         Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -8);
         BossMove lunge = SigrunMoves.LUNGE;
         boss.begin(lunge, arena.dummy(0, 0, 7, 500));
@@ -407,7 +407,7 @@ public class GreatBossTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
     public static void greatBossBlow_doesNotReachThroughWalls(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()));
+        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()), 0.8D);
         for (int y = 0; y <= 3; y++) {
             for (int z = -5; z <= 3; z++) {
                 arena.setBlock(1, y, z, Blocks.GLASS);
@@ -425,6 +425,26 @@ public class GreatBossTests {
             arena.expectNear(hidden.getHealth(), 500.0D, 0.01D, "health of the husk behind the wall");
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: A burst on the ground strikes whoever stands there, also when the boss itself hangs high in the air.
+     * WHY: GB-4.
+     * HOW: Hrolf hangs four blocks high in his storm. A burst with a radius of two blocks goes off on the ground eight blocks away from him: it has to hurt the husk that stands in it, and not the one
+     * four blocks beside it.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void greatBossBurst_reachesTheGroundFromTheAir(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hrolf boss = MiniBossTests.still(arena, DREntityTypes.HROLF.get(), 0, -6);
+        Husk inside = arena.dummy(0.5, 0, 2, 500);
+        Husk outside = arena.dummy(5, 0, 2, 500);
+        boss.setNoGravity(true);
+        boss.setPos(arena.at(0, 4, -6));
+        BossBlow.of(boss, 10.0D).burst(arena.at(0, 0, 2), 2.0D);
+        arena.expect(inside.getHealth() < 500.0F, "the burst did not reach the husk on the ground");
+        arena.expectNear(outside.getHealth(), 500.0D, 0.01D, "health of the husk beside the burst");
+        arena.succeed();
     }
 
     private enum Place implements BossBody.Place {

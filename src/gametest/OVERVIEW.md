@@ -25,7 +25,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
-| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 12 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 13 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -575,6 +575,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossFlight_stopsAtAWall` | It does not fly through walls. | GB-1, MB-7 |
 | ✔ | `greatBoss_comesDownAfterAReload` | When it is saved in the middle of a flight, it comes down after loading and goes on fighting. Nothing keeps it in the air. | GB-1, MB-9 |
 | ✔ | `greatBossBlow_doesNotReachThroughWalls` | A blow that goes where the weapon goes hurts whoever it touches, but nobody behind a wall. | GB-4, MB-7 |
+| ✔ | `greatBossBurst_reachesTheGroundFromTheAir` | A burst on the ground strikes whoever stands there, also when the boss itself hangs high in the air. | GB-4 |
 
 ## Thor: his defeat
 

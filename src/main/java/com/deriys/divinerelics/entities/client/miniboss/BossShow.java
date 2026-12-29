@@ -130,6 +130,12 @@ public abstract class BossShow<T extends MiniBoss> {
         return last == null ? this.boss.position().add(0.0D, this.boss.getBbHeight() / 2.0D, 0.0D) : last;
     }
 
+    /** Where a watched place was at an age of the boss, up to half a second ago. */
+    protected final Vec3 when(String name, double age) {
+        Vec3 then = this.places.when(name, age);
+        return then == null ? this.at(name) : then;
+    }
+
     /** Below a watched place, on the ground the boss stands on. */
     protected final Vec3 below(String name) {
         Vec3 place = this.at(name);

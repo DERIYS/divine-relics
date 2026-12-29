@@ -19,7 +19,10 @@ import java.util.List;
  */
 @OnlyIn(Dist.CLIENT)
 class GroundCracksParticle extends Particle {
-    private static final int BLUE = 0x3AA8F2;
+    /** The glow of Thor's lightning. */
+    static final int BLUE = 0x3AA8F2;
+    /** They stay dark. */
+    static final int NO_GLOW = -1;
     private static final int BLACK = 0x07090C;
     private static final int LIFETIME = 45;
     private static final float OPENING_TICKS = 3.0F;
@@ -29,6 +32,7 @@ class GroundCracksParticle extends Particle {
     private static final float STEEPEST = 0.6F;
 
     private final double radius;
+    private final int glow;
     private final List<Piece> pieces = new ArrayList<>();
     private final float[] ground;
 
@@ -37,7 +41,13 @@ class GroundCracksParticle extends Particle {
     }
 
     GroundCracksParticle(ClientLevel level, Vec3 place, double radius, int cracks) {
+        this(level, place, radius, cracks, BLUE);
+    }
+
+    /** @param glow the colour in which they glow at first, or {@link #NO_GLOW} */
+    GroundCracksParticle(ClientLevel level, Vec3 place, double radius, int cracks, int glow) {
         super(level, place.x, place.y, place.z);
+        this.glow = glow;
         place = GroundDecal.onGround(level, place);
         this.setPos(place.x, place.y, place.z);
         this.radius = radius;
@@ -83,7 +93,7 @@ class GroundCracksParticle extends Particle {
     public void render(VertexConsumer buffer, Camera camera, float partialTick) {
         float time = this.age + partialTick;
         float open = time / OPENING_TICKS;
-        float glow = Mth.clamp(1.0F - time / GLOWING_TICKS, 0.0F, 1.0F);
+        float glow = this.glow == NO_GLOW ? 0.0F : Mth.clamp(1.0F - time / GLOWING_TICKS, 0.0F, 1.0F);
         float left = Mth.clamp((this.lifetime - time) / 22.0F, 0.0F, 1.0F);
         Vec3 middle = new Vec3(this.x, this.y, this.z).subtract(camera.getPosition());
         // The scorched spot in the middle.
@@ -95,7 +105,7 @@ class GroundCracksParticle extends Particle {
             this.draw(buffer, middle, piece, 1.0D, 0.045D, BLACK, 0.42F * left);
             if (glow > 0.0F) {
                 float light = glow * (1.0F - 0.4F * piece.start);
-                this.draw(buffer, middle, piece, 1.2D, 0.055D, BLUE, 0.55F * light);
+                this.draw(buffer, middle, piece, 1.2D, 0.055D, this.glow, 0.55F * light);
             }
         }
     }

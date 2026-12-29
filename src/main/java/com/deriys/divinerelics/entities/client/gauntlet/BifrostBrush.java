@@ -25,14 +25,14 @@ import java.util.function.DoubleUnaryOperator;
  * @param canvas for light in the world, or {@code null} for light right in front of the own eyes
  */
 @OnlyIn(Dist.CLIENT)
-record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 left, Vec3 up, @Nullable Canvas canvas) {
+public record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 left, Vec3 up, @Nullable Canvas canvas) {
     private static final double FAINTEST = 0.02D;
     /** Lines far away are drawn wider, or they would flicker. */
     private static final double THINNEST = 0.0012D;
     private static final double OWN_LINES = 0.7D;
     private static final int CORNERS = 56;
 
-    static BifrostBrush inWorld(Canvas canvas) {
+    public static BifrostBrush inWorld(Canvas canvas) {
         return new BifrostBrush(canvas.buffers(), canvas.view.pose, canvas.view.eye, canvas.view.left, canvas.view.up, canvas);
     }
 
@@ -51,7 +51,7 @@ record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 lef
     }
 
     /** Four corners in one go. */
-    void face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, double strong) {
+    public void face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, double strong) {
         VertexConsumer buffer = this.buffers.getBuffer(UnshadedRenderType.LIGHTNING);
         this.corner(buffer, a.subtract(this.eye), color, strong);
         this.corner(buffer, b.subtract(this.eye), color, strong);
@@ -60,7 +60,7 @@ record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 lef
     }
 
     /** A line through many points that always shows its broad side. Everything else depends on how far along the line it is, from 0 to 1. */
-    void line(Vec3[] way, DoubleUnaryOperator width, DoubleToIntFunction color, DoubleUnaryOperator strong) {
+    public void line(Vec3[] way, DoubleUnaryOperator width, DoubleToIntFunction color, DoubleUnaryOperator strong) {
         VertexConsumer buffer = this.buffers.getBuffer(UnshadedRenderType.LIGHTNING);
         int last = way.length - 1;
         Vec3 before = Vec3.ZERO;
@@ -86,7 +86,7 @@ record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 lef
     }
 
     /** A thin circle that turns to whoever looks. */
-    void hoop(Vec3 middle, double radius, double width, int color, double strong) {
+    public void hoop(Vec3 middle, double radius, double width, int color, double strong) {
         Vec3[] way = new Vec3[CORNERS + 1];
         for (int i = 0; i <= CORNERS; i++) {
             double angle = Mth.TWO_PI * i / CORNERS;
@@ -95,14 +95,14 @@ record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 lef
         this.line(way, part -> width, part -> color, part -> strong);
     }
 
-    void square(Vec3 place, double half, int color, double strong) {
+    public void square(Vec3 place, double half, int color, double strong) {
         Vec3 a = this.left.scale(half);
         Vec3 b = this.up.scale(half);
         this.face(place.add(a).add(b), place.add(a).subtract(b), place.subtract(a).subtract(b), place.subtract(a).add(b), color, strong);
     }
 
     /** Light in the air. */
-    void glow(Vec3 place, double half, int color, double strong) {
+    public void glow(Vec3 place, double half, int color, double strong) {
         if (this.canvas != null) {
             this.canvas.glow(place, half, color, strong);
             return;

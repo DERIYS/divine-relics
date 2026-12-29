@@ -3992,5 +3992,57 @@
           "weight": 1000000
         }
       ]
+    },
+    "hrolf_grave_wake": {
+      "subtitle": "sounds.divinerelics.hrolf_grave_wake",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.activate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_grave_wake",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_grave_burst": {
+      "subtitle": "sounds.divinerelics.hrolf_grave_burst",
+      "sounds": [
+        {
+          "name": "minecraft:entity.generic.explode",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_grave_burst",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_fire_launch": {
+      "subtitle": "sounds.divinerelics.hrolf_fire_launch",
+      "sounds": [
+        {
+          "name": "minecraft:entity.blaze.shoot",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_fire_launch",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_fire_hit": {
+      "subtitle": "sounds.divinerelics.hrolf_fire_hit",
+      "sounds": [
+        {
+          "name": "minecraft:entity.generic.explode",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_fire_hit",
+          "weight": 1000000
+        }
+      ]
     }
   }

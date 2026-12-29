@@ -23,7 +23,7 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
     private static final double WIDEST = 0.48D;
     private static final int RED = BossWarning.Kind.RED.color();
     /** A full circle, and a little more, because a ribbon fades at its ends. */
-    private static final double FULL = Mth.TWO_PI + 0.35D;
+    protected static final double FULL = Mth.TWO_PI + 0.35D;
     /** So high above the ground its rings lie. */
     private static final double ABOVE = 0.07D;
     /** A mark that jumps so far in a tick belongs to another blow, and does not glide there. */
@@ -106,7 +106,8 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
         });
     }
 
-    private static void ring(Canvas canvas, Vec3 middle, double radius, double from, double wide, double width, double strong) {
+    /** A part of a red ring on the ground: from an angle on, and so wide, in radians. {@link #FULL} is all of it. */
+    protected static void ring(Canvas canvas, Vec3 middle, double radius, double from, double wide, double width, double strong) {
         Vec3[] points = new Vec3[Math.max(7, (int) (wide * 5.5D))];
         for (int i = 0; i < points.length; i++) {
             Vec3 place = middle.add(Shapes.around(from + wide * i / (points.length - 1)).scale(radius));

@@ -39,7 +39,8 @@ public final class BossSounds {
         register("frost_ancient", "idle_loop", "step", "hurt_stone", "core_loop", "missile_launch", "missile_loop", "missile_hit", "missile_wall", "missile_back", "missile_core");
         register("dreki", "idle_loop", "step", "spark_launch", "spark_loop", "spark_pass", "spark_hit", "spark_ground", "net_loop", "net_sting", "net_end");
         register("sigrun", "hurt", "hurt_heavy", "step", "intro", "wing_combo", "wing_spear", "lunge", "plunge", "plunge_thrice", "swoop", "feathers", "pillars", "ice", "hammer", "flash", "scythe", "guard", "dodge", "fury", "stagger", "death");
-        register("hrolf", "hurt", "hurt_heavy", "step", "intro", "smoke_fall", "leap_fist", "sword_leap", "leap_back", "maul_spin", "poison_slam", "mace_clap", "storm", "fire_orbs", "bifrost", "wrath", "stagger", "death");
+        register("hrolf", "hurt", "hurt_heavy", "step", "intro", "smoke_fall", "leap_fist", "sword_leap", "leap_back", "maul_spin", "poison_slam", "mace_clap", "storm", "fire_orbs", "bifrost", "wrath", "stagger", "death",
+                "grave_wake", "grave_burst", "fire_launch", "fire_hit");
     }
 
     private static void register(String boss, String... moves) {

@@ -35,6 +35,8 @@ public final class BossBody<P extends BossBody.Place> {
 
     private final String name;
     private final List<P> places;
+    /** How large it is drawn, compared with the files. */
+    private final double scale;
     private final Map<String, Bone> bones = new HashMap<>();
     private final Map<String, Map<P, Path>> paths = new HashMap<>();
 
@@ -52,8 +54,14 @@ public final class BossBody<P extends BossBody.Place> {
 
     /** @param name what the files of the boss are called */
     public BossBody(String name, List<P> places) {
+        this(name, places, 1.0D);
+    }
+
+    /** @param scale the one its renderer draws it with */
+    public BossBody(String name, List<P> places, double scale) {
         this.name = name;
         this.places = places;
+        this.scale = scale;
         try {
             this.readModel();
             this.readAnimations();
@@ -217,7 +225,7 @@ public final class BossBody<P extends BossBody.Place> {
             Map<String, Pose> poses = new HashMap<>();
             for (P place : this.places) {
                 Vec3 at = pose(place.bone(), keys, (double) i / FINE, poses).apply(place.rest());
-                paths.get(place).places[i] = new Vec3(at.x, at.y, -at.z);
+                paths.get(place).places[i] = new Vec3(at.x, at.y, -at.z).scale(this.scale);
             }
         }
         return paths;

@@ -221,6 +221,11 @@ public abstract class GreatBoss extends MiniBoss {
         return false;
     }
 
+    /** Where its enemy will be in so many ticks if they walk on: for everything it throws. */
+    protected final Vec3 expect(LivingEntity enemy, double ticks) {
+        return this.enemyMotion.placeIn(enemy, ticks, EXPECTS);
+    }
+
     // ---------------------------------------------------------------- blows
 
     @Override
