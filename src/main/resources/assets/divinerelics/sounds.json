@@ -3499,6 +3499,20 @@
         }
       ]
     },
+    "sigrun_fight_music": {
+      "subtitle": "sounds.divinerelics.sigrun_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:sigrun_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "sigrun_fight_ending": {
+      "sounds": [
+        "divinerelics:sigrun_fight_ending"
+      ]
+    },
     "sigrun_hurt": {
       "subtitle": "sounds.divinerelics.sigrun_hurt",
       "sounds": [
@@ -3770,6 +3784,20 @@
           "name": "divinerelics:sigrun_death",
           "weight": 1000000
         }
+      ]
+    },
+    "hrolf_fight_music": {
+      "subtitle": "sounds.divinerelics.hrolf_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:hrolf_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "hrolf_fight_ending": {
+      "sounds": [
+        "divinerelics:hrolf_fight_ending"
       ]
     },
     "hrolf_hurt": {

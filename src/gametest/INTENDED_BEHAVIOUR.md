@@ -325,7 +325,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 
 ## Great bosses (GB)
 
-What Sigrun and King Hrolf have in common, on top of what they share with the mini bosses (MB-2 to MB-7, MB-9 to MB-13, MB-16, MB-17, MB-20, MB-21). What only one of them does stands in a section of its own below.
+What Sigrun and King Hrolf have in common, on top of what they share with the mini bosses (MB-2 to MB-7, MB-9 to MB-13, MB-16 to MB-22). What only one of them does stands in a section of its own below.
 
 - **GB-1** An attack that carries it to its enemy ends right there, however far away they stand, also higher or lower, and always in the same time. It is where its animation has it, on every screen. *(Decision: "make sure for all attacks when the boss flies to its target first it actually flies to it and not just some determined distance further")*
 - **GB-2** Before every single blow of a series it turns again towards where its enemy is by then, softly, and at most 540 degrees a second. Right before the blow it does not change its way any more: a late step aside gets one out of it. *(Decision: "make sure the whirl is aware of the player's current position")*
@@ -434,6 +434,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **SO-13** Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly: at least three quarters of its loudness are left, from however far away they shot. *(Decision)*
 - **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. All of its explosions are heard up to 48 blocks away, also the small ones that run on away from the player. *(Decision)*
 - **SO-15** One hears the Guardian Shield fold if it was open at least half way, also after a parry, when it folds by itself. If it was hardly open, one does not. *(Decision)*
+- **SO-18** All music, in fights and on discs, is equally loud for the ear: -18 LUFS, give or take one. An ending is as much louder or quieter than its music as it was recorded. *(Decision: "can you make all the music the same volume?")*
 
 ## Running smoothly (RS)
 
