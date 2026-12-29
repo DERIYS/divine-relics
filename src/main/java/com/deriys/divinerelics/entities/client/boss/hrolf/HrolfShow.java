@@ -14,13 +14,13 @@ import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Supplier;
 
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.bit;
@@ -330,7 +330,9 @@ class HrolfShow extends HrolfStage {
             this.sweep("maul", 0.16D, 6.0D, 0.08D, true);
         }
         if (this.at(3.0D)) {
-            PoisonShow.bursts(this.ground(), this.under("maul"), this.boss.getPoolStays(), () -> !this.boss.isRemoved() && !this.boss.isDeadOrDying());
+            Supplier<Boolean> stays = () -> !this.boss.isRemoved() && !this.boss.isDeadOrDying();
+            PoisonShow.bursts(this.ground(), this.under("maul"), this.boss.getPoolStays(), stays);
+            Recordings.playFor(BossSounds.of("hrolf", "pool_loop"), SoundSource.HOSTILE, this.ground(), this.boss.getPoolStays(), stays::get);
         }
         this.gone(3.46D, "maul");
         this.conjured(3.82D, "blade");
@@ -412,7 +414,7 @@ class HrolfShow extends HrolfStage {
                 this.gathersIn(mark);
             }
             if (this.now == mark.blow()) {
-                this.lightningFalls(this.boss.getMark(), i < 1 || this.boss.getPhase() < Hrolf.LATE);
+                this.lightningFalls(this.boss.getMark());
             }
         }
         this.conjured(7.52D, "blade");
@@ -438,8 +440,7 @@ class HrolfShow extends HrolfStage {
         });
     }
 
-    /** @param isHeard after his wrath there are more circles than in a recording of his storm */
-    private void lightningFalls(Vec3 place, boolean isHeard) {
+    private void lightningFalls(Vec3 place) {
         KingShapes.bolt(place.add(1.2D, 13.0D, -1.0D), place, 6.0D, 0.12D);
         KingShapes.bolt(place.add(-0.8D, 12.0D, 0.6D), place, 4.0D, 0.06D);
         flash(place.add(0.0D, 0.4D, 0.0D), 1.5D, 1.0D, 5.0D, KingLight.LIGHTNING);
@@ -451,11 +452,7 @@ class HrolfShow extends HrolfStage {
         dust(place, 1.0D);
         this.burns(place, 1.4D, 8);
         RunicEffects.shake(place, 1.0D);
-        RunicEffects.quietly(isHeard && this.isRecorded(), () -> RunicEffects.sound(place, SoundEvents.TRIDENT_THUNDER, 1.6D, 1.1D));
-    }
-
-    private boolean isRecorded() {
-        return Recordings.has(Objects.requireNonNull(BossSounds.of("hrolf", "storm")));
+        RunicEffects.sound(place, SoundEvents.TRIDENT_THUNDER, 1.6D, 1.1D);
     }
 
     private void fireOrbs() {

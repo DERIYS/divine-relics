@@ -36,6 +36,7 @@ public final class HrolfSettings {
     public static ForgeConfigSpec.DoubleValue POISON_SLAM_PAUSE;
     public static ForgeConfigSpec.DoubleValue BIFROST_PAUSE;
     public static ForgeConfigSpec.DoubleValue LEAVES_AFTER;
+    public static ForgeConfigSpec.DoubleValue BATTLE_CRIES;
 
     private HrolfSettings() {
     }
@@ -72,6 +73,7 @@ public final class HrolfSettings {
         POISON_SLAM_PAUSE = BossStats.number(builder, "Hrolf Poison Slam Pause", "His poison slam comes at most once in so many seconds.", 25.0D);
         BIFROST_PAUSE = BossStats.number(builder, "Hrolf Bifrost Pause", "The light of the Bifrost comes at most once in so many seconds.", 40.0D);
         LEAVES_AFTER = BossStats.number(builder, "Hrolf Leaves After", "When nobody he could fight has been near for so many seconds, a Hrolf from a grave goes back into it, and the grave gives the hilt back.", 30.0D);
+        BATTLE_CRIES = part(builder, "Hrolf Battle Cries", "How often he shouts words before one of his great attacks. 1 is every time, 0 is never.", 0.5D);
     }
 
     /** A part of the whole, from 0 to 1. */

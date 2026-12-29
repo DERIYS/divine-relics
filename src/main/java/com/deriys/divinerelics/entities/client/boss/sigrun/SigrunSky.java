@@ -10,13 +10,16 @@ import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.Glow;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.FrostGround;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.traveller.PlantedSword;
 import com.deriys.divinerelics.runic.IceSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -296,6 +299,7 @@ final class SigrunSky {
         }
         RunicEffects.sound(ground, SoundEvents.FIRECHARGE_USE, 1.0D, 0.7D);
         int burns = this.show.sigrun().getBurning();
+        Recordings.playFor(BossSounds.of("sigrun", "burning_loop"), SoundSource.HOSTILE, ground, burns, () -> true);
         RunicEffects.every(burns, age -> {
             if (age % 4 == 0) {
                 flame(SigrunRunes.below(ground.add(both() * 0.9D, 0.5D, both() * 0.9D)), Math.min(12.0D + 8.0D * some(), burns - age + 2.0D), 0.8D + 0.4D * some(), 0.9D);

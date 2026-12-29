@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.sound;
 
+import com.deriys.divinerelics.boss.hrolf.HrolfFire;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSpark;
 import com.deriys.divinerelics.miniboss.frostancient.IceMissile;
@@ -18,7 +19,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
-/** What one hears of what the mini bosses throw or send off, for as long as it flies, runs, or lies there. Where it lands is up to the server. */
+/** What one hears of what the bosses throw or send off, for as long as it flies, runs, or lies there. Where it lands is up to the server. */
 @OnlyIn(Dist.CLIENT)
 public final class ShotSounds {
     private static final Map<Entity, ShotSounds> SOUNDS = new WeakHashMap<>();
@@ -59,6 +60,14 @@ public final class ShotSounds {
         sounds.loop(spark, "dreki", !spark.hasBurst() ? "spark_loop" : spark.getNet() > 0.0F ? "net_loop" : null, spark::position);
         if (!spark.hasBurst() && sounds.past.isNow(spark.position(), spark.getDeltaMovement(), ear())) {
             Recordings.playAlong(BossSounds.of("dreki", "spark_pass"), SoundSource.HOSTILE, spark::position);
+        }
+    }
+
+    public static void tick(HrolfFire fire) {
+        ShotSounds sounds = of(fire);
+        sounds.loop(fire, "hrolf", fire.hasBurst() ? null : "fire_loop", fire::position);
+        if (!fire.hasBurst() && sounds.past.isNow(fire.position(), fire.getDeltaMovement(), ear())) {
+            Recordings.playAlong(BossSounds.of("hrolf", "fire_pass"), SoundSource.HOSTILE, fire::position);
         }
     }
 

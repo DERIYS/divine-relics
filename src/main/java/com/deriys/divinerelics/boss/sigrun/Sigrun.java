@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.boss.sigrun;
 
+import com.deriys.divinerelics.boss.BossVoice;
 import com.deriys.divinerelics.boss.GreatBoss;
 import com.deriys.divinerelics.boss.sigrun.SigrunBody.Place;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
@@ -11,6 +12,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.runic.RunicDamage;
@@ -21,7 +23,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -341,7 +342,7 @@ public class Sigrun extends GreatBoss {
         }
         if (this.isStoppedByHerWings(source)) {
             this.entityData.set(STOPPED, (byte) (this.getStopped() + 1));
-            this.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 1.3F);
+            this.playSound(BossSounds.of(this.getBossName(), "hurt_wings"), 1.0F, 1.0F);
             return false;
         }
         BossMove move = this.getMove();
@@ -360,10 +361,16 @@ public class Sigrun extends GreatBoss {
         return (weapon instanceof ThrownLeviathanAxe || weapon instanceof ThrownMjolnir || weapon instanceof ThrownDraupnirSpear) && weapon.isAddedToWorld();
     }
 
+    @Override
+    protected List<BossVoice.Moment> getShouts() {
+        return SigrunShouts.ALL;
+    }
+
     // ---------------------------------------------------------------- her attacks
 
     @Override
     protected void during(BossMove move, int tick) {
+        super.during(move, tick);
         SigrunBlades.strike(this, move, tick);
         this.throwThings(move, tick);
         if (move == SigrunMoves.PILLARS) {

@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.boss.hrolf;
 
+import com.deriys.divinerelics.boss.BossVoice;
 import com.deriys.divinerelics.boss.GreatBoss;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
 import com.deriys.divinerelics.effects.Zapped;
@@ -335,6 +336,19 @@ public class Hrolf extends GreatBoss {
         return !this.level.isClientSide && HrolfMoves.isSmokeFall(move) && this.isOutOfReach() ? step.add(this.smokeWay.step(from)) : step;
     }
 
+    // ---------------------------------------------------------------- what one hears of him
+
+    @Override
+    protected List<BossVoice.Moment> getShouts() {
+        return HrolfShouts.ALL;
+    }
+
+    /** After his wrath there are more circles in his storm, so it lasts longer. */
+    @Override
+    public String getRecording(BossMove move) {
+        return move == HrolfMoves.STORM && this.getPhase() >= LATE ? "storm_long" : super.getRecording(move);
+    }
+
     // ---------------------------------------------------------------- his attacks
 
     @Override
@@ -367,6 +381,7 @@ public class Hrolf extends GreatBoss {
 
     @Override
     protected void during(BossMove move, int tick) {
+        super.during(move, tick);
         if (HrolfMoves.isSmokeFall(move)) {
             if (tick == HrolfMoves.GONE && !this.comesAsSmoke()) {
                 this.smokeWay.begin(this.getMoveTarget(), false);

@@ -210,6 +210,12 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         this.wasSmoke = isSmoke;
     }
 
+    @Override
+    protected String loop() {
+        String loop = super.loop();
+        return loop != null && this.boss.getPhase() >= Hrolf.LATE ? "idle_late_loop" : loop;
+    }
+
     /** The ground round him is as bright as he blazes. */
     private void lightsTheGround() {
         BossMove move = this.boss.getMove();

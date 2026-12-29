@@ -1,5 +1,9 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.boss.hrolf.Hrolf;
+import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
+import com.deriys.divinerelics.boss.sigrun.Sigrun;
+import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
@@ -12,6 +16,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
+import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.miniboss.dreki.Dreki;
@@ -423,6 +428,118 @@ public class SoundTests {
         });
         arena.after(150, () -> {
             arena.expect(count(arena, player, "frost_ancient", "missile_hit") == 2, "ice bursts on somebody who is not there");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: King Hrolf shouts with his blows and is silent otherwise. Sometimes he shouts words before a great attack, never the same ones twice in a row. Whoever breaks his attack off does not hear
+     * the end of his shout.
+     * WHY: SO-19, SO-20, SO-8.
+     * HOW: After his punch exactly one shout was heard, and none in the two seconds after it. He begins his falling blow 40 times: words were heard at least twice, but not always, and both of the two
+     * that he can choose from. Then he is stunned in the middle of a long shout, and once more when a short one should just be over: whoever has made a longer recording must not hear its end either.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void sounds_ofAKingWhoShouts(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hrolf hrolf = MiniBossTests.still(arena, DREntityTypes.HROLF.get(), 0, 0);
+        TestPlayer player = arena.player("Listener", 0, 0, 10);
+        int punch = 2 + HrolfMoves.LEAP_FIST.getDuration();
+        int falls = punch + 45;
+        int cut = falls + 40 * 3 + 5;
+        arena.after(2, () -> hrolf.begin(HrolfMoves.LEAP_FIST, null));
+        arena.after(punch + 40, () -> {
+            arena.expect(shouts(arena, player, "shout") == 1 && shouts(arena, player, "shout_long") == 0, "he shouted " + shouts(arena, player, "shout") + " times with his punch");
+            arena.expect(shouts(arena, player, "cry_kneel") + shouts(arena, player, "cry_bow") + shouts(arena, player, "groan") == 0, "his punch needs no words");
+        });
+        for (int i = 0; i < 40; i++) {
+            arena.after(falls + 3 * i, () -> hrolf.begin(HrolfMoves.SMOKE_FALL, null));
+        }
+        arena.after(cut, () -> {
+            arena.expect(!isStopped(player, BossSounds.of("hrolf", "shout")), "what he shouted with his punch long ago was cut off now");
+            long kneel = shouts(arena, player, "cry_kneel");
+            long bow = shouts(arena, player, "cry_bow");
+            arena.expect(kneel + bow >= 2 && kneel + bow < 40, "in 40 falling blows he shouted words " + (kneel + bow) + " times");
+            arena.expect(Math.abs(kneel - bow) <= 1, "he said the same twice in a row: " + kneel + " times one thing and " + bow + " times the other one");
+            hrolf.begin(HrolfMoves.SWORD_LEAP, null);
+        });
+        arena.after(cut + BossMove.ticks(1.9D), () -> {
+            arena.expect(shouts(arena, player, "shout_long") == 1, "he is not shouting with the second cut");
+            arena.expect(!isStopped(player, BossSounds.of("hrolf", "shout_long")), "his shout was cut off for no reason");
+            hrolf.stagger();
+            arena.expect(isStopped(player, BossSounds.of("hrolf", "shout_long")), "he goes on shouting although he was stunned");
+            hrolf.begin(HrolfMoves.LEAP_FIST, null);
+        });
+        arena.after(cut + BossMove.ticks(1.9D) + BossMove.ticks(1.85D), () -> {
+            arena.expect(shouts(arena, player, "shout") >= 2, "he does not shout with his punch");
+            arena.expect(!isStopped(player, BossSounds.of("hrolf", "shout")), "that shout was cut off for no reason");
+            hrolf.stagger();
+            arena.expect(isStopped(player, BossSounds.of("hrolf", "shout")), "the end of a longer recording would still be heard");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Sigrun calls "Valhalla!" every time before her three plunges, and shouts with her blows. A blow that her shut wings stop sounds like that, and not as if she were hurt.
+     * WHY: SO-19, SO-20, SO-5.
+     * HOW: She plunges three times, twice in a row, and strikes once with a wing. Then a player strikes her shut wings from in front.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void sounds_ofSigrun(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Sigrun sigrun = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, 0);
+        TestPlayer player = arena.player("Listener", 0, 0, 8);
+        int plunges = SigrunMoves.PLUNGE_THRICE.getDuration() + 5;
+        arena.after(2, () -> sigrun.begin(SigrunMoves.PLUNGE_THRICE, null));
+        arena.after(2 + plunges, () -> {
+            arena.expect(shouts(arena, player, "sigrun", "cry_valhalla") == 1, "she called Valhalla " + shouts(arena, player, "sigrun", "cry_valhalla") + " times");
+            arena.expect(shouts(arena, player, "sigrun", "shout") == 1 && shouts(arena, player, "sigrun", "shout_long") == 1, "she is silent while she plunges");
+            sigrun.begin(SigrunMoves.PLUNGE_THRICE, null);
+        });
+        arena.after(2 + 2 * plunges, () -> {
+            arena.expect(shouts(arena, player, "sigrun", "cry_valhalla") == 2, "the second time she did not call it");
+            sigrun.begin(SigrunMoves.GUARD, player);
+        });
+        arena.after(2 + 2 * plunges + 25, () -> {
+            long hurt = heard(player, BossSounds.of("sigrun", "hurt"), sigrun.position());
+            sigrun.hurt(DamageSource.playerAttack(player), 5.0F);
+            expectHeard(arena, player, BossSounds.of("sigrun", "hurt_wings"), sigrun.position(), 1);
+            expectHeard(arena, player, BossSounds.of("sigrun", "hurt"), sigrun.position(), hurt);
+            arena.succeed();
+        });
+    }
+
+    private static long shouts(Arena arena, TestPlayer player, String event) {
+        return shouts(arena, player, "hrolf", event);
+    }
+
+    /** What a boss shouts goes along with it. */
+    private static long shouts(Arena arena, TestPlayer player, String boss, String event) {
+        SoundEvent sound = BossSounds.of(boss, event);
+        return player.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == sound && player.level.getEntity(packet.getId()) != null
+                && arena.bounds().contains(player.level.getEntity(packet.getId()).position())).count();
+    }
+
+    /**
+     * WHAT: The storm of King Hrolf has a longer recording after his wrath, because there are more circles in it then.
+     * WHY: SO-8.
+     * HOW: One hears the one before his wrath, and only the other one after it.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void sounds_ofALongerStorm(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Listener", 0, 0, 10);
+        Hrolf calm = MiniBossTests.still(arena, DREntityTypes.HROLF.get(), -8, 0);
+        Hrolf wild = HrolfTests.late(arena, 8, 0);
+        arena.after(2, () -> {
+            calm.begin(HrolfMoves.STORM, null);
+            wild.begin(HrolfMoves.STORM, null);
+            expectHeard(arena, player, BossSounds.of("hrolf", "storm"), calm.position(), 1);
+            expectHeard(arena, player, BossSounds.of("hrolf", "storm_long"), calm.position(), 0);
+            expectHeard(arena, player, BossSounds.of("hrolf", "storm"), wild.position(), 0);
+            expectHeard(arena, player, BossSounds.of("hrolf", "storm_long"), wild.position(), 1);
+            wild.stagger();
+            arena.expect(isStopped(player, BossSounds.of("hrolf", "storm_long")), "one still hears the storm out of which he was stunned");
             arena.succeed();
         });
     }
