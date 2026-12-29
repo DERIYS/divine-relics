@@ -29,6 +29,8 @@ class MusicLoudnessTest {
     /** One second out of every four is listened to, so the result is only this exact. */
     private static final double EXACT = 1.0D;
     private static final int EVERY = 4;
+    /** An ending is so short that all of it is listened to. It keeps its distance to its music, as it was recorded, but nobody may jump. */
+    private static final double ENDING_EXACT = 4.0D;
     /** Whatever is this much quieter than the rest does not count, such as the last notes that fade away. */
     private static final double QUIET = 10.0D;
 
@@ -52,9 +54,24 @@ class MusicLoudnessTest {
         }
     }
 
+    static List<String> endings() throws Exception {
+        return music().stream().filter(name -> name.endsWith("_fight_music") && !name.startsWith("thor")).map(name -> name.replace("_music", "_ending")).toList();
+    }
+
+    @ParameterizedTest
+    @MethodSource("endings")
+    void anEndingFitsItsMusic(String name) throws Exception {
+        assertEquals(TARGET, loudness(name, 1), ENDING_EXACT, name + " is much louder or quieter than its music");
+    }
+
     @ParameterizedTest
     @MethodSource("music")
     void allMusicIsEquallyLoud(String name) throws Exception {
+        assertEquals(TARGET, loudness(name, EVERY), EXACT, name + " is not as loud as the rest of the music, see blockbench/remodel/tools/same_volume.py");
+    }
+
+    /** @param every one second out of so many is listened to */
+    private static double loudness(String name, int every) throws Exception {
         ByteBuffer file;
         try (InputStream stream = open("sounds/" + name + ".ogg")) {
             byte[] bytes = stream.readAllBytes();
@@ -70,12 +87,12 @@ class MusicLoudnessTest {
             FloatBuffer second = BufferUtils.createFloatBuffer(rate * channels);
             List<Double> powers = new ArrayList<>();
             int seconds = STBVorbis.stb_vorbis_stream_length_in_samples(music) / rate;
-            for (int at = 0; at < seconds; at += EVERY) {
+            for (int at = 0; at < seconds; at += every) {
                 STBVorbis.stb_vorbis_seek(music, at * rate);
                 int read = STBVorbis.stb_vorbis_get_samples_float_interleaved(music, channels, second);
                 powers.add(power(second, read, channels, rate));
             }
-            assertEquals(TARGET, loudness(powers), EXACT, name + " is not as loud as the rest of the music, see blockbench/remodel/tools/same_volume.py");
+            return loudness(powers);
         } finally {
             STBVorbis.stb_vorbis_close(music);
         }

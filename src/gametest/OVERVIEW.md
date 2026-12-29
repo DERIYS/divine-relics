@@ -1,6 +1,6 @@
 # All arena tests
 
-554 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+636 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -20,12 +20,13 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 26 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 20 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 30 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
-| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 13 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 14 |  |
+| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 28 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
@@ -467,6 +468,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hatefulWave_runsInThreeTongues` | The fan of flames strikes everybody once, also where its tongues still run side by side. Far enough away one can stand between them. A shield stops it. | HA-9 |
 | ✔ | `hateful_roarsAt60And30Percent` | She roars at 60 and at 30 percent of her health, not before, and each roar ends in a burst that throws away from her. She remembers it when she is loaded again. | HA-10, HA-11, MB-9 |
 | ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
+| ✔ | `hateful_fallsBeforeSheRoars` | A runic blow brings her down first, also when the same blow makes her roar. The roar comes when she has got up. | MB-21, MB-22 |
+| ✔ | `hatefulRoar_burstsAfterAReload` | When she is loaded again in the middle of a roar, it still ends in its burst. | HA-10, MB-9 |
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
 | ✔ | `hatefulDash_leadsIntoTheNextAttack` | Out of her dash she strikes at once. | HA-12 |
@@ -571,6 +574,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossMark_staysWhereTheBlowFalls` | A place that is marked follows the enemy at first and then stays. The blow falls there, and nowhere else, however fast they run. | GB-3 |
 | ✔ | `greatBoss_turnsBeforeEveryBlow` | Before every single blow of a series it turns again towards where its enemy is by then. | GB-2 |
 | ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
+| ✔ | `greatBossBlow_hurtsWhenOneHasSeenIt` | A weapon hurts somebody when one has seen it reach them, and not before. | GB-4 |
 | ✔ | `greatBoss_doesNotFollowALateStepAside` | A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more. | GB-2 |
 | ✔ | `greatBoss_forgetsTheOldMark` | Before the red ring appears it turns towards its enemy, and not towards the place that the last blow has hit. | GB-2, GB-3 |
 | ✔ | `greatBossFlight_hasAnEnd` | It does not fly farther than an attack reaches, and when its enemy is suddenly gone it flies on to where they were. | GB-1 |
@@ -619,7 +623,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfSmokeFall_strikesTheRing` | The falling blow does all of its damage in the middle of the red ring, half of it at its edge, and none outside. It comes down exactly where the ring is. | KH-3, GB-3 |
 | ✔ | `hrolfSmokeFall_canOnlyBeOutrun` | Whoever runs as soon as the ring stands still gets out of the falling blow, however he has glided. Whoever stays is hit, from wherever he begins it. | KH-3, GB-3 |
 | ✔ | `hrolfSmoke_nothingGetsAtHim` | As long as he is smoke nothing gets at him. | KH-2 |
-| ✔ | `hrolfSmoke_cannotBePushedOrStunned` | As long as he is smoke nobody can push him or put an effect on him. | KH-2 |
+| ✔ | `hrolfSmoke_cannotBePushedOrStunned` | As long as he is smoke nobody can push him, put an effect on him or bring him down with a parry. | KH-2, GB-5 |
 | ✔ | `hrolfSmoke_takesShapeInSight` | He takes shape where he stands on the ground, before his enemy and not behind their back, with no wall between them. | KH-2 |
 | ✔ | `hrolfSmokeFall_isInStepOnAScreen` | On the screen of a player he falls where he falls on the server, also after he has glided there from far away. | KH-3, MB-13 |
 | ✔ | `hrolfFlyingAttacks_strikeAtEveryDistance` | His flying attacks strike whoever stands still or runs away, from the nearest to the farthest place from where he begins them, with every one of their blows, and everybody once for each. | KH-4, KH-5, KH-6, KH-8, GB-1, GB-4 |

@@ -311,12 +311,7 @@ public class HeimdallGauntletTests {
     @GameTest(template = Arena.LARGE, batch = BATCH + "Thor", timeoutTicks = 300)
     public static void heimdallGauntlet_doesNotStopThor(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        ThorEntity thor = new ThorEntity(DREntityTypes.THOR.get(), arena.level());
-        thor.setSummoningComplete(true); // before he enters the world: a Thor who is still arriving starts a thunderstorm, which disturbs other tests
-        thor.goalSelector.removeAllGoals();
-        thor.targetSelector.removeAllGoals();
-        thor.moveTo(arena.at(0, 0, 0));
-        arena.add(thor);
+        ThorEntity thor = arena.calmThor(0, 0, 0);
         TestPlayer wearer = wearer(arena, "wearer", 0, 0, 2.5);
         float[] lowest = {20, 20};
         arena.everyTick(() -> lowest[0] = Math.min(lowest[0], wearer.getHealth()));
