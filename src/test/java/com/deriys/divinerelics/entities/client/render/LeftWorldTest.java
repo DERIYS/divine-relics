@@ -67,11 +67,11 @@ class LeftWorldTest {
     @Test
     void theFormulasForgetTheLastCreature() {
         MolangParser parser = new MolangParser();
-        parser.setValue("query.health", () -> 240.0D);
+        LastCreature.ASKED.forEach(name -> parser.setValue(name, () -> 240.0D));
         parser.setValue("query.of_another_mod", () -> 7.0D);
-        assertEquals(240.0D, MolangParser.VARIABLES.get("query.health").get());
+        LastCreature.ASKED.forEach(name -> assertEquals(240.0D, MolangParser.VARIABLES.get(name).get(), name));
         LastCreature.onUnload(leaves());
-        assertEquals(0.0D, MolangParser.VARIABLES.get("query.health").get());
+        LastCreature.ASKED.forEach(name -> assertEquals(0.0D, MolangParser.VARIABLES.get(name).get(), name));
         assertEquals(7.0D, MolangParser.VARIABLES.get("query.of_another_mod").get(), "that is none of our business");
     }
 

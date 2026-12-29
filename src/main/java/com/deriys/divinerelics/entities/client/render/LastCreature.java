@@ -17,7 +17,7 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
 final class LastCreature {
     /** What GeckoLib sets anew for every creature it draws, and what leads to the creature or its world. */
-    private static final List<String> ASKED = List.of("query.actor_count", "query.moon_phase", "query.distance_from_camera", "query.is_on_ground", "query.is_in_water", "query.is_in_water_or_rain",
+    static final List<String> ASKED = List.of("query.actor_count", "query.moon_phase", "query.distance_from_camera", "query.is_on_ground", "query.is_in_water", "query.is_in_water_or_rain",
             "query.health", "query.max_health", "query.is_on_fire", "query.ground_speed", "query.yaw_speed");
 
     private LastCreature() {

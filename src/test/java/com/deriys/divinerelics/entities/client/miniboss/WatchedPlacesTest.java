@@ -73,6 +73,9 @@ class WatchedPlacesTest {
                 bone.setRotationX((float) random.nextGaussian());
                 bone.setRotationY((float) random.nextGaussian());
                 bone.setPositionZ((float) random.nextGaussian());
+                bone.setScaleX(0.7F + 0.6F * random.nextFloat()); // the Frost Ancient's heart beats, more to one side than to another
+                bone.setScaleY(0.7F + 0.6F * random.nextFloat());
+                bone.setScaleZ(random.nextInt(12) == 0 ? 0.0F : 0.7F + 0.6F * random.nextFloat());
             }
             show.drawn(model, SCALE, 0.5F);
             for (GeoBone bone : bones) {

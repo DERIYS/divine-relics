@@ -4,8 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
@@ -14,12 +12,12 @@ import software.bernie.geckolib3.geo.raw.tree.RawGeometryTree;
 import software.bernie.geckolib3.geo.render.GeoBuilder;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
-import software.bernie.geckolib3.model.provider.GeoModelProvider;
-import software.bernie.geckolib3.renderers.geo.IGeoRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -30,7 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The creatures look as if GeckoLib itself had drawn them: the same corners in the same order, with the same colours, pictures and shading. */
 class SolidBoneTest {
     private static final int LIGHT = 0xA000B0;
+    /** Where the direction of a corner begins among its numbers. */
+    private static final int NORMAL = 11;
     private static final int OVERLAY = 0xA0000;
+    /** GeckoLib's own way to draw a creature. Without a game there is no graphics card to make a real one for. */
+    private static final GeoEntityRenderer<?> PLAIN = Mockito.mock(GeoEntityRenderer.class, Mockito.withSettings().stubOnly().defaultAnswer(Mockito.CALLS_REAL_METHODS));
 
     @ParameterizedTest
     @ValueSource(strings = {"dreki", "hateful", "traveller", "frost_ancient", "thor", "thor_no_mjolnir", "thor_w_mjolnir", "draugr", "hel_walker", "brok", "sindri"})
@@ -59,9 +61,19 @@ class SolidBoneTest {
             }
             assertTrue(expected.size() > (i == 3 ? 100 : 1000), "only " + expected.size() + " corners");
             assertEquals(expected.size(), actual.size());
+            int withoutSize = 0;
             for (int corner = 0; corner < expected.size(); corner++) {
-                assertArrayEquals(expected.get(corner), actual.get(corner), 1.0E-4F, "corner " + corner);
+                float[] wanted = expected.get(corner);
+                float[] drawn = actual.get(corner);
+                if (!Float.isFinite(wanted[NORMAL] + wanted[NORMAL + 1] + wanted[NORMAL + 2])) { // a bone that has shrunk to nothing points nowhere
+                    assertArrayEquals(Arrays.copyOf(expected.get(corner / 4 * 4), 3), Arrays.copyOf(wanted, 3), 1.0E-4F, "it has a size after all, corner " + corner);
+                    wanted = Arrays.copyOf(wanted, NORMAL);
+                    drawn = Arrays.copyOf(drawn, NORMAL);
+                    withoutSize++;
+                }
+                assertArrayEquals(wanted, drawn, 1.0E-4F, "corner " + corner);
             }
+            assertTrue(withoutSize < expected.size() / 2, "hardly anything can be seen, so this tests nothing");
         }
     }
 
@@ -81,7 +93,17 @@ class SolidBoneTest {
         bone.setRotationY((random.nextFloat() - 0.5F) * 2.0F);
         bone.setRotationZ((random.nextFloat() - 0.5F) * 2.0F);
         bone.setPositionY(random.nextFloat());
+        scale(bone, random);
         bone.childBones.forEach(child -> pose(child, random));
+    }
+
+    /** As the Frost Ancient's heart beats and his snow melts: to all sides alike, more to one side than to another, and to nothing. */
+    private static void scale(GeoBone bone, Random random) {
+        int kind = random.nextInt(10);
+        float even = kind == 0 && bone.childBones.isEmpty() ? 0.0F : kind < 4 ? 0.7F + 0.6F * random.nextFloat() : 1.0F;
+        bone.setScaleX(kind > 6 ? 0.7F + 0.6F * random.nextFloat() : even);
+        bone.setScaleY(kind > 6 ? 0.7F + 0.6F * random.nextFloat() : even);
+        bone.setScaleZ(kind > 6 ? 0.7F + 0.6F * random.nextFloat() : even);
     }
 
     private static void breakOff(GeoBone bone, Random random) {
@@ -91,22 +113,4 @@ class SolidBoneTest {
             breakOff(child, random);
         }
     }
-
-    /** GeckoLib's own way to draw. */
-    private static final IGeoRenderer<Object> PLAIN = new IGeoRenderer<>() {
-        @Override
-        public MultiBufferSource getCurrentRTB() {
-            return null;
-        }
-
-        @Override
-        public GeoModelProvider getGeoModelProvider() {
-            return null;
-        }
-
-        @Override
-        public ResourceLocation getTextureLocation(Object animatable) {
-            return null;
-        }
-    };
 }
