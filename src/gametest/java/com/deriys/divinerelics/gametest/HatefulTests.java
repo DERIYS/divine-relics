@@ -90,7 +90,7 @@ public class HatefulTests {
     /**
      * WHAT: A parry breaks off the flurry and staggers her. A shield that only blocks stops all three blows, and she goes on.
      * WHY: HA-2, HA-3.
-     * HOW: One player raises the Guardian Shield 8 ticks before the first blow, another one holds up an ordinary shield all the time. Neither may lose health. The first Hateful is after
+     * HOW: One player raises the Guardian Shield 4 ticks before the first blow, another one holds up an ordinary shield all the time. Neither may lose health. The first Hateful is after
      * her player and may do what she wants: she must stagger, do nothing else until that is over, and attack again afterwards. The second one must not stagger.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
@@ -109,7 +109,7 @@ public class HatefulTests {
             parried.setTarget(parrying);
             parried.begin(flurry, parrying);
         });
-        arena.after(flurry.getHit(0) - 8, parrying::rightClick);
+        arena.after(flurry.getHit(0) - 4, parrying::rightClick);
         arena.after(20, () -> blocked.begin(flurry, blocking));
         arena.after(flurry.getHit(0) + 3, () -> {
             arena.expect(parried.isDoing(BossMove.STAGGER), "a parry did not stagger her, she is doing " + parried.getMove());
