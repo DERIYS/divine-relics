@@ -3,7 +3,6 @@ package com.deriys.divinerelics.entities.client.boss.sigrun;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
-import com.deriys.divinerelics.boss.sigrun.SigrunSettings;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.Flight;
@@ -230,7 +229,14 @@ final class SigrunSky {
     private void fallsDown(Vec3 ground, double falls) {
         int shift = random().nextInt(100);
         double turned = some() * Mth.TWO_PI;
+        Sigrun sigrun = this.show.sigrun();
+        int move = sigrun.getMoveStart();
+        boolean[] over = new boolean[1]; // somebody has brought her down before it was there
         RunicEffects.solid(falls + 8.0D, 0.0D, (canvas, age, part) -> {
+            over[0] |= age < falls && sigrun.getMoveStart() != move;
+            if (over[0]) {
+                return;
+            }
             double low = lowEnd(age, falls);
             double high = highEnd(age, falls);
             for (int i = 0; i < 9 && high > low; i++) {
@@ -241,7 +247,7 @@ final class SigrunSky {
         RunicEffects.light(falls + 8.0D, 0.0D, (canvas, age, part) -> {
             double low = lowEnd(age, falls);
             double high = highEnd(age, falls);
-            if (high <= low) {
+            if (high <= low || over[0]) {
                 return;
             }
             Vec3[] core = new Vec3[5];
@@ -285,7 +291,7 @@ final class SigrunSky {
             ember(ground.add(both() * 0.4D, 0.3D, both() * 0.4D), new Vec3(both() * 0.12D, 0.14D + 0.12D * some(), both() * 0.12D), 14.0D + 12.0D * some(), 0.06D + 0.05D * some());
         }
         RunicEffects.sound(ground, SoundEvents.FIRECHARGE_USE, 1.0D, 0.7D);
-        int burns = BossMove.ticks(SigrunSettings.PILLAR_BURNS.get()); // as long as it hurts
+        int burns = this.show.sigrun().getBurning();
         RunicEffects.every(burns, age -> {
             if (age % 4 == 0) {
                 flame(SigrunRunes.below(ground.add(both() * 0.9D, 0.5D, both() * 0.9D)), Math.min(12.0D + 8.0D * some(), burns - age + 2.0D), 0.8D + 0.4D * some(), 0.9D);
@@ -314,7 +320,7 @@ final class SigrunSky {
             this.bank(span(0.60D, 5.35D));
         }
         if (between(tick, 0.50D, 5.05D)) { // single wisps that come loose from it
-            mist(this.show.ahead(1.0D + 0.6D * both(), 2.6D * both(), 1.7D + 0.6D * both()), this.show.way(both() * 0.03D, both() * 0.01D, 0.02D * some()), 0.5D + 0.4D * some());
+            this.wisp(this.show.ahead(1.0D + 0.6D * both(), 2.6D * both(), 1.7D + 0.6D * both()), this.show.way(both() * 0.03D, both() * 0.01D, 0.02D * some()), 0.4D + 0.3D * some());
         }
         int[] thrown = SigrunMoves.thrown(SigrunMoves.ICE);
         for (int i = 0; i < thrown.length; i++) {
@@ -361,7 +367,15 @@ final class SigrunSky {
         }
     }
 
-    /** A bank of frozen mist, wide and flat, that gathers before her until only her shadow is left. It is as dark as the night around it, and drifts apart when somebody brings her down. */
+    /** Of the same stuff as the bank. Particles would cut holes into it. */
+    private void wisp(Vec3 place, Vec3 drifts, double size) {
+        RunicEffects.light(16.0D, 0.0D, (canvas, age, part) -> {
+            Vec3 now = place.add(drifts.scale(age));
+            cloud(canvas, now, size * (0.6D + 0.6D * part), 0.45D * Math.sin(part * Math.PI), 0xE6F0FF, Canvas.icy(canvas.lightAt(now)));
+        });
+    }
+
+    /** A bank of frozen mist, wide and flat, that gathers before her until only her shadow is left. It is darker by night, and drifts apart when somebody brings her down. */
     private void bank(double lasts) {
         double[][] puffs = new double[BANK][];
         for (int i = 0; i < puffs.length; i++) {
@@ -380,7 +394,7 @@ final class SigrunSky {
                 return;
             }
             Vec3 feet = sigrun.getPosition(canvas.partialTick);
-            int light = canvas.lightAt(feet.add(0.0D, 1.5D, 0.0D));
+            int light = Canvas.icy(canvas.lightAt(feet.add(0.0D, 1.5D, 0.0D)));
             for (double[] puff : puffs) {
                 double grown = Curves.smooth((age - puff[5]) / 14.0D);
                 Vec3 place = feet.add(this.show.way(puff[0] + 0.12D * Math.sin(age * 0.06D + puff[4]), puff[1] + 0.09D * Math.sin(age * 0.08D + puff[4] * 1.7D), puff[2]));
@@ -411,7 +425,7 @@ final class SigrunSky {
             this.show.sheet("hammer_in", "hammer_out", span(0.74D, 1.94D), 4.4D);
             this.show.vortex("hammer_out", span(0.74D, 1.94D), 10.0D, 1.6D, 0.012D, 0.75D, Glow.GLORY);
         } else if (at(tick, 2.05D)) {
-            rays(this.show.on("hammer"), span(2.05D, 2.86D), 1.9D, 13, 0.7D, Glow.GLORY, false);
+            rays(this.show.whileItLasts(this.show.on("hammer")), span(2.05D, 2.86D), 1.9D, 13, 0.7D, Glow.GLORY, false);
         } else if (tick == SigrunMoves.HAMMER_MARK.shown()) {
             this.show.marks(SigrunMoves.HAMMER_MARK, sigrun::getHammerPlace);
         } else if (at(tick, 2.84D)) {
@@ -484,8 +498,8 @@ final class SigrunSky {
         } else if (at(tick, 0.62D) || at(tick, 1.08D)) {
             this.show.wingTips(5.0D, 9.0D, 1.0D, Glow.GLORY);
         } else if (at(tick, 1.28D)) {
-            rays(light, span(1.28D, 2.26D), 2.9D, 19, 0.85D, Glow.GLORY, false);
-            grows(light, 19.0D, 0.5D, 1.0D, 0.35D, 0.6D, Glow.GLORY);
+            rays(this.show.whileItLasts(light), span(1.28D, 2.26D), 2.9D, 19, 0.85D, Glow.GLORY, false);
+            grows(this.show.whileItLasts(light), 19.0D, 0.5D, 1.0D, 0.35D, 0.6D, Glow.GLORY);
             RunicEffects.sound(light.get(), SoundEvents.BEACON_POWER_SELECT, 1.0D, 1.6D);
         } else if (at(tick, 2.27D)) {
             this.clap(light.get());

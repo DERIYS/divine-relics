@@ -598,12 +598,13 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sigrunHammer_sendsOutARing` | The light of her hammer strikes the ground before her: 18 damage. A ring runs out from there: 14 damage when it arrives, but not to whoever jumps over it or was struck by the light already. | SG-10 |
 | ✔ | `sigrunLight_blindsWhoeverLooks` | Her blinding light blinds whoever looks at her for four seconds, also through a shield, on lower ground and right after another blow, and nobody who has turned away, stands behind a wall or too far away. | SG-11, MB-7 |
 | ✔ | `sigrunShield_closesAfterThreeBlows` | Three blows in a row make her close her wings before her. Then nothing gets through from the front, but everything from behind, and at the end they burst open. | SG-13 |
+| ✔ | `sigrunShield_closesTowardsWhoeverStrikes` | She closes her wings towards whoever strikes her, also when she is after somebody else. | SG-13 |
 | ✔ | `sigrunShield_yieldsOnlyToHeavyRunicAttacks` | Her closed wings stop a light runic attack from the front, also what arrives long after it. From behind it hurts her, but she keeps her wings closed. A heavy one goes through them and brings her down. | SG-13, MB-21 |
 | ✔ | `sigrunFury_comesOnceAtHalfOfHerHealth` | At half of her health her fury comes, once: nothing gets at her until she bursts open, which hurts everybody within five blocks. Nothing stops that, neither a parry nor a runic attack nor a thrown weapon. Then her second phase is on, also after her part of the world was loaded again. | SG-14, SG-15, MB-9, MB-22 |
 | ✔ | `sigrunFury_waitsUntilSheStands` | If her fury is due while she is high in the air or lies on the ground, it comes as soon as she stands there again. | SG-14, MB-21 |
 | ✔ | `sigrunFury_bringsNewAttacks` | What belongs to her second phase only comes then. | SG-15, SG-19 |
 | ✔ | `sigrunFury_halvesHerPauses` | In her second phase her pauses between two attacks are half as long. | SG-15 |
-| ✔ | `sigrun_isBroughtDownByAThrownWeapon` | Whoever hits her in the air with a thrown Leviathan Axe, Mjölnir or Draupnir Spear brings her down. On the ground that does not happen, and an arrow never does it. | SG-16 |
+| ✔ | `sigrun_isBroughtDownByAThrownWeapon` | Whoever hits her in the air with a thrown Leviathan Axe, Mjölnir or Draupnir Spear brings her down. On the ground that does not happen, and neither an arrow nor a spear that sticks in her and goes off does it. | SG-16 |
 | ✔ | `sigrun_fliesAfterWhoeverIsFar` | She flies after somebody who is far away, much faster than she walks, and walks when they are near. | SG-17, MB-11 |
 | ✔ | `sigrun_restsAfterHerLongestAttacks` | After the scythe and after the third plunge she rests for a second, also when somebody strikes her or stands right in front of her. | SG-19 |
 | ✔ | `sigrun_breaksAwayFromWhoeverStaysClose` | Nobody is safe right in front of her: she dodges back and attacks from there, or closes her wings. | SG-18 |

@@ -85,12 +85,12 @@ final class SigrunScenes {
     /** A crack of violet light opens in the sky, crackles, and closes behind her. */
     private void riftOpens(Sigrun sigrun) {
         Vec3 rift = sigrun.getAim(0).add(0.0D, RIFT, 0.0D);
-        Vec3 aside = this.show.way(1.0D, 0.0D, 0.0D);
         double turned = some() * 50.0D;
         RunicEffects.light(30.0D, 0.0D, (canvas, age, part) -> {
             double seconds = (age + 2.0D) / 20.0D;
             double open = Curves.smooth((seconds - 0.05D) / 0.45D) * (1.0D - Curves.smooth((seconds - 1.0D) / 0.5D));
             double beat = Math.floor(canvas.now() / 2.0D);
+            Vec3 aside = canvas.view.left; // it is as flat as a sheet, and everybody sees it from the front
             for (int line = 0; line < 3 && open > 0.02D; line++) { // both its lips, and the light between them
                 Vec3[] points = new Vec3[17];
                 for (int i = 0; i < points.length; i++) {

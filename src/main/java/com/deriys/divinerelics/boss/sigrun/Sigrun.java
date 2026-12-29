@@ -16,9 +16,11 @@ import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.runic.RunicDamage;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -39,11 +41,12 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
  * Sigrun, Queen of the Valkyries. She hits a little less hard than Thor, but far more often: with her wings as blades, out of the air, and with weapons of light. Whoever strikes her again and
@@ -68,7 +71,9 @@ public class Sigrun extends GreatBoss {
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Sigrun.class, EntityDataSerializers.BOOLEAN);
     /** How many blows have met her closed wings: everybody sees the sparks. */
     private static final EntityDataAccessor<Byte> STOPPED = SynchedEntityData.defineId(Sigrun.class, EntityDataSerializers.BYTE);
-    /** Whom she has blinded last, and for how long, see {@link #blind}. */
+    /** For how many ticks the ground burns under her pillars. The settings of a server are not those of its players. */
+    private static final EntityDataAccessor<Integer> BURNS = SynchedEntityData.defineId(Sigrun.class, EntityDataSerializers.INT);
+    /** Everybody who is blinded by her right now, see {@link Blinded}. */
     private static final EntityDataAccessor<CompoundTag> BLINDED = SynchedEntityData.defineId(Sigrun.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** From then on she can be seen in her introduction. */
@@ -258,7 +263,7 @@ public class Sigrun extends GreatBoss {
 
     /** Whether she is still behind the sky. */
     public boolean isHidden() {
-        return !this.isIntroduced() && (this.getMove() != SigrunMoves.INTRO || this.moveTick() < APPEARS * 20.0D);
+        return !this.isIntroduced() && this.getMove() != SigrunMoves.DEATH && (this.getMove() != SigrunMoves.INTRO || this.moveTick() < APPEARS * 20.0D);
     }
 
     private double moveTick() {
@@ -291,14 +296,34 @@ public class Sigrun extends GreatBoss {
     /** Whether her closed wings stop this: everything from the front, but no heavy runic attack. */
     private boolean isStoppedByHerWings(DamageSource source) {
         Vec3 from = source.getSourcePosition();
-        return this.getMove() == SigrunMoves.GUARD && this.getMoveTick() >= CLOSED && this.getMoveTick() < OPENED && from != null && !source.isBypassInvul()
-                && from.subtract(this.position()).multiply(1.0D, 0.0D, 1.0D).dot(this.forward()) > 0.0D && !(source instanceof RunicDamage runes && runes.isHeavy());
+        return from != null && this.areWingsClosed() && this.isInFront(from.subtract(this.position())) && !source.isBypassInvul() && !(source instanceof RunicDamage runes && runes.isHeavy());
+    }
+
+    private boolean areWingsClosed() {
+        return this.getMove() == SigrunMoves.GUARD && this.getMoveTick() >= CLOSED && this.getMoveTick() < OPENED;
+    }
+
+    private boolean isInFront(Vec3 way) {
+        return way.multiply(1.0D, 0.0D, 1.0D).dot(this.forward()) > 0.0D;
     }
 
     /** A light runic attack from behind hurts her, but she keeps her wings closed. */
     @Override
     public boolean yieldsToRunes(boolean heavy) {
-        return heavy || this.getMove() != SigrunMoves.GUARD;
+        return heavy || this.getMove() != SigrunMoves.GUARD || this.getMoveTick() >= OPENED;
+    }
+
+    /** Some weapons, such as the Motosignir, push and stun also whom they have not hurt. */
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (!this.areWingsClosed() || !this.isInFront(new Vec3(x, 0.0D, z))) {
+            super.knockback(strength, x, z);
+        }
+    }
+
+    @Override
+    public boolean canBeAffected(@NotNull MobEffectInstance effect) {
+        return super.canBeAffected(effect) && (!this.areWingsClosed() || effect.getEffect().isBeneficial());
     }
 
     /** How many blows have met her closed wings. It begins again at some time, but never stays the same after another one. */
@@ -329,8 +354,9 @@ public class Sigrun extends GreatBoss {
         return hurt;
     }
 
+    /** One that is really in the air. A spear that sticks somewhere and goes off strikes in the name of another one that nobody has thrown. */
     private static boolean isThrownWeapon(@Nullable Entity weapon) {
-        return weapon instanceof ThrownLeviathanAxe || weapon instanceof ThrownMjolnir || weapon instanceof ThrownDraupnirSpear;
+        return (weapon instanceof ThrownLeviathanAxe || weapon instanceof ThrownMjolnir || weapon instanceof ThrownDraupnirSpear) && weapon.isAddedToWorld();
     }
 
     // ---------------------------------------------------------------- her attacks
@@ -384,7 +410,7 @@ public class Sigrun extends GreatBoss {
 
     /** She comes down on the marked place. If something was in her way, the blow falls where she really is. */
     private void land(BossMove move, int hit) {
-        Vec3 place = this.position().subtract(this.getMark()).horizontalDistance() > MISSED ? this.position() : this.getMark();
+        Vec3 place = this.position().distanceTo(this.getMark()) > MISSED ? this.position() : this.getMark();
         BossBlow herself = BossBlow.of(this, SigrunSettings.PLUNGE_DAMAGE.get()).red().whom(victim -> this.strikesAnew(victim, hit));
         BossBlow around = BossBlow.of(this, SigrunSettings.PLUNGE_AROUND_DAMAGE.get()).red().whom(victim -> this.strikesAnew(victim, hit));
         for (BossBlow blow : List.of(herself, around)) {
@@ -435,6 +461,11 @@ public class Sigrun extends GreatBoss {
         this.entityData.set(number % 2 == 0 ? AIM : OTHER_AIM, place);
     }
 
+    /** For how many ticks the ground burns under her pillars. */
+    public int getBurning() {
+        return this.entityData.get(BURNS);
+    }
+
     /** She hangs above the ground, and her enemy may stand higher or lower. */
     private Vec3 onGround(Vec3 place) {
         double ground = GroundSurface.nearest(this.level, place.x, place.z, place.y, 1, 6);
@@ -479,21 +510,24 @@ public class Sigrun extends GreatBoss {
         int ticks = BossMove.ticks(seconds);
         if (ticks > 0 && victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, false, true), this)) {
             int now = (int) this.level.getGameTime();
-            CompoundTag before = this.entityData.get(BLINDED);
-            CompoundTag blinded = new CompoundTag();
-            int[] all = before.getInt("Since") == now && before.getInt("Ticks") == ticks ? before.getIntArray("Whom") : new int[0];
-            int[] whom = Arrays.copyOf(all, all.length + 1);
-            whom[all.length] = victim.getId();
-            blinded.putInt("Since", now);
-            blinded.putInt("Ticks", ticks);
-            blinded.putIntArray("Whom", whom);
-            this.entityData.set(BLINDED, blinded);
+            List<Blinded> all = new ArrayList<>(this.getBlinded());
+            all.removeIf(one -> one.whom() == victim.getId() || now >= one.since() + one.ticks());
+            all.add(new Blinded(victim.getId(), now, ticks));
+            CompoundTag tag = new CompoundTag();
+            tag.putIntArray("All", all.stream().flatMapToInt(one -> IntStream.of(one.whom(), one.since(), one.ticks())).toArray());
+            this.entityData.set(BLINDED, tag);
+            // At once, together with the blindness itself. By itself Minecraft sends it a tick later, and for so long everything would be black instead of white.
+            ((ServerLevel) this.level).getChunkSource().broadcast(this, new ClientboundSetEntityDataPacket(this.getId(), this.entityData, false));
         }
     }
 
-    /** Whom she has blinded last: their numbers as {@code Whom}, the game time as {@code Since}, and for how many {@code Ticks}. */
-    public CompoundTag getBlinded() {
-        return this.entityData.get(BLINDED);
+    /** Somebody who sees nothing: the number of the entity, since which game time, and for how many ticks. */
+    public record Blinded(int whom, int since, int ticks) {
+    }
+
+    public List<Blinded> getBlinded() {
+        int[] all = this.entityData.get(BLINDED).getIntArray("All");
+        return IntStream.range(0, all.length / 3).mapToObj(i -> new Blinded(all[3 * i], all[3 * i + 1], all[3 * i + 2])).toList();
     }
 
     // ---------------------------------------------------------------- the rest
@@ -534,6 +568,7 @@ public class Sigrun extends GreatBoss {
         this.entityData.define(ENTRANCE, 1.0F);
         this.entityData.define(FLYING, false);
         this.entityData.define(STOPPED, (byte) 0);
+        this.entityData.define(BURNS, BossMove.ticks(SigrunSettings.PILLAR_BURNS.get()));
         this.entityData.define(BLINDED, new CompoundTag());
     }
 

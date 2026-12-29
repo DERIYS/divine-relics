@@ -78,7 +78,9 @@ final class SigrunUnleashed {
     }
 
     void burn(Vec3 place) {
-        this.fires.add(new Fire(place, BossMove.ticks(SigrunSettings.PILLAR_BURNS.get())));
+        if (this.sigrun.getBurning() > 0) {
+            this.fires.add(new Fire(place, this.sigrun.getBurning()));
+        }
     }
 
     void ring(Vec3 middle, Set<UUID> struck) {

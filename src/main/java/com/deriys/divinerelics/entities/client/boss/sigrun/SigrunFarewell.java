@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.Glow;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.miniboss.BossMove;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -42,6 +43,9 @@ final class SigrunFarewell {
     }
 
     void show(int tick) {
+        if (this.heart == Vec3.ZERO && tick >= BossMove.ticks(THREADS)) { // also for whoever only comes now
+            this.heart = this.show.of("chest").add(0.0D, 1.55D, 0.0D);
+        }
         if (tick == 0) {
             Vec3 chest = this.show.of("chest");
             strike(chest, 1.3D, Glow.GLORY);
@@ -56,7 +60,6 @@ final class SigrunFarewell {
         } else if (at(tick, 2.80D)) {
             dust(this.show.groundBelow("chest"), 1.0D);
         } else if (at(tick, THREADS)) {
-            this.heart = this.show.of("chest").add(0.0D, 1.55D, 0.0D);
             SigrunRunes.sign(this.show.here(), this.show.way(0.0D, 0.0D, 1.0D), 1.9D, 64.0D, 0.8D, Glow.GLORY);
             for (int i = 0; i < ALL_OF_HER.length; i++) {
                 this.thread(this.show.of(ALL_OF_HER[i]), i * 0.9D);

@@ -1,28 +1,21 @@
 package com.deriys.divinerelics.entities.client.boss.sigrun;
 
-import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.boss.GreatBossShow;
 import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.Glow;
-import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
 import net.minecraft.client.Minecraft;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.Supplier;
 
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
@@ -35,22 +28,16 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 class SigrunShow extends GreatBossShow<Sigrun> {
     /** The wing tips of both sides. */
     static final String[] SIDES = {"right", "left"};
-    /** So many feathers whirl round the head of somebody who is blinded. */
-    private static final int WHIRL = 9;
-    /** With flashes switched off in the settings one's own view gets only so white. */
-    private static final double GENTLE = 0.35D;
 
     private final SigrunWings wings = new SigrunWings(this);
     private final SigrunSky sky = new SigrunSky(this);
     private final SigrunScenes scenes = new SigrunScenes(this);
-    private CompoundTag blinded;
-    /** The entities that see nothing right now, and since which game time. */
-    private final Map<Integer, Integer> whirls = new HashMap<>();
+    private final SigrunBlindness blindness;
     private int stopped;
 
     SigrunShow(Sigrun boss) {
         super(boss);
-        this.blinded = boss.getBlinded();
+        this.blindness = new SigrunBlindness(boss);
         this.stopped = boss.getStopped();
         for (String side : SIDES) {
             double right = side.equals("right") ? 1.0D : -1.0D;
@@ -111,6 +98,12 @@ class SigrunShow extends GreatBossShow<Sigrun> {
 
     Supplier<Vec3> on(String name) {
         return () -> this.at(name);
+    }
+
+    /** The same place until something breaks off what she is doing, and then {@code null}: nothing goes on growing there. */
+    Supplier<Vec3> whileItLasts(Supplier<Vec3> place) {
+        int move = this.boss.getMoveStart();
+        return () -> this.boss.getMoveStart() == move ? place.get() : null;
     }
 
     /** The ground below a place of her, however high she is. */
@@ -210,10 +203,7 @@ class SigrunShow extends GreatBossShow<Sigrun> {
     @Override
     protected void always() {
         super.always();
-        if (this.boss.getBlinded() != this.blinded) {
-            this.blinded = this.boss.getBlinded();
-            this.blindness();
-        }
+        this.blindness.tick();
         if (this.boss.getStopped() != this.stopped) {
             this.stopped = this.boss.getStopped();
             this.wings.stopsBlow();
@@ -249,62 +239,6 @@ class SigrunShow extends GreatBossShow<Sigrun> {
             this.scenes.die(tick);
         } else if (!this.wings.show(move, tick)) {
             this.sky.show(move, tick);
-        }
-    }
-
-    // ---------------------------------------------------------------- blindness
-
-    /** Whoever she has blinded: black and white feathers whirl round their head, and in their own view everything goes white. */
-    private void blindness() {
-        int age = (int) this.boss.level.getGameTime() - this.blinded.getInt("Since");
-        double lasts = this.blinded.getInt("Ticks");
-        if (age > lasts / 2.0D) {
-            return; // it was over before this player came here
-        }
-        int since = this.blinded.getInt("Since");
-        for (int id : this.blinded.getIntArray("Whom")) {
-            if (this.boss.level.getEntity(id) instanceof LivingEntity victim) {
-                boolean goesOn = this.whirls.put(id, since) != null; // blinded once more before it was over
-                double turned = some() * Mth.TWO_PI;
-                RunicEffects.light(lasts, 0.0D, (canvas, now, part) -> {
-                    double strong = (goesOn ? 1.0D : Curves.smooth(now / 3.0D)) * Curves.smooth((1.0D - part) * 4.0D);
-                    if (this.whirls.getOrDefault(id, since) != since || !victim.isAlive()) {
-                        return; // another whirl has taken its place
-                    }
-                    if (!canvas.view.isThrough(victim)) {
-                        whirl(canvas, victim.getEyePosition(canvas.partialTick), turned, now, strong);
-                    } else if (victim.hasEffect(MobEffects.BLINDNESS)) { // it may have been cured
-                        whiteOut(canvas, turned, now, part);
-                    }
-                });
-                RunicEffects.after(lasts, () -> this.whirls.remove(id, since));
-            }
-        }
-    }
-
-    private static void whirl(Canvas canvas, Vec3 head, double turned, double age, double strong) {
-        SigrunLight.glimmer(canvas, head, 0.62D, 0.55D * strong, Glow.GLORY);
-        for (int i = 0; i < WHIRL; i++) {
-            double angle = turned + (double) i / WHIRL * Mth.TWO_PI + age * (0.20D + 0.05D * (i % 3));
-            double radius = 0.42D + 0.10D * Math.sin(age * 0.2D + i);
-            Vec3 out = around(angle);
-            SigrunLight.quill(canvas, head.add(out.scale(radius)).add(0.0D, 0.16D * Math.sin(angle * 1.7D + i), 0.0D), new Vec3(-out.z, 0.25D * Math.sin(age * 0.3D + i), out.x), out.add(0.0D, 0.5D, 0.0D), 0.34D, strong, Glow.GLORY, i % 2 == 0);
-        }
-    }
-
-    /** Minecraft's own blindness lets everything sink into black fog that is not right before the eyes, so this is. */
-    private static void whiteOut(Canvas canvas, double turned, double age, double part) {
-        double strong = Curves.smooth((1.0D - part) * 4.0D);
-        double white = Math.min(1.0D, 1.5D * strong * (1.0D - part * 0.55D)) * (Minecraft.getInstance().options.hideLightningFlash().get() ? GENTLE : 1.0D);
-        Vec3 left = canvas.view.left.scale(0.4D);
-        Vec3 up = canvas.view.up.scale(0.4D);
-        Vec3 middle = canvas.view.eye.add(canvas.view.ahead.scale(0.12D));
-        SigrunLight.quad(canvas, middle.add(left).add(up), middle.add(left).subtract(up), middle.subtract(left).subtract(up), middle.subtract(left).add(up), 0xFFFFF5, white, white, white, white);
-        for (int i = 0; i < 7; i++) {
-            double angle = turned + i * 0.9D + age * 0.11D * (i % 2 == 0 ? -1.0D : 1.0D);
-            double radius = 0.34D + 0.016D * i;
-            Vec3 place = canvas.view.eye.add(canvas.view.ahead.scale(1.0D)).add(canvas.view.left.scale(Math.cos(angle) * radius * 1.5D)).add(canvas.view.up.scale(Math.sin(angle) * radius));
-            SigrunLight.feather(canvas, place, canvas.view.left.scale(-Math.sin(angle)).add(canvas.view.up.scale(Math.cos(angle))), canvas.view.ahead, 0.36D, strong * 0.85D, Glow.GLORY, i % 2 == 0);
         }
     }
 }

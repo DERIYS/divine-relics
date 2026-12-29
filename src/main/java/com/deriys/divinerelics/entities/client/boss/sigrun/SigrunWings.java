@@ -99,7 +99,7 @@ final class SigrunWings {
             this.show.gathers("left_tip", GOLDEN, 1, 0.8D);
         }
         if (at(tick, 0.42D)) {
-            grows(this.show.on("left_tip"), 10.0D, 0.25D, 0.45D, 0.0D, 0.9D, Glow.GLORY);
+            grows(this.show.whileItLasts(this.show.on("left_tip")), 10.0D, 0.25D, 0.45D, 0.0D, 0.9D, Glow.GLORY);
         } else if (at(tick, 0.86D)) {
             this.show.cut("left", span(0.86D, 1.04D), FireColors.WIND);
         } else if (at(tick, 0.90D)) {
@@ -281,7 +281,7 @@ final class SigrunWings {
                 ray(canvas, points, 0.05D, Math.sin(part * Math.PI) * 0.9D, Glow.GLORY, 1.0D);
             });
         } else if (at(tick, 1.95D)) {
-            grows(() -> this.show.ahead(0.7D, 0.0D, 1.5D), 7.0D, 0.5D, 0.9D, 0.0D, 0.9D, Glow.GLORY);
+            grows(this.show.whileItLasts(() -> this.show.ahead(0.7D, 0.0D, 1.5D)), 7.0D, 0.5D, 0.9D, 0.0D, 0.9D, Glow.GLORY);
         } else if (at(tick, 2.30D)) {
             Vec3 chest = this.show.of("chest");
             Vec3 ground = this.show.here();

@@ -206,9 +206,14 @@ final class SigrunLight {
         RunicEffects.light(life, 0.0D, (canvas, age, part) -> glimmer(canvas, place.get(), size * (0.6D + 0.5D * (1.0D - (1.0D - part) * (1.0D - part))), strong * Math.pow(1.0D - part, 1.2D), glow));
     }
 
-    /** A light that grows on a moving place while something gathers there. */
+    /** A light that grows on a moving place while something gathers there, or until there is no place any more. */
     static void grows(Supplier<Vec3> place, double life, double size, double more, double strong, double stronger, Glow glow) {
-        RunicEffects.light(life, 0.0D, (canvas, age, part) -> glimmer(canvas, place.get(), size + more * part, strong + stronger * part, glow));
+        RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
+            Vec3 middle = place.get();
+            if (middle != null) {
+                glimmer(canvas, middle, size + more * part, strong + stronger * part, glow);
+            }
+        });
     }
 
     /**
@@ -227,6 +232,9 @@ final class SigrunLight {
         }
         RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
             Vec3 middle = place.get();
+            if (middle == null) {
+                return;
+            }
             double strength = strong * Curves.smooth(age / 3.0D) * (out ? Math.pow(1.0D - part, 1.3D) : Math.min(1.0D, 0.25D + part)) * near(canvas, middle);
             double grown = out ? 0.5D + 0.7D * (1.0D - (1.0D - part) * (1.0D - part)) : 0.35D + 0.65D * part;
             for (int i = 0; i < count && strength > 0.03D; i++) {

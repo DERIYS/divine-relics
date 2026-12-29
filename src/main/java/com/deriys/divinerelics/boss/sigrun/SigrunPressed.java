@@ -18,6 +18,9 @@ final class SigrunPressed {
     /** How many blows in a row have hurt her, and how old she was at the last one. */
     private int blows;
     private int lastBlow;
+    /** Who struck the last one. It need not be her target. */
+    @Nullable
+    private LivingEntity striker;
     /** For so many ticks somebody has been too close, while she could have begun an attack. She bears that for as long as a breath takes. */
     private int tooClose;
     private int patience;
@@ -37,6 +40,7 @@ final class SigrunPressed {
         if (this.sigrun.getMove() != SigrunMoves.STAGGER && source.getEntity() instanceof LivingEntity attacker && this.sigrun.distanceBetweenBodies(attacker) <= PRESSES) {
             this.blows = this.sigrun.tickCount - this.lastBlow <= IN_A_ROW ? this.blows + 1 : 1;
             this.lastBlow = this.sigrun.tickCount;
+            this.striker = attacker;
         }
     }
 
@@ -46,9 +50,9 @@ final class SigrunPressed {
             this.restsUntil = age + REST;
         }
         LivingEntity target = this.sigrun.getTarget();
-        boolean free = target != null && this.sigrun.isAlive() && this.sigrun.isIntroduced() && this.sigrun.isFree() && this.sigrun.getStreak().next() == null && this.sigrun.canReach(target);
+        boolean free = target != null && this.sigrun.isAlive() && this.sigrun.isIntroduced() && this.sigrun.isFree() && this.sigrun.getStreak().next() == null;
         double distance = target == null ? 0.0D : this.sigrun.distanceBetweenBodies(target);
-        this.tooClose = free && distance < SigrunMoves.CLOSEST ? this.tooClose + 1 : 0;
+        this.tooClose = free && distance < SigrunMoves.CLOSEST && this.sigrun.canReach(target) ? this.tooClose + 1 : 0;
         if (this.tooClose == 1) {
             this.patience = this.sigrun.breathe();
         }
@@ -56,9 +60,11 @@ final class SigrunPressed {
             return;
         }
         if (this.blows >= SigrunSettings.GUARD_AFTER.get() && this.sigrun.isReady(SigrunMoves.GUARD)) {
+            LivingEntity striker = this.striker;
             this.blows = 0;
-            if (age - this.lastBlow <= 2 * IN_A_ROW && distance <= PRESSES) {
-                this.closeWings(target);
+            this.striker = null;
+            if (age - this.lastBlow <= 2 * IN_A_ROW && striker != null && striker.isAlive() && this.sigrun.distanceBetweenBodies(striker) <= PRESSES && this.sigrun.canReach(striker)) {
+                this.closeWings(striker);
             }
         } else if (this.tooClose > this.patience) {
             this.breakAway(target);
@@ -66,11 +72,11 @@ final class SigrunPressed {
     }
 
     /** Nothing gets through them from the front. Sometimes their burst is only the beginning. */
-    private void closeWings(LivingEntity target) {
+    private void closeWings(LivingEntity striker) {
         if (this.sigrun.getRandom().nextDouble() < MiniBossSettings.STREAKS.get()) {
-            this.sigrun.begin(SigrunMoves.DOORS, target);
+            this.sigrun.begin(SigrunMoves.DOORS, striker);
         } else {
-            this.sigrun.begin(SigrunMoves.GUARD, target);
+            this.sigrun.begin(SigrunMoves.GUARD, striker);
         }
     }
 
