@@ -129,15 +129,15 @@ class SoundFilesTest {
         }
     }
 
-    /** SO-11: they turn round after 100 blocks, and there at least 60 percent of their loudness is left. */
+    /** SO-11: they turn round after 100 blocks, and Minecraft has to let them be heard from there. How loud they are then says DistantSounds. */
     @Test
     void hammerAndAxeAreHeardOverTheirWholeWay() throws Exception {
         JsonObject sounds = read("sounds.json");
         for (String event : List.of("mjolnir_fly_loop", "mjolnir_back_loop", "mjolnir_back_end", "mjolnir_hit_wall", "mjolnir_ground_impact", "leviathan_fly_loop", "leviathan_back_loop",
                 "leviathan_back_end", "leviathan_hit_enemy", "leviathan_ground_impact")) {
-            assertTrue(1.0D - ReturningWeapon.FARTHEST / reach(sounds, event) >= 0.6D, event + " is only heard " + reach(sounds, event) + " blocks away");
+            assertTrue(reach(sounds, event) >= 2.0D * ReturningWeapon.FARTHEST, event + " is only heard " + reach(sounds, event) + " blocks away");
         }
-        assertTrue(1.0D - ReturningWeapon.FARTHEST / (5.0D * reach(sounds, "mjolnir_thunder")) >= 0.6D, "it is sent with the volume 5");
+        assertTrue(5.0D * reach(sounds, "mjolnir_thunder") >= 2.0D * ReturningWeapon.FARTHEST, "it is sent with the volume 5");
     }
 
     @Test

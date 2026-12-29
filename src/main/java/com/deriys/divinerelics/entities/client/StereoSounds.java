@@ -37,7 +37,7 @@ public final class StereoSounds {
         if (sound.isRelative() || !isInTheWorld(sound.getLocation(), sound.getSource())) {
             return; // in the player's ears it has no place
         }
-        if (sound instanceof HeldSound) {
+        if (sound instanceof HeldSound || DistantSounds.isMeant(sound)) {
             follow(source(event.getChannel()));
         } else {
             place(source(event.getChannel()), sound.getSource());

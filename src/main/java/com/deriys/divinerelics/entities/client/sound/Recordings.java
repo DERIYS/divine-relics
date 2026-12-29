@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.sound;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +31,11 @@ public final class Recordings {
     /** Whether there is a recording made for this event. */
     public static boolean has(SoundEvent event) {
         return weight(event.getLocation()) >= WEIGHT;
+    }
+
+    /** Whether this is a recording made for its event, and nothing that stands in for one. */
+    public static boolean isOne(Sound sound) {
+        return sound.getWeight() >= WEIGHT;
     }
 
     /** Whether there is nothing to be heard at this event yet, not even something that stands in. */
