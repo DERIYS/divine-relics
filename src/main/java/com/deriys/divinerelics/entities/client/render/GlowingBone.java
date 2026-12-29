@@ -24,7 +24,7 @@ import java.util.List;
  * turned within its bone, is worked out once in {@link #find}, and drawing creates no objects for faces or corners.
  */
 record GlowingBone(GeoBone bone, List<CubeFace> faces, List<GlowingBone> children) {
-    /** So many blocks in front of the body a glow lies that shines on every side. On tilted cubes the two round differently, and the body would show in stripes. */
+    /** So many blocks in front of the body a glow lies that shines on every side, so that nothing of the body shows through. */
     private static final float IN_FRONT = 0.002F;
 
     /** The glowing parts of {@code bones}, leaving out every bone and face where nothing glows in any frame. */
