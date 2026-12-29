@@ -66,6 +66,8 @@ public final class ThorDefeat {
     private static final int LONGEST_FALL = 100;
     /** Whoever comes so many ticks later sees the rest of it, but does not hear his voice: a recording can only begin at its beginning. */
     private static final int LATE = 10;
+    /** Whom a client has known for longer than this has not just come into view. He himself and what the server knows about him come one after the other. */
+    private static final int KNOWN = 5;
     /** So many ticks before his movement his voice begins: what the game plays is heard 0.05 to 0.06 seconds later (measured in the game), and he has to move with what is heard. */
     private static final int VOICE_AHEAD = 1;
     /** That is why everything is seen so many ticks after the server has said how it begins. The server waits as long, or his things would lie there before he jumps off. */
@@ -310,7 +312,7 @@ public final class ThorDefeat {
         }
         int late = (int) this.thor.level.getGameTime() - tag.getInt("Start");
         // Whoever has seen him before hears of it at once. If that seems late, it is only because the server has been slow, and the time of the world here has run ahead of it.
-        this.isSeenFromTheBeginning = this.thor.tickCount > 0 || late <= LATE;
+        this.isSeenFromTheBeginning = this.thor.tickCount > KNOWN || late <= LATE;
         // His voice begins in the next tick. From then on nothing counts but his age here: the time of the world jumps now and then.
         this.startAge = this.thor.tickCount + (!this.isSeenFromTheBeginning ? SEEN_LATER - late : SEEN_LATER + (next == Way.LANDED ? LANDS_LATER : 0));
         if (!this.isOn()) {
