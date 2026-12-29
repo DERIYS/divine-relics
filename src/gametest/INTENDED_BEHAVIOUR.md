@@ -385,6 +385,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 ## Running smoothly (RS)
 
 - **RS-1** Draugr, Hel Walkers, the Huldra Brothers, Thor and the mini bosses look and move exactly as their models and animations say, however quickly they are drawn. *(Decision)*
+- **RS-2** How long an animation is does not matter: for every bone only the key of the moment is looked at, not all of those before it. *(Decision)*
 - **RS-3** What is over leaves nothing behind in the memory: no picture of ice that has melted, and no world that the player has left. *(Decision)*
 
 ## Showroom (SH)
