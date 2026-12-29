@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The space that a weapon has gone through in the last tick, while the boss that holds it moved on as well. A fast one covers several blocks in a tick, so its place at one moment says little.
+ * The space that a weapon goes through in one tick, while the boss that holds it moves on as well. A fast one covers several blocks in a tick, so its place at one moment says little.
  */
 public final class BossSweep {
     /** It is looked at so many times in a tick, and at so many places along the weapon. */
@@ -24,7 +24,7 @@ public final class BossSweep {
     }
 
     /**
-     * Of the tick that is just over. To be asked for in {@link MiniBoss#during}, where the boss has gone on already.
+     * Of the tick that begins now, and that the clients show next. To be asked for in {@link MiniBoss#during}, where the boss has gone on already.
      *
      * @param tick   the tick that {@code during} was given
      * @param radius how thick the weapon is

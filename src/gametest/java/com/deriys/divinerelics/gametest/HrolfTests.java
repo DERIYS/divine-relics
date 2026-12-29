@@ -175,10 +175,10 @@ public class HrolfTests {
     }
 
     /**
-     * WHAT: As long as he is smoke nobody can push him or put an effect on him.
-     * WHY: KH-2.
+     * WHAT: As long as he is smoke nobody can push him, put an effect on him or bring him down with a parry.
+     * WHY: KH-2, GB-5.
      * HOW: He goes up in smoke. Right before it a strong push moves him. In the middle of it the same push changes nothing about how he moves, and neither slowness nor a stun gets hold of him. When he
-     * has taken shape again slowness does.
+     * has taken shape again slowness does. The parry of something he has thrown before does not bring him out of the smoke either.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
     public static void hrolfSmoke_cannotBePushedOrStunned(GameTestHelper helper) {
@@ -190,7 +190,9 @@ public class HrolfTests {
             arena.expect(!isPushed(hrolf), "he was pushed while he was smoke");
             arena.expect(!hrolf.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200)) && !hrolf.addEffect(new MobEffectInstance(DREffects.ZAPPED.get(), 200)), "an effect got hold of him while he was smoke");
             arena.expect(hrolf.getActiveEffects().isEmpty(), "he has an effect that he got while he was smoke");
+            hrolf.whenParried();
         });
+        arena.after(18, () -> arena.expect(hrolf.getMove() == HrolfMoves.SMOKE_FALL, "a parry brought him out of the smoke, he does " + hrolf.getMove()));
         arena.after(29, () -> {
             arena.expect(hrolf.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200)), "no effect gets hold of him when he has taken shape again");
             arena.succeed();

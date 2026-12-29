@@ -504,6 +504,7 @@ public class Dreki extends MiniBoss {
                 this.grip.letGo(); // nobody ever stays in its jaws
             }
             this.grip.hold();
+            this.isFirstStorm &= this.isDoing(DrekiMoves.DISCHARGE.getName()); // or the very beginning of the next storm could not be stopped
             if (this.isAlive() && this.getTarget() == null) {
                 this.hunt.rest();
             } else if (this.isAlive() && this.isCharged() && !this.stormed && this.isIntroduced() && this.isFree()) {
@@ -667,11 +668,13 @@ public class Dreki extends MiniBoss {
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Stormed", this.stormed);
+        tag.putBoolean("FirstStorm", this.isFirstStorm);
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.stormed = tag.getBoolean("Stormed");
+        this.isFirstStorm = tag.getBoolean("FirstStorm");
     }
 }

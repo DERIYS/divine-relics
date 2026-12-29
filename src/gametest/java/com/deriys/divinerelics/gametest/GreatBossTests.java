@@ -256,6 +256,36 @@ public class GreatBossTests {
     }
 
     /**
+     * WHAT: A weapon hurts somebody when one has seen it reach them, and not before: at the end of the tick in which it goes through them.
+     * WHY: GB-4.
+     * HOW: Sigrun lunges past a husk, and her body strikes whoever it meets. In the tick in which it goes through the husk that one is still unhurt, and a tick later it is not.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void greatBossBlow_hurtsWhenOneHasSeenIt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()), 0.8D);
+        Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -8);
+        Husk husk = arena.dummy(-1.0, 0, -1, 500);
+        boss.begin(SigrunMoves.LUNGE, arena.dummy(0, 0, 7, 500));
+        boolean[] met = new boolean[1];
+        for (int i = 6; i < SigrunMoves.LUNGE.getHit(0); i++) {
+            arena.after(i, () -> {
+                BossSweep sweep = BossSweep.of(boss, body, SigrunMoves.LUNGE, boss.getMoveTick() - 1, 0.8D, Place.WAIST, Place.WAIST);
+                if (met[0] || !sweep.touches(husk.getBoundingBox())) {
+                    return;
+                }
+                met[0] = true;
+                BossBlow.of(boss, 5.0D).through(sweep);
+                arena.expectNear(husk.getHealth(), 500.0D, 0.01D, "health of the husk before one has seen the blow");
+                arena.after(1, () -> {
+                    arena.expect(husk.getHealth() < 500.0F, "the husk was not hurt a tick later either");
+                    arena.succeed();
+                });
+            });
+        }
+    }
+
+    /**
      * WHAT: A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more.
      * WHY: GB-2.
      * HOW: Husks stand before Hrolf in his whirl, his leaping punch and his mace clap. Two ticks before the first blow each is moved two blocks aside. At the blow he has to look at where it was.
