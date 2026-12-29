@@ -71,9 +71,9 @@ final class SigrunPressed {
         }
     }
 
-    /** Nothing gets through them from the front. Sometimes their burst is only the beginning. */
+    /** Nothing gets through them from the front. Sometimes their burst is only the beginning, but only if she is after this one anyway: a streak goes for her target. */
     private void closeWings(LivingEntity striker) {
-        if (this.sigrun.getRandom().nextDouble() < MiniBossSettings.STREAKS.get()) {
+        if (striker == this.sigrun.getTarget() && this.sigrun.getRandom().nextDouble() < MiniBossSettings.STREAKS.get()) {
             this.sigrun.begin(SigrunMoves.DOORS, striker);
         } else {
             this.sigrun.begin(SigrunMoves.GUARD, striker);

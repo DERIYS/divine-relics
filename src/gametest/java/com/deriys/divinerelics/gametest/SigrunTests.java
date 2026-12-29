@@ -695,19 +695,25 @@ public class SigrunTests {
     /**
      * WHAT: She closes her wings towards whoever strikes her, also when she is after somebody else.
      * WHY: SG-13.
-     * HOW: Her enemy stands ten blocks before her, and another player strikes her three times from her right side. When the wings are closed she has to face that one, and the burst has to hurt that one and
-     * not her enemy.
+     * HOW: Her enemy stands ten blocks before her, and another player strikes her three times from behind. As soon as her wings are closed one more blow of that one may not hurt her. At the end she has
+     * to face them, and the burst has to hurt them and not her enemy.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
     public static void sigrunShield_closesTowardsWhoeverStrikes(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         TestPlayer enemy = strong(arena, "Enemy", 0, 10);
-        TestPlayer strikes = strong(arena, "Strikes", -3, 0);
+        TestPlayer strikes = strong(arena, "Strikes", 0, -3);
         Sigrun sigrun = sigrun(arena, 0, 0);
         sigrun.setTarget(enemy);
         for (int i = 0; i < 3; i++) {
             arena.after(1 + 11 * i, () -> sigrun.hurt(DamageSource.playerAttack(strikes), 5.0F));
         }
+        arena.when(() -> sigrun.getMove() == SigrunMoves.GUARD && sigrun.getMoveTick() == 8, () -> {
+            float health = sigrun.getHealth();
+            sigrun.invulnerableTime = 0;
+            sigrun.hurt(DamageSource.playerAttack(strikes), 5.0F);
+            arena.expectNear(sigrun.getHealth(), health, 0.01D, "her health when whoever has struck her from behind strikes her closed wings");
+        });
         arena.when(() -> sigrun.getMove() == SigrunMoves.GUARD && sigrun.getMoveTick() == 42, () -> {
             Vec3 way = strikes.position().subtract(sigrun.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
             arena.expect(way.dot(sigrun.getLookAngle().multiply(1.0D, 0.0D, 1.0D).normalize()) > 0.9D, "she does not face whoever has struck her");

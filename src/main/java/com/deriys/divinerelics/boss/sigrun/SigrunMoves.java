@@ -47,8 +47,8 @@ public final class SigrunMoves {
     public static final BossMove FLASH = move("flash", 3.4D, 2.5D, 12.0D).hits(2.27D).weight(2).cooldown(16.0D).freeFrom(3.06D).red().warns(BossWarning.Kind.RED, 0.56D).turns(new double[]{0.15D, 1.0D}, new double[]{1.20D, 2.10D});
     public static final BossMove SCYTHE = move("scythe", 3.1D, 2.6D, 5.8D).hits(1.02D, 1.92D, 2.48D).weight(3).cooldown(8.0D).warns(BossWarning.Kind.YELLOW, 0.17D, 1.12D, 1.98D)
             .flies(BossFlight.of(0.78D, 1.02D, 2.6D), BossFlight.of(1.68D, 1.92D, 2.5D), BossFlight.of(2.26D, 2.48D, 2.35D));
-    /** Her answer to somebody who strikes her again and again. She never chooses it by itself. */
-    public static final BossMove GUARD = BossMove.of("guard", 2.7D).way(WAYS.of("guard")).hits(2.30D).cooldown(8.0D).freeFrom(2.52D).turns(new double[]{0.60D, 2.05D});
+    /** Her answer to somebody who strikes her again and again. She never chooses it by itself. While her wings close she turns to them, wherever they stand. */
+    public static final BossMove GUARD = BossMove.of("guard", 2.7D).way(WAYS.of("guard")).hits(2.30D).cooldown(8.0D).freeFrom(2.52D).turns(new double[]{0.0D, 0.25D}, new double[]{0.60D, 2.05D});
     /** Only within a streak: one beat of her wings away from her enemy, and the same movement towards them. */
     public static final BossMove DODGE = move("dodge", 0.75D, 0.0D, 12.0D).weight(0).freeFrom(0.60D);
     public static final BossMove DASH = move("dodge", 0.75D, 0.0D, 9.0D).weight(0).freeFrom(0.52D).flies(BossFlight.of(0.08D, 0.48D, 3.4D));

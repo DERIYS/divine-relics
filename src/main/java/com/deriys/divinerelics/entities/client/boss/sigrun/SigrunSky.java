@@ -212,8 +212,12 @@ final class SigrunSky {
             }
             if (at(tick, falls - 0.06D)) { // from her hand a thread of fire up into the sky, and there it breaks loose
                 double seed = some() * 90.0D;
+                Supplier<Vec3> begins = this.show.whileItLasts(this.show.on(hand));
                 RunicEffects.light(mark.blow() - tick, 0.0D, (canvas, age, part) -> {
-                    Vec3 from = this.show.of(hand);
+                    Vec3 from = begins.get();
+                    if (from == null) {
+                        return;
+                    }
                     Vec3 to = place.get().add(0.0D, 12.0D * (1.0D - part * part) + 0.5D, 0.0D);
                     ray(canvas, zigzag(from, from.lerp(to, Math.min(1.0D, part * 3.0D)), seed + Math.floor(age / 2.0D), 0.10D), 0.030D, 0.8D * (1.0D - part), Glow.BLAZE, 0.5D);
                 });
