@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.spear;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
@@ -52,8 +53,8 @@ import java.util.function.BiConsumer;
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
 public final class SpearClient {
-    /** From the player to the middle of the golden ring if there is no blow, in blocks. */
-    private static final double RING_AHEAD = 0.7D;
+    /** The middle of the golden ring if there is no blow, seen from the player's feet, in blocks. */
+    private static final Vec3 IN_FRONT = new Vec3(0.0D, 0.0D, 0.7D);
     private static final double RING_HEIGHT = 0.08D;
     private static final float LOUD = 2.0F;
     /** So far a server tells players about a sound of this volume. Nobody farther away than this has to do anything for it. */
@@ -81,7 +82,7 @@ public final class SpearClient {
         if (isSpear(player.getMainHandItem())) {
             STRIKES.put(player, new Striking(new WeakReference<>(player), new SpearStrike()));
         } else {
-            showLanding(player, Vec3.directionFromRotation(0.0F, player.getYRot()).scale(RING_AHEAD));
+            showLanding(player, StuckSpear.bodyToWorld(IN_FRONT, player.position(), player.getYHeadRot()));
         }
     }
 
@@ -102,16 +103,16 @@ public final class SpearClient {
             player.yBodyRot = Mth.rotLerp(0.5F, player.yBodyRot, player.getYHeadRot());
         }
         if (strike.tick(player.swinging && player.swingTime == 0 && isSwinging(player))) {
-            showLanding(player, SpearStrike.spot(player.yBodyRot, player.getMainArm() == HumanoidArm.LEFT));
+            showLanding(player, SpearStrike.landing(player));
         }
         if (strike.isOver()) {
             STRIKES.remove(player);
         }
     }
 
-    /** Everything that can be seen and heard when the spear hits the ground, {@code spot} away from the player's feet. */
-    private static void showLanding(Player player, Vec3 spot) {
-        Vec3 place = player.position().add(spot).add(0.0D, RING_HEIGHT, 0.0D);
+    /** Everything that can be seen and heard when the spear hits the ground. */
+    private static void showLanding(Player player, Vec3 ground) {
+        Vec3 place = ground.add(0.0D, RING_HEIGHT, 0.0D);
         SpearBlast.strike((ClientLevel) player.level, place);
         if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().closerThan(place, HEARD)) {
             player.level.playLocalSound(place.x, place.y, place.z, DRSounds.DRAUPNIR_SPEAR_EXPLOSION_HIT.get(), SoundSource.PLAYERS, LOUD, DraupnirSpear.getRandomPitch(), false);

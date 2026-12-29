@@ -2,21 +2,27 @@ package com.deriys.divinerelics.entities.client.spear;
 
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mockito;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -58,6 +64,12 @@ class SpearPoseTest {
         }
     }
 
+    @BeforeAll
+    static void startMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     // ---------------------------------------------------------------- the game's part
 
     private static PlayerModel<LivingEntity> model() {
@@ -93,13 +105,17 @@ class SpearPoseTest {
 
     // ---------------------------------------------------------------- our part
 
-    private static SpearPose pose(Doing doing, HumanoidArm arm, double lookDown) {
-        return new SpearPose(arm, false, IN_HAND.get(arm), Turn.x(lookDown), OptionalDouble.of(ground(doing)));
+    private static SpearPose pose(Doing doing, HumanoidArm arm, Turn aim) {
+        return new SpearPose(arm, false, IN_HAND.get(arm), aim, OptionalDouble.of(ground(doing)));
     }
 
     private static Moment moment(Doing doing, HumanoidArm arm, double lookDown, SpearMove move, double time) {
+        return moment(doing, arm, Turn.x(lookDown), move, time);
+    }
+
+    private static Moment moment(Doing doing, HumanoidArm arm, Turn aim, SpearMove move, double time) {
         PlayerModel<LivingEntity> model = asInTheGame(doing, arm);
-        SpearHold hold = pose(doing, arm, lookDown).add(model, SpearHold.AS_THE_GAME, move, time, 1.0D);
+        SpearHold hold = pose(doing, arm, aim).add(model, SpearHold.AS_THE_GAME, move, time, 1.0D);
         return new Moment(model, hold.of(SpearPose.gameGrip(model, arm, IN_HAND.get(arm))));
     }
 
@@ -241,7 +257,7 @@ class SpearPoseTest {
 
     @Test
     void theLowerEndLandsOnTheGround() {
-        for (Doing doing : new Doing[]{Doing.STANDS, Doing.WALKS, Doing.SNEAKS}) {
+        for (Doing doing : Doing.values()) {
             for (HumanoidArm arm : HumanoidArm.values()) {
                 double lifted = moment(doing, arm, 0.0D, SpearMove.GROUND_STRIKE, 1.7D).at(-SpearPose.LOWER_END).y - ground(doing);
                 assertTrue(lifted > 0.25D, doing + ": before the blow it is only " + lifted + " above the ground");
@@ -249,28 +265,55 @@ class SpearPoseTest {
                     Moment standing = moment(doing, arm, 0.0D, SpearMove.GROUND_STRIKE, time);
                     Vec3 end = standing.at(-SpearPose.LOWER_END);
                     assertEquals(ground(doing), end.y, 0.06D, doing + ": the lower end is not on the ground at " + time);
-                    double beside = end.multiply(1.0D, 0.0D, 1.0D).distanceTo(SpearStrike.spot(0.0F, arm == HumanoidArm.LEFT));
-                    assertTrue(beside < 0.05D, doing + ": it stands " + beside + " blocks beside the middle of the ring at " + time);
+                    assertRingUnder(end, player(arm, 0.0F, 0.0F), 0.05D, doing + " at " + time);
                     assertTrue(standing.spear.way().y > 0.98D, doing + ": it does not stand upright");
                 }
             }
         }
     }
 
-    /** Ring and sound are in the world, where the player may be turned anywhere. */
+    /** Somebody at the origin, whose head and body are turned to these angles. */
+    private static Player player(HumanoidArm mainArm, float head, float body) {
+        Player player = Mockito.mock(Player.class);
+        Mockito.when(player.getMainArm()).thenReturn(mainArm);
+        Mockito.when(player.position()).thenReturn(Vec3.ZERO);
+        Mockito.when(player.getYHeadRot()).thenReturn(head);
+        player.yBodyRot = body;
+        return player;
+    }
+
+    private static void assertRingUnder(Vec3 lowerEnd, Player player, double most, String when) {
+        double beside = lowerEnd.multiply(1.0D, 0.0D, 1.0D).distanceTo(SpearStrike.landing(player));
+        assertTrue(beside < most, when + ": the ring starts " + beside + " blocks beside the spear");
+    }
+
+    /** The game draws a rider turned like the mount, which goes where they look. Their own body stays up to 50 degrees behind and is not what anybody sees. */
     @Test
-    void theRingTurnsWithThePlayer() {
-        for (boolean leftHanded : new boolean[]{false, true}) {
-            Vec3 toTheSouth = SpearStrike.spot(0.0F, leftHanded);
-            Vec3 toTheWest = SpearStrike.spot(90.0F, leftHanded);
-            assertTrue(leftHanded ? toTheSouth.x > 0.3D : toTheSouth.x < -0.3D, "the ring is not at the side of the spear");
-            assertEquals(0.0D, new Vec3(-toTheSouth.z, 0.0D, toTheSouth.x).distanceTo(toTheWest), NOTHING);
+    void theRingIsUnderTheSpearOfARider() {
+        for (HumanoidArm arm : HumanoidArm.values()) {
+            Vec3 end = moment(Doing.RIDES, arm, 0.0D, SpearMove.GROUND_STRIKE, SpearMove.LANDS).at(-SpearPose.LOWER_END);
+            for (float look : new float[]{-130.0F, 0.0F, 70.0F}) {
+                for (float behind : new float[]{-50.0F, 50.0F}) {
+                    assertRingUnder(StuckSpear.bodyToWorld(end, Vec3.ZERO, look), player(arm, look, look + behind), 0.05D, "looks to " + look);
+                }
+            }
+        }
+    }
+
+    /** Whoever goes sideways has the head turned a little against the body. The arm points where the head looks, only the shoulder stays behind. */
+    @Test
+    void theRingIsUnderTheSpearWhenTheHeadIsTurned() {
+        for (HumanoidArm arm : HumanoidArm.values()) {
+            for (float look : new float[]{-20.0F, 20.0F}) {
+                Vec3 end = moment(Doing.STANDS, arm, Turn.y(-look), SpearMove.GROUND_STRIKE, SpearMove.LANDS).at(-SpearPose.LOWER_END);
+                assertRingUnder(end, player(arm, look, 0.0F), 0.16D, "looks to " + look);
+            }
         }
     }
 
     /** The spear stays at the side where it is held: it used to come to the middle of the picture for the blow. */
     @Test
-    void theBlowGoesStraightDown() {
+    void theBlowNeverGoesSideways() {
         double beside = restInOwnView().place().x;
         for (double time = 0.0D; time <= SpearMove.GROUND_STRIKE.length; time += PART) {
             WeaponGrip own = inOwnView(SpearMove.GROUND_STRIKE, time);
@@ -354,7 +397,7 @@ class SpearPoseTest {
                 WeaponGrip rest = restInOwnView(lowered);
                 WeaponGrip own = rest;
                 for (SpearStrike.Part part : parts) {
-                    hold = pose(doing, HumanoidArm.RIGHT, 0.0D).add(model, hold, part.move(), part.time(), part.weight());
+                    hold = pose(doing, HumanoidArm.RIGHT, Turn.NONE).add(model, hold, part.move(), part.time(), part.weight());
                     own = SpearPose.inOwnView(rest, own, part.move(), part.time(), part.weight(), lowered, false);
                 }
                 Moment now = new Moment(model, hold.of(SpearPose.gameGrip(model, HumanoidArm.RIGHT, IN_HAND.get(HumanoidArm.RIGHT))));
