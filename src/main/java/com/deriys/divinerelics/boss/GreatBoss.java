@@ -35,6 +35,8 @@ import java.util.function.Predicate;
 public abstract class GreatBoss extends MiniBoss {
     /** At most so many degrees it turns in a tick: 540 in a second. Whoever gets behind it faster than that has earned it. */
     private static final float FASTEST_TURN = 27.0F;
+    /** How wide a player is, for ranges from body to body. */
+    private static final double A_PLAYER = 0.6D;
     /** At most so many blocks it flies in a tick over the ground: 28 in a second. */
     private static final double FASTEST_FLIGHT = 1.4D;
     /** It counts on its enemy to walk on, but not farther than that. */
@@ -42,6 +44,9 @@ public abstract class GreatBoss extends MiniBoss {
     /** It flies to somebody who stands so much higher or lower. */
     private static final double CLIMBS = 3.0D;
     private static final double SINKS = 6.0D;
+    /** So many ticks before a blow it does not turn any more: a late step aside gets one out of it. */
+    private static final int LAST_WORD = 3;
+    private static final int SHORTEST_TURN = 5;
     /** From this height on it is in the air. */
     private static final double ALOFT = 0.01D;
 
@@ -55,6 +60,9 @@ public abstract class GreatBoss extends MiniBoss {
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(GreatBoss.class, EntityDataSerializers.BYTE);
 
     private final EnemyMotion enemyMotion = new EnemyMotion();
+    /** Server: the flight that is on, or was the last one of this move. */
+    @Nullable
+    private BossFlight flight;
     /** Server: whom each blow of the current move has struck already. */
     private final Map<Integer, Set<UUID>> struck = new HashMap<>();
 
@@ -82,13 +90,25 @@ public abstract class GreatBoss extends MiniBoss {
             return;
         }
         for (int[] turn : move.getTurns()) {
-            this.turnSoftly(target.position(), turn[0], turn[1], tick);
+            int until = this.lastTurn(move, turn[1]);
+            this.turnSoftly(target.position(), Math.min(turn[0], until - SHORTEST_TURN), until, tick);
         }
         for (BossFlight flight : move.getFlights()) {
-            Vec3 goal = this.isMarked(move, flight) ? this.getMark() : target.position();
+            Vec3 goal = this.isMarked(move, flight, tick) ? this.getMark() : target.position();
             this.turnSoftly(goal, flight.looks(), flight.turnedAt(), tick);
+            this.turnSoftly(goal, flight.turnedAt(), flight.lock(), tick);
         }
         this.hasImpulse |= move.isCarried(); // see MiniBoss
+    }
+
+    /** A turn that would go on until a blow ends right before it: from then on it does not follow anybody any more. */
+    private int lastTurn(BossMove move, int until) {
+        for (int hit = 0; hit < move.getHits(); hit++) {
+            if (until > move.getHit(hit) - LAST_WORD && until <= move.getHit(hit)) {
+                return move.getHit(hit) - LAST_WORD;
+            }
+        }
+        return until;
     }
 
     /** It turns so that it faces the place at {@code to}: softly at both ends, whatever is still missing. */
@@ -120,9 +140,9 @@ public abstract class GreatBoss extends MiniBoss {
         }
     }
 
-    /** Whether a flight ends at a marked place instead of at the enemy: then nobody has to fear that it follows them out of it. */
-    private boolean isMarked(BossMove move, BossFlight flight) {
-        return move.getMarks().stream().anyMatch(mark -> mark.blow() == flight.to());
+    /** Whether a flight ends at a marked place instead of at the enemy, so that it does not follow them out of it. As long as nobody sees the mark, it goes for the enemy. */
+    private boolean isMarked(BossMove move, BossFlight flight, int tick) {
+        return move.getMarks().stream().anyMatch(mark -> mark.blow() == flight.to() && tick >= mark.shown());
     }
 
     // ---------------------------------------------------------------- flying
@@ -152,27 +172,33 @@ public abstract class GreatBoss extends MiniBoss {
 
     /** Server: where this flight goes, as long as it may still change its mind. */
     private void setCourse(BossMove move, BossFlight flight, int tick) {
-        int name = this.nameOf(move, flight);
-        boolean begins = this.entityData.get(FLIGHT) != name;
+        boolean begins = this.flight != flight;
+        if (begins) {
+            this.flight = flight;
+            this.entityData.set(TAKE_OFF, this.position());
+        }
+        this.entityData.set(FLIGHT, this.nameOf(move, flight));
         if (!begins && tick >= flight.lock()) {
             return;
         }
-        if (begins) {
-            this.entityData.set(TAKE_OFF, this.position());
-            this.entityData.set(FLIGHT, name);
-        }
-        Vec3 from = this.entityData.get(TAKE_OFF);
-        LivingEntity target = this.getMoveTarget();
-        Vec3 goal = this.isMarked(move, flight) ? this.getMark() : target == null ? null : this.enemyMotion.placeIn(target, flight.to() - tick, EXPECTS);
         double most = FASTEST_FLIGHT * (flight.to() - flight.from());
-        if (goal == null) {
-            this.entityData.set(COURSE, new Vec3(this.getYRot(), Math.min(most, move.ahead(flight.to()) - move.ahead(flight.from())), 0.0D));
+        LivingEntity target = this.getMoveTarget();
+        if (target != null && target.isRemoved()) {
+            target = null;
+        }
+        if (target == null && !this.isMarked(move, flight, tick)) {
+            if (begins) { // with nobody there it goes as far as its animation; if they have only just gone, it flies on to where they were
+                this.entityData.set(COURSE, new Vec3(this.getYRot(), Math.min(most, move.ahead(flight.to()) - move.ahead(flight.from())), 0.0D));
+            }
             return;
         }
+        Vec3 goal = this.isMarked(move, flight, tick) ? this.getMark() : this.enemyMotion.placeIn(target, flight.meets() - tick, EXPECTS);
+        Vec3 from = this.entityData.get(TAKE_OFF);
         Vec3 way = goal.subtract(from);
         double ground = GroundSurface.nearest(this.level, goal.x, goal.z, goal.y, 1, 4);
         double rise = Mth.clamp((Double.isInfinite(ground) ? goal.y : ground) - (from.y - move.up(flight.from())), -SINKS, CLIMBS);
-        this.entityData.set(COURSE, new Vec3(Math.toDegrees(Math.atan2(-way.x, way.z)), Math.min(most, way.horizontalDistance() - flight.stop()), rise));
+        double farthest = move.getFarthest() < 0.0D ? most : Math.min(most, move.getFarthest() + (this.getBbWidth() + A_PLAYER) / 2.0D - flight.stop());
+        this.entityData.set(COURSE, new Vec3(Math.toDegrees(Math.atan2(-way.x, way.z)), Math.min(farthest, way.horizontalDistance() - flight.stop()), rise));
     }
 
     /** Whether its animation has it in the air now. Nothing pulls it down then. */
@@ -200,6 +226,7 @@ public abstract class GreatBoss extends MiniBoss {
     @Override
     protected void whenBegun(BossMove move) {
         this.struck.clear();
+        this.flight = null;
     }
 
     /** For a blow that goes on for a while: everybody is struck by it once. */
@@ -248,11 +275,18 @@ public abstract class GreatBoss extends MiniBoss {
     public void addAdditionalSaveData(@NotNull CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Phase", this.getPhase());
+        if (!super.isNoGravity()) { // the game has written down that nothing pulls it down right now, and would believe it for ever
+            tag.remove("NoGravity");
+        }
     }
 
     @Override
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.setPhase(tag.getInt("Phase"));
+        BossMove move = this.getMove();
+        if (move != null && (!move.getFlights().isEmpty() || !move.getMarks().isEmpty())) { // where to, and at whom, is forgotten: it comes down and begins something else
+            this.breakOff();
+        }
     }
 }

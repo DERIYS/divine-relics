@@ -362,6 +362,13 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.updateControlFlags();
     }
 
+    /** Whatever it was doing is over, without the rest of it. */
+    protected final void breakOff() {
+        this.progress.resume(-1);
+        this.entityData.set(MOVE, (byte) 0);
+        this.updateControlFlags();
+    }
+
     protected final void turnTo(Vec3 place, float degrees) {
         double x = place.x - this.getX();
         double z = place.z - this.getZ();

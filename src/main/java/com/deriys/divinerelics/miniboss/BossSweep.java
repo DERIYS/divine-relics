@@ -15,13 +15,11 @@ public final class BossSweep {
     private static final int MOMENTS = 5;
     private static final int ALONG = 4;
 
-    private final MiniBoss boss;
     /** For every moment some places along the weapon. */
     private final List<Vec3[]> lines = new ArrayList<>();
     private final double radius;
 
-    private BossSweep(MiniBoss boss, double radius) {
-        this.boss = boss;
+    private BossSweep(double radius) {
         this.radius = radius;
     }
 
@@ -33,7 +31,7 @@ public final class BossSweep {
      * @param from   where it begins, and {@code to} where it ends
      */
     public static <P extends BossBody.Place> BossSweep of(MiniBoss boss, BossBody<P> body, BossMove move, int tick, double radius, P from, P to) {
-        BossSweep sweep = new BossSweep(boss, radius);
+        BossSweep sweep = new BossSweep(radius);
         for (int i = 0; i < MOMENTS; i++) {
             double part = (double) i / (MOMENTS - 1);
             Vec3 place = new Vec3(Mth.lerp(part, boss.xo, boss.getX()), Mth.lerp(part, boss.yo, boss.getY()), Mth.lerp(part, boss.zo, boss.getZ()));
@@ -73,14 +71,14 @@ public final class BossSweep {
         return false;
     }
 
-    /** Nobody farther away than that from the middle of the boss can be touched. */
-    double reach() {
-        double farthest = 0.0D;
+    /** Nobody outside of this can be touched. */
+    AABB bounds() {
+        AABB all = new AABB(this.lines.get(0)[0], this.lines.get(0)[0]);
         for (Vec3[] line : this.lines) {
             for (Vec3 place : line) {
-                farthest = Math.max(farthest, place.subtract(this.boss.position()).horizontalDistance());
+                all = all.minmax(new AABB(place, place));
             }
         }
-        return farthest + this.radius;
+        return all.inflate(this.radius);
     }
 }

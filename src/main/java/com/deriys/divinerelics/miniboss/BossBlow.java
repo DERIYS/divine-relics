@@ -171,7 +171,7 @@ public final class BossBlow {
 
     /** Everybody whom the weapon has gone through in the last tick. */
     public List<LivingEntity> through(BossSweep sweep) {
-        return this.strike(this.around(this.boss.position(), sweep.reach(), victim -> sweep.touches(victim.getBoundingBox())), null);
+        return this.strike(this.boss.level.getEntitiesOfClass(LivingEntity.class, sweep.bounds(), victim -> this.canStrike(victim) && sweep.touches(victim.getBoundingBox()) && this.whom.test(victim)), null);
     }
 
     /** Only this one, if it can be struck at all. */

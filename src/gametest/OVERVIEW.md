@@ -25,7 +25,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
-| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 6 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 12 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -567,6 +567,12 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossMark_staysWhereTheBlowFalls` | A place that is marked follows the enemy at first and then stays. The blow falls there, and nowhere else, however fast they run. | GB-3 |
 | ✔ | `greatBoss_turnsBeforeEveryBlow` | Before every single blow of a series it turns again towards where its enemy is by then. | GB-2 |
 | ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
+| ✔ | `greatBoss_doesNotFollowALateStepAside` | A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more. | GB-2 |
+| ✔ | `greatBoss_forgetsTheOldMark` | Before the red ring appears it turns towards its enemy, and not towards the place that the last blow has hit. | GB-2, GB-3 |
+| ✔ | `greatBossFlight_hasAnEnd` | It does not fly farther than an attack reaches, and when its enemy is suddenly gone it flies on to where they were. | GB-1 |
+| ✔ | `greatBossFlight_stopsAtAWall` | It does not fly through walls. | GB-1, MB-7 |
+| ✔ | `greatBoss_comesDownAfterAReload` | When it is saved in the middle of a flight, it comes down after loading and goes on fighting. Nothing keeps it in the air. | GB-1, MB-9 |
+| ✔ | `greatBossBlow_doesNotReachThroughWalls` | A blow that goes where the weapon goes hurts whoever it touches, but nobody behind a wall. | GB-4, MB-7 |
 
 ## Thor: his defeat
 

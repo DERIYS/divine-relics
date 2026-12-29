@@ -8,8 +8,9 @@ package com.deriys.divinerelics.miniboss;
  * @param stop  so many blocks before its enemy, from middle to middle
  * @param looks from this tick on it turns towards them
  * @param lock  until then it still follows them. A late step aside gets one out of its way
+ * @param meets it counts on where they will be at this tick if they walk on: usually when it is there, but the blow may come later
  */
-public record BossFlight(int from, int to, double stop, int looks, int lock) {
+public record BossFlight(int from, int to, double stop, int looks, int lock, int meets) {
     /** So long before it arrives it does not change its way any more. */
     private static final double LAST_WORD = 0.15D;
     /** One that takes less time than that is aimed before it begins. */
@@ -20,14 +21,18 @@ public record BossFlight(int from, int to, double stop, int looks, int lock) {
     /** @param from seconds, like all times of a move */
     public static BossFlight of(double from, double to, double stop) {
         int start = BossMove.ticks(from);
-        return new BossFlight(start, BossMove.ticks(to), stop, BossMove.ticks(from - 0.25D), to - from < SHORT ? start : BossMove.ticks(to - LAST_WORD));
+        return new BossFlight(start, BossMove.ticks(to), stop, BossMove.ticks(from - 0.25D), to - from < SHORT ? start : BossMove.ticks(to - LAST_WORD), BossMove.ticks(to));
+    }
+
+    public BossFlight meets(double seconds) {
+        return new BossFlight(this.from, this.to, this.stop, this.looks, this.lock, BossMove.ticks(seconds));
     }
 
     public BossFlight looksFrom(double seconds) {
-        return new BossFlight(this.from, this.to, this.stop, BossMove.ticks(seconds), this.lock);
+        return new BossFlight(this.from, this.to, this.stop, BossMove.ticks(seconds), this.lock, this.meets);
     }
 
-    /** When it has turned towards its enemy. */
+    /** When it has turned towards its enemy. From then on it only follows them. */
     public int turnedAt() {
         return this.from + Math.max(1, (int) Math.round(TURNED * (this.to - this.from)));
     }

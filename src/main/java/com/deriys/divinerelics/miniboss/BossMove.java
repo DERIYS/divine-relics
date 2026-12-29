@@ -242,6 +242,11 @@ public final class BossMove {
         return this.hits.length == 0 ? still : Math.min(still, this.hits[0]);
     }
 
+    /** How many blows it has. */
+    public int getHits() {
+        return this.hits.length;
+    }
+
     /** The tick of a blow. */
     public int getHit(int number) {
         return this.hits[number];

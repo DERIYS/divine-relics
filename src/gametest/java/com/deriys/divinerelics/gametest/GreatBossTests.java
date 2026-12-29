@@ -9,13 +9,16 @@ import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossBody;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSweep;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Blocks;
@@ -25,6 +28,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.UUID;
 
 /** What Sigrun and King Hrolf have in common, besides what they share with the mini bosses. */
 @GameTestHolder("divinerelics")
@@ -125,8 +129,8 @@ public class GreatBossTests {
         TestPlayer viewer = arena.player("Viewer", 12, 0, 0);
         Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -9);
         Husk husk = arena.dummy(-2, 0, 1, 500);
-        arena.when(() -> ClientCopy.of(viewer, boss) != null, () -> onAScreen(arena, ClientCopy.of(viewer, boss), boss, husk, SigrunMoves.LUNGE, () -> onAScreen(arena, ClientCopy.of(viewer, boss), boss, husk,
-                SigrunMoves.PLUNGE, arena::succeed)));
+        arena.after(10, () -> arena.when(() -> ClientCopy.of(viewer, boss) != null, () -> onAScreen(arena, ClientCopy.of(viewer, boss), boss, husk, SigrunMoves.LUNGE, // not at once, see MiniBossTests
+                () -> onAScreen(arena, ClientCopy.of(viewer, boss), boss, husk, SigrunMoves.PLUNGE, arena::succeed))));
     }
 
     private static void onAScreen(Arena arena, ClientCopy<Sigrun> screen, Sigrun boss, Husk husk, BossMove move, Runnable then) {
@@ -193,7 +197,7 @@ public class GreatBossTests {
     /**
      * WHAT: Before every single blow of a series it turns again towards where its enemy is by then.
      * WHY: GB-2.
-     * HOW: A husk walks round Hrolf as fast as a player while he whirls his maul, which strikes three times. At each blow he may look past it by no more than twenty degrees.
+     * HOW: A husk walks round Hrolf as fast as a player while he whirls his maul, which strikes three times. At each blow he may look past it by no more than 25 degrees: in the last three ticks he does not follow it any more.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
     public static void greatBoss_turnsBeforeEveryBlow(GameTestHelper helper) {
@@ -207,7 +211,7 @@ public class GreatBossTests {
             arena.after(i, () -> {
                 if (whirl.hitsAt(tick - 1)) {
                     double past = past(boss, husk);
-                    arena.expect(past < 20.0D, "at blow " + whirl.hitNumber(tick - 1) + " he looks " + past + " degrees past the husk that walks round him");
+                    arena.expect(past < 25.0D, "at blow " + whirl.hitNumber(tick - 1) + " he looks " + past + " degrees past the husk that walks round him");
                 }
                 Vec3 out = husk.position().subtract(boss.position()).multiply(1.0D, 0.0D, 1.0D);
                 Vec3 along = new Vec3(-out.z, 0.0D, out.x).normalize().scale(4.3D / 20.0D);
@@ -227,7 +231,7 @@ public class GreatBossTests {
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
     public static void greatBossBlow_strikesWhatTheWeaponGoesThrough(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        BossBody<Head> body = new BossBody<>("sigrun", List.of(Head.values()));
+        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()));
         Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -8);
         BossMove lunge = SigrunMoves.LUNGE;
         boss.begin(lunge, arena.dummy(0, 0, 7, 500));
@@ -237,9 +241,9 @@ public class GreatBossTests {
             arena.after(i, () -> {
                 Vec3 before = new Vec3(boss.xo, boss.yo, boss.zo);
                 Vec3 step = boss.position().subtract(before);
-                Vec3 at = body.at(Head.HEAD, lunge.getName(), boss.getMoveTick() - 0.5D);
+                Vec3 at = body.at(Place.HEAD, lunge.getName(), boss.getMoveTick() - 0.5D);
                 Vec3 middle = before.add(step.scale(0.5D)).add(-at.x, at.y, at.z); // she looks south: her right is west
-                BossSweep sweep = BossSweep.of(boss, body, lunge, boss.getMoveTick() - 1, 0.1D, Head.HEAD, Head.HEAD);
+                BossSweep sweep = BossSweep.of(boss, body, lunge, boss.getMoveTick() - 1, 0.1D, Place.HEAD, Place.HEAD);
                 fast[0] += step.length() > 0.9D ? 1 : 0;
                 arena.expect(sweep.touches(AABB.ofSize(middle, 0.3D, 0.3D, 0.3D)), "at tick " + tick + " her head flew through a box without touching it");
                 arena.expect(!sweep.touches(AABB.ofSize(middle.add(2.0D, 0.0D, 0.0D), 0.3D, 0.3D, 0.3D)), "at tick " + tick + " her head touched a box two blocks aside");
@@ -251,17 +255,198 @@ public class GreatBossTests {
         });
     }
 
-    private enum Head implements BossBody.Place {
-        HEAD;
+    /**
+     * WHAT: A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more.
+     * WHY: GB-2.
+     * HOW: Husks stand before Hrolf in his whirl, his leaping punch and his mace clap. Two ticks before the first blow each is moved two blocks aside. At the blow he has to look at where it was.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 120)
+    public static void greatBoss_doesNotFollowALateStepAside(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BossMove[] moves = {HrolfMoves.MAUL_SPIN, HrolfMoves.LEAP_FIST, HrolfMoves.MACE_CLAP};
+        for (int i = 0; i < moves.length; i++) {
+            BossMove move = moves[i];
+            double x = -12 + 12 * i;
+            Hrolf boss = MiniBossTests.still(arena, DREntityTypes.HROLF.get(), x, -4);
+            Husk husk = arena.dummy(x, 0, 1.5, 500);
+            boss.begin(move, husk);
+            int hit = move.getHit(0);
+            for (int tick = 1; tick <= hit; tick++) {
+                int now = tick;
+                arena.after(tick, () -> husk.setPos(arena.at(now < hit - 1 ? x : x + 2, 0, 1.5)));
+            }
+            arena.after(hit + 1, () -> arena.expect(Math.abs(Mth.wrapDegrees(boss.getYRot())) < 8.0D, "in his " + move + " he turned " + boss.getYRot() + " degrees after a husk that stepped aside at the last moment"));
+        }
+        arena.after(70, arena::succeed);
+    }
+
+    /**
+     * WHAT: Before the red ring appears it turns towards its enemy, and not towards the place that the last blow has hit.
+     * WHY: GB-2, GB-3.
+     * HOW: Sigrun has just plunged at a husk behind her when she plunges at another one in front of her. Until the ring appears she must not look farther past it than at the beginning.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void greatBoss_forgetsTheOldMark(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, 0);
+        BossMove plunge = SigrunMoves.PLUNGE;
+        boss.begin(plunge, arena.dummy(0, 0, -8, 500));
+        arena.after(plunge.getDuration() + 2, () -> {
+            Husk next = arena.dummy(0, 0, 2, 500);
+            boss.setYRot(20.0F);
+            boss.begin(plunge, next);
+            for (int i = 1; i <= plunge.getMarks().get(0).shown(); i++) {
+                arena.after(i, () -> arena.expect(past(boss, next) < 21.0D, "she turned " + past(boss, next) + " degrees away from the husk before the ring appeared"));
+            }
+            arena.after(plunge.getHit(0) + 2, arena::succeed);
+        });
+    }
+
+    /**
+     * WHAT: It does not fly farther than an attack reaches, and when its enemy is suddenly gone it flies on to where they were.
+     * WHY: GB-1.
+     * HOW: One husk is moved 28 blocks away when Sigrun has just taken off to lunge at it: she has to stop after as many blocks as her lunge reaches. Another one disappears in the middle of her way:
+     * she must not be jerked back, and has to end where it stood.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void greatBossFlight_hasAnEnd(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BossMove lunge = SigrunMoves.LUNGE;
+        double stop = lunge.getFlights().get(0).stop();
+        Sigrun far = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), -8, -14);
+        Husk runs = arena.dummy(-8, 0, -6, 500);
+        Sigrun lost = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 8, -14);
+        Husk gone = arena.dummy(8, 0, -1, 500);
+        far.begin(lunge, runs);
+        lost.begin(lunge, gone);
+        arena.after(8, () -> runs.setPos(arena.at(-8, 0, 14)));
+        arena.after(15, gone::discard);
+        double[] before = {-14.0D};
+        for (int i = 10; i <= lunge.getHit(0); i++) {
+            arena.after(i, () -> {
+                double z = arena.relative(lost.position()).z;
+                arena.expect(z >= before[0] - 0.01D, "she was jerked back " + (before[0] - z) + " blocks when her enemy was gone");
+                before[0] = z;
+            });
+        }
+        arena.after(lunge.getHit(0), () -> {
+            double flown = arena.relative(far.position()).z + 14.0D;
+            arena.expect(flown > 10.0D && flown <= 16.0D - stop + 0.5D, "her lunge reaches 16 blocks, but she flew " + flown + " to end " + stop + " blocks before her enemy");
+            arena.expectNear(arena.relative(lost.position()).z, -1.0D - stop, 0.6D, "where she ended when her enemy had gone");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: It does not fly through walls.
+     * WHY: GB-1, MB-7.
+     * HOW: A wall stands between Sigrun and the husk she lunges at. She has to stop before it, and may not have been turned aside.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void greatBossFlight_stopsAtAWall(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -4; x <= 4; x++) {
+            for (int y = 0; y <= 6; y++) {
+                arena.setBlock(x, y, 0, Blocks.STONE);
+            }
+        }
+        Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0.5, -8);
+        boss.begin(SigrunMoves.LUNGE, arena.dummy(0.5, 0, 5, 500));
+        arena.after(SigrunMoves.LUNGE.getHit(0) + 5, () -> {
+            double z = arena.relative(boss.position()).z;
+            arena.expect(z < 0.0D && z > -2.0D, "she is at " + z + ", the wall begins at 0");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: When it is saved in the middle of a flight, it comes down after loading and goes on fighting. Nothing keeps it in the air.
+     * WHY: GB-1, MB-9.
+     * HOW: Sigrun is saved high up in her plunge, and Hrolf in the air of his storm. Each is loaded again as another one: its plunge must be over, gravity has to pull at it, and two seconds later it
+     * stands on the ground, unhurt, where it was in the air.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
+    public static void greatBoss_comesDownAfterAReload(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        reloaded(arena, MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), -8, 0), SigrunMoves.PLUNGE, 18);
+        reloaded(arena, MiniBossTests.still(arena, DREntityTypes.HROLF.get(), 8, 0), HrolfMoves.STORM, 40);
+        arena.after(100, arena::succeed);
+    }
+
+    private static void reloaded(Arena arena, GreatBoss boss, BossMove move, int tick) {
+        String name = boss.getBossName();
+        boss.begin(move, arena.dummy(arena.relative(boss.position()).x, 0, 6, 500));
+        arena.after(tick, () -> {
+            double height = boss.getY() - arena.at(0, 0, 0).y;
+            arena.expect(height > 1.5D, name + " was only " + height + " blocks high when it was saved, so this tests nothing");
+            CompoundTag saved = new CompoundTag();
+            boss.save(saved);
+            boss.discard();
+            GreatBoss again = (GreatBoss) EntityType.create(saved, arena.level()).orElseThrow();
+            again.setUUID(UUID.randomUUID());
+            arena.level().addFreshEntity(again);
+            again.goalSelector.removeAllGoals();
+            again.targetSelector.removeAllGoals();
+            Vec3 there = again.position();
+            arena.after(1, () -> arena.expect(again.getMove() == null && !again.isNoGravity(), name + " still does " + again.getMove() + " after loading, gravity: " + !again.isNoGravity()));
+            arena.after(40, () -> {
+                arena.expectNear(again.getY(), arena.at(0, 0, 0).y, 0.1D, "how high " + name + " is two seconds after loading");
+                arena.expectNear(again.position().subtract(there).horizontalDistance(), 0.0D, 0.5D, "how far " + name + " has gone aside after loading");
+                arena.expectNear(again.getHealth(), again.getMaxHealth(), 0.01D, "health of " + name + " after its fall");
+                again.discard();
+            });
+        });
+    }
+
+    /**
+     * WHAT: A blow that goes where the weapon goes hurts whoever it touches, but nobody behind a wall.
+     * WHY: GB-4, MB-7.
+     * HOW: Sigrun lunges between two husks that stand close to her way. In every tick her body strikes through everybody it meets, with two blocks all around it. The first husk is hurt; the second
+     * one is as close, but there is a wall in between.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void greatBossBlow_doesNotReachThroughWalls(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()));
+        for (int y = 0; y <= 3; y++) {
+            for (int z = -5; z <= 3; z++) {
+                arena.setBlock(1, y, z, Blocks.GLASS);
+            }
+        }
+        Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -8);
+        Husk open = arena.dummy(-1.3, 0, -1, 500);
+        Husk hidden = arena.dummy(2.0, 0, -1, 500);
+        boss.begin(SigrunMoves.LUNGE, arena.dummy(0, 0, 7, 500));
+        for (int i = 6; i < SigrunMoves.LUNGE.getHit(0); i++) {
+            arena.after(i, () -> BossBlow.of(boss, 5.0D).through(BossSweep.of(boss, body, SigrunMoves.LUNGE, boss.getMoveTick() - 1, 2.0D, Place.WAIST, Place.WAIST)));
+        }
+        arena.after(SigrunMoves.LUNGE.getHit(0) + 1, () -> {
+            arena.expect(open.getHealth() < 500.0F, "the husk beside her way was not struck");
+            arena.expectNear(hidden.getHealth(), 500.0D, 0.01D, "health of the husk behind the wall");
+            arena.succeed();
+        });
+    }
+
+    private enum Place implements BossBody.Place {
+        HEAD("head", 50.0D),
+        WAIST("body", 26.0D);
+
+        private final String bone;
+        private final double height;
+
+        Place(String bone, double height) {
+            this.bone = bone;
+            this.height = height;
+        }
 
         @Override
         public String bone() {
-            return "head";
+            return this.bone;
         }
 
         @Override
         public Vec3 rest() {
-            return BossBody.Place.onModel(0.0D, 56.0D, 0.0D);
+            return BossBody.Place.onModel(0.0D, this.height, 0.0D);
         }
     }
 }

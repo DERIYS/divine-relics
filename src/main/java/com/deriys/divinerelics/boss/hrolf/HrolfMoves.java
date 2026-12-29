@@ -24,7 +24,7 @@ public final class HrolfMoves {
     public static final BossMove LEAP_BACK = BossMove.of("leap_back", 1.5D).way(WAYS.of("leap_back")).turns(new double[]{0.02D, 0.20D});
     public static final BossMove MAUL_SPIN = move("maul_spin", 5.0D, 3.2D, 5.4D).hits(1.34D, 2.34D, 3.36D).warns(BossWarning.Kind.YELLOW, 0.49D, 1.49D, 2.51D)
             .flies(BossFlight.of(1.01D, 1.225D, 2.6D).looksFrom(0.05D), BossFlight.of(2.03D, 2.235D, 2.63D).looksFrom(1.36D), BossFlight.of(2.71D, 2.915D, 3.26D).looksFrom(2.36D),
-                    BossFlight.of(3.035D, 3.185D, 2.72D).looksFrom(2.80D)).turns(new double[]{1.10D, 1.34D}, new double[]{2.12D, 2.34D}, new double[]{3.10D, 3.36D});
+                    BossFlight.of(3.035D, 3.185D, 2.72D).looksFrom(2.80D).meets(3.36D)).turns(new double[]{1.10D, 1.34D}, new double[]{2.12D, 2.34D}, new double[]{3.10D, 3.36D});
     public static final BossMove POISON_SLAM = move("poison_slam", 4.1D, 2.0D, 8.5D).hits(3.0D).red().warns(BossWarning.Kind.RED, 0.55D).turns(new double[]{0.06D, 1.22D});
     public static final BossMove MACE_CLAP = move("mace_clap", 4.2D, 3.2D, 6.2D).hits(2.95D).warns(BossWarning.Kind.BLUE, 0.48D).flies(BossFlight.of(2.76D, 2.93D, 2.98D).looksFrom(0.05D))
             .turns(new double[]{2.84D, 2.95D});

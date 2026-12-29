@@ -26,9 +26,13 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
     private static final double FULL = Mth.TWO_PI + 0.35D;
     /** So high above the ground its rings lie. */
     private static final double ABOVE = 0.07D;
+    /** A mark that jumps so far in a tick belongs to another blow, and does not glide there. */
+    private static final double NEW_PLACE = 2.0D;
 
     private Vec3 markBefore = Vec3.ZERO;
     private Vec3 mark = Vec3.ZERO;
+    /** The mark that was drawn last, and in which move. */
+    private int drawnMark = Integer.MIN_VALUE;
 
     protected GreatBossShow(T boss) {
         super(boss);
@@ -36,8 +40,17 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
 
     @Override
     protected void always() {
-        this.markBefore = this.mark;
-        this.mark = this.boss.getMark();
+        Vec3 now = this.boss.getMark();
+        this.markBefore = now.distanceToSqr(this.mark) > NEW_PLACE * NEW_PLACE ? now : this.mark;
+        this.mark = now;
+        BossMove move = this.boss.getMove();
+        for (int i = 0; move != null && i < move.getMarks().size(); i++) {
+            int name = this.boss.getMoveStart() * 8 + i;
+            if (name != this.drawnMark && move.getMarks().get(i).isOn((int) this.boss.getMoveTick(0.0F))) { // also for whoever comes into sight in the middle of it
+                this.drawnMark = name;
+                this.mark(move.getMarks().get(i));
+            }
+        }
     }
 
     @Override
@@ -45,11 +58,6 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
         for (BossWarning warning : move.getWarnings()) {
             if (warning.tick() == tick) {
                 this.warn(warning.kind().color());
-            }
-        }
-        for (BossMark mark : move.getMarks()) {
-            if (mark.shown() == tick) {
-                this.mark(mark);
             }
         }
     }
@@ -79,10 +87,10 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
     private void mark(BossMark mark) {
         int move = this.boss.getMoveStart();
         RunicEffects.light(mark.blow() - mark.shown(), 0.0D, (canvas, age, part) -> {
-            if (this.boss.isRemoved() || this.boss.getMoveStart() != move) {
+            double tick = this.boss.getMoveTick(canvas.partialTick);
+            if (this.boss.isRemoved() || this.boss.getMoveStart() != move || tick >= mark.blow()) {
                 return; // it has been broken off
             }
-            double tick = mark.shown() + age;
             boolean stays = tick >= mark.locked();
             Vec3 middle = this.markBefore.lerp(this.mark, canvas.partialTick);
             if (!stays) {
