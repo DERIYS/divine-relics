@@ -35,10 +35,11 @@ public final class BreakThrough {
      * The server smashes everything the player will fly into soon.
      *
      * @param farthest how far it may go at most
+     * @return whether there was anything to smash
      */
-    static void smash(ServerPlayer player, Vec3 movement, double farthest) {
+    static boolean smash(ServerPlayer player, Vec3 movement, double farthest) {
         if (!player.mayBuild()) {
-            return;
+            return false;
         }
         Level level = player.level;
         int[] bursts = {0};
@@ -51,6 +52,7 @@ public final class BreakThrough {
             }
             smash(player, pos, state, bursts);
         });
+        return bursts[0] > 0;
     }
 
     /**

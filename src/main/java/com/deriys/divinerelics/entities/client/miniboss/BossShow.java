@@ -5,14 +5,20 @@ import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.entities.client.runic.Shapes;
+import com.deriys.divinerelics.entities.client.sound.HeldSound;
+import com.deriys.divinerelics.entities.client.sound.LoopTrack;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -41,6 +47,10 @@ public abstract class BossShow<T extends MiniBoss> {
     /** For so many ticks the places of a weapon are remembered for its trail, and no more often than this. */
     private static final double REMEMBERED = 10.0D;
     private static final double APART = 0.25D;
+    /** After so many ticks in one place it stands there. */
+    private static final int STANDS = 8;
+    /** One step, in blocks, of a boss that is not drawn. */
+    private static final double UNSEEN_STEP = 1.3D;
     /** The sheet behind a blade is drawn in pieces of so many ticks. A fast one turns 100 degrees in a tick, so longer pieces would show corners. */
     private static final double PIECE = 0.08D;
 
@@ -49,6 +59,12 @@ public abstract class BossShow<T extends MiniBoss> {
     /** The move whose effects are being shown, and up to which of its ticks they have been. */
     private int shownMove = Integer.MIN_VALUE;
     private int shownTick;
+    private final LoopTrack loops = new LoopTrack();
+    /** For how many ticks it has not gone anywhere. */
+    private int still;
+    /** In which of its ticks it was drawn last, and how far it has gone since its last step that nobody could see. */
+    private int drawnAt = Integer.MIN_VALUE;
+    private double unseenWay;
 
     /** A place on the model, and where it was lately. */
     private static final class Point {
@@ -126,6 +142,44 @@ public abstract class BossShow<T extends MiniBoss> {
     protected void always() {
     }
 
+    // ---------------------------------------------------------------- sounds
+
+    /** The loop that is heard of it now, or {@code null}. While it stands there, one hears it breathe. */
+    @Nullable
+    protected String loop() {
+        return this.boss.getMove() == null && this.boss.isAlive() && this.still >= STANDS ? "idle_loop" : null;
+    }
+
+    private void tickLoop() {
+        double x = this.boss.getX() - this.boss.xo;
+        double z = this.boss.getZ() - this.boss.zo;
+        double way = Math.sqrt(x * x + z * z);
+        this.still = way < 0.01D ? this.still + 1 : 0;
+        this.unseenWay = this.isDrawn() || this.boss.getMove() != null ? 0.0D : this.unseenWay + way;
+        if (this.unseenWay > UNSEEN_STEP) {
+            this.unseenWay = 0.0D;
+            Recordings.play(this.sound("step"), SoundSource.HOSTILE, this.boss.position(), 1.0D);
+        }
+        String loop = this.loop();
+        this.loops.play(loop == null ? null : this.sound(loop), event -> HeldSound.loop(event, SoundSource.HOSTILE, () -> !this.boss.isRemoved())
+                .at(() -> this.boss.position().add(0.0D, this.boss.getBbHeight() * 0.7D, 0.0D)));
+    }
+
+    @Nullable
+    private SoundEvent sound(String event) {
+        return BossSounds.of(this.boss.getBossName(), event);
+    }
+
+    /** Whether one knows where its feet are. Behind the player's back it is not drawn, and its steps are counted by the way it goes. */
+    protected final boolean isDrawn() {
+        return this.boss.tickCount - this.drawnAt <= 2 && this.drawnAt >= 0;
+    }
+
+    /** One of its feet comes down where one can see it. @return whether there is a recording of that */
+    protected final boolean stepSounds(Vec3 ground) {
+        return this.isDrawn() && Recordings.play(this.sound("step"), SoundSource.HOSTILE, ground, 1.0D);
+    }
+
     // ---------------------------------------------------------------- places
 
     /**
@@ -184,6 +238,7 @@ public abstract class BossShow<T extends MiniBoss> {
 
     /** Called when the boss has been drawn, so its bones are in the pose of this moment. */
     final void drawn(GeoModel model, float scale, float partialTick) {
+        this.drawnAt = this.boss.tickCount;
         double tick = this.boss.tickCount + partialTick;
         Vec3 feet = this.boss.getPosition(partialTick);
         for (Point point : this.points.values()) {
@@ -247,6 +302,7 @@ public abstract class BossShow<T extends MiniBoss> {
 
     final void tick() {
         this.always();
+        this.tickLoop();
         BossMove move = this.boss.getMove();
         if (move == null) {
             return;
@@ -261,8 +317,11 @@ public abstract class BossShow<T extends MiniBoss> {
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
         int last = move.getName().equals(BossMove.DEATH) ? this.boss.getDeathTime() : move.getDuration();
+        SoundEvent whole = this.sound(move.getName());
+        boolean isRecorded = whole != null && Recordings.has(whole);
         while (this.shownTick < Math.min(tick, last)) {
-            this.show(move, ++this.shownTick);
+            this.shownTick++;
+            RunicEffects.quietly(isRecorded, () -> this.show(move, this.shownTick));
         }
     }
 }

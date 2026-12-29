@@ -8,6 +8,7 @@ import com.deriys.divinerelics.core.networking.packets.RunicChoiceC2SPacket;
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.init.DRKeyBindings;
 import com.deriys.divinerelics.items.BladesOfChaos;
@@ -19,6 +20,7 @@ import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.RunicMovement;
 import com.deriys.divinerelics.runic.RunicServer;
 import com.deriys.divinerelics.runic.Runes;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -101,8 +103,13 @@ public final class RunicClient {
             act.lands();
         }
         if (RunicEffects.isNear(event.place())) {
-            AttackEffects.of(event.kind()).hear(player, event);
+            RunicEffects.quietly(isRecorded(act), () -> AttackEffects.of(event.kind()).hear(player, event));
         }
+    }
+
+    /** Whether there is a recording of the whole attack. */
+    private static boolean isRecorded(@Nullable RunicAct act) {
+        return act != null && Recordings.has(RelicSound.of(act.attack()).get());
     }
 
     private static void begins(Player player, RunicView view, RunicAction action) {
@@ -195,7 +202,7 @@ public final class RunicClient {
         RunicAct act = view.fight.act();
         boolean remembers = view.tick(player);
         if (act != null && act.time() > act.before()) {
-            AttackEffects.of(act.attack().weapon).tick(new Performer(player, act, view), act.attack(), (int) act.time());
+            RunicEffects.quietly(isRecorded(act), () -> AttackEffects.of(act.attack().weapon).tick(new Performer(player, act, view), act.attack(), (int) act.time()));
         }
         if (!remembers && player != controlled) {
             VIEWS.remove(player);

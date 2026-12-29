@@ -4,6 +4,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -228,6 +229,7 @@ public class Hateful extends MiniBoss {
             BossBlow.of(this, HatefulSettings.SPIN_DAMAGE.get()).red().round().throwing(2.1D, 2.1D, 0.5D).swing(2.9D, -180.0D, 180.0D);
         } else if (move == HatefulMoves.WAVE) {
             HatefulFire.Blow blow = new HatefulFire.Blow(HatefulSettings.WAVE_DAMAGE.get(), HatefulSettings.AXES_BURN.get(), 1.8D, 0.4D, false, new HashSet<>());
+            BossSounds.play(this.level, this.place(FIRE_FROM, 0.0D, 0.0D), "hateful", "flames_start", 1.5F);
             for (float turned : new float[]{-FAN, 0.0F, FAN}) {
                 HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot() + turned, HatefulSettings.WAVE_RANGE.get(), 0, blow);
             }
@@ -259,6 +261,7 @@ public class Hateful extends MiniBoss {
         BossBlow.of(this, HatefulSettings.SLAM_DAMAGE.get()).red().also(victim -> burn(victim, HatefulSettings.SLAM_BURNS)).throwing(2.2D, 0.0D, 0.5D)
                 .upClose(UP_CLOSE_SLAM, UP_CLOSE_ASIDE).strip(0.0D, 2.9D, 1.0D)
                 .forEach(victim -> struck.add(victim.getId()));
+        BossSounds.play(this.level, this.place(FIRE_FROM, 0.0D, 0.0D), "hateful", "flames_start", 1.5F);
         HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot(), HatefulSettings.FIRE_LINE_RANGE.get(), BossMove.ticks(HatefulSettings.GROUND_BURNS.get()),
                 new HatefulFire.Blow(HatefulSettings.FIRE_LINE_DAMAGE.get(), HatefulSettings.SLAM_BURNS.get(), 2.2D, 0.4D, true, struck));
     }

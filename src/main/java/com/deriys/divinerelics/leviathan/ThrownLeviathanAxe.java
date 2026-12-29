@@ -5,7 +5,8 @@ import com.deriys.divinerelics.bounce.AxeBounce;
 import com.deriys.divinerelics.bounce.Bounce;
 import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturningWeapon;
-import com.deriys.divinerelics.recall.ReturnFlight;
+import com.deriys.divinerelics.sound.RelicSound;
+import com.deriys.divinerelics.sound.Surface;
 import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
@@ -99,6 +100,9 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             return;
         }
 
+        if (this.level.isClientSide) {
+            this.tickSounds();
+        }
         if (!this.level.isClientSide) {
             this.syncStuck();
         } else if (!flyingBack && !this.bounce.isShown() && !this.inGround) {
@@ -124,6 +128,16 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     @Override
     protected SoundEvent returningSound() {
         return DRSounds.LEVIATHAN_AXE_RETURN.get();
+    }
+
+    @Override
+    protected SoundEvent looseSound() {
+        return RelicSound.LEVIATHAN_LOOSE.get();
+    }
+
+    @Override
+    protected SoundEvent breakSound() {
+        return RelicSound.LEVIATHAN_BREAK.get();
     }
 
     /** 128 blocks, as far as one hears a trident. How loud it is: 8 times the 0.04375 in sounds.json, which is 0.35. */
@@ -164,8 +178,8 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
 
     @Override
     protected void onCaught(Player owner) {
-        // The sound of the catch is switched off until there is the right one for it (leviathan_catch.ogg).
-        // this.level.playSound(null, this.getX(), this.getY(), this.getZ(), DRSounds.LEVIATHAN_AXE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 0.95F + RAND.nextFloat() * 0.1F);
+        // Nothing is heard until there are the right recordings for it: leviathan_catch.ogg is not one of them, so sounds.json does not name it.
+        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), DRSounds.LEVIATHAN_AXE_CATCH.get(), SoundSource.PLAYERS, 1.0F, 0.95F + RAND.nextFloat() * 0.1F);
         ((ServerLevel) this.level).sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY() + 0.3D, this.getZ(), 10, 0.15D, 0.25D, 0.15D, 0.06D);
     }
 
@@ -272,7 +286,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             }
         }
         if (this.headIn == null) {
-            ReturnFlight.smashBlocks(this, owner, from, to);
+            super.smashBlocksOnTheWayBack(owner, from, to);
         }
     }
 
@@ -328,13 +342,14 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         ImpactBurst.send(this.level, DRParticles.FROST_BURST.get(), entity.getBoundingBox().clip(this.position(), this.position().add(movement)).orElse(this.position()), movement.reverse());
         // The returning axe flies on through everything it hits; an outbound one bounces off the target.
         boolean bounceOff = !this.isReturning();
-        SoundEvent soundEvent = DRSounds.LEVIATHAN_AXE_IMPACT.get();
+        SoundEvent soundEvent = bounceOff ? RelicSound.LEVIATHAN_HIT_ENEMY.get() : RelicSound.LEVIATHAN_HIT_BACK.get();
         if (entity.hurt(this.getDamageSource(), (float) damage)) {
             if (owner instanceof Player player) {
                 player.getCooldowns().addCooldown(this.weapon.getItem(), this.COOLDOWN);
             }
             if (whole instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 livingEntity.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
+                this.playSound(RelicSound.LEVIATHAN_FREEZE.get(), 1.0F, 1.0F);
             }
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
@@ -360,7 +375,12 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
-        super.onHitBlock(blockHitResult);
+        this.land(blockHitResult, switch (Surface.of(this.level, blockHitResult)) {
+            case GROUND -> DRSounds.LEVIATHAN_AXE_IMPACT.get();
+            case WALL -> RelicSound.LEVIATHAN_HIT_WALL.get();
+            case CEILING -> RelicSound.LEVIATHAN_HIT_CEILING.get();
+            case WOOD -> RelicSound.LEVIATHAN_HIT_WOOD.get();
+        });
         ImpactBurst.send(this.level, DRParticles.FROST_BURST.get(), blockHitResult.getLocation(), Vec3.atLowerCornerOf(blockHitResult.getDirection().getNormal()));
         this.setSoundEvent(DRSounds.LEVIATHAN_AXE_IMPACT.get());
     }

@@ -4,6 +4,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
@@ -98,6 +99,7 @@ class ThorEntityEffectsTest {
                 sounds.put(name, supplier.get());
                 return null;
             }).when(event).register(eq(ForgeRegistries.Keys.SOUND_EVENTS), any(ResourceLocation.class), any());
+            RelicSound.register();
             new DeferredRegister.EventDispatcher(DRSounds.SOUND_EVENTS).handleEvent(event);
             registerRelicLightning(EntityType.LIGHTNING_BOLT);
             // JUnit has no Forge transformer to fill CapabilityToken.getType().

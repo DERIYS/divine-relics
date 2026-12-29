@@ -3,8 +3,10 @@ package com.deriys.divinerelics.miniboss.dreki;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.miniboss.dreki.DrekiSparkView;
+import com.deriys.divinerelics.entities.client.sound.ShotSounds;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -74,6 +77,7 @@ public class DrekiSpark extends Projectile {
         spark.setPos(from);
         spark.setDeltaMovement(way.x / ticks, way.y / ticks + GRAVITY * (ticks - 1.0D) / 2.0D, way.z / ticks);
         dreki.level.addFreshEntity(spark);
+        spark.play("spark_launch");
     }
 
     public boolean hasBurst() {
@@ -106,7 +110,10 @@ public class DrekiSpark extends Projectile {
             this.fly();
         }
         if (this.level.isClientSide) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DrekiSparkView.tick(this));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                DrekiSparkView.tick(this);
+                ShotSounds.tick(this);
+            });
         }
     }
 
@@ -121,6 +128,7 @@ public class DrekiSpark extends Projectile {
             }
         } else if (hit.getType() != HitResult.Type.MISS || this.isInWater() || this.tickCount > LONGEST_FLIGHT) {
             this.burst(hit.getType() == HitResult.Type.MISS ? this.position() : hit.getLocation());
+            this.play(hit instanceof EntityHitResult met && met.getEntity() instanceof LivingEntity ? "spark_hit" : "spark_ground");
         } else {
             this.moveOn();
         }
@@ -162,14 +170,22 @@ public class DrekiSpark extends Projectile {
             for (LivingEntity target : this.around(net, NET_HEIGHT)) {
                 Vec3 motion = target.getDeltaMovement();
                 if (this.hurts(target, DrekiSettings.NET_DAMAGE.get())) { // it stings and does not push anybody about
+                    BossSounds.play(this.level, target.position(), "dreki", "net_sting", 1.0F);
                     target.setDeltaMovement(motion);
                     target.hurtMarked = false;
                 }
             }
         }
         if (this.since >= (net > 0.0F ? Math.max(LEFTOVER, BossMove.ticks(DrekiSettings.NET_SECONDS.get())) : LEFTOVER)) {
+            if (net > 0.0F) {
+                this.play("net_end");
+            }
             this.discard();
         }
+    }
+
+    private void play(String event) {
+        BossSounds.play(this.level, this.position(), "dreki", event, 1.5F);
     }
 
     private boolean hurts(LivingEntity target, double damage) {

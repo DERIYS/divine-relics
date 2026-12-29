@@ -84,6 +84,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private int carriedTo;
     private int carriedMove = Integer.MIN_VALUE;
     private int trusts = -1;
+    /** Server: its health right before the last blow. */
+    private float healthBeforeBlow;
     /** Client: the move whose animation was begun last, and when. */
     @Nullable
     private BossMove played;
@@ -235,6 +237,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** Begins a move, whatever it was doing. It plays out by itself, also when its target is gone by then. */
     public final void begin(BossMove move, @Nullable LivingEntity target) {
         int place = this.getMoves().indexOf(move);
+        BossMove before = this.getMove();
+        if (before != null && (move.getName().equals(BossMove.STAGGER) || move.getName().equals(BossMove.DEATH))) {
+            BossSounds.silence(this, before);
+        }
         this.streak.begins(move);
         this.entityData.set(MOVE, (byte) (place + 1));
         this.entityData.set(MOVE_START, (int) this.level.getGameTime());
@@ -460,6 +466,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
             return false;
         }
+        this.healthBeforeBlow = this.getHealth();
         boolean hurt = super.hurt(source, amount);
         double[] staggersAt = this.getStaggers();
         if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
@@ -494,7 +501,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     protected SoundEvent getHurtSound(@NotNull DamageSource source) {
-        return BossSounds.of(this.getBossName(), "hurt");
+        SoundEvent heavy = BossSounds.isHeavy(this.healthBeforeBlow - this.getHealth()) ? BossSounds.of(this.getBossName(), "hurt_heavy") : null;
+        return heavy == null ? BossSounds.of(this.getBossName(), "hurt") : heavy;
     }
 
     /** Its death is a move, with a sound that lasts as long. */

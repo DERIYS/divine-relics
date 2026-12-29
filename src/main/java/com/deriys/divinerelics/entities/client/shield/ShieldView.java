@@ -5,7 +5,9 @@ import com.deriys.divinerelics.entities.client.Gradual;
 import com.deriys.divinerelics.entities.client.particle.ParrySparksParticle;
 import com.deriys.divinerelics.entities.client.render.HeadFirst;
 import com.deriys.divinerelics.entities.client.render.Hold;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.items.GuardianShield;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
@@ -18,6 +20,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -94,6 +97,8 @@ final class ShieldView {
         }
         if (next == ShieldMotion.PARRY) {
             this.sparks(player);
+        } else if (next == ShieldMotion.LOWER) {
+            Recordings.play(RelicSound.GUARDIAN_SHIELD_CLOSE.get(), SoundSource.PLAYERS, player.getEyePosition(), 1.0D);
         }
         this.turnsBody &= !player.swinging;
         this.loose.approach(up ? 1.0F : 0.0F, 0.4F);

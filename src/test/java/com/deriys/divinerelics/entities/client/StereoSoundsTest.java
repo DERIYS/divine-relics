@@ -93,6 +93,19 @@ class StereoSoundsTest {
         assertEquals(1.0D, stereo(12.0F, source -> { }), 0.01D);
     }
 
+    /** A loop fades in at the player's own hand, and then it flies away. */
+    @Test
+    void aLoopThatBeginsSilentlyFadesOnItsWay() {
+        for (float distance : new float[]{8.0F, 12.0F, 17.0F}) {
+            double heard = play(2, 0, 0, 0.0F, source -> {
+                StereoSounds.follow(source);
+                AL10.alSourcef(source, AL10.AL_GAIN, 1.0F);
+                AL10.alSourcefv(source, AL10.AL_POSITION, new float[]{0, 0, -distance});
+            }).loudness() / play(2, 0, 0, 1.0F, source -> { }).loudness();
+            assertEquals(Math.max(0.0D, 1.0D - distance / REACH), heard, 0.03D, distance + " blocks away");
+        }
+    }
+
     @Test
     void theSoundsOfPlayersFade() {
         Change fades = source -> StereoSounds.place(source, SoundSource.PLAYERS);

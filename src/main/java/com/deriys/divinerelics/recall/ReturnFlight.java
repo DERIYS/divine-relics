@@ -290,21 +290,23 @@ public final class ReturnFlight {
      * Breaks every block the weapon flies straight into between {@code from} and {@code to}. Blocks it may not break
      * (unbreakable ones, chests, shulker boxes, protected areas) are left untouched and simply flown through.
      */
-    public static void smashBlocks(Entity weapon, LivingEntity owner, Vec3 from, Vec3 to) {
+    static boolean smashBlocks(Entity weapon, LivingEntity owner, Vec3 from, Vec3 to) {
         Level level = weapon.level;
         if (owner instanceof Player player ? !player.mayBuild() : !ForgeEventFactory.getMobGriefingEvent(level, owner)) {
-            return;
+            return false;
         }
         boolean dropItems = !(owner instanceof Player player) || !player.getAbilities().instabuild;
+        boolean[] smashed = {false};
         BlockGetter.traverseBlocks(from, to, null, (context, cursor) -> {
             BlockPos pos = cursor.immutable();
             BlockState state = level.getBlockState(pos);
             if (!state.isAir() && state.getCollisionShape(level, pos).clip(from, to, pos) != null
                     && canSmash(level, owner, pos, state)) {
-                level.destroyBlock(pos, dropItems, weapon);
+                smashed[0] |= level.destroyBlock(pos, dropItems, weapon);
             }
             return null;
         }, context -> null);
+        return smashed[0];
     }
 
     /** Not the unbreakable blocks, not the ones with somebody's belongings in them, and not where the owner may not break anything. */

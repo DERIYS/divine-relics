@@ -3,12 +3,13 @@ package com.deriys.divinerelics.miniboss.frostancient;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.miniboss.frostancient.IceMissileView;
+import com.deriys.divinerelics.entities.client.sound.ShotSounds;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.runic.Frozen;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.IndirectEntityDamageSource;
@@ -84,6 +85,7 @@ public class IceMissile extends Projectile {
         missile.moveTo(place.x, place.y - missile.getBbHeight() / 2.0D, place.z);
         missile.setDeltaMovement(way.scale(SPEED));
         ancient.level.addFreshEntity(missile);
+        missile.play("missile_launch", place);
     }
 
     @Override
@@ -120,7 +122,10 @@ public class IceMissile extends Projectile {
             this.discard();
         }
         if (this.level.isClientSide) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> IceMissileView.tick(this));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                IceMissileView.tick(this);
+                ShotSounds.tick(this);
+            });
         }
     }
 
@@ -199,12 +204,16 @@ public class IceMissile extends Projectile {
                 : this.getDeltaMovement().normalize().reverse();
         this.setDeltaMovement(way.scale(SPEED_BACK));
         this.hasImpulse = true; // the clients have to know at once
-        this.playSound(SoundEvents.GLASS_HIT, 1.2F, 0.8F);
+        this.play("missile_back", this.position());
     }
 
     /** Only a blow turns it round, nothing pushes it aside. */
     @Override
     public void push(double x, double y, double z) {
+    }
+
+    private void play(String event, Vec3 place) {
+        BossSounds.play(this.level, place, "frost_ancient", event, 1.5F);
     }
 
     // ---------------------------------------------------------------- where it lands
@@ -213,6 +222,7 @@ public class IceMissile extends Projectile {
     private void burst(@Nullable Entity met) {
         Vec3 middle = this.middle(1.0F);
         this.entityData.set(BURST, true);
+        this.play(met != null && met == this.ancient ? "missile_core" : met instanceof LivingEntity ? "missile_hit" : "missile_wall", middle);
         if (this.ancient != null) {
             this.ancient.getIcyGround().lay(this.position(), IcyGround.OF_MISSILE);
         }

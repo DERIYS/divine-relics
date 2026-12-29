@@ -12,6 +12,7 @@ import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.runic.RunicTooltip;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -23,6 +24,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -35,9 +38,11 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
@@ -229,7 +234,7 @@ public class DraupnirSpear extends SwordItem {
                 Entity entityUUID = serverLevel.getEntity(uuid);
 
                 if (isValidSpear(entityUUID) && entity instanceof Player player) {
-                    destroySpear(level, entityUUID, player, DamageSource.trident(new ThrownDraupnirSpear(level, player, itemStack), player));
+                    destroySpear(level, entityUUID, player, DamageSource.trident(new ThrownDraupnirSpear(level, player, itemStack), player), thrownSpears.size() == 1 && getThrownCount(itemStack) > 1);
                 }
                 thrownSpears.remove(0);
                 setThrownSpears(itemStack, thrownSpears);
@@ -263,7 +268,8 @@ public class DraupnirSpear extends SwordItem {
         return entity instanceof ThrownDraupnirSpear || entity instanceof LivingEntity;
     }
 
-    private void destroySpear(Level level, Entity spear, Player player, DamageSource damageSource) {
+    /** @param isLast whether it is the last one of several, and sounds like it */
+    private void destroySpear(Level level, Entity spear, Player player, DamageSource damageSource, boolean isLast) {
         double spearX = spear.getX();
         double spearY = spear.getY();
         double spearZ = spear.getZ();
@@ -273,7 +279,8 @@ public class DraupnirSpear extends SwordItem {
 
         Motosignir.hurtAndKnockbackEntities(entitiesInArea, player, spear, damageSource, EXPLOSION_DAMAGE, 0.2f);
 
-        level.playSound(null, spear.getOnPos(), DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), SoundSource.PLAYERS, 2.0F, getRandomPitch());
+        SoundEvent sound = isLast ? RelicSound.DRAUPNIR_SPEAR_EXPLODE_LAST.get() : spear instanceof LivingEntity ? RelicSound.DRAUPNIR_SPEAR_EXPLODE_ENEMY.get() : DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get();
+        level.playSound(null, spear.getOnPos(), sound, SoundSource.PLAYERS, 2.0F, getRandomPitch());
 
         showExplosion(level, SpearExplosionParticleS2CPacket.Kind.BLAST, blastCentre(spear), Vec3.ZERO);
     }
@@ -307,6 +314,7 @@ public class DraupnirSpear extends SwordItem {
 
                     level.addFreshEntity(thrownSpear);
                     level.playSound(null, thrownSpear, DRSounds.DRAUPNIR_SPEAR_THROWING.get(), SoundSource.PLAYERS, 1.0F, getRandomPitch());
+                    level.playSound(null, player, RelicSound.DRAUPNIR_SPEAR_REGEN.get(), SoundSource.PLAYERS, 1.0F, getRandomPitch());
                 }
             }
         }
@@ -318,6 +326,24 @@ public class DraupnirSpear extends SwordItem {
             return false;
         }
         return super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
+    }
+
+    /** A thrust into the air. Whoever digs or builds with it does not thrust. */
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity holder) {
+        if (holder instanceof ServerPlayer player && player.getMainHandItem() == stack && !player.isUsingItem() && !hits(player)) {
+            player.level.playSound(null, player, RelicSound.DRAUPNIR_SPEAR_STAB.get(), SoundSource.PLAYERS, 1.0F, getRandomPitch());
+        }
+        return false;
+    }
+
+    private static boolean hits(Player player) {
+        if (player.pick(player.getReachDistance(), 1.0F, false).getType() != HitResult.Type.MISS) {
+            return true;
+        }
+        Vec3 eye = player.getEyePosition();
+        Vec3 way = player.getLookAngle().scale(player.getAttackRange());
+        return ProjectileUtil.getEntityHitResult(player.level, player, eye, eye.add(way), player.getBoundingBox().expandTowards(way).inflate(1.0D), target -> !target.isSpectator() && target.isPickable()) != null;
     }
 
     @Override

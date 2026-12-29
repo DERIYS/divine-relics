@@ -11,6 +11,8 @@ import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.BurningPath;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
+import com.deriys.divinerelics.entities.client.sound.HeldSound;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.client.spear.SpearHold;
 import com.deriys.divinerelics.runic.RunicAct;
@@ -19,13 +21,17 @@ import com.deriys.divinerelics.runic.RunicFight;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
 import com.deriys.divinerelics.runic.strikes.FallenStar;
 import com.deriys.divinerelics.runic.strikes.HuntOfMjolnir;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -55,6 +61,8 @@ final class RunicView {
     private static final int REMEMBERED = 6;
     private static final double LEAST_IN_HAND = 0.02D;
     private static final double OUT_OF_SIGHT = -1.1D;
+    /** So many ticks an attack goes on between two looks at it, if nothing is skipped. */
+    private static final double LONGEST_STEP = 3.0D;
 
     /**
      * How a weapon is made: where it is held, in pixels of its model, how large it is drawn, and which part of it cuts.
@@ -123,6 +131,9 @@ final class RunicView {
                 this.share = 0.0F;
             }
             this.act = now;
+            if (now != null) {
+                this.recording(player, now);
+            }
             this.marks.clear();
             this.oldTime = now == null ? 0.0D : now.before();
         } else if (now != null) {
@@ -150,6 +161,23 @@ final class RunicView {
             this.remember(player);
         }
         return now != null || this.fight.isResting() || this.idle < 100;
+    }
+
+    /**
+     * Plays the recording of the whole attack, if there is one. It stops if the attack is broken off, or ends earlier because the button was let go, but not if the next one follows as soon as
+     * the work of this one is done.
+     */
+    private void recording(Player player, RunicAct act) {
+        SoundEvent sound = RelicSound.of(act.attack()).get();
+        if (!Recordings.has(sound)) {
+            return;
+        }
+        double[] last = {act.time()};
+        Minecraft.getInstance().getSoundManager().play(HeldSound.once(sound, SoundSource.PLAYERS, () -> {
+            boolean skips = act.time() > last[0] + LONGEST_STEP;
+            last[0] = act.time();
+            return !skips && !player.isRemoved() && (act.time() >= act.attack().free || this.act == act && act.duration() > 0.0D);
+        }).at(() -> player.position().add(0.0D, 1.0D, 0.0D)));
     }
 
     /** The feet stand on the ground and take steps when the body has moved on. */

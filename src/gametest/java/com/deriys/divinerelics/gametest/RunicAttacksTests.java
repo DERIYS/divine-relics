@@ -26,11 +26,13 @@ import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.Whirlwind;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
 import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -782,7 +784,8 @@ public class RunicAttacksTests {
 
     /** How many spears the player has heard exploding. */
     private static long bursts(TestPlayer player) {
-        return player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound() == DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get()).count();
+        List<SoundEvent> explosions = List.of(DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), RelicSound.DRAUPNIR_SPEAR_EXPLODE_ENEMY.get(), RelicSound.DRAUPNIR_SPEAR_EXPLODE_LAST.get());
+        return player.packets(ClientboundSoundPacket.class).stream().filter(packet -> explosions.contains(packet.getSound())).count();
     }
 
     private static int stuckIn(LivingEntity target) {

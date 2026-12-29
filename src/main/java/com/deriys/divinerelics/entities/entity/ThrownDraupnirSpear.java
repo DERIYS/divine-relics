@@ -7,11 +7,14 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.SpearExplosionParticleS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
+import com.deriys.divinerelics.entities.client.sound.WeaponSounds;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.items.DraupnirSpear;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.sound.RelicSound;
+import com.deriys.divinerelics.sound.Surface;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -32,7 +35,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkHooks;
+import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
@@ -65,6 +71,13 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     /** Only known on the client: the {@link #tickCount} at which the spear sits in a block, and at which it stops turning. */
     private int landedAt = NEVER;
     private int spinEndsAt = NEVER;
+    /** Client: what one hears of it on its way. */
+    @Nullable
+    private Object sounds;
+    /** Server: it comes down in a runic attack, see {@link #planted}. */
+    private boolean isPlanted;
+    /** Server: it lands in a block right now. */
+    private boolean landing;
 
     static {
         ID_FOIL = SynchedEntityData.defineId(ThrownDraupnirSpear.class, EntityDataSerializers.BOOLEAN);
@@ -95,6 +108,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         spear.setPos(from.x, from.y, from.z);
         spear.shoot(direction.x, direction.y, direction.z, 1.0F, 0.0F);
         spear.dealtDamage = true;
+        spear.isPlanted = true;
         spear.pickup = Pickup.DISALLOWED;
         spear.setThrowerPos(owner.position());
         return spear;
@@ -140,6 +154,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         super.tick();
         if (this.level.isClientSide) {
             this.tickLooks(before);
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> this.sounds = WeaponSounds.tick(this, this.sounds));
         }
     }
 
@@ -165,6 +180,11 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     /** How far the spear has turned around its shaft, in degrees. It stops as soon as it hits something. */
     public float spin(float partialTick) {
         return SPIN_PER_TICK * Math.min(this.tickCount + partialTick, this.spinEndsAt);
+    }
+
+    /** Whether the spear is stuck in a block. Only known on the client. */
+    public boolean isLanded() {
+        return this.landedAt != NEVER;
     }
 
     /** Less than 0 as long as the spear is not stuck in a block. Only known on the client. */
@@ -210,7 +230,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         Entity owner = this.getOwner();
         DamageSource damageSource = DamageSource.trident(this, (Entity)(owner == null ? this : owner));
         this.dealtDamage = true;
-        SoundEvent soundEvent = DRSounds.DRAUPNIR_SPEAR_LANDING.get();
+        SoundEvent soundEvent = RelicSound.DRAUPNIR_SPEAR_HIT_ENEMY.get();
         if (hurtEntity.hurt(damageSource, (float) damage)) {
             if (hurtEntity.getType() == EntityType.ENDERMAN) {
                 return;
@@ -288,8 +308,22 @@ public class ThrownDraupnirSpear extends AbstractArrow {
 
     @Override
     protected void onHitBlock(BlockHitResult p_36755_) {
+        this.setSoundEvent(this.isPlanted ? RelicSound.DRAUPNIR_SPEAR_PLANTED.get() : switch (Surface.of(this.level, p_36755_)) {
+            case GROUND -> DRSounds.DRAUPNIR_SPEAR_LANDING.get();
+            case WALL -> RelicSound.DRAUPNIR_SPEAR_HIT_WALL.get();
+            case CEILING -> RelicSound.DRAUPNIR_SPEAR_HIT_CEILING.get();
+            case WOOD -> RelicSound.DRAUPNIR_SPEAR_HIT_WOOD.get();
+        });
+        this.landing = true;
         super.onHitBlock(p_36755_);
+        this.landing = false;
         this.setSoundEvent(DRSounds.DRAUPNIR_SPEAR_LANDING.get());
+    }
+
+    /** Minecraft plays the landing of an arrow higher than it was recorded. */
+    @Override
+    public void playSound(@NotNull SoundEvent sound, float volume, float pitch) {
+        super.playSound(sound, volume, this.landing ? DraupnirSpear.getRandomPitch() : pitch);
     }
 
     public boolean isFoil() {

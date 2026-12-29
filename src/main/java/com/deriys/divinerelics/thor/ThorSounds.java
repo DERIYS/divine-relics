@@ -3,6 +3,7 @@ package com.deriys.divinerelics.thor;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -44,6 +45,11 @@ public final class ThorSounds {
             case LIGHTNING_ATTACK -> DRSounds.THOR_LIGHTNING_ATTACK.get();
             default -> null;
         };
+    }
+
+    /** He comes down from the sky: one recording of all of it, or, as long as that is missing, its parts. The clients know which. */
+    public static void arrives(ThorEntity thor, RelicSound sound, float volume) {
+        thor.level.playSound(null, thor.getOnPos(), sound.get(), SoundSource.HOSTILE, volume, 1.0F);
     }
 
     /** For a sound that has everything in it, from the first movement to the blow: it always plays at the same speed, or the two would drift apart. */

@@ -2,6 +2,7 @@ package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.miniboss.BossSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -152,6 +153,7 @@ public class DRSounds {
 
     public static void register(IEventBus eventBus) {
         BossSounds.register();
+        RelicSound.register();
         SOUND_EVENTS.register(eventBus);
     }
 }
