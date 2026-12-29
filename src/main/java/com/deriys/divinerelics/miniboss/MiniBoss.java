@@ -45,6 +45,7 @@ import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import software.bernie.geckolib3.util.GeckoLibUtil;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -76,6 +77,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private final int[] ready = new int[this.getMoves().size()];
     private final StreakProgress streak = new StreakProgress();
     private final BossBalance balance = new BossBalance();
+    /** What its weapons do to whoever they go through in this tick. */
+    private final List<Runnable> blows = new ArrayList<>();
     /** How often it has staggered because it lost so much health. */
     private int staggers;
     private boolean killedByAnother;
@@ -498,6 +501,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (this.level.isClientSide && this.getMove() != null && this.getMove().isCarried()) {
             this.lerpSteps = Math.min(this.lerpSteps, 1); // it turns at once as well, or it would go the way it faced before
         }
+        if (!this.level.isClientSide) {
+            List<Runnable> seen = List.copyOf(this.blows);
+            this.blows.clear();
+            seen.forEach(Runnable::run);
+            this.fallIfPushed(); // whoever was struck since its last tick does not begin anything any more, not even a change
+        }
         super.tick();
         if (this.level.isClientSide) {
             this.carryItself();
@@ -510,13 +519,21 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
                 this.faceNearestPlayer();
                 this.begin(this.findMove(BossMove.INTRO), null);
             }
-            this.fallIfPushed(); // whoever was struck since its last tick does not strike back any more
             this.advanceMove();
             this.fallIfPushed();
             this.keepApart();
             this.bossEvent.setProgress(this.isIntroduced() ? this.getHealth() / this.getMaxHealth()
                     : Mth.clamp((float) this.progress.getTick() / this.findMove(BossMove.INTRO).getDuration(), 0.0F, 1.0F));
         }
+    }
+
+    /** Server: what is to happen when one has seen this tick on the clients. A boss that dies in it does nothing more. */
+    void whenSeen(Runnable blow) {
+        this.blows.add(() -> {
+            if (this.isAlive()) {
+                blow.run();
+            }
+        });
     }
 
     /** Nobody who runs into it shoves it aside. */
