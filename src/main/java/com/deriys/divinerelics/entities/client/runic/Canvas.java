@@ -9,6 +9,8 @@ import com.deriys.divinerelics.entities.client.blades.FireRenderType;
 import com.deriys.divinerelics.util.GroundSurface;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Matrix4f;
+import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -26,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -42,6 +45,7 @@ public final class Canvas {
     private static final double FAR_AWAY = 14.0D;
     private static final double OWN_LINES = 0.72D;
     private static final int ICE_SHIMMERS = 11;
+    private static final List<Side> SIDES = Arrays.stream(Direction.values()).map(Side::of).toList();
 
     public final BladesFire.View view;
     public final ClientLevel level;
@@ -310,26 +314,47 @@ public final class Canvas {
         PlayerPose.turn(poseStack, turn);
         poseStack.scale((float) (size.x * near), (float) (size.y * near), (float) (size.z * near));
         VertexConsumer buffer = this.buffers.getBuffer(Sheets.cutoutBlockSheet());
-        PoseStack.Pose pose = poseStack.last();
-        for (Direction side : Direction.values()) {
-            Vec3 n = Vec3.atLowerCornerOf(side.getNormal());
-            Vec3 b = side.getAxis().isVertical() ? new Vec3(0.0D, 0.0D, 1.0D) : new Vec3(0.0D, 1.0D, 0.0D);
-            Vec3 a = b.cross(n);
-            double wide = Mth.clamp(16.0D * (Math.abs(a.x) * size.x + Math.abs(a.z) * size.z), 1.0D, 16.0D);
-            double high = Mth.clamp(16.0D * (Math.abs(b.y) * size.y + Math.abs(b.z) * size.z), 1.0D, 16.0D);
+        Matrix4f pose = poseStack.last().pose();
+        float red = shade(color >> 16);
+        float green = shade(color >> 8);
+        float blue = shade(color);
+        for (Side side : SIDES) {
+            double wide = Mth.clamp(16.0D * (Math.abs(side.a.x) * size.x + Math.abs(side.a.z) * size.z), 1.0D, 16.0D);
+            double high = Mth.clamp(16.0D * (Math.abs(side.b.y) * size.y + Math.abs(side.b.z) * size.z), 1.0D, 16.0D);
             double u = (16.0D - wide) * (seed * 97.0D % 1.0D);
             double v = (16.0D - high) * (seed * 53.0D % 1.0D);
-            Vec3 normal = turn.apply(n);
+            Vec3 normal = turn.apply(side.out);
             for (int corner = 0; corner < 4; corner++) {
                 double x = corner < 2 ? -0.5D : 0.5D;
                 double y = corner == 0 || corner == 3 ? 0.5D : -0.5D;
-                Vec3 p = n.scale(0.5D).add(a.scale(x)).add(b.scale(y));
-                buffer.vertex(pose.pose(), (float) p.x, (float) p.y, (float) p.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, 255)
-                        .uv(picture.getU(u + (x + 0.5D) * wide), picture.getV(v + (0.5D - y) * high)).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                        .normal((float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+                Vector4f p = side.corners[corner];
+                Vector4f seen = new Vector4f(p.x(), p.y(), p.z(), 1.0F);
+                seen.transform(pose);
+                buffer.vertex(seen.x(), seen.y(), seen.z(), red, green, blue, 1.0F, picture.getU(u + (x + 0.5D) * wide), picture.getV(v + (0.5D - y) * high), OverlayTexture.NO_OVERLAY, light,
+                        (float) normal.x, (float) normal.y, (float) normal.z);
             }
         }
         poseStack.popPose();
+    }
+
+    /** So much of a colour, from 0 to 1, that the game makes exactly the same number out of it again. */
+    static float shade(int color) {
+        return ((color & 255) + 0.5F) / 255.0F;
+    }
+
+    /** One side of a box: where it points, its own two directions, and its corners. */
+    private record Side(Vec3 out, Vec3 a, Vec3 b, Vector4f[] corners) {
+        private static Side of(Direction direction) {
+            Vec3 out = Vec3.atLowerCornerOf(direction.getNormal());
+            Vec3 b = direction.getAxis().isVertical() ? new Vec3(0.0D, 0.0D, 1.0D) : new Vec3(0.0D, 1.0D, 0.0D);
+            Vec3 a = b.cross(out);
+            Vector4f[] corners = new Vector4f[4];
+            for (int corner = 0; corner < corners.length; corner++) {
+                Vec3 place = out.scale(0.5D).add(a.scale(corner < 2 ? -0.5D : 0.5D)).add(b.scale(corner == 0 || corner == 3 ? 0.5D : -0.5D));
+                corners[corner] = new Vector4f((float) place.x, (float) place.y, (float) place.z, 1.0F);
+            }
+            return new Side(out, a, b, corners);
+        }
     }
 
     /** A box in one colour that glows by itself. */
