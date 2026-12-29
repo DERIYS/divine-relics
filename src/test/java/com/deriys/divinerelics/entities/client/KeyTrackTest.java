@@ -15,6 +15,7 @@ import software.bernie.geckolib3.core.builder.Animation;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.keyframe.BoneAnimation;
 import software.bernie.geckolib3.core.keyframe.KeyFrame;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
@@ -31,6 +32,7 @@ import software.bernie.shadowed.eliotlash.mclib.math.IValue;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -69,11 +71,16 @@ class KeyTrackTest {
                 float[] expected = plain.play(animation.animationName, tick);
                 float[] actual = ours.play(animation.animationName, tick);
                 assertArrayEquals(expected, actual, 0.0F, animation.animationName + " at " + tick);
-                moved += before != null && !java.util.Arrays.equals(before, actual) ? 1 : 0;
+                moved += before != null && !Arrays.equals(before, actual) ? 1 : 0;
                 before = actual;
             }
         }
         assertTrue(moved > 100, "hardly anything moves, so this tests nothing");
+        for (Animation animation : ours.animations.values()) {
+            for (BoneAnimation bone : animation.boneAnimations) {
+                assertTrue(bone.rotationKeyFrames.xKeyFrames.size() <= 8 || bone.rotationKeyFrames.xKeyFrames instanceof KeyTrack, bone.boneName + " in " + animation.animationName + " is still searched from its beginning");
+            }
+        }
     }
 
     @Test
