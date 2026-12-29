@@ -25,7 +25,7 @@ public abstract class Strike {
     protected ItemStack weapon;
 
     final void begin(ServerPlayer player, RunicAct act) {
-        this.wielder = new Wielder(player);
+        this.wielder = new Wielder(player, act.attack().heavy);
         this.player = player;
         this.act = act;
         this.weapon = player.getMainHandItem();

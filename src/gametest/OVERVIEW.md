@@ -577,6 +577,39 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossBlow_doesNotReachThroughWalls` | A blow that goes where the weapon goes hurts whoever it touches, but nobody behind a wall. | GB-4, MB-7 |
 | ✔ | `greatBossBurst_reachesTheGroundFromTheAir` | A burst on the ground strikes whoever stands there, also when the boss itself hangs high in the air. | GB-4 |
 
+## Sigrun, Queen of the Valkyries
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `sigrun_comesOutOfTheSky` | She comes out of the sky behind the place where she is called and lands right there. Before she shoots out of the rift nobody can aim at her. Under a roof she comes from lower down and never goes through a block. | SG-1, SG-2, MB-2 |
+| ✔ | `sigrunDeath_leavesSteel` | When she dies she falls, and is gone after 7.2 seconds. She leaves both kinds of steel, Hacksilver and 2000 experience to the player who killed her. | SG-20, MB-8 |
+| ✔ | `sigrunBlows_meetNearAndFar` | Her blows with wings and scythe meet whoever she flies to, however far away they stand, every blow once. | SG-3, SG-4, SG-6, SG-12, GB-1, GB-4 |
+| ✔ | `sigrunBlows_meetWhoeverWalksAway` | Whoever keeps backing away from her is met all the same, as long as they stay within reach of the attack. | GB-1, GB-4 |
+| ✔ | `sigrunBlows_canBeSidestepped` | Once she has decided where to fly she does not follow her enemy any more: whoever is not there meanwhile is not struck. | GB-2 |
+| ✔ | `sigrunLunge_isEscapedByALateJump` | Whoever sprints and jumps aside in the last moment gets out of the way of the lunge, to both sides. | SG-4, GB-2 |
+| ✔ | `sigrunBlows_throwAlongTheWeapon` | The last wing blow and the last stroke of the scythe throw along the way of the weapon, to her left; the spear and the lunge throw straight back. | SG-3, SG-4, SG-12, MB-5 |
+| ✔ | `sigrunBlows_stopAtAWall` | No attack goes through a wall. | MB-7, GB-1 |
+| ✔ | `sigrunYellowBlows_breakAShield` | A held-up shield stops her wing blows and the swoop and can be raised again at once. The spear, the lunge and the scythe are stopped as well, but break it: it cannot be used for a while. | SG-3, SG-4, SG-6, SG-12, GB-3 |
+| ✔ | `sigrunSwoop_goesOverWhoeverCrouches` | Whoever crouches is under the swoop. | SG-6 |
+| ✔ | `sigrunPlunge_strikesTheRedRing` | Her plunge hurts whoever she lands on by 20 and everybody else in the red ring by 10, through every shield. Whoever has left the ring in time is not hurt, and three plunges each come down where their enemy is then. | SG-5, GB-3 |
+| ✔ | `sigrunFeathers_blind` | Three lashes of feathers hurt by 4 each and blind for two seconds. A shield and a wall stop them. | SG-7, MB-7 |
+| ✔ | `sigrunIce_slowsAndMeetsWhoeverWalks` | Five splinters of ice hurt by 6 each and slow their victim down. They fly to where somebody walks to, and none goes through a body. | SG-9 |
+| ✔ | `sigrunPillars_comeDownOnMarkedPlaces` | Two pillars of fire come down on marked places. Whoever has left them is not hurt; whoever stays is hurt twice and burnt by the ground, also on lower ground than hers. | SG-8, GB-3 |
+| ✔ | `sigrunHammer_sendsOutARing` | The light of her hammer strikes the ground before her: 18 damage. A ring runs out from there: 14 damage when it arrives, but not to whoever jumps over it or was struck by the light already. | SG-10 |
+| ✔ | `sigrunLight_blindsWhoeverLooks` | Her blinding light blinds whoever looks at her for four seconds, also through a shield, on lower ground and right after another blow, and nobody who has turned away, stands behind a wall or too far away. | SG-11, MB-7 |
+| ✔ | `sigrunShield_closesAfterThreeBlows` | Three blows in a row make her close her wings before her. Then nothing gets through from the front, but everything from behind, and at the end they burst open. | SG-13 |
+| ✔ | `sigrunShield_closesTowardsWhoeverStrikes` | She closes her wings towards whoever strikes her, also when she is after somebody else. | SG-13 |
+| ✔ | `sigrunShield_yieldsOnlyToHeavyRunicAttacks` | Her closed wings stop a light runic attack from the front, also what arrives long after it. From behind it hurts her, but she keeps her wings closed. A heavy one goes through them and brings her down. | SG-13, MB-21 |
+| ✔ | `sigrunFury_comesOnceAtHalfOfHerHealth` | At half of her health her fury comes, once: nothing gets at her until she bursts open, which hurts everybody within five blocks. Nothing stops that, neither a parry nor a runic attack nor a thrown weapon. Then her second phase is on, also after her part of the world was loaded again. | SG-14, SG-15, MB-9, MB-22 |
+| ✔ | `sigrunFury_waitsUntilSheStands` | If her fury is due while she is high in the air or lies on the ground, it comes as soon as she stands there again. | SG-14, MB-21 |
+| ✔ | `sigrunFury_bringsNewAttacks` | What belongs to her second phase only comes then. | SG-15, SG-19 |
+| ✔ | `sigrunFury_halvesHerPauses` | In her second phase her pauses between two attacks are half as long. | SG-15 |
+| ✔ | `sigrun_isBroughtDownByAThrownWeapon` | Whoever hits her in the air with a thrown Leviathan Axe, Mjölnir or Draupnir Spear brings her down. On the ground that does not happen, and neither an arrow nor a spear that sticks in her and goes off does it. | SG-16 |
+| ✔ | `sigrun_fliesAfterWhoeverIsFar` | She flies after somebody who is far away, much faster than she walks, and walks when they are near. | SG-17, MB-11 |
+| ✔ | `sigrun_restsAfterHerLongestAttacks` | After the scythe and after the third plunge she rests for a second, also when somebody strikes her or stands right in front of her. | SG-19 |
+| ✔ | `sigrun_breaksAwayFromWhoeverStaysClose` | Nobody is safe right in front of her: she dodges back and attacks from there, or closes her wings. | SG-18 |
+| ✔ | `sigrun_doesHerStreaks` | Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | SG-19, MB-16, MB-17 |
+
 ## Thor: his defeat
 
 | | Test | What should happen | Promise |

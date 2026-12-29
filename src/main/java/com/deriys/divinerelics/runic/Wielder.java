@@ -37,9 +37,17 @@ public final class Wielder {
     private final ServerPlayer player;
     /** Where the attack began. */
     private final ServerLevel level;
+    /** Whether it is a heavy attack. */
+    private final boolean heavy;
 
+    /** For what is no runic attack, but goes on in the same way. */
     public Wielder(ServerPlayer player) {
+        this(player, false);
+    }
+
+    Wielder(ServerPlayer player, boolean heavy) {
         this.player = player;
+        this.heavy = heavy;
         this.level = player.getLevel();
     }
 
@@ -142,12 +150,12 @@ public final class Wielder {
      * @return whether it really hurt
      */
     public boolean hit(LivingEntity target, double damage, Element element, Vec3 push) {
-        return this.hit(target, damage, element, push, new RunicDamage("player", this.player));
+        return this.hit(target, damage, element, push, new RunicDamage("player", this.player, this.heavy));
     }
 
     /** The same for everything that comes from far away or explodes. */
     public boolean blast(LivingEntity target, double damage, Element element, Vec3 push) {
-        return this.hit(target, damage, element, push, new RunicDamage("explosion.player", this.player).setExplosion());
+        return this.hit(target, damage, element, push, new RunicDamage("explosion.player", this.player, this.heavy).setExplosion());
     }
 
     private boolean hit(LivingEntity target, double damage, Element element, Vec3 push, DamageSource source) {
@@ -161,7 +169,7 @@ public final class Wielder {
         boolean hurt = element == Element.FIRE ? BladesServer.hurt(this.player, target, source, whole, push) : BladesTargets.hurt(target, source, whole, push);
         if (hurt) {
             this.player.setLastHurtMob(target);
-            if (target instanceof MiniBoss boss) {
+            if (target instanceof MiniBoss boss && boss.yieldsToRunes(this.heavy)) {
                 boss.whenStruckByRunes(this);
             }
         }

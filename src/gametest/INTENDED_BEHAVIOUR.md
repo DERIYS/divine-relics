@@ -332,6 +332,31 @@ What Sigrun and King Hrolf have in common, on top of what they share with the mi
 - **GB-3** A ring that spreads from its chest announces every blow that a held-up shield does not stop, 0.85 seconds before: red, get away; yellow, parry it; blue, break it off yourself. A place on the ground that will be hit is marked with a red ring. It follows the enemy at first and then stays, and whoever sprints gets out of it. *(Decision: "make the red and yellow attack announcements a bit earlier so that the player has a chance to dodge or parry")*
 - **GB-4** A blow strikes whoever the weapon goes through, when it goes through them, also when it covers several blocks in a tick. Everybody is struck once. *(Decision: "make sure when you implement it in the game that the hit is actually made to the player")*
 
+## Sigrun, Queen of the Valkyries (SG)
+
+What she shares with King Hrolf and the mini bosses stands above. All her damage, how long her effects last and when her fury comes are settings.
+
+- **SG-1** She has 500 health and 14 armor. *(Setting)*
+- **SG-2** She comes out of a rift in the sky behind the place where she is called, shoots down and lands there on one knee. Until she shoots out of the rift one sees nothing of her and nothing gets at her. Where there is less room above, the rift is lower. *(Decision: "landing from the sky")*
+- **SG-3** Wing blows: three, 9, 9 and 12 damage. Each throws along the way of the wing, and a held-up shield stops each of them. *(Setting, Decision)*
+- **SG-4** Wing spear, 18 damage, and lunge from afar, 16 damage: yellow. Whoever sprints and jumps aside in the last moment gets out of the way of the lunge. A shield that is only held up stops them, but cannot be used for a while afterwards. They throw straight back. *(Setting, Decision: "make them yellow instead")*
+- **SG-5** Plunge, red: she shoots up eight blocks and comes down on the marked place. 20 damage where she lands, 10 within 3 blocks, thrown away from the middle. Three of them in a row are for her second phase, each on a new marked place. *(Setting, Decision)*
+- **SG-6** Swoop: she shoots through her enemy with one wing dipped, 12 damage. A shield stops it, and whoever crouches is under it. *(Setting, Decision)*
+- **SG-7** Blinding feathers: three lashes, 4 damage each, and whoever is hit is blind for two seconds. A shield and a wall stop them. *(Setting, Decision)*
+- **SG-8** Pillars of fire, red: two, one after the other, each on a marked place that stays 0.65 seconds before. 14 damage, and the ground burns for three seconds. *(Setting, Decision)*
+- **SG-9** Ice out of the mist: five splinters, 6 damage each, and whoever is hit is slow for two seconds. A shield and a wall stop them, and a splinter does not go through somebody. *(Setting, Decision)*
+- **SG-10** Hammer of light, red: 18 damage within two blocks of the place where the light strikes the ground before her. From there a ring of light runs out 14 blocks, 13 blocks a second: 14 damage. Whoever jumps over it is not struck. *(Setting, Decision)*
+- **SG-11** Blinding light, red: 2 damage, and blind for four seconds, for everybody within 16 blocks who looks at her when her wings clap together. Whoever turns away sees it in time and nothing happens to them. *(Setting, Decision)*
+- **SG-12** Scythe of light, yellow: 10, 10 and 15 damage. *(Setting, Decision)*
+- **SG-13** Shield of wings: whoever strikes her three times in a row makes her close her wings towards them. For two seconds nothing gets through from the front, neither blows nor thrown weapons; from behind one can hurt her. Then the wings burst open: 6 damage, thrown three blocks back, for whoever still stands where a sword reaches her. A light runic attack is no different: from the front it does nothing, and from behind it hurts her, but she keeps her wings closed. Only a heavy one gets through and brings her down (MB-21). *(Setting, Decision: "her closed wings should block light runic attacks and can be interrupted only by heavy ones")*
+- **SG-14** Fury: when half of her health is gone, she closes her wings as soon as she stands on the ground, and nothing gets at her until she bursts open: 14 damage within 5 blocks, red, thrown five blocks away. It comes once, and nothing brings her down in the middle of it (MB-22). If somebody brings her down before, it comes when she is up again. *(Setting, Decision)*
+- **SG-15** From then on the edges of her wings burn, her pauses are half as long, and the pillars, the ice, the hammer, the blinding light and the three plunges are added. It stays that way when her part of the world is loaded again. *(Setting, Decision)*
+- **SG-16** Whoever hits her in the air with a thrown Leviathan Axe, Mjölnir or Draupnir Spear brings her down, but not out of her fury (MB-22). A spear that already sticks in her and goes off does not. *(Decision)*
+- **SG-17** She strides only over short ways. When her enemy is eight blocks away she flies after them, just above the ground. *(Decision)*
+- **SG-18** Nobody is safe right in front of her. When somebody stays so close that her blows would go over them, she dodges back and attacks from there, or closes her wings. *(Decision)*
+- **SG-19** Her streaks: the wing blows and the spear; the shield of wings, a dodge and the lunge; the feathers and the lunge; the plunge and the swoop. In her second phase also the blinding light and the hammer; the blinding light, a dash and the scythe; the ice and the pillars; the wing blows, the spear and three plunges. After the scythe and after the third plunge she rests for a second. *(Decision)*
+- **SG-20** She falls, her light leaves her and flies off as a bird, and what lies there turns to ash and blows away. She leaves steel, Hacksilver and 2000 experience to the player who has killed her. *(Setting, Decision)*
+
 ## Draugr and Hel Walkers (DR, HW)
 
 - **DR-1** A Draugr attacks players and villagers on sight. *(Guide)*
