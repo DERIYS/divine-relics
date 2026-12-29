@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.items;
 
+import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.sounds.SoundSource;
@@ -61,6 +62,9 @@ public final class ShieldParry {
             Motosignir.hurtAndKnockbackEntities(List.of(attacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
         } finally {
             isParrying = false;
+        }
+        if (attacker instanceof MiniBoss boss) {
+            boss.whenParried();
         }
     }
 

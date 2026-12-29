@@ -440,6 +440,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
 | ✔ | `miniBossStreak_beginsAndBreaks` | A mini boss uses its streaks by itself. When its enemy gets away in the middle of one, or when it staggers, the rest of the streak does not come. | MB-16, MB-17 |
 | ✔ | `miniBossStreak_givesWay` | What is more important comes before the rest of a streak: the Hateful's roar, the Dreki's first storm and the Frost Ancient's answer to somebody who stays close. The streaks for a badly hurt boss are only for that one. After a streak it rests longer. | MB-16, HA-10, HA-15, DK-10, DK-14, FA-13 |
+| ✔ | `miniBoss_isBroughtDownByAParry` | Whoever parries a blow with the Guardian Shield breaks the streak it belongs to and brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt. | MB-20 |
+| ✔ | `miniBoss_isBroughtDownByARunicAttack` | The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck. | MB-21 |
 | ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
 
 ## The Hateful

@@ -256,12 +256,14 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-17** The next attack of a streak only comes if it gets to its enemy within less than a second. Whoever gets away in time breaks the streak, and so does whoever makes the boss stagger. If a blow has not thrown its enemy away, the attack that would go after them does not come either. *(Decision)*
 - **MB-18** Each kind has its own fight music. It begins with the introduction, is announced like a music disc, and goes on, over and over again, for whoever sees the boss bar. When the boss dies it breaks off and its ending is played. For whoever gets away from the boss it fades out. *(Decision)*
 - **MB-19** Only the music of one mini boss is on at a time. Whoever was there first keeps it; after its death and its ending the next one follows. Minecraft's own background music keeps quiet meanwhile. *(Decision)*
+- **MB-20** Whoever parries an attack of a mini boss with the Guardian Shield breaks its streak and brings it down. It lies there for almost a second and gets up again sooner than when it staggers because it is badly hurt. An attack that is only blocked does not do that, and red ones cannot be parried. *(Setting, Decision)*
+- **MB-21** The first blow of a runic attack brings a mini boss down as well, whatever it is doing, and every further blow of the same attack keeps it down, for up to five seconds. So nobody is thrown out of a runic attack that has struck. *(Setting, Decision)*
 
 ## The Hateful (HA)
 
 - **HA-1** She is called "The Hateful" and has 200 health and 16 armor. *(Setting, Decision)*
 - **HA-2** Axe flurry: three blows, 8 damage each, that set their victim on fire for 2 seconds. The first two throw a little to her left, so little that the next one still strikes, the third straight back. She steps up to two blocks after her enemy, but not through them. A shield stops each blow. *(Decision)*
-- **HA-3** A blow of the flurry that is parried with the Guardian Shield breaks off the rest: she staggers and does nothing until that is over. *(Decision)*
+- **HA-3** A blow of the flurry that is parried with the Guardian Shield breaks off the rest: she staggers and does nothing until that is over (MB-20). *(Decision)*
 - **HA-4** Two great cleaves, 12 damage each. She covers up to two blocks with them, but does not go through her enemy. The first throws a little to her right, so little that the second still strikes, the second ahead and a little to her left. A shield stops them but is pushed down and has to be raised again. *(Decision)*
 - **HA-5** Slam, red: 18 damage right in front of her, and a line of fire runs away from there, 9 blocks in less than half a second: 14 damage and 4 seconds on fire. Nobody is struck by both. Afterwards she stays bent over, and that is the best moment to strike her. *(Decision)*
 - **HA-6** Behind the line the ground burns on for 2 seconds. Whoever steps in is burnt, as in any fire: a potion of fire resistance helps. *(Decision)*

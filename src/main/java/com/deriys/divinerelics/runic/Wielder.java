@@ -5,6 +5,7 @@ import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.RunicEventS2CPacket;
 import com.deriys.divinerelics.init.DREffects;
+import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -161,6 +162,9 @@ public final class Wielder {
         boolean hurt = element == Element.FIRE ? BladesServer.hurt(this.player, target, source, whole, push) : BladesTargets.hurt(target, source, whole, push);
         if (hurt) {
             this.player.setLastHurtMob(target);
+            if (target instanceof MiniBoss boss) {
+                boss.whenStruckByRunes(this);
+            }
         }
         return hurt;
     }

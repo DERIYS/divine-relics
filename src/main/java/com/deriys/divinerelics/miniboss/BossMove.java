@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.miniboss;
 
+import javax.annotation.Nullable;
+
 /**
  * One movement of a mini boss that plays out from beginning to end: an attack, the introduction, a stagger or the death. The times are those of its
  * animation, which are those of the original games, so that its sounds fit. All times are written in seconds, as in the {@code attacks.json} of the
@@ -26,6 +28,9 @@ public final class BossMove {
     /** So many ticks before each of its blows it stops turning, or -1 if it only aims at the beginning. */
     private int settles = -1;
     private int freeFrom;
+    /** Between these two ticks of a stagger it lies there, and it looks the same at both. */
+    @Nullable
+    private int[] lies;
     /** Ticks and blocks ahead of where it began, straight lines in between. */
     private double[][] way = {};
 
@@ -104,6 +109,12 @@ public final class BossMove {
         return this;
     }
 
+    /** Between these two seconds of a stagger it lies there, and it looks the same at both: so it can stay down for longer, or get up sooner. */
+    public BossMove lies(double from, double to) {
+        this.lies = new int[]{ticks(from), ticks(to)};
+        return this;
+    }
+
     /** How the game carries it ahead: pairs of seconds and blocks from where it began. */
     public BossMove way(double[]... keys) {
         this.way = keys;
@@ -150,6 +161,11 @@ public final class BossMove {
 
     public int getFreeFrom() {
         return this.freeFrom;
+    }
+
+    @Nullable
+    public int[] getLies() {
+        return this.lies;
     }
 
     public float getTurnSpeed() {

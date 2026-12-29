@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Everything the Traveller does. The times are those of his animations. */
 public final class TravellerMoves {
-    public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 3.6D);
+    public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 3.6D).lies(0.95D, 1.95D);
     public static final BossMove DEATH = BossMove.of(BossMove.DEATH, 2.3D);
     public static final BossMove SWEEP = BossMove.of("sweep_attack", 2.95D).hits(1.50D).red().range(0.0D, 2.6D).weight(3).cooldown(4.0D).aims(1.15D, 9.0D).freeFrom(2.0D);
     public static final BossMove SPIN = BossMove.of("spin_attack", 2.6D).hits(1.30D).range(0.0D, 2.6D).weight(3).cooldown(3.0D).aims(0.9D, 12.0D).freeFrom(1.72D);

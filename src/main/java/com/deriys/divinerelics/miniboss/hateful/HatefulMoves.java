@@ -29,7 +29,7 @@ public final class HatefulMoves {
             .way(key(0.09D, 0.0D), key(0.15D, 0.45D), key(0.46D, 7.31D), key(0.55D, 7.99D));
 
     /** The clients know them by their place in this list. */
-    public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 2.25D), BossMove.of(BossMove.STAGGER, 1.75D), BossMove.of(BossMove.DEATH, 1.85D),
+    public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 2.25D), BossMove.of(BossMove.STAGGER, 1.75D).lies(0.85D, 1.05D), BossMove.of(BossMove.DEATH, 1.85D),
             FLURRY, CLEAVE, SLAM, SPIN, WAVE, ROAR, DASH);
 
     /**
