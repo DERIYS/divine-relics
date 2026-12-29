@@ -10,10 +10,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 
-public class BrokRenderer extends GeoEntityRenderer<BrokEntity> {
+public class BrokRenderer extends CreatureRenderer<BrokEntity> {
     // Asked for on every drawn frame, so created once instead of each time.
     private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/brok.png");
 

@@ -12,10 +12,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
 
-public class DraugrRenderer extends GeoEntityRenderer<DraugrEntity> {
+public class DraugrRenderer extends CreatureRenderer<DraugrEntity> {
     // Asked for on every drawn frame, so created once instead of each time.
     private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr.png");
     private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/draugr_glow.png");
