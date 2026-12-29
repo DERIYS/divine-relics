@@ -53,7 +53,7 @@ public final class SigrunBody {
         }
     }
 
-    /** The space between two places of her has gone through in the tick that is just over, see {@link BossSweep}. */
+    /** The space between two places of her goes through in the tick that begins now, see {@link BossSweep}. */
     static BossSweep sweep(Sigrun sigrun, BossMove move, int tick, double radius, Place from, Place to) {
         return BossSweep.of(sigrun, Files.BODY, move, tick, radius, from, to);
     }

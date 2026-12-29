@@ -1109,6 +1109,37 @@ public class MiniBossTests {
     }
 
     /**
+     * WHAT: The first storm of a Dreki cannot be stopped either when it was saved and loaded in the middle of it.
+     * WHY: MB-22, MB-9.
+     * HOW: After the first flash of its first storm it is saved and loaded, and then parried. It has to go on.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBossChange_goesOnAfterAReload(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss boss = still(arena, DREntityTypes.DREKI.get(), 0, 0);
+        BossMove storm = boss.findMove("discharge");
+        boss.begin(storm, null);
+        arena.when(() -> boss.getMoveTick() > storm.getHit(0), () -> {
+            CompoundTag saved = new CompoundTag();
+            boss.save(saved);
+            boss.discard();
+            MiniBoss again = (MiniBoss) EntityType.create(saved, arena.level()).orElseThrow();
+            again.setUUID(UUID.randomUUID());
+            again.goalSelector.removeAllGoals();
+            again.targetSelector.removeAllGoals();
+            arena.add(again);
+            arena.after(1, () -> {
+                arena.expect(again.isDoing("discharge"), "Set-up: after loading it does " + again.getMove());
+                again.whenParried();
+            });
+            arena.after(3, () -> {
+                arena.expect(again.isDoing("discharge"), "a parry stopped its first storm after loading, it does " + again.getMove());
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
      * WHAT: Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved.
      * WHY: MB-8.
      * HOW: A player strikes the last blow at each kind. Right before the end of its death it must still be there, and a second after the end it must be gone.

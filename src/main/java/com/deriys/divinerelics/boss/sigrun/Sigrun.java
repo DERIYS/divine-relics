@@ -47,6 +47,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
@@ -377,9 +378,10 @@ public class Sigrun extends GreatBoss {
         }
     }
 
-    /** Once with every blow. Two of them may follow each other so quickly that Minecraft would only count a part of the second. */
-    boolean strikesAnew(LivingEntity victim, int blow) {
-        return this.once(blow).test(victim) && countsInFull(victim);
+    /** Everybody once with every blow, see {@link #once}. Two of them may follow each other so quickly that Minecraft would only count a part of the second. */
+    Predicate<LivingEntity> anew(int blow) {
+        Predicate<LivingEntity> once = this.once(blow);
+        return victim -> once.test(victim) && countsInFull(victim);
     }
 
     /** The same for what has a list of its own of those it has struck. */
@@ -397,7 +399,7 @@ public class Sigrun extends GreatBoss {
         if (move == SigrunMoves.PLUNGE || move == SigrunMoves.PLUNGE_THRICE) {
             this.land(move, hit);
         } else if (move == SigrunMoves.PILLARS) {
-            BossBlow blow = BossBlow.of(this, SigrunSettings.PILLAR_DAMAGE.get()).red().whom(victim -> this.strikesAnew(victim, hit));
+            BossBlow blow = BossBlow.of(this, SigrunSettings.PILLAR_DAMAGE.get()).red().whom(this.anew(hit));
             (hit == 0 ? blow.throwing(0.9D, 0.0D, 0.4D) : blow.throwing(1.4D, 0.0D, 1.0D)).burst(this.getAim(hit), SigrunMoves.PILLAR_MARKS.get(hit).radius());
             this.unleashed.burn(this.getAim(hit));
         } else if (move == SigrunMoves.HAMMER) {
@@ -411,15 +413,15 @@ public class Sigrun extends GreatBoss {
             BossBlow.of(this, SigrunSettings.GUARD_DAMAGE.get()).round().onShield(OnShield.HOLDS, 0.5D).throwing(3.0D, 0.0D, 0.55D).swing(GUARD_BURST, -100.0D, 100.0D);
         } else if (move == SigrunMoves.FURY) {
             this.setPhase(1);
-            BossBlow.of(this, SigrunSettings.FURY_DAMAGE.get()).red().throwing(5.0D, 0.0D, 1.5D).whom(victim -> this.strikesAnew(victim, hit)).burst(this.onGround(this.position()), FURY_RADIUS);
+            BossBlow.of(this, SigrunSettings.FURY_DAMAGE.get()).red().throwing(5.0D, 0.0D, 1.5D).whom(this.anew(hit)).burst(this.onGround(this.position()), FURY_RADIUS);
         }
     }
 
     /** She comes down on the marked place. If something was in her way, the blow falls where she really is. */
     private void land(BossMove move, int hit) {
         Vec3 place = this.position().distanceTo(this.getMark()) > MISSED ? this.position() : this.getMark();
-        BossBlow herself = BossBlow.of(this, SigrunSettings.PLUNGE_DAMAGE.get()).red().whom(victim -> this.strikesAnew(victim, hit));
-        BossBlow around = BossBlow.of(this, SigrunSettings.PLUNGE_AROUND_DAMAGE.get()).red().whom(victim -> this.strikesAnew(victim, hit));
+        BossBlow herself = BossBlow.of(this, SigrunSettings.PLUNGE_DAMAGE.get()).red().whom(this.anew(hit));
+        BossBlow around = BossBlow.of(this, SigrunSettings.PLUNGE_AROUND_DAMAGE.get()).red().whom(this.anew(hit));
         for (BossBlow blow : List.of(herself, around)) {
             if (move == SigrunMoves.PLUNGE) {
                 blow.throwing(3.0D, 0.0D, 1.1D);

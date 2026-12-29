@@ -846,6 +846,28 @@ public class SigrunTests {
     }
 
     /**
+     * WHAT: When her fury begins in the middle of a blow, that blow strikes nobody twice, and her burst spares nobody whom it has struck.
+     * WHY: GB-4, SG-14.
+     * HOW: She swings her scythe at a husk. As soon as the blade has struck it, and while it still goes through it, her fury begins. The husk has to lose 10 by the scythe and 14 more by the burst.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
+    public static void sigrunFury_countsNoBlowTwice(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Sigrun sigrun = sigrun(arena, 0, 0);
+        Husk husk = arena.dummy(0, 0, 5, 1000);
+        sigrun.begin(SigrunMoves.SCYTHE, husk);
+        arena.when(() -> lost(husk) > 0.0D, () -> {
+            arena.expect(sigrun.getMove() == SigrunMoves.SCYTHE && sigrun.getMoveTick() <= SigrunMoves.SCYTHE.getHit(0) + 1, "Set-up: the blade should still go through the husk, but it is tick " + sigrun.getMoveTick());
+            sigrun.begin(SigrunMoves.FURY, null);
+            arena.after(4, () -> arena.expectNear(lost(husk), 10.0D, 0.1D, "damage of the scythe"));
+            arena.after(SigrunMoves.FURY.getHit(0) + 4, () -> {
+                arena.expectNear(lost(husk), 24.0D, 0.1D, "damage of the scythe and the burst");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
      * WHAT: If her fury is due while she is high in the air or lies on the ground, it comes as soon as she stands there again.
      * WHY: SG-14, MB-21.
      * HOW: One loses half of her health in the middle of a plunge: she has to finish it first. Another one loses it while she staggers: she has to get up first. Both have to begin their fury right after that.

@@ -254,9 +254,10 @@ public abstract class GreatBoss extends MiniBoss {
         this.voice.begins();
     }
 
-    /** For a blow that goes on for a while: everybody is struck by it once. */
+    /** For a blow that goes on for a while: everybody is struck by it once. To be asked for while it is struck, because it may land when the next move has begun already. */
     protected final Predicate<LivingEntity> once(int blow) {
-        return victim -> this.struck.computeIfAbsent(blow, key -> new HashSet<>()).add(victim.getUUID());
+        Set<UUID> struckByIt = this.struck.computeIfAbsent(blow, key -> new HashSet<>());
+        return victim -> struckByIt.add(victim.getUUID());
     }
 
     // ---------------------------------------------------------------- being hurt

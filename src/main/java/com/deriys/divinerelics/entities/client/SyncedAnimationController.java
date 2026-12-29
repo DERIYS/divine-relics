@@ -33,6 +33,9 @@ import java.util.Queue;
 public class SyncedAnimationController<T extends IAnimatable> extends AnimationController<T> {
     /** Ticks to skip at the start of the next animation, or a negative value for none. */
     private double pendingSkipTicks = -1.0D;
+    /** The moment of the picture that is being made, and of the one in which the next animation was chosen. */
+    private double now;
+    private double chosenAt;
     /** Server start time of the attack whose animation was started last. */
     private int playingStartTime = Integer.MIN_VALUE;
     /** Not drawn for longer than this many ticks: the last pose shown is too old to blend from. */
@@ -105,6 +108,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
             this.laid = this.currentAnimation;
             KeyTrack.lay(this.laid);
         }
+        this.now = tick;
         super.process(tick, event, bones, snapshots, parser, crashWhenCantFindBone);
         KeyTrack.startAt(0.0D);
         if (this.blending) {
@@ -191,6 +195,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         this.markNeedsReload();
         this.setAnimation(animation);
         this.pendingSkipTicks = Math.max(0.0D, ticksIn);
+        this.chosenAt = this.now;
     }
 
     /** Lets the animation go on faster or slower from where it is. {@link #setAnimationSpeed} alone would make it jump to another place. */
@@ -215,7 +220,8 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         boolean startsRunning = this.shouldResetTick && this.getAnimationState() == AnimationState.Running;
         double adjusted = super.adjustTick(tick);
         if (startsRunning && this.pendingSkipTicks >= 0.0D) {
-            this.tickOffset -= this.pendingSkipTicks / this.animationSpeed;
+            // It runs from the picture after the one in which it was chosen. That time has passed as well, or it would be behind by a picture until its end.
+            this.tickOffset -= (this.pendingSkipTicks + Math.max(0.0D, tick - this.chosenAt)) / this.animationSpeed;
             this.pendingSkipTicks = -1.0D;
             return this.animationSpeed * (tick - this.tickOffset);
         }
