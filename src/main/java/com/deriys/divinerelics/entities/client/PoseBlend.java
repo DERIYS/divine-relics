@@ -18,7 +18,7 @@ final class PoseBlend {
     /** The difference is too small to see after so many times as long. */
     private static final double LENGTH = 2.5D;
     /** Fastest movement carried over, per tick: a strike must not fling a limb far past the new pose. */
-    private static final double MAX_ROTATION_SPEED = 0.3D;
+    static final double MAX_ROTATION_SPEED = 0.3D;
     private static final double MAX_POSITION_SPEED = 0.6D;
 
     private final double[] value = new double[CHANNELS];
@@ -31,6 +31,8 @@ final class PoseBlend {
     private double age = -1.0D;
     /** After so many ticks about 90% of the difference is gone. */
     private double lasts = USUAL;
+    /** The fastest turn that is carried over now. */
+    private double fastest = MAX_ROTATION_SPEED;
     /** Frames until the speed of the new animation itself is known: it only shows on its second frame. */
     private int framesUntilSpeedKnown;
 
@@ -50,16 +52,24 @@ final class PoseBlend {
 
     /** Starts fading from the current pose to an animation that is at {@code target} now. */
     void start(double[] target) {
-        this.start(target, USUAL);
+        this.start(target, USUAL, MAX_ROTATION_SPEED);
     }
 
-    /** @param lasts after so many ticks about 90% of the difference is gone */
     void start(double[] target, double lasts) {
+        this.start(target, lasts, MAX_ROTATION_SPEED);
+    }
+
+    /**
+     * @param lasts   after so many ticks about 90% of the difference is gone
+     * @param fastest the fastest turn that is carried over, in radians per tick
+     */
+    void start(double[] target, double lasts, double fastest) {
         this.lasts = lasts;
+        this.fastest = fastest;
         for (int i = 0; i < CHANNELS; i++) {
             double jump = this.value[i] - target[i];
             this.difference[i] = i < ROTATIONS ? wrap(jump) : jump;
-            this.differenceSpeed[i] = limit(i, this.speed[i]);
+            this.differenceSpeed[i] = this.limit(i, this.speed[i]);
             this.startTarget[i] = target[i];
         }
         this.age = 0.0D;
@@ -81,7 +91,7 @@ final class PoseBlend {
                 for (int i = 0; i < CHANNELS; i++) {
                     double moved = target[i] - this.startTarget[i];
                     double speedOfAnimation = (i < ROTATIONS ? wrap(moved) : moved) / ticks;
-                    this.differenceSpeed[i] = limit(i, this.differenceSpeed[i] - speedOfAnimation);
+                    this.differenceSpeed[i] = this.limit(i, this.differenceSpeed[i] - speedOfAnimation);
                 }
             }
         }
@@ -100,8 +110,8 @@ final class PoseBlend {
         }
     }
 
-    private static double limit(int channel, double speed) {
-        double max = channel < ROTATIONS ? MAX_ROTATION_SPEED : MAX_POSITION_SPEED;
+    private double limit(int channel, double speed) {
+        double max = channel < ROTATIONS ? this.fastest : MAX_POSITION_SPEED;
         return Math.max(-max, Math.min(max, speed));
     }
 

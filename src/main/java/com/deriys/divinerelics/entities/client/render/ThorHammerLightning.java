@@ -2,8 +2,8 @@ package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
+import com.deriys.divinerelics.entities.client.thor.DefeatShow;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
-import com.deriys.divinerelics.thor.ThorFall;
 import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -85,7 +85,7 @@ final class ThorHammerLightning {
         }
         double time = thor.tickCount + partialTick;
         Vec3 place = this.place(thor, head, scale, partialTick);
-        Vec3 feet = thor.getPosition(partialTick).add(ThorFall.offset(thor.ticksUntilLanding(partialTick), thor.getYRot()));
+        Vec3 feet = thor.getPosition(partialTick).add(thor.drawnAway(partialTick));
         if (memory.inHands != thor.hasMjolnirInHands()) {
             memory.inHands = thor.hasMjolnirInHands();
             memory.leaptFrom = memory.last;
@@ -125,6 +125,9 @@ final class ThorHammerLightning {
     /** From 0 to about 1.4: how wildly it crackles. It wakes with the attack, and in the shockwave it grows while he gathers his strength. */
     private float power(ThorEntity thor, float partialTick) {
         ThorAttackState state = thor.getAttackState();
+        if (thor.defeat().isOn() && thor.hasMjolnirInHands()) {
+            return (float) DefeatShow.crackles(thor.defeat(), partialTick);
+        }
         if (!thor.isAttacking() || !thor.hasMjolnirInHands()) {
             return 0.0F;
         }

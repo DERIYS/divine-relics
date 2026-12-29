@@ -1,16 +1,12 @@
 package com.deriys.divinerelics.entities.client;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import software.bernie.geckolib3.core.IAnimatable;
-import software.bernie.geckolib3.core.IAnimatableModel;
 import software.bernie.geckolib3.core.PlayState;
-import software.bernie.geckolib3.core.builder.Animation;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.builder.ILoopType;
 import software.bernie.geckolib3.core.controller.AnimationController;
@@ -18,17 +14,8 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import software.bernie.geckolib3.core.manager.InstancedAnimationFactory;
-import software.bernie.geckolib3.core.molang.MolangParser;
-import software.bernie.geckolib3.core.processor.AnimationProcessor;
-import software.bernie.geckolib3.geo.raw.pojo.Converter;
-import software.bernie.geckolib3.geo.raw.tree.RawGeometryTree;
-import software.bernie.geckolib3.geo.render.GeoBuilder;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
-import software.bernie.geckolib3.geo.render.built.GeoModel;
-import software.bernie.geckolib3.util.json.JsonAnimationUtils;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -209,14 +196,14 @@ class SyncedAnimationControllerTest {
     private static final class Mob implements IAnimatable {
         private final AnimationFactory factory = new InstancedAnimationFactory(this);
         private final Fight fight;
-        private final Model model;
+        private final TestModel<Mob> model;
         private final boolean blending;
         private boolean hurries;
         private double tick;
 
         private Mob(Fight fight, boolean blending) throws Exception {
             this.fight = fight;
-            this.model = new Model(fight.mob);
+            this.model = new TestModel<>(fight.mob);
             this.blending = blending;
         }
 
@@ -242,49 +229,6 @@ class SyncedAnimationControllerTest {
         @Override
         public AnimationFactory getFactory() {
             return this.factory;
-        }
-    }
-
-    private static final class Model implements IAnimatableModel<Mob> {
-        private final MolangParser parser = new MolangParser();
-        private final Map<String, Animation> animations = new HashMap<>();
-        private final List<GeoBone> bones = new ArrayList<>();
-        private final AnimationProcessor<Mob> processor = new AnimationProcessor<>(this);
-
-        private Model(String mob) throws Exception {
-            GeoModel model = GeoBuilder.getGeoBuilder("divinerelics").constructGeoModel(
-                    RawGeometryTree.parseHierarchy(Converter.fromJsonString(read("geo/" + mob + ".geo.json"))));
-            model.topLevelBones.forEach(this::add);
-            JsonObject json = JsonParser.parseString(read("animations/" + mob + ".animation.json")).getAsJsonObject();
-            for (var entry : JsonAnimationUtils.getAnimations(json)) {
-                this.animations.put(entry.getKey(), JsonAnimationUtils.deserializeJsonToAnimation(entry, this.parser));
-            }
-        }
-
-        private void add(GeoBone bone) {
-            this.bones.add(bone);
-            this.processor.registerModelRenderer(bone);
-            bone.childBones.forEach(this::add);
-        }
-
-        private static String read(String path) throws Exception {
-            try (InputStream stream = SyncedAnimationControllerTest.class.getResourceAsStream("/assets/divinerelics/" + path)) {
-                return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-            }
-        }
-
-        @Override
-        public AnimationProcessor<Mob> getAnimationProcessor() {
-            return this.processor;
-        }
-
-        @Override
-        public Animation getAnimation(String name, IAnimatable animatable) {
-            return this.animations.get(name);
-        }
-
-        @Override
-        public void setMolangQueries(IAnimatable animatable, double seekTime) {
         }
     }
 }

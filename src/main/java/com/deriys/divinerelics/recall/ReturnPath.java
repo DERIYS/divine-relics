@@ -54,7 +54,12 @@ public final class ReturnPath {
 
     /** How many ticks the weapon needs, with the speed from the settings. */
     public static int duration(double distance, double speed) {
-        return (int) Math.max(1L, Math.round((7.4D + 0.45D * Math.pow(distance, 0.9D)) * NORMAL_SPEED / Math.max(speed, 0.1D)));
+        return (int) Math.max(1L, Math.round(speed(distance, 1.0D) / Math.max(speed, 0.1D)));
+    }
+
+    /** The other way round: the speed with which it needs so many ticks. */
+    public static double speed(double distance, double ticks) {
+        return (7.4D + 0.45D * Math.pow(distance, 0.9D)) * NORMAL_SPEED / ticks;
     }
 
     /** How far it swings out at most: clearly to be seen, but not so far that it leaves the owner's view before they catch it. */

@@ -15,7 +15,7 @@ import static com.deriys.divinerelics.entities.entity.ThrownMjolnir.*;
 
 /** The sounds of Thor's attacks. */
 public final class ThorSounds {
-    /** His arrival and his death are heard within so many times 16 blocks. */
+    /** His arrival and his last words are heard within so many times 16 blocks. */
     public static final float FAR_SOUND = 4.0F;
     /** As far as an attack reaches, at least this much of its loudness is left. Only beyond that it gets quieter than this. */
     static final double KEEPS = 0.6D;
@@ -88,9 +88,13 @@ public final class ThorSounds {
         }
     }
 
-    /** The sound of a far attack has all of its blows in it. They must not be heard any more if he dies before them. */
+    /** The sound of a far attack, of the clap and of the quake has the blows in it. They must not be heard any more if he is beaten before them. */
     public static void silence(ThorEntity thor) {
-        SoundEvent sound = thor.isAttacking() ? whole(thor.getAttackState()) : null;
+        SoundEvent sound = !thor.isAttacking() ? null : switch (thor.getAttackState()) {
+            case CLAP_ATTACK -> DRSounds.THOR_CLAP_ATTACK.get();
+            case GROUND_ATTACK -> DRSounds.THOR_GROUND_ATTACK.get();
+            default -> whole(thor.getAttackState());
+        };
         if (sound != null && thor.level instanceof ServerLevel serverLevel) {
             serverLevel.getChunkSource().broadcast(thor, new ClientboundStopSoundPacket(sound.getLocation(), SoundSource.HOSTILE));
         }

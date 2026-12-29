@@ -93,7 +93,7 @@ public final class ThorMusic {
         });
     }
 
-    /** He is dead: the music stops, and nobody is fighting him any more. */
+    /** He is beaten: the music stops, and nobody is fighting him any more. */
     public void end() {
         for (UUID uuid : this.fighters) {
             if (this.find(uuid) instanceof ServerPlayer player) {

@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.miniboss;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
+import com.deriys.divinerelics.entities.client.render.WatchedPlaces;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.entities.client.runic.Shapes;
@@ -14,7 +15,6 @@ import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
-import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -24,17 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
-import software.bernie.geckolib3.util.RenderUtils;
-
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
 
 /**
  * What a client shows of a mini boss besides its model: sparks, dust and light, at the moment they belong to in the animation. The client knows which
@@ -44,9 +34,6 @@ import java.util.Map;
 public abstract class BossShow<T extends MiniBoss> {
     /** When more ticks than this were missed at once, what belongs to them is not made up for. */
     private static final int LONGEST_GAP = 5;
-    /** For so many ticks the places of a weapon are remembered for its trail, and no more often than this. */
-    private static final double REMEMBERED = 10.0D;
-    private static final double APART = 0.25D;
     /** After so many ticks in one place it stands there. */
     private static final int STANDS = 8;
     /** One step, in blocks, of a boss that is not drawn. */
@@ -55,11 +42,7 @@ public abstract class BossShow<T extends MiniBoss> {
     private static final double PIECE = 0.08D;
 
     protected final T boss;
-    private final Map<String, Point> points = new HashMap<>();
-    /** The bones of this model that lead to the watched places, from its root on. */
-    @Nullable
-    private GeoModel model;
-    private List<Limb> limbs = List.of();
+    private final WatchedPlaces places = new WatchedPlaces();
     /** The move whose effects are being shown, and up to which of its ticks they have been. */
     private int shownMove = Integer.MIN_VALUE;
     private int shownTick;
@@ -69,74 +52,6 @@ public abstract class BossShow<T extends MiniBoss> {
     /** In which of its ticks it was drawn last, and how far it has gone since its last step that nobody could see. */
     private int drawnAt = Integer.MIN_VALUE;
     private double unseenWay;
-
-    /** A place on the model, and where it was lately. */
-    private static final class Point {
-        private final String bone;
-        private final Vec3 place;
-        private final Deque<Seen> seen = new ArrayDeque<>();
-
-        private Point(String bone, Vec3 place) {
-            this.bone = bone;
-            this.place = place;
-        }
-
-        private void remember(Seen now) {
-            Seen last = this.seen.pollLast();
-            Seen before = this.seen.peekLast();
-            if (last != null && last.tick < now.tick && (before == null || last.tick - before.tick >= APART)) {
-                this.seen.addLast(last);
-            }
-            this.seen.addLast(now);
-            while (now.tick - this.seen.getFirst().tick > REMEMBERED) {
-                this.seen.removeFirst();
-            }
-        }
-
-        /** Where it was at that time. Between two moments it was seen it goes on in a curve, or a fast blade would leave corners. */
-        private Vec3 when(double tick) {
-            Seen older = null;
-            Seen before = null;
-            for (Iterator<Seen> all = this.seen.iterator(); all.hasNext(); ) {
-                Seen seen = all.next();
-                if (seen.tick >= tick) {
-                    return before == null ? seen.place : curve(older, before, seen, all.hasNext() ? all.next() : null, tick);
-                }
-                older = before;
-                before = seen;
-            }
-            return before == null ? null : before.place;
-        }
-    }
-
-    /** A bone with watched places on it or farther out. Most of them share the bones near the root, and each is only turned once in a picture. */
-    private record Limb(GeoBone bone, List<Point> points, List<Limb> limbs) {
-        private Limb(GeoBone bone) {
-            this(bone, new ArrayList<>(), new ArrayList<>());
-        }
-    }
-
-    record Seen(double tick, Vec3 place) {
-    }
-
-    /**
-     * A curve through all the places where something was seen.
-     *
-     * @param a     where it was seen last before that time, and {@code older} before that, if at all
-     * @param b     where it was seen first after it, and {@code newer} after that, if at all
-     */
-    static Vec3 curve(@Nullable Seen older, Seen a, Seen b, @Nullable Seen newer, double tick) {
-        double gap = b.tick - a.tick;
-        double part = (tick - a.tick) / gap;
-        Vec3 way = b.place.subtract(a.place);
-        Vec3 out = older == null ? null : b.place.subtract(older.place).scale(gap / (b.tick - older.tick)); // how it goes on from a, and how it comes to b
-        Vec3 in = newer == null ? null : newer.place.subtract(a.place).scale(gap / (newer.tick - a.tick));
-        out = out != null ? out : in == null ? way : way.scale(2.0D).subtract(in);
-        in = in != null ? in : way.scale(2.0D).subtract(out);
-        double p2 = part * part;
-        double p3 = p2 * part;
-        return a.place.scale(2.0D * p3 - 3.0D * p2 + 1.0D).add(out.scale(p3 - 2.0D * p2 + part)).add(b.place.scale(3.0D * p2 - 2.0D * p3)).add(in.scale(p3 - p2));
-    }
 
     protected BossShow(T boss) {
         this.boss = boss;
@@ -199,14 +114,13 @@ public abstract class BossShow<T extends MiniBoss> {
      * @param z    less than 0 is ahead
      */
     protected final void watch(String name, String bone, double x, double y, double z) {
-        this.points.put(name, new Point(bone, new Vec3(x / 16.0D, y / 16.0D, z / 16.0D)));
-        this.model = null; // its bone is looked up with the next picture
+        this.places.watch(name, bone, x, y, z);
     }
 
     /** Where a watched place was when the boss was drawn last, or its middle if it has not been drawn. */
     protected final Vec3 at(String name) {
-        Seen last = this.points.get(name).seen.peekLast();
-        return last == null ? this.boss.position().add(0.0D, this.boss.getBbHeight() / 2.0D, 0.0D) : last.place;
+        Vec3 last = this.places.at(name);
+        return last == null ? this.boss.position().add(0.0D, this.boss.getBbHeight() / 2.0D, 0.0D) : last;
     }
 
     /** Below a watched place, on the ground the boss stands on. */
@@ -249,40 +163,10 @@ public abstract class BossShow<T extends MiniBoss> {
     /** Called when the boss has been drawn, so its bones are in the pose of this moment. */
     final void drawn(GeoModel model, float scale, float partialTick) {
         this.drawnAt = this.boss.tickCount;
-        if (this.model != model) { // GeckoLib makes a new one when resources are reloaded
-            this.model = model;
-            this.limbs = new ArrayList<>();
-            for (Point point : this.points.values()) {
-                this.limb(model.getBone(point.bone).orElseGet(GeoBone::new)).points.add(point); // a model of somebody else may not have it
-            }
-        }
         PoseStack pose = new PoseStack();
         pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, this.boss.yBodyRotO, this.boss.yBodyRot)));
         pose.scale(scale, scale, scale);
-        look(this.limbs, pose, this.boss.tickCount + partialTick, this.boss.getPosition(partialTick));
-    }
-
-    private Limb limb(GeoBone bone) {
-        List<Limb> beside = bone.parent == null ? this.limbs : this.limb(bone.parent).limbs;
-        return beside.stream().filter(limb -> limb.bone == bone).findFirst().orElseGet(() -> {
-            Limb limb = new Limb(bone);
-            beside.add(limb);
-            return limb;
-        });
-    }
-
-    private static void look(List<Limb> limbs, PoseStack pose, double tick, Vec3 feet) {
-        for (Limb limb : limbs) {
-            pose.pushPose();
-            RenderUtils.prepMatrixForBone(pose, limb.bone);
-            for (Point point : limb.points) {
-                Vector4f place = new Vector4f((float) point.place.x, (float) point.place.y, (float) point.place.z, 1.0F);
-                place.transform(pose.last().pose());
-                point.remember(new Seen(tick, feet.add(place.x(), place.y(), place.z())));
-            }
-            look(limb.limbs, pose, tick, feet);
-            pose.popPose();
-        }
+        this.places.drawn(model, pose, this.boss.tickCount + partialTick, this.boss.getPosition(partialTick));
     }
 
     /**
@@ -295,8 +179,6 @@ public abstract class BossShow<T extends MiniBoss> {
      * @param palette its colours
      */
     protected final void trail(String inner, String outer, double lasts, double life, FireColors.Palette palette) {
-        Point low = this.points.get(inner);
-        Point high = this.points.get(outer);
         double from = this.boss.tickCount;
         double seed = this.boss.getId() * 7.0D + from;
         RunicEffects.light(lasts + life, 0.0D, (canvas, age, part) -> {
@@ -306,10 +188,10 @@ public abstract class BossShow<T extends MiniBoss> {
             Canvas.Edge last = null;
             Vec3 tip = null;
             double along = 0.0D;
-            for (int piece = pieces; !high.seen.isEmpty() && piece >= 0; piece--) {
+            for (int piece = pieces; this.places.at(outer) != null && piece >= 0; piece--) {
                 double tick = Math.max(from, end - piece * PIECE);
-                Vec3 a = low.when(tick);
-                Vec3 b = high.when(tick);
+                Vec3 a = this.places.when(inner, tick);
+                Vec3 b = this.places.when(outer, tick);
                 along += tip == null ? 0.0D : tip.distanceTo(b);
                 double power = Curves.smooth((tick - from) / 1.5D + 0.15D) * (1.0D - (clock - tick) / life);
                 Canvas.Edge edge = new Canvas.Edge(a, b, along, a.distanceTo(b), Math.max(0.0D, power));

@@ -9,6 +9,7 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.thor.ThorDefeat;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -344,13 +345,13 @@ public class ThorSummoningTests {
     }
 
     /**
-     * WHAT: When Thor dies, his boss bar disappears, the fight music stops and the storm ends.
-     * WHY: TH-16 (Changes).
+     * WHAT: When Thor is beaten, his boss bar disappears and the fight music stops at once. The storm goes with him.
+     * WHY: TH-16 (Changes, Decision).
      * HOW: Thor is summoned. After his landing a second player joins, and bar, music and storm must be there. Then the first player
-     * strikes him down. Six seconds later (rain fades out slowly) the bar must be gone for both, every piece of his music that was
-     * started must have been stopped for both, and the weather must be fine.
+     * strikes him down. Six seconds later the bar must be gone for both, and every piece of his music that was
+     * started must have been stopped for both, but the storm must still rage. Six seconds after he has left (rain fades out slowly) the weather must be fine.
      */
-    @GameTest(template = Arena.LARGE, batch = "thorDeath", timeoutTicks = 900)
+    @GameTest(template = Arena.LARGE, batch = "thorDeath", timeoutTicks = 1100)
     public static void thorDeath_endsBossBarMusicAndStorm(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         TestPlayer player = arena.player("victor", 0, 0, -4);
@@ -379,10 +380,13 @@ public class ThorSummoningTests {
                         arena.expect(!BossBar.seenBy(listener).visible(), "The boss bar should be gone after Thor's death" + who);
                         Set<String> stillPlaying = startedMusic(listener);
                         stillPlaying.removeAll(stoppedMusic(listener, stopsBefore.get(i)));
-                        arena.expect(stillPlaying.isEmpty(), "The music should stop when Thor dies, but this goes on: " + stillPlaying + who);
+                        arena.expect(stillPlaying.isEmpty(), "The music should stop when Thor is beaten, but this goes on: " + stillPlaying + who);
                     }
                     arena.expect(audience.stream().map(listener -> listener.messages(ThorPlayMusicS2CPacket.class).size()).toList().equals(musicBefore), "No new fight music should start after Thor's death");
-                    arena.expect(!arena.level().isThundering() && !arena.level().isRaining(), "The storm should end when Thor dies");
+                    arena.expect(arena.level().isThundering() && arena.level().isRaining(), "The storm should rage until Thor leaves");
+                });
+                arena.after(ThorDefeat.LEAVES + 120, () -> {
+                    arena.expect(!arena.level().isThundering() && !arena.level().isRaining(), "The storm should end when Thor leaves");
                     arena.succeed();
                 });
             });

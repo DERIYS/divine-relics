@@ -15,11 +15,11 @@ import java.util.function.Supplier;
 
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 
-/** The lightning of the runic attacks of Mjölnir: bolts that jump to another shape every two ticks, and what they do where they strike. */
+/** The lightning of the runic attacks of Mjölnir, and of Thor when he leaves: bolts that jump to another shape every two ticks, and what they do where they strike. */
 @OnlyIn(Dist.CLIENT)
-final class Lightning {
-    static final int VOLT = 0x9CEBFF;
-    static final int CORE = 0xEDFCFF;
+public final class Lightning {
+    public static final int VOLT = 0x9CEBFF;
+    public static final int CORE = 0xEDFCFF;
     private static final double SKY = 26.0D;
     /** Bolts that are longer than this get larger kinks. */
     private static final double LONG = 3.2D;
@@ -30,7 +30,7 @@ final class Lightning {
     // ---------------------------------------------------------------- chance that stays the same for the same number
 
     /** Between 0 and 1. */
-    static double chance(long seed) {
+    public static double chance(long seed) {
         long mixed = (seed + 0x9E3779B97F4A7C15L) * 0xBF58476D1CE4E5B9L;
         mixed = (mixed ^ mixed >>> 30) * 0x94D049BB133111EBL;
         return ((mixed ^ mixed >>> 31) >>> 11) * 0x1.0p-53D;
@@ -42,7 +42,7 @@ final class Lightning {
     }
 
     /** Another number every two ticks. */
-    static long shape(Canvas canvas, long seed) {
+    public static long shape(Canvas canvas, long seed) {
         return seed + Mth.lfloor(canvas.now() / 2.0D) * 7919L;
     }
 
@@ -53,7 +53,7 @@ final class Lightning {
     // ---------------------------------------------------------------- bolts
 
     /** @param width half its thickness where it begins; it gets thinner towards its end */
-    static void bolt(Canvas canvas, Vec3 from, Vec3 to, long seed, double width, double strong) {
+    public static void bolt(Canvas canvas, Vec3 from, Vec3 to, long seed, double width, double strong) {
         Vec3 a = from.subtract(canvas.view.eye);
         Vec3 b = to.subtract(canvas.view.eye);
         double alpha = strong;
@@ -98,7 +98,7 @@ final class Lightning {
     }
 
     /** Small bolts that run over the ground away from a place. */
-    static void arcs(Vec3 place, int count, double far, double life, double width) {
+    public static void arcs(Vec3 place, int count, double far, double life, double width) {
         long seed = random().nextLong();
         int bolts = many(count);
         RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
@@ -145,7 +145,7 @@ final class Lightning {
      *
      * @param scar whether glowing cracks stay in the ground for a while
      */
-    static void quake(Vec3 place, double power, boolean scar) {
+    public static void quake(Vec3 place, double power, boolean scar) {
         if (!RunicEffects.isNear(place)) {
             return;
         }
@@ -164,7 +164,7 @@ final class Lightning {
     }
 
     /** Cracks in the ground that go on glowing for a while. */
-    static void scar(Vec3 place, double radius, double life) {
+    public static void scar(Vec3 place, double radius, double life) {
         int count = many(5.0D + 2.2D * radius);
         Vec3[][] cracks = new Vec3[count][7];
         for (int i = 0; i < count; i++) {

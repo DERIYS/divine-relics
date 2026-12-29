@@ -57,7 +57,8 @@ public class ThorShockwave extends Entity {
     private static final double HEIGHT = 1.9D;
     /** How long it can still be seen fading when it is over. */
     public static final int FADE_TICKS = 10;
-    private static final byte BURST = 3;
+    /** The server has ended it: it has burst, or Thor is beaten. */
+    private static final byte ENDED = 3;
     private static final int TRAIL_TICKS = 12;
 
     @Nullable
@@ -99,6 +100,11 @@ public class ThorShockwave extends Entity {
             if (++this.over > FADE_TICKS) {
                 this.discard();
             }
+            return;
+        }
+        if (!this.level.isClientSide && this.thor != null && this.thor.isDeadOrDying()) { // he is beaten, and it dies away where it is
+            this.over = 0;
+            this.level.broadcastEntityEvent(this, ENDED);
             return;
         }
         Vec3 before = this.position();
@@ -155,7 +161,7 @@ public class ThorShockwave extends Entity {
 
     /** Breaks a hole into the wall in front of it, with everything that belongs to it: rubble, lightning, thunder. */
     private void burst() {
-        this.level.broadcastEntityEvent(this, BURST);
+        this.level.broadcastEntityEvent(this, ENDED);
         Vec3 middle = this.position().add(0.0D, 1.0D, 0.0D);
         if (this.level instanceof ServerLevel serverLevel) {
             BlockState wall = this.wallAhead();
@@ -241,7 +247,7 @@ public class ThorShockwave extends Entity {
 
     @Override
     public void handleEntityEvent(byte event) {
-        if (event == BURST) {
+        if (event == ENDED) {
             this.over = 0;
         } else {
             super.handleEntityEvent(event);

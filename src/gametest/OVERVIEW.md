@@ -1,6 +1,6 @@
 # All arena tests
 
-542 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+554 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -17,6 +17,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
+| [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 26 |  |
@@ -360,7 +361,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorArrival_fallsLandsAndGetsUp` | Thor falls out of the sky with the hammer raised, lands exactly when his bar is full, stays down on one knee for a moment and only starts to fight when he has got up. | TH-30 |
 | ✔ | `thorArrival_fallGoesOnAfterReload` | The same for a Thor who is saved and loaded in the middle of his fall. | TH-30 |
 | ✔ | `thorArrival_continuesAfterReload` | Leaving the area (or the game) while Thor arrives does not start his arrival all over again: it goes on where it was. | TH-18 |
-| ✔ | `thorDeath_endsBossBarMusicAndStorm` | When Thor dies, his boss bar disappears, the fight music stops and the storm ends. | TH-16 |
+| ✔ | `thorDeath_endsBossBarMusicAndStorm` | When Thor is beaten, his boss bar disappears and the fight music stops at once. The storm goes with him. | TH-16 |
 | ✔ | `thor_musicAndBossBarReachEverybodyNearby` | Everybody near Thor hears the fight music and sees his boss bar, also those who come later. Far away nobody is bothered. | TH-20 |
 | ✔ | `thor_musicAndBossBarAreBackAfterReconnect` | A player who leaves the game during the fight and joins again sees Thor's boss bar and hears the music again. | TH-20 |
 | ✔ | `thor_has600HealthAndNeverDespawns` | Thor has 600 health and never vanishes by himself: not when all players are far away, not on Peaceful. | TH-19 |
@@ -379,13 +380,13 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorQuake_disablesBlockingShieldForFiveSeconds` | Who blocks the ground slam (quake) cannot use the shield for five seconds. | TH-9 |
 | ✔ | `thorBlows_parryHalvesThrow` | Parrying with the Guardian Shield halves the throw, costs no health, and the shield is ready again at once, even after the ground slam. | TH-10 |
 | ✔ | `thorAttacks_beginWithTheirWholeSound` | Hammer throw, shockwave and lightning each begin with a sound of their own, which always plays at the same speed. No other of his sounds plays over it. They are heard far away as well, because he uses these attacks from afar. | TH-27 |
-| ✔ | `thorVoice_isHeardFarAway` | What Thor says is also heard far away in the fight, and his death even farther. | TH-31 |
+| ✔ | `thorVoice_isHeardFarAway` | What Thor says is also heard far away in the fight. | TH-31 |
 | ✔ | `thorShockwave_goesThroughEveryShield` | The shockwave costs much health and throws its victim far away. No shield helps against it, not even a parry with the Guardian Shield. | TH-22 |
 | ✔ | `thorShockwave_followsTheTerrain` | The shockwave runs up and down over the terrain, one block at a time, and over ditches. Whoever steps aside is not hit. | TH-22, TH-23 |
 | ✔ | `thorShockwave_crossesDitchesAtAnyAngle` | A wave of lightning crosses a ditch at any angle, as long as its way over it is not longer than two and a half blocks. | TH-22 |
 | ✔ | `thorShockwave_breaksWalls` | At a wall the shockwave bursts and breaks a hole into it, but not when the game rule mobGriefing is off. It never gets to the other side. | TH-23, TH-12 |
 | ✔ | `thorLightning_isForFarEnemies` | Thor uses his lightning attack against enemies who are far away, like the hammer throw and the shockwave, and never against somebody close to him. | TH-24 |
-| ✔ | `thorDeath_endsHisLightning` | When Thor dies in the middle of his lightning attack, no more lightning strikes, the red circles are gone, and the sound of the attack stops. | TH-29 |
+| ✔ | `thorDeath_endsHisLightning` | When Thor is beaten in the middle of his lightning attack, no more lightning strikes, the red circles are gone, and the sound of the attack stops. | TH-29 |
 | ✔ | `thorLightning_blocksThePlayersWay` | In his lightning attack Thor puts four red circles on the ground, one after the other, and lightning strikes them one at a time. Each lies where a walking player will be if they just walk on, and can be seen for at least 13 ticks before lightning strikes it. | TH-24 |
 | ✔ | `thorLightning_holdsItsVictim` | Whoever stands still gets the red circles right below their feet. Whoever is struck cannot move for one and a half seconds, so the next circle strikes them again, but only with a third of the damage. A shield does not help, and somebody beside the circle is unhurt. | TH-24 |
 | ✔ | `thorLightning_circlesLieOnTopOfSnow` | The red circles lie on top of whatever covers the ground, above all of snow, so everybody can see them. Their lightning strikes there as well. Snow on a step does not stop the shockwave. | TH-24, TH-23 |
@@ -396,7 +397,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorHammer_comesBackIntoHisLeftHand` | Thor is left-handed: his hammer comes back in a curve on his left side, right into his left hand. | TH-28 |
 | ✔ | `thorHammer_doesNotBounceOff` | Thor's hammer does not bounce off like a player's: at a wall as well it turns back to him at once. | MJ-31 TH-11 |
 | ✔ | `thorHammer_cannotBeTaken` | Nobody can take Thor's hammer: not by touching it, not by calling it, not even in creative mode. | TH-11 |
-| ✔ | `thorHammer_cannotBeTakenAfterHisDeath` | Nobody gets Thor's hammer either when he dies while it is flying. | TH-11 |
+| ✔ | `thorHammer_cannotBeTakenAfterHisDeath` | Nobody gets Thor's hammer either when he is beaten while it is flying. | TH-11 |
 | ✔ | `thorHammer_respectsMobGriefing` | Thor's hammer smashes blocks on its way back, but not when the game rule mobGriefing is off. | TH-12 |
 | ✔ | `thor_followsPlayerOutOfSight` | Thor does not lose interest in a living player he fights, also when he cannot see the player for a long time. | TH-13 |
 | ✔ | `thor_ignoresCreativePlayersAndSpectators` | Thor leaves creative players and spectators alone from the start. | TH-14 |
@@ -552,6 +553,23 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
 | ✔ | `dreki_isFrozenByAThrownAxe` | A thrown Leviathan Axe freezes it, wherever it hits. | LA-3, DK-2 |
 | ✔ | `dreki_doesItsStreaks` | Its streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | DK-14, MB-16 |
+
+## Thor: his defeat
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `thorDefeat_leavesHisThingsWhereHeShootsUp` | The last blow does not kill Thor at once: he stays for his last words, and is gone after 13 seconds. What he owes only lies there once he shoots up into the sky, right where he does. | TH-15 TH-32 |
+| ✔ | `thorDefeat_looksAtWhoeverHasBeatenHim` | When Thor talks he looks at whoever has beaten him, also while they walk around him. | TH-33 |
+| ✔ | `thorDefeat_nobodyCanTouchHimAnyMore` | Once Thor is beaten nobody can strike, push or stop him any more, and he hurts nobody, although he was beaten in the middle of a blow. | TH-29 TH-35 |
+| ✔ | `thorDefeat_callsHisHammerOnceMore` | If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more and has it in his hand three and a half seconds after the last blow. It breaks no blocks on its way. | TH-32 TH-35 |
+| ✔ | `thorDefeat_comesDownFirst` | Struck in the air, Thor first comes down, and only then his last words begin. | TH-32 |
+| ✔ | `thorDefeat_owesNothingWhenHeIsInterrupted` | If Thor is removed before he has left, or his part of the world is not loaded any more, what he owes is not lost, and it is not there twice. | TH-36 |
+| ✔ | `thorDefeat_everybodyHearsItFromHim` | Everybody up to 64 blocks away is told about Thor's defeat at once. Their own game lets his voice begin then and carries it along with him; the server sends no sound of its own, which would stay behind. | TH-31 TH-34 |
+| ✔ | `thorDefeat_endsHisShockwave` | A shockwave that is on its way when Thor is beaten dies away: it hurts nobody and breaks nothing any more. | TH-29 TH-35 |
+| ✔ | `thorDefeat_newcomersHearNoFightMusic` | Whoever only comes when Thor is beaten already does not hear his fight music. | TH-16 |
+| ✔ | `thorDefeat_standsOnTheGroundOfAPool` | Beaten in shallow water Thor stands on its ground, not on its surface. | TH-32 |
+| ✔ | `thorDefeat_staysDownOnHisKnee` | Beaten while he is still down on his knee from his arrival, Thor stays there, and then goes on as always. | TH-32 |
+| ✔ | `thorDefeat_leavesTheStormOfAnotherThor` | When Thor leaves he takes his storm with him, but not that of another Thor who is still there. If he is removed before he has left, the storm ends all the same. | TH-3 TH-16 TH-36 |
 
 ## Draugr
 

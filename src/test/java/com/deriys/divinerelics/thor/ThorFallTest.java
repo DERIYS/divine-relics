@@ -34,4 +34,19 @@ class ThorFallTest {
             assertTrue(way.z < 0.0D && angle < 35.0D, "He is " + angle + " degrees up " + left + " ticks before the landing");
         }
     }
+
+    /** When he leaves: the other way round, and as fast as he came. */
+    @Test
+    void leavesFasterAndFasterUntilHeIsAsFastAsHeCame() {
+        assertEquals(Vec3.ZERO, ThorFall.rise(0.0D, 30.0F));
+        assertEquals(Vec3.ZERO, ThorFall.rise(Double.NEGATIVE_INFINITY, 30.0F));
+        double lastStep = 0.0D;
+        for (double ticks = 0.1D; ticks <= ThorDefeat.GONE - ThorDefeat.LEAVES; ticks += 0.1D) {
+            double step = ThorFall.rise(ticks, 0.0F).subtract(ThorFall.rise(ticks - 0.1D, 0.0F)).length();
+            assertTrue(step > lastStep - 1.0E-6D && step < lastStep + 0.2D, "He should never slow down or jump, but goes " + step + " blocks after " + ticks + " ticks");
+            lastStep = step;
+        }
+        double came = ThorFall.offset(2.0D, 0.0F).subtract(ThorFall.offset(1.0D, 0.0F)).length();
+        assertEquals(came, 10.0D * lastStep, 0.3D, "blocks per tick");
+    }
 }

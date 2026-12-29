@@ -40,7 +40,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     private final Map<String, PoseBlend> poses = new HashMap<>();
     private boolean blending;
     private boolean animationChanged;
-    private double blendTicks = PoseBlend.USUAL;
+    private Fading fading = Fading.lasting(PoseBlend.USUAL);
     private double lastTick = Double.NaN;
     /** How fast animations play from the next picture on, see {@link #setRate}. */
     private double rate = 1.0D;
@@ -59,7 +59,35 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
 
     /** How long the old pose fades out in the changes from now on: after so many ticks hardly anything of it is left. */
     public void setBlendTicks(double ticks) {
-        this.blendTicks = ticks;
+        this.fading = Fading.lasting(ticks);
+    }
+
+    /** The same with another length for each bone. */
+    public void setFading(Fading fading) {
+        this.fading = fading;
+    }
+
+    /** How the old pose of each bone fades out when the animation changes. */
+    public interface Fading {
+        /** After so many ticks hardly anything of it is left. */
+        double ticks(String bone);
+
+        /** How fast it may go on turning as it did, in radians per tick. */
+        double fastest(String bone);
+
+        private static Fading lasting(double ticks) {
+            return new Fading() {
+                @Override
+                public double ticks(String bone) {
+                    return ticks;
+                }
+
+                @Override
+                public double fastest(String bone) {
+                    return PoseBlend.MAX_ROTATION_SPEED;
+                }
+            };
+        }
     }
 
     @Override
@@ -114,7 +142,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
             target[4] = this.valueOf(queue.positionYQueue());
             target[5] = this.valueOf(queue.positionZQueue());
             if (start && pose.isKnown()) {
-                pose.start(target, this.blendTicks);
+                pose.start(target, this.fading.ticks(queue.bone().getName()), this.fading.fastest(queue.bone().getName()));
             }
             pose.next(target, ticks);
             if (pose.isBlending()) {

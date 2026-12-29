@@ -210,8 +210,8 @@ All numbers are for the default settings.
 - **TH-12** His hammer respects the mobGriefing game rule. *(Changes)*
 - **TH-13** He is relentless: he does not lose interest in a living player he fights. *(Guide)*
 - **TH-14** He leaves dead players, spectators, creative players and players who left through a portal alone. *(Minecraft, Decision)*
-- **TH-15** Killed by a player he drops Perfect Asgardian Steel Ingots and 2000 experience. *(Guide, Setting)*
-- **TH-16** When he dies, the boss bar, the music and the storm end. *(Changes)*
+- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. *(Guide, Setting, Decision)*
+- **TH-16** When he is beaten, the boss bar and the music end at once. The storm goes with him, twelve seconds later. *(Changes, Decision)*
 - **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
 - **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
 - **TH-19** He has 600 health and never despawns, not even on Peaceful. *(Setting; he can only be summoned)*
@@ -224,9 +224,14 @@ All numbers are for the default settings.
 - **TH-26** When he has caught his hammer after a throw and the enemy is still that far away, he mostly sends a shockwave next. *(Decision)*
 - **TH-27** Hammer throw, shockwave and lightning each begin with one sound that has the launch or the strikes in it, at the moment at which they happen; it always plays at the same speed. All of his attacks keep at least 60 percent of their loudness as far as they reach, and always within 16 blocks. Only beyond that they get quieter. *(Decision)*
 - **TH-28** He is left-handed: Mjölnir comes back in a curve on his left side, right into his left hand. *(Decision)*
-- **TH-29** When he dies in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
+- **TH-29** When he is beaten in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
 - **TH-30** His fight begins like this: one and a half seconds before his bar is full he shoots down out of the sky, Mjölnir raised, coming towards the nearest player. He strikes the ground exactly when the bar is full, stays down on one knee for a moment and gets up. Only then does he walk and attack; he can be hurt from the landing on. *(Decision)*
-- **TH-31** What he says in the fight keeps at least 60 percent of its loudness within 50 blocks, the farthest he attacks from. His death is heard up to 64 blocks away. *(Decision)*
+- **TH-31** What he says in the fight keeps at least 60 percent of its loudness within 50 blocks, the farthest he attacks from. His last words (TH-32) are heard up to 64 blocks away. *(Decision)*
+- **TH-32** He does not die, he takes his defeat and leaves. The last blow brings him down on one knee, he gets up, wipes the blood off his mouth, says "Consider your blood debt paid", walks away, says "Be seeing ya" over his shoulder and shoots up into the sky; after 13 seconds he is gone. He moves with his words. Struck in the air, he comes down first. If Mjölnir was flying, it falls down, and he calls it back into his hand for the last time. *(Decision)*
+- **TH-33** When he talks he looks at whoever has beaten him, also while they walk around him. He turns towards them with steps; his feet do not slide. If they are not there any more, he looks at the nearest player. *(Decision)*
+- **TH-34** His last words come out of his mouth: from where one sees him, not from where he was struck. *(Decision)*
+- **TH-35** From the last blow on nobody can strike, push or stop him any more, and neither he nor his hammer hurts anybody or breaks a block. *(Decision)*
+- **TH-36** If he is removed before he has left, or nobody is near enough any more for his part of the world to go on, what he owes is not lost: it lies there at once, or when somebody comes back. The storm ends all the same. *(Decision)*
 
 ## Mini bosses (MB)
 
