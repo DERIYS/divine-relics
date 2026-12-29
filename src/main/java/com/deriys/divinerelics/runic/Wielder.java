@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.EntityDamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -143,12 +142,12 @@ public final class Wielder {
      * @return whether it really hurt
      */
     public boolean hit(LivingEntity target, double damage, Element element, Vec3 push) {
-        return this.hit(target, damage, element, push, DamageSource.playerAttack(this.player));
+        return this.hit(target, damage, element, push, new RunicDamage("player", this.player));
     }
 
     /** The same for everything that comes from far away or explodes. */
     public boolean blast(LivingEntity target, double damage, Element element, Vec3 push) {
-        return this.hit(target, damage, element, push, new EntityDamageSource("explosion.player", this.player).setExplosion());
+        return this.hit(target, damage, element, push, new RunicDamage("explosion.player", this.player).setExplosion());
     }
 
     private boolean hit(LivingEntity target, double damage, Element element, Vec3 push, DamageSource source) {

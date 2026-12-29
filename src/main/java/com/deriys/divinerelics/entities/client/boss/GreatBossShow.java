@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import java.util.function.Function;
+
 /** What a client shows of a {@link GreatBoss} besides its model. It announces every blow by itself: with a ring that spreads from the chest, and one on the ground around a marked place. */
 @OnlyIn(Dist.CLIENT)
 public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
@@ -48,7 +50,7 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
             int name = this.boss.getMoveStart() * 8 + i;
             if (name != this.drawnMark && move.getMarks().get(i).isOn((int) this.boss.getMoveTick(0.0F))) { // also for whoever comes into sight in the middle of it
                 this.drawnMark = name;
-                this.mark(move.getMarks().get(i));
+                this.mark(move.getMarks().get(i), canvas -> this.markBefore.lerp(this.mark, canvas.partialTick));
             }
         }
     }
@@ -84,7 +86,8 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
     }
 
     /** First a thin, broken ring that runs after its enemy. When the place is fixed it becomes a whole one, and another one closes in it until the blow falls. */
-    private void mark(BossMark mark) {
+    /** Rings around a marked place, from the moment it is shown until the blow. */
+    protected void mark(BossMark mark, Function<Canvas, Vec3> place) {
         int move = this.boss.getMoveStart();
         RunicEffects.light(mark.blow() - mark.shown(), 0.0D, (canvas, age, part) -> {
             double tick = this.boss.getMoveTick(canvas.partialTick);
@@ -92,7 +95,7 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
                 return; // it has been broken off
             }
             boolean stays = tick >= mark.locked();
-            Vec3 middle = this.markBefore.lerp(this.mark, canvas.partialTick);
+            Vec3 middle = place.apply(canvas);
             if (!stays) {
                 for (int k = 0; k < 5; k++) {
                     ring(canvas, middle, mark.radius(), age * 0.09D + k * Mth.TWO_PI / 5.0D, 0.85D, 0.03D, 0.6D);

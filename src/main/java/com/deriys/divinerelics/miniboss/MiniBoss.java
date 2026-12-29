@@ -172,6 +172,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return move.isUnstoppable();
     }
 
+    /** For so many ticks from its beginning a move is not chosen again. */
+    protected int getPause(BossMove move) {
+        return move.getCooldown();
+    }
+
     /** How many ticks it takes a breath between two moves. */
     protected int breathe() {
         return 6 + this.random.nextInt(15);
@@ -261,7 +266,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.balance.forget();
         this.entityData.set(MOVE, (byte) (place + 1));
         this.entityData.set(MOVE_START, (int) this.level.getGameTime());
-        this.ready[place] = this.tickCount + move.getCooldown();
+        this.ready[place] = this.tickCount + this.getPause(move);
         this.progress.start(target);
         this.getNavigation().stop();
         if (this.onGround) { // its last step is over, or it would slide on for a moment

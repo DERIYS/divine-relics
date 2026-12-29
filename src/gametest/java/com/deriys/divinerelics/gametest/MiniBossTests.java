@@ -23,6 +23,7 @@ import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
 import com.deriys.divinerelics.miniboss.traveller.TravellerMoves;
 import com.deriys.divinerelics.miniboss.traveller.TravellerSettings;
 import com.deriys.divinerelics.runic.RunicAttack;
+import com.deriys.divinerelics.runic.RunicDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -1018,6 +1019,7 @@ public class MiniBossTests {
             if (!struck[0]) {
                 if (boss.getHealth() < health[0]) {
                     struck[0] = true;
+                    arena.expect(boss.getLastDamageSource() instanceof RunicDamage, name + " cannot tell a blow of " + rune + " from an ordinary one");
                     health[1] = player.getHealth();
                     health[0] = arena.time();
                 } else if (boss.getMove() == null) { // whenever it is struck, it has to be in the middle of something
