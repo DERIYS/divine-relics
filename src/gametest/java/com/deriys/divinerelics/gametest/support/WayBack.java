@@ -71,8 +71,12 @@ public final class WayBack<E extends ReturningWeapon> {
         this.onServer = this.weapon.position();
     }
 
-    /** From slow to fast, without a jerk, in a curve on the right side of the owner, right into the hand. */
-    public void expectSmoothCurve(double leastSwing) {
+    /**
+     * From slow to fast, without a jerk, in a curve on the right side of the owner, right into the hand.
+     *
+     * @param breaksLoose how many degrees it may turn in each of the first two ticks, in which it only breaks loose. That depends on how it lies there
+     */
+    public void expectSmoothCurve(double leastSwing, float breaksLoose) {
         int ticks = this.places.size() - 1;
         this.arena.expect(ticks >= 8, "The way back should be seen on the screen, but lasted only " + ticks + " ticks");
         List<Double> steps = new ArrayList<>();
@@ -90,7 +94,7 @@ public final class WayBack<E extends ReturningWeapon> {
         for (int i = 1; i < this.turns.size(); i++) {
             float angle = Math.abs(Mth.wrapDegrees(this.turns.get(i)[0] - this.turns.get(i - 1)[0]));
             float yaw = Math.abs(Mth.wrapDegrees(this.turns.get(i)[1] - this.turns.get(i - 1)[1]));
-            float most = i <= 2 ? 15.0F : 100.0F; // in the beginning it only breaks loose
+            float most = i <= 2 ? breaksLoose : 100.0F;
             this.arena.expect(angle < most && yaw < most, "It should turn smoothly from the way it lay there, but in tick " + i + " it turns by " + angle + " and " + yaw + " degrees; angles: "
                     + this.turns.stream().map(turn -> Math.round(turn[0])).toList());
         }
