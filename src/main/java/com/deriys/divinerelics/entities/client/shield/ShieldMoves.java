@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.shield;
 
+import com.deriys.divinerelics.blades.Curves;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -9,7 +10,7 @@ import javax.annotation.Nullable;
 /**
  * One movement of the shield after the other. A new one begins where and as fast as the last one was, so nothing jumps, however quickly the shield is raised and lowered.
  * It only covers the way that is left: somebody who raises a shield again that has hardly gone down does not swing it up from below. What does not fit into that fades out.
- * Only a parry is always the whole strike, even if the arm has hardly been raised when the hit comes.
+ * Only a parry and a broken guard are always whole, even if the arm has hardly been raised when the hit comes.
  */
 @OnlyIn(Dist.CLIENT)
 final class ShieldMoves {
@@ -44,8 +45,9 @@ final class ShieldMoves {
         double[] first = next.at(this.begins);
         double[] second = next.at(this.begins + MOMENT);
         double[] end = next.at(next.length());
-        this.bodyWay = next == ShieldMotion.PARRY ? 1.0D : wayLeft(now, first, end, 0, ShieldPose.OWN_VIEW);
-        this.ownWay = next == ShieldMotion.PARRY ? 1.0D : wayLeft(now, first, end, ShieldPose.OWN_VIEW, ShieldPose.OPEN);
+        boolean whole = next == ShieldMotion.PARRY || next.breaksGuard();
+        this.bodyWay = whole ? 1.0D : wayLeft(now, first, end, 0, ShieldPose.OWN_VIEW);
+        this.ownWay = whole ? 1.0D : wayLeft(now, first, end, ShieldPose.OWN_VIEW, ShieldPose.OPEN);
         for (int i = 0; i < ShieldPose.OPEN; i++) {
             double way = this.way(i);
             double max = ShieldPose.isPlace(i) ? MAX_WAY : MAX_TURN;
@@ -84,7 +86,10 @@ final class ShieldMoves {
      * @param next the movement that is about to begin, or {@code null} if the last one goes on: after a parry the shield folds by itself
      */
     boolean foldsAloud(@Nullable ShieldMotion next) {
-        if (next == ShieldMotion.LOWER) {
+        if (next != null && next.breaksGuard() && this.motion == ShieldMotion.LOWER) {
+            return false; // it folds already
+        }
+        if (next == ShieldMotion.LOWER || next != null && next.breaksGuard()) {
             return this.values(0.0D)[ShieldPose.OPEN] >= HALF_OPEN;
         }
         double folds = ShieldMotion.PARRY.whenOpen(0.99D);
@@ -118,7 +123,19 @@ final class ShieldMoves {
             values[ShieldPose.OPEN] = 1.0D - this.closed * Math.max(0.0D, 1.0D - opened);
         } else if (this.motion == ShieldMotion.PARRY) { // here it goes on as fast as it began
             values[ShieldPose.OPEN] = Math.min(values[ShieldPose.OPEN], 1.0D - this.closed + opened);
+        } else if (this.motion.breaksGuard()) {
+            values[ShieldPose.OPEN] = Math.min(values[ShieldPose.OPEN], 1.0D - this.closed);
+            rattle(values, since);
         }
         return values;
+    }
+
+    /** The shield still trembles from the hit for a moment. */
+    private static void rattle(double[] values, double since) {
+        double left = Math.exp(-0.42D * since) * Curves.smooth(since / 1.4D);
+        values[0] += 5.0D * left * Math.sin(2.9D * since);
+        values[2] += 4.0D * left * Math.sin(3.4D * since + 0.6D);
+        values[ShieldPose.OWN_VIEW + 3] += 7.0D * left * Math.sin(2.7D * since);
+        values[ShieldPose.OWN_VIEW + 5] += 9.0D * left * Math.sin(3.3D * since + 1.0D);
     }
 }

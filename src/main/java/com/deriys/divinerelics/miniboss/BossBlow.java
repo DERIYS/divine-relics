@@ -27,8 +27,14 @@ public final class BossBlow {
     /** Whoever is so high above the ground has jumped over what runs along it. */
     private static final double JUMPS = 0.4D;
 
+    /** Where the weapon comes from, seen by the boss. */
+    public enum From {
+        AHEAD, LEFT, RIGHT, ABOVE
+    }
+
     private final MiniBoss boss;
     private final double damage;
+    private From from = From.AHEAD;
     private double ahead;
     private double right;
     private double height;
@@ -65,6 +71,12 @@ public final class BossBlow {
         this.ahead = ahead;
         this.right = right;
         this.height = height;
+        return this;
+    }
+
+    /** Where the weapon comes from, which is not always where it throws. A shield gives way before it. */
+    public BossBlow from(From from) {
+        this.from = from;
         return this;
     }
 
@@ -203,7 +215,8 @@ public final class BossBlow {
         List<LivingEntity> hurt = new ArrayList<>();
         DamageSource source = this.red ? new RedAttackDamage(this.boss, this.boss) : DamageSource.mobAttack(this.boss);
         for (LivingEntity victim : victims) {
-            ThorShieldKnockback.Outcome outcome = ThorShieldKnockback.hurtAndThrow(victim, this.way(victim, middle), this.height, this.blockedPart,
+            Vec3 way = this.way(victim, middle);
+            ThorShieldKnockback.Outcome outcome = ThorShieldKnockback.hurtAndThrow(victim, way, middle == null ? this.boss.position() : middle, this.weapon(victim, way), this.height, this.blockedPart,
                     this.onShield, () -> victim.hurt(source, (float) this.damage));
             if (outcome.hurt()) {
                 this.also.accept(victim);
@@ -214,6 +227,16 @@ public final class BossBlow {
             }
         }
         return hurt;
+    }
+
+    /** @param way where it throws */
+    private Vec3 weapon(LivingEntity victim, Vec3 way) {
+        return switch (this.from) {
+            case AHEAD -> way;
+            case LEFT -> ThorShieldKnockback.weaponWay(victim, this.boss.position(), 1);
+            case RIGHT -> ThorShieldKnockback.weaponWay(victim, this.boss.position(), -1);
+            case ABOVE -> new Vec3(0.0D, -1.0D, 0.0D);
+        };
     }
 
     private Vec3 way(LivingEntity victim, @javax.annotation.Nullable Vec3 middle) {

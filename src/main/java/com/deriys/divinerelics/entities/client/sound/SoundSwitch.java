@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.sound;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.sound.RelicSound;
@@ -22,6 +23,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Where a new recording takes the place of an older sound that is not its own stand-in, so that the two are never heard together. */
@@ -62,7 +64,14 @@ public final class SoundSwitch {
         } else if (name.equals(SoundEvents.SHIELD_BLOCK.getLocation())) {
             ofGuardianShield(event, level, RelicSound.GUARDIAN_SHIELD_BLOCK.get());
         } else if (name.equals(SoundEvents.SHIELD_BREAK.getLocation())) {
-            ofGuardianShield(event, level, RelicSound.GUARDIAN_SHIELD_KNOCKED_DOWN.get());
+            withoutGuardianShield(event, level, ShieldClient::isOpen);
+        }
+    }
+
+    /** The Guardian Shield has a sound of its own for being knocked down, which goes along with the player. An ordinary shield only has Minecraft's. */
+    static void withoutGuardianShield(PlaySoundEvent event, ClientLevel level, Predicate<Player> isOpen) {
+        if (isAt(level, event.getSound(), isOpen)) {
+            event.setSound(null);
         }
     }
 
@@ -93,11 +102,15 @@ public final class SoundSwitch {
         if (!Recordings.has(ours)) {
             return;
         }
-        AABB place = AABB.ofSize(new Vec3(sound.getX(), sound.getY(), sound.getZ()), 0.5D, 0.5D, 0.5D);
-        if (level.getEntitiesOfClass(Player.class, place, SoundSwitch::hasGuardianShield).isEmpty()) {
+        if (!isAt(level, sound, SoundSwitch::hasGuardianShield)) {
             return;
         }
         event.setSound(new SimpleSoundInstance(ours, sound.getSource(), 1.0F, Recordings.pitch(), SoundInstance.createUnseededRandom(), sound.getX(), sound.getY(), sound.getZ()));
+    }
+
+    private static boolean isAt(ClientLevel level, SoundInstance sound, Predicate<Player> who) {
+        AABB place = AABB.ofSize(new Vec3(sound.getX(), sound.getY(), sound.getZ()), 0.5D, 0.5D, 0.5D);
+        return !level.getEntitiesOfClass(Player.class, place, who).isEmpty();
     }
 
     private static boolean hasGuardianShield(Player player) {

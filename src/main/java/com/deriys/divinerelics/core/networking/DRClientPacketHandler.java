@@ -14,6 +14,7 @@ import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.render.StuckSpearRenderer;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
+import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
@@ -58,6 +59,13 @@ public final class DRClientPacketHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(playerId) instanceof Player player) {
             ShieldClient.hearParry(player);
+        }
+    }
+
+    public static void handleGuardBreak(int playerId, BrokenGuard way) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(playerId) instanceof Player player) {
+            ShieldClient.hearBroken(player, way);
         }
     }
 

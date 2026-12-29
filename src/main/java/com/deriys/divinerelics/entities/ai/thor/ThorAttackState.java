@@ -99,6 +99,16 @@ public enum ThorAttackState {
         return tick >= drawn && tick < this.durationTicks - 3;
     }
 
+    /** Which way the hammer goes in a blow at this tick: 1 is to his own right, -1 to his left, and 0 straight at whoever is there. */
+    public int sideways(int tick) {
+        return switch (this) {
+            case MELEE_ATTACK_LEFT -> 1;
+            case MELEE_ATTACK_RIGHT -> -1;
+            case MELEE_ATTACK -> tick == this.getImpactTick() ? 1 : -1; // there, and back again
+            default -> 0;
+        };
+    }
+
     /** How long before a blow Thor stops turning towards his target: from then on one can get out of its way. */
     public int ticksWithoutAiming() {
         return this == SHOCKWAVE ? 7 : 3;

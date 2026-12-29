@@ -219,14 +219,14 @@ public class Hateful extends MiniBoss {
         } else if (move == HatefulMoves.CLEAVE) { // the left axe comes round from behind her, the right one from above
             BossBlow blow = BossBlow.of(this, HatefulSettings.CLEAVE_DAMAGE.get()).upClose(UP_CLOSE, UP_CLOSE_ASIDE);
             if (hit == 0) { // not far, or the second axe would only find air
-                blow.throwing(0.6D, 0.7D, 0.15D).swing(2.4D, -110.0D, 70.0D);
+                blow.from(BossBlow.From.LEFT).throwing(0.6D, 0.7D, 0.15D).swing(2.4D, -110.0D, 70.0D);
             } else {
-                blow.throwing(1.8D, -0.6D, 0.4D).swing(2.3D, -45.0D, 50.0D);
+                blow.from(BossBlow.From.ABOVE).throwing(1.8D, -0.6D, 0.4D).swing(2.3D, -45.0D, 50.0D);
             }
         } else if (move == HatefulMoves.SLAM) {
             this.slam();
         } else if (move == HatefulMoves.SPIN) {
-            BossBlow.of(this, HatefulSettings.SPIN_DAMAGE.get()).red().round().throwing(2.1D, 2.1D, 0.5D).swing(2.9D, -180.0D, 180.0D);
+            BossBlow.of(this, HatefulSettings.SPIN_DAMAGE.get()).from(BossBlow.From.LEFT).red().round().throwing(2.1D, 2.1D, 0.5D).swing(2.9D, -180.0D, 180.0D);
         } else if (move == HatefulMoves.WAVE) {
             HatefulFire.Blow blow = new HatefulFire.Blow(HatefulSettings.WAVE_DAMAGE.get(), HatefulSettings.AXES_BURN.get(), 1.8D, 0.4D, false, new HashSet<>());
             BossSounds.play(this.level, this.place(FIRE_FROM, 0.0D, 0.0D), "hateful", "flames_start", 2.5F);

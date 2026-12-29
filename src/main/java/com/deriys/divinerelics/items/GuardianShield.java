@@ -131,7 +131,7 @@ public class GuardianShield extends ShieldItem {
     }
 
     /** The same "in front of the player" check (ignoring height) that Minecraft uses for blocking with a shield. */
-    private static boolean isInFront(Player player, Vec3 position) {
+    static boolean isInFront(Player player, Vec3 position) {
         Vec3 toPlayer = position.vectorTo(player.position()).normalize();
         return new Vec3(toPlayer.x, 0.0D, toPlayer.z).dot(player.getViewVector(1.0F)) < 0.0D;
     }

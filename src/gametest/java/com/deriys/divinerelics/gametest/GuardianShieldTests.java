@@ -1,6 +1,9 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.ShieldParryS2CPacket;
+import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRItems;
@@ -29,6 +32,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.items.BrokenGuard;
+import com.deriys.divinerelics.thor.RedAttackDamage;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -578,6 +583,70 @@ public class GuardianShieldTests {
             for (TestPlayer player : four) {
                 List<Integer> parries = player.messages(ShieldParryS2CPacket.class).stream().map(ShieldParryS2CPacket::playerId).filter(here::contains).sorted().toList();
                 arena.expect(parries.equals(all), player.getScoreboardName() + " should be told once about the parries of the players " + all + ", but was told about " + parries);
+            }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Everybody who sees the player is told once that an axe has broken their guard. Nobody is told that about an ordinary hit, a parry or an ordinary shield.
+     * WHY: GS-14 (Decision).
+     * HOW: Husks with axes strike a Guardian Shield that was raised long ago, one that parries, and an ordinary shield; a husk without anything strikes a fourth one. Minecraft lets
+     * an axe disable a shield, so the first player cannot raise it any more. The movement itself is covered by unit tests.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void guardianShield_everybodySeesABrokenGuard(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer broken = arena.player("broken", -4.5, 0, 0);
+        TestPlayer parrying = arena.player("parrying", -1.5, 0, 0);
+        TestPlayer ordinary = arena.player("ordinary", 1.5, 0, 0);
+        TestPlayer blocking = arena.player("blocking", 4.5, 0, 0);
+        List<TestPlayer> four = List.of(broken, parrying, ordinary, blocking);
+        List<Husk> husks = four.stream().map(player -> arena.dummy(arena.relative(player.position()).x, 0, 1.5, 40)).toList();
+        husks.subList(0, 3).forEach(husk -> husk.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE)));
+        raise(broken, DRItems.GUARDIAN_SHIELD.get());
+        raise(ordinary, Items.SHIELD);
+        raise(blocking, DRItems.GUARDIAN_SHIELD.get());
+        arena.after(ONLY_BLOCKING - JUST_IN_TIME, () -> raise(parrying, DRItems.GUARDIAN_SHIELD.get()));
+        arena.after(ONLY_BLOCKING, () -> {
+            for (int i = 0; i < 4; i++) {
+                husks.get(i).doHurtTarget(four.get(i));
+                arena.expect(four.get(i).getHealth() == 20, "Set-up: " + four.get(i).getScoreboardName() + " should not be hurt");
+            }
+        });
+        arena.after(ONLY_BLOCKING + 3, () -> {
+            arena.expect(broken.getCooldowns().isOnCooldown(DRItems.GUARDIAN_SHIELD.get()) && husks.get(1).getHealth() < 40 && blocking.isBlocking(), "Set-up: an axe, a parry and an ordinary hit");
+            List<Integer> here = four.stream().map(TestPlayer::getId).toList();
+            for (TestPlayer player : four) {
+                List<GuardBreakS2CPacket> told = player.messages(GuardBreakS2CPacket.class).stream().filter(message -> here.contains(message.playerId())).toList();
+                arena.expect(told.size() == 1 && told.get(0).playerId() == broken.getId() && told.get(0).way() == BrokenGuard.DOWN, player.getScoreboardName() + " was told about "
+                        + told.stream().map(message -> message.playerId() + " " + message.way()).toList() + " instead of " + broken.getId() + " DOWN");
+            }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Attacks that go through every shield break the guard too: one from the front pushes the shield back, lightning beats it down. One from behind only lowers it.
+     * WHY: GS-14 (Decision).
+     * HOW: Three players look to the south and hold the shield up. A shockwave of Thor meets one from the front and one from behind, his lightning strikes the third one.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void guardianShield_isStruckThrough(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        record Hit(TestPlayer player, ThorAttackState attack, double from, List<BrokenGuard> ways) {
+        }
+        List<Hit> hits = List.of(new Hit(arena.player("front", -4, 0, 0), ThorAttackState.SHOCKWAVE, 2.0D, List.of(BrokenGuard.BACK)),
+                new Hit(arena.player("behind", 0, 0, 0), ThorAttackState.SHOCKWAVE, -2.0D, List.of()), new Hit(arena.player("lightning", 4, 0, 0), ThorAttackState.LIGHTNING_ATTACK, -0.5D, List.of(BrokenGuard.DOWN)));
+        Husk attacker = arena.dummy(0, 0, -5, 40);
+        hits.forEach(hit -> raise(hit.player, DRItems.GUARDIAN_SHIELD.get()));
+        arena.after(ONLY_BLOCKING, () -> {
+            for (Hit hit : hits) {
+                String who = hit.player.getScoreboardName();
+                ThorShieldKnockback.hurtWithKnockback(hit.player, attacker, hit.player.position().add(0.0D, 0.0D, hit.from), hit.attack, 0.0D, () -> hit.player.hurt(new RedAttackDamage(attacker, attacker), 2.0F));
+                List<BrokenGuard> ways = hit.player.messages(GuardBreakS2CPacket.class).stream().filter(message -> message.playerId() == hit.player.getId()).map(GuardBreakS2CPacket::way).toList();
+                arena.expect(hit.player.getHealth() < 20 && !hit.player.isUsingItem(), who + " should be hurt and the shield forced down");
+                arena.expect(ways.equals(hit.ways), who + ": the shield should be pushed " + hit.ways + ", but was pushed " + ways);
             }
             arena.succeed();
         });

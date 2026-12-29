@@ -257,7 +257,7 @@ public class ThorEntity extends Monster implements IAnimatable {
             int tick = this.attack.getTick();
             holdsMjolnir = state.holdsMjolnir(tick);
             this.prepareBlow(state, tick);
-            if (this.attack.tick(this, state::hitsAt, state.getDurationTicks(), () -> this.performAttackImpact(state))) {
+            if (this.attack.tick(this, state::hitsAt, state.getDurationTicks(), () -> this.performAttackImpact(state, tick))) {
                 this.setAttacking(false);
                 this.setAttackState(ThorAttackState.NONE);
                 this.updateControlFlags();
@@ -362,7 +362,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         ThorShockwave.launch(this, start, yaw);
     }
 
-    private void performAttackImpact(ThorAttackState state) {
+    private void performAttackImpact(ThorAttackState state, int tick) {
         LivingEntity target = this.attack.getTarget();
         switch (state) {
             case CLAP_ATTACK -> this.strikeAllAround(state, DivineRelicsCommonConfig.THOR_CLAP_DAMAGE.get(), ThorAttackGoal.CLAP_ATTACK_FORCE,
@@ -374,7 +374,8 @@ public class ThorEntity extends Monster implements IAnimatable {
                 this.swing(InteractionHand.MAIN_HAND);
                 // The swing always happens; it only lands on a target that is still alive and within reach.
                 if (target != null && this.attack.targetInReach(this, ThorAttackGoal.attackRangeSqr(this, target))) {
-                    ThorShieldKnockback.hurtWithKnockback(target, this, state, 0.0D, () -> this.doHurtTarget(target));
+                    Vec3 weapon = ThorShieldKnockback.weaponWay(target, this.position(), state.sideways(tick));
+                    ThorShieldKnockback.hurtWithKnockback(target, this, this.position(), weapon, state, 0.0D, () -> this.doHurtTarget(target));
                 }
             }
             case MJOLNIR_THROW -> {

@@ -120,8 +120,12 @@ public class DRGameEvents {
     public static void onShieldBlocked(ShieldBlockEvent event) {
         if (event.getBlockedDamage() > 0.0F) {
             boolean parried = ThorShieldKnockback.onShieldBlock(event.getEntity());
-            if (parried && event.getEntity() instanceof Player player) {
-                ShieldReactions.queueParryRelease(player);
+            if (event.getEntity() instanceof Player player) {
+                if (parried) {
+                    ShieldReactions.queueParryRelease(player);
+                } else {
+                    ShieldReactions.onBlocked(player, event.getDamageSource());
+                }
             }
         }
     }
@@ -149,6 +153,7 @@ public class DRGameEvents {
             HammerDive.track(event.player);
         } else {
             ShieldReactions.finishParry(event.player);
+            ShieldReactions.finishAxe(event.player);
             ShieldTiming.track(event.player);
         }
     }

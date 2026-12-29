@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.util.GroundSurface;
@@ -12,6 +13,7 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.thor.ThorDefeat;
 import com.deriys.divinerelics.util.GroundRun;
 import net.minecraft.advancements.Advancement;
@@ -271,6 +273,28 @@ public class ThorFightTests {
                 arena.after(120, duel::end);
             }
         }, MELEE_ATTACK_RIGHT, LEG_ATTACK, CLAP_ATTACK);
+    }
+
+    /**
+     * WHAT: Thor's blows break the guard of a Guardian Shield, and push it where his weapon goes: his hammer to the left or to the right, everything else straight back.
+     * WHY: GS-14, TH-9 (Decision).
+     * HOW: One player blocks with a shield raised long ago, a second one parries the same blow. Only the guard of the first one is broken, once, and in the right direction.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorFight", timeoutTicks = 600)
+    public static void thorBlows_pushTheShieldWhereTheyGo(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        forEachAttack(arena, 80, attack -> {
+            Duel block = new Duel(arena, "blocks", -11, attack, DRItems.GUARDIAN_SHIELD.get(), 25);
+            Duel parry = new Duel(arena, "parries", 11, attack, DRItems.GUARDIAN_SHIELD.get(), 6);
+            BrokenGuard way = attack == MELEE_ATTACK_LEFT || attack == MELEE_ATTACK ? BrokenGuard.LEFT : attack == MELEE_ATTACK_RIGHT ? BrokenGuard.RIGHT : BrokenGuard.BACK;
+            arena.after(block.impact + 3, () -> {
+                List<BrokenGuard> ways = block.player.messages(GuardBreakS2CPacket.class).stream().filter(message -> message.playerId() == block.player.getId()).map(GuardBreakS2CPacket::way).toList();
+                arena.expect(ways.equals(List.of(way)), attack + " should push the shield " + way + ", but did " + ways);
+                arena.expect(parry.player.messages(GuardBreakS2CPacket.class).stream().noneMatch(message -> message.playerId() == parry.player.getId()), attack + " broke the guard of somebody who parried it");
+                block.end();
+                parry.end();
+            });
+        }, MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT, LEG_ATTACK, CLAP_ATTACK, GROUND_ATTACK);
     }
 
     /**

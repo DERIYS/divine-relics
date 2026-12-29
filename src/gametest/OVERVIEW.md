@@ -1,6 +1,6 @@
 # All arena tests
 
-555 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+560 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -11,16 +11,16 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
-| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 23 |  |
+| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 25 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 12 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
-| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
+| [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 41 |  |
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 26 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 28 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 20 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
@@ -270,6 +270,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `guardianShield_parryDoesNotReachFarArchers` | Parrying an arrow protects the player, but only an archer close by feels the parry. One far away is left alone. | GS-10 |
 | ✔ | `guardianShield_isLoweredByAParryAndReadyAgain` | After a parry the shield goes down by itself, and can be raised again right away, even for a second parry. A normal block does not lower it. | GS-7 |
 | ✔ | `guardianShield_everybodySeesAParry` | A parry is shown to the player and to everybody who can see them, once, also a parry of magic or of two hits at once. A hit that is only blocked is not. | GS-12 |
+| ✔ | `guardianShield_everybodySeesABrokenGuard` | Everybody who sees the player is told once that an axe has broken their guard. Nobody is told that about an ordinary hit, a parry or an ordinary shield. | GS-14 |
+| ✔ | `guardianShield_isStruckThrough` | Attacks that go through every shield break the guard too: one from the front pushes the shield back, lightning beats it down. One from behind only lowers it. | GS-14 |
 | ✔ | `guardianShield_protectsFromTheClickOn` | The Guardian Shield protects from the moment of the right-click, an ordinary shield only after a few ticks. | GS-8 |
 | ✔ | `guardianShield_absorbsFallsWhenLookingDown` | Falling with the raised shield does no damage while looking down, no matter how high. Looking ahead, or without the shield, the fall hurts as always. | GS-6 |
 | ✔ | `offhandShield_protectsNextToARelicWeapon` | With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, both an ordinary shield and the Guardian Shield in the off hand can be raised and protect. | GS-9 |
@@ -377,6 +379,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorClapAndQuake_areWeakerAtTheEdge` | Clap and quake hurt most right next to Thor (27 and 37 damage), and 70 % of that at the edge of their reach. | TH-7 |
 | ✔ | `thorBlows_throwBackThroughShieldWithoutDamage` | A raised shield prevents all damage of Thor's blows, but the player is thrown back anyway. | TH-8 |
 | ✔ | `thorBlows_lowerBlockingShieldWithoutCooldown` | A blocked hammer strike, kick or clap forces the shield down, but it can be raised again at once. | TH-9 |
+| ✔ | `thorBlows_pushTheShieldWhereTheyGo` | Thor's blows break the guard of a Guardian Shield, and push it where his weapon goes: his hammer to the left or to the right, everything else straight back. | GS-14 TH-9 |
 | ✔ | `thorQuake_disablesBlockingShieldForFiveSeconds` | Who blocks the ground slam (quake) cannot use the shield for five seconds. | TH-9 |
 | ✔ | `thorBlows_parryHalvesThrow` | Parrying with the Guardian Shield halves the throw, costs no health, and the shield is ready again at once, even after the ground slam. | TH-10 |
 | ✔ | `thorAttacks_beginWithTheirWholeSound` | Hammer throw, shockwave and lightning each begin with a sound of their own, which always plays at the same speed. No other of his sounds plays over it. They are heard far away as well, because he uses these attacks from afar. | TH-27 |
@@ -437,6 +440,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossBlow_throwsAlongTheWeapon` | A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle. | MB-5 |
 | ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
 | ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |
+| ✔ | `miniBossBlow_pushesAShieldWhereItGoes` | The blows that force a shield down break the guard of a Guardian Shield and push it where the weapon goes: aside, down or straight back. | GS-14, HA-4, TR-4, FA-9, DK-4 |
+| ✔ | `miniBossBlow_pushesShieldsAllAround` | A swing pushes every shield it meets the way the weapon goes there, wherever around the boss somebody stands. Whoever turns their back to it lowers the shield, but nothing is shown. | GS-14 |
 | ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
 | ✔ | `miniBossStreak_beginsAndBreaks` | A mini boss uses its streaks by itself. When its enemy gets away in the middle of one, or when it staggers, the rest of the streak does not come. | MB-16, MB-17 |
 | ✔ | `miniBossStreak_givesWay` | What is more important comes before the rest of a streak: the Hateful's roar, the Dreki's first storm and the Frost Ancient's answer to somebody who stays close. The streaks for a badly hurt boss are only for that one. After a streak it rests longer. | MB-16, HA-10, HA-15, DK-10, DK-14, FA-13 |

@@ -162,11 +162,11 @@ public class Traveller extends MiniBoss {
     @Override
     protected void strike(BossMove move, int hit) {
         if (move == TravellerMoves.SWEEP) { // a good half circle, level, from his left to his right
-            BossBlow.of(this, TravellerSettings.SWEEP_DAMAGE.get()).red().throwing(2.6D, 3.0D, 0.5D).swing(3.1D, -100.0D, 100.0D);
+            BossBlow.of(this, TravellerSettings.SWEEP_DAMAGE.get()).from(BossBlow.From.LEFT).red().throwing(2.6D, 3.0D, 0.5D).swing(3.1D, -100.0D, 100.0D);
         } else if (move == TravellerMoves.SPIN) { // all the way round, against the sweep, and far enough away that he can charge after them
-            BossBlow.of(this, TravellerSettings.SPIN_DAMAGE.get()).round().throwing(3.0D, -2.0D, 0.35D).swing(3.2D, -180.0D, 180.0D);
+            BossBlow.of(this, TravellerSettings.SPIN_DAMAGE.get()).from(BossBlow.From.RIGHT).round().throwing(3.0D, -2.0D, 0.35D).swing(3.2D, -180.0D, 180.0D);
         } else if (move == TravellerMoves.SLAM) {
-            BossBlow.of(this, TravellerSettings.SLAM_DAMAGE.get()).onShield(OnShield.DISABLES, 0.5D).throwing(2.8D, 0.0D, 0.6D).whom(this::strikesFirst).strip(0.0D, 3.4D, 0.9D);
+            BossBlow.of(this, TravellerSettings.SLAM_DAMAGE.get()).from(BossBlow.From.ABOVE).onShield(OnShield.DISABLES, 0.5D).throwing(2.8D, 0.0D, 0.6D).whom(this::strikesFirst).strip(0.0D, 3.4D, 0.9D);
             BossBlow.of(this, TravellerSettings.SPLINTER_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).throwing(1.2D, 0.0D, 0.3D).whom(this::strikesFirst)
                     .burst(this.place(SLAM_POINT, 0.0D, 0.0D), 2.0D);
         }
