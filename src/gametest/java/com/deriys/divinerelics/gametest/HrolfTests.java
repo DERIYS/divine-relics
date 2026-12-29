@@ -175,6 +175,38 @@ public class HrolfTests {
     }
 
     /**
+     * WHAT: As long as he is smoke nobody can push him or put an effect on him.
+     * WHY: KH-2.
+     * HOW: He goes up in smoke. Right before it a strong push moves him. In the middle of it the same push changes nothing about how he moves, and neither slowness nor a stun gets hold of him. When he
+     * has taken shape again slowness does.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void hrolfSmoke_cannotBePushedOrStunned(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hrolf hrolf = hrolf(arena, 0, HERE);
+        hrolf.begin(HrolfMoves.SMOKE_FALL, arena.dummy(0, 0, HERE + 8, 500));
+        arena.after(4, () -> arena.expect(isPushed(hrolf), "he could not be pushed before he was smoke"));
+        arena.after(16, () -> {
+            arena.expect(!isPushed(hrolf), "he was pushed while he was smoke");
+            arena.expect(!hrolf.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200)) && !hrolf.addEffect(new MobEffectInstance(DREffects.ZAPPED.get(), 200)), "an effect got hold of him while he was smoke");
+            arena.expect(hrolf.getActiveEffects().isEmpty(), "he has an effect that he got while he was smoke");
+        });
+        arena.after(29, () -> {
+            arena.expect(hrolf.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200)), "no effect gets hold of him when he has taken shape again");
+            arena.succeed();
+        });
+    }
+
+    /** Pushes him hard, and takes it back. */
+    private static boolean isPushed(Hrolf hrolf) {
+        Vec3 before = hrolf.getDeltaMovement();
+        hrolf.knockback(10.0D, 1.0D, 0.0D);
+        boolean isPushed = !hrolf.getDeltaMovement().equals(before);
+        hrolf.setDeltaMovement(before);
+        return isPushed;
+    }
+
+    /**
      * WHAT: He takes shape where he stands on the ground, before his enemy and not behind their back, with no wall between them.
      * WHY: KH-2.
      * HOW: A husk looks away from him, to the south, and stands between a lake in the east and a wall in the west. When he takes shape he has to be south of it, at least 3 blocks away, on the

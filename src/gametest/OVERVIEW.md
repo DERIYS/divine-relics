@@ -26,7 +26,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 13 |  |
-| [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 26 |  |
+| [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
@@ -586,6 +586,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfSmokeFall_strikesTheRing` | The falling blow does all of its damage in the middle of the red ring, half of it at its edge, and none outside. It comes down exactly where the ring is. | KH-3, GB-3 |
 | ✔ | `hrolfSmokeFall_canOnlyBeOutrun` | Whoever runs as soon as the ring stands still gets out of the falling blow, however he has glided. Whoever stays is hit, from wherever he begins it. | KH-3, GB-3 |
 | ✔ | `hrolfSmoke_nothingGetsAtHim` | As long as he is smoke nothing gets at him. | KH-2 |
+| ✔ | `hrolfSmoke_cannotBePushedOrStunned` | As long as he is smoke nobody can push him or put an effect on him. | KH-2 |
 | ✔ | `hrolfSmoke_takesShapeInSight` | He takes shape where he stands on the ground, before his enemy and not behind their back, with no wall between them. | KH-2 |
 | ✔ | `hrolfSmokeFall_isInStepOnAScreen` | On the screen of a player he falls where he falls on the server, also after he has glided there from far away. | KH-3, MB-13 |
 | ✔ | `hrolfFlyingAttacks_strikeAtEveryDistance` | His flying attacks strike whoever stands still or runs away, from the nearest to the farthest place from where he begins them, with every one of their blows, and everybody once for each. | KH-4, KH-5, KH-6, KH-8, GB-1, GB-4 |

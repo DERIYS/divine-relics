@@ -335,7 +335,7 @@ What Sigrun and King Hrolf have in common, on top of what they share with the mi
 ## King Hrolf Kraki (KH)
 
 - **KH-1** He has 600 health and 16 armor, and hardly anything pushes him back. He walks only a few steps, 1.25 blocks a second: whoever is far away sees him come as smoke. *(Setting, Decision)*
-- **KH-2** In smoke nothing gets at him: no blow, no arrow, nothing can be aimed at him, and he shoves nobody. He glides low over the ground to where he takes shape again. That is never behind his enemy's back, and there is ground under him, room for him and no wall between them. *(Decision)*
+- **KH-2** In smoke nothing gets at him: no blow, no arrow, no push, no effect, nothing can be aimed at him, and he shoves nobody. He glides low over the ground to where he takes shape again. That is never behind his enemy's back, and there is ground under him, room for him and no wall between them. *(Decision)*
 - **KH-3** Falling blow, red: he goes up in smoke, takes shape 6 to 9 blocks from his enemy, springs, and two maces come down in the middle of the red ring. 34 damage within 1.5 blocks, half of it within 3. From up to 30 blocks away the smoke brings him closer first. *(Setting, Decision)*
 - **KH-4** Leaping punch, yellow, from 4 to 8 blocks: 26 damage, throws more than 4 blocks straight back and a little to his left. A shield that is only held up breaks. *(Setting, Decision)*
 - **KH-5** Skofnung, yellow, from 4.5 to 11 blocks: he leaps and cuts down, 28 damage, and cuts back to his right, 24. A shield that is only held up breaks. Whoever parries the first does not get the second. *(Setting, Decision)*
