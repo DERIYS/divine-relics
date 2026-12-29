@@ -35,6 +35,7 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -73,6 +74,16 @@ public final class RunicClient {
     static RunicControl control() {
         Player player = Minecraft.getInstance().player;
         return player != null && player == controlled && RunicAttack.Weapon.of(player.getMainHandItem()) != null ? control : null;
+    }
+
+    /** The player leaves this world: nothing here may hold on to them, or all of it would stay in the memory. */
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            control = null;
+            controlled = null;
+            frozen = null;
+        }
     }
 
     // ---------------------------------------------------------------- what the server says
