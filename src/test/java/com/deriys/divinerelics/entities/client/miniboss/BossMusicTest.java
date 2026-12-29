@@ -37,7 +37,7 @@ class BossMusicTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"hateful", "traveller", "frost_ancient", "dreki"})
+    @ValueSource(strings = {"hateful", "traveller", "frost_ancient", "dreki", "sigrun", "hrolf"})
     void everyBossHasItsMusic(String boss) throws Exception {
         JsonObject music = sound(boss + "_fight_music").getAsJsonObject();
         assertTrue(music.has("stream") && music.get("stream").getAsBoolean(), "minutes of music must not be unpacked all at once");

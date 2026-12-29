@@ -548,7 +548,7 @@ public class MiniBossTests {
     }
 
     /**
-     * WHAT: Each kind has its own fight music, and an ending for its death.
+     * WHAT: Each kind has its own fight music, and an ending for its death. So have Sigrun and King Hrolf.
      * WHY: MB-18.
      * HOW: The game must know both sounds of every kind by the name of the boss, and no two may be the same. What is heard when is checked by unit tests.
      */
@@ -557,14 +557,17 @@ public class MiniBossTests {
         Arena arena = Arena.of(helper);
         Set<SoundEvent> sounds = new HashSet<>();
         int x = -12;
-        for (EntityType<? extends MiniBoss> kind : kinds()) {
+        List<EntityType<? extends MiniBoss>> all = new ArrayList<>(kinds());
+        all.add(DREntityTypes.SIGRUN.get());
+        all.add(DREntityTypes.HROLF.get());
+        for (EntityType<? extends MiniBoss> kind : all) {
             MiniBoss boss = still(arena, kind, x, 0);
             for (String name : List.of("fight_music", "fight_ending")) {
                 SoundEvent sound = BossSounds.of(boss.getBossName(), name);
                 arena.expect(sound != null && ForgeRegistries.SOUND_EVENTS.containsValue(sound), boss.getBossName() + " has no " + name);
                 arena.expect(sounds.add(sound), boss.getBossName() + " shares its " + name);
             }
-            x += 8;
+            x += 5;
         }
         arena.succeed();
     }
