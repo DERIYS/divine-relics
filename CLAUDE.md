@@ -13,19 +13,25 @@ Gradle needs Java 17. If the computer uses another version, put `JAVA_HOME=<fold
 | Unit tests | `sh gradlew --offline test` |
 | One unit test class | `sh gradlew --offline test --tests '*FlightPathTest'` |
 | All unit and arena tests | `sh src/gametest/run-gently.sh --offline` |
+| Only the tests your changes can affect | `sh /c/divine-relics/blockbench/remodel/tools/check.sh <name>` |
+| Before a merge: whatever has not passed yet | `sh /c/divine-relics/blockbench/remodel/tools/check.sh <name> merge` |
 | Start the game | `sh gradlew --offline runClient` |
 
 Run only one of these at a time across all sessions, and none that compiles while the user's game is open. Look for a running
-Gradle or Minecraft first. Never stop a program that another session or the user started.
+Gradle or Minecraft first. Never stop a program that another session or the user started. `check.sh` waits for its turn by itself;
+`<name>` is the name of your session. While it waits you may go on writing, while it runs leave your files alone.
 
 ## Rules
 
-1. **Commit every approved step.** One feature or fix per commit, and only when it compiles and the tests it touches pass. All
-   tests run once, before a branch is merged into `dev`, not for every small change. Stage the files by name, never with
-   `git add -A`: other people's work may lie next to yours. Push, or merge into `master`, only when the user says so.
+1. **Commit every approved step.** One feature or fix per commit, and only when it compiles and the tests it touches pass.
+   Build a whole piece before you check it, and collect all corrections from a review before you check again: no run for one small
+   change. `check.sh <name>` runs the tests your changes can affect; before a merge, `check.sh <name> merge` runs whatever has not
+   passed yet for this content. Stage the files by name, never with `git add -A`: other people's work may lie next to yours. Push, or
+   merge into `master`, only when the user says so.
 2. **One agent per area.** Work on your own branch, in your own worktree, and say which files you will change. Shared files
    (`event/`, `init/`, `core/networking/`, the config, `en_us.json`, `sounds.json`) get the smallest possible change. Merge into `dev`
-   one branch at a time, and run all tests after each merge: two branches can both pass alone and still break each other.
+   one branch at a time, and run `check.sh <name> merge` after each merge: it only repeats what the two branches can break in each
+   other. Several finished branches may be joined on a trial branch and checked there once.
 3. **Search before you build.** Look for an existing class or method that does the job, and extend it. No second version of something
    that is already there.
 4. **One package per relic, boss or feature**, as in `flight/`. Shared event classes only pass things on: the logic belongs to the
