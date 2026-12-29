@@ -198,7 +198,7 @@ public abstract class BossShow<T extends MiniBoss> {
             this.model = model;
             this.limbs = new ArrayList<>();
             for (Point point : this.points.values()) {
-                model.getBone(point.bone).ifPresent(bone -> this.limb(bone).points.add(point));
+                this.limb(model.getBone(point.bone).orElseGet(GeoBone::new)).points.add(point); // a model of somebody else may not have it
             }
         }
         PoseStack pose = new PoseStack();
