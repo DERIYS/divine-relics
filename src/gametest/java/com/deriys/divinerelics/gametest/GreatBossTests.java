@@ -5,10 +5,13 @@ import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
+import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossBody;
 import com.deriys.divinerelics.miniboss.BossMark;
@@ -18,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -254,6 +258,40 @@ public class GreatBossTests {
             arena.expect(fast[0] >= 3, "she was never fast enough for this to test anything");
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: A blow that breaks the guard of a Guardian Shield pushes it the way the weapon really goes there.
+     * WHY: GS-14.
+     * HOW: Three players hold up a shield. Sigrun's scythe comes down on the first one, her wing is thrust at the second one, and Hrolf's sword comes down on the third one.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void greatBossBlow_pushesAShieldWhereItGoes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        record Blow(EntityType<? extends GreatBoss> kind, BossMove move, double far, BrokenGuard way) {
+        }
+        List<Blow> blows = List.of(new Blow(DREntityTypes.SIGRUN.get(), SigrunMoves.SCYTHE, 4.0D, BrokenGuard.DOWN), new Blow(DREntityTypes.SIGRUN.get(), SigrunMoves.WING_SPEAR, 4.5D, BrokenGuard.BACK),
+                new Blow(DREntityTypes.HROLF.get(), HrolfMoves.SWORD_LEAP, 5.5D, BrokenGuard.DOWN));
+        int[] done = {0};
+        for (int i = 0; i < blows.size(); i++) {
+            Blow blow = blows.get(i);
+            double x = -12.0D + 12.0D * i;
+            GreatBoss boss = MiniBossTests.still(arena, blow.kind, x, -8);
+            TestPlayer player = arena.player("Blocks" + i, x, 0, -8 + blow.far);
+            player.look(180.0F, 0.0F);
+            player.hold(DRItems.GUARDIAN_SHIELD.get());
+            player.rightClick(InteractionHand.MAIN_HAND);
+            arena.after(10, () -> boss.begin(blow.move, player));
+            arena.after(10 + blow.move.getHit(0) + 4, () -> {
+                List<BrokenGuard> ways = player.messages(GuardBreakS2CPacket.class).stream().filter(message -> message.playerId() == player.getId()).map(GuardBreakS2CPacket::way).toList();
+                arena.expect(!player.isUsingItem(), blow.move + " did not force the shield down");
+                arena.expect(ways.equals(List.of(blow.way)), blow.move + " should push the shield " + blow.way + ", but did " + ways);
+                boss.discard();
+                if (++done[0] == blows.size()) {
+                    arena.succeed();
+                }
+            });
+        }
     }
 
     /**

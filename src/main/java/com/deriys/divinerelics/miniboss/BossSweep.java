@@ -76,6 +76,23 @@ public final class BossSweep {
         return false;
     }
 
+    /** Which way the weapon goes, and how far in a fifth of the tick, where it comes closest to the middle of this box. */
+    Vec3 wayThrough(AABB box) {
+        Vec3 middle = box.getCenter();
+        Vec3 way = Vec3.ZERO;
+        double closest = Double.MAX_VALUE;
+        for (int i = 1; i < this.lines.size(); i++) {
+            for (int k = 0; k <= ALONG; k++) {
+                Vec3 place = this.lines.get(i)[k];
+                if (place.distanceToSqr(middle) < closest) {
+                    closest = place.distanceToSqr(middle);
+                    way = place.subtract(this.lines.get(i - 1)[k]);
+                }
+            }
+        }
+        return way;
+    }
+
     /** Nobody outside of this can be touched. */
     AABB bounds() {
         AABB all = new AABB(this.lines.get(0)[0], this.lines.get(0)[0]);

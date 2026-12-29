@@ -35,6 +35,9 @@ public final class BossBlow {
     private final MiniBoss boss;
     private final double damage;
     private From from = From.AHEAD;
+    /** Where its weapon really goes, if that is known. */
+    @javax.annotation.Nullable
+    private BossSweep sweep;
     private double ahead;
     private double right;
     private double height;
@@ -183,6 +186,7 @@ public final class BossBlow {
 
     /** Everybody whom the weapon goes through in this tick. They are struck when the tick is over: only then has one seen it arrive. */
     public void through(BossSweep sweep) {
+        this.sweep = sweep;
         this.boss.whenSeen(() -> this.strike(this.boss.level.getEntitiesOfClass(LivingEntity.class, sweep.bounds(),
                 victim -> this.canStrike(victim) && sweep.touches(victim.getBoundingBox()) && this.whom.test(victim)), null));
     }
@@ -238,6 +242,9 @@ public final class BossBlow {
 
     /** @param way where it throws */
     private Vec3 weapon(LivingEntity victim, Vec3 way) {
+        if (this.sweep != null) {
+            return this.sweep.wayThrough(victim.getBoundingBox());
+        }
         return switch (this.from) {
             case AHEAD -> way;
             case LEFT -> ThorShieldKnockback.weaponWay(victim, this.boss.position(), 1);

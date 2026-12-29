@@ -422,7 +422,7 @@ public class Sigrun extends GreatBoss {
     /** She comes down on the marked place. If something was in her way, the blow falls where she really is. */
     private void land(BossMove move, int hit) {
         Vec3 place = this.position().distanceTo(this.getMark()) > MISSED ? this.position() : this.getMark();
-        BossBlow herself = BossBlow.of(this, SigrunSettings.PLUNGE_DAMAGE.get()).red().whom(this.anew(hit));
+        BossBlow herself = BossBlow.of(this, SigrunSettings.PLUNGE_DAMAGE.get()).from(BossBlow.From.ABOVE).red().whom(this.anew(hit));
         BossBlow around = BossBlow.of(this, SigrunSettings.PLUNGE_AROUND_DAMAGE.get()).red().whom(this.anew(hit));
         for (BossBlow blow : List.of(herself, around)) {
             if (move == SigrunMoves.PLUNGE) {

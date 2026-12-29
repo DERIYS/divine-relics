@@ -1,6 +1,6 @@
 # All arena tests
 
-653 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+654 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -25,7 +25,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 35 |  |
-| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 15 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 16 |  |
 | [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 30 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
@@ -586,6 +586,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
 | ✔ | `greatBossBlow_hurtsWhenOneHasSeenIt` | A weapon hurts somebody when one has seen it reach them, and not before. | GB-4 |
 | ✔ | `greatBossBlow_strikesWhoeverStandsLower` | A weapon also strikes an enemy who stands up to two blocks lower, as on a slope. | GB-4 |
+| ✔ | `greatBossBlow_pushesAShieldWhereItGoes` | A blow that breaks the guard of a Guardian Shield pushes it the way the weapon really goes there. | GS-14 |
 | ✔ | `greatBoss_doesNotFollowALateStepAside` | A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more. | GB-2 |
 | ✔ | `greatBoss_forgetsTheOldMark` | Before the red ring appears it turns towards its enemy, and not towards the place that the last blow has hit. | GB-2, GB-3 |
 | ✔ | `greatBossFlight_hasAnEnd` | It does not fly farther than an attack reaches, and when its enemy is suddenly gone it flies on to where they were. | GB-1 |
