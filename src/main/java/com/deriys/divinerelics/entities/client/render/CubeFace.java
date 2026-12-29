@@ -13,7 +13,7 @@ import software.bernie.geckolib3.util.RenderUtils;
  *
  * @param corners x, y, z, u and v of each corner
  * @param out     where each corner goes when its cube grows by one block on every side: in front of the face, and away from the two corners beside it
- * @param flatX   whether its cube has no width; GeckoLib turns the normals of flat cubes to the light, so both of their sides look the same
+ * @param flatX   whether its cube has no width, see {@link #toTheLight}
  */
 record CubeFace(float[] corners, float[] out, Vector3f normal, boolean flatX, boolean flatY, boolean flatZ) {
     static final int CORNER_SIZE = 5;
@@ -62,6 +62,11 @@ record CubeFace(float[] corners, float[] out, Vector3f normal, boolean flatX, bo
     void shade(PoseStack.Pose pose, Vector3f shaded) {
         shaded.set(this.normal.x(), this.normal.y(), this.normal.z());
         shaded.transform(pose.normal());
-        shaded.set(this.flatY || this.flatZ ? Math.abs(shaded.x()) : shaded.x(), this.flatX || this.flatZ ? Math.abs(shaded.y()) : shaded.y(), this.flatX || this.flatY ? Math.abs(shaded.z()) : shaded.z());
+        toTheLight(shaded, this.flatX, this.flatY, this.flatZ);
+    }
+
+    /** GeckoLib turns the normals of flat cubes to the light, so both of their sides look the same. */
+    static void toTheLight(Vector3f normal, boolean flatX, boolean flatY, boolean flatZ) {
+        normal.set(flatY || flatZ ? Math.abs(normal.x()) : normal.x(), flatX || flatZ ? Math.abs(normal.y()) : normal.y(), flatX || flatY ? Math.abs(normal.z()) : normal.z());
     }
 }

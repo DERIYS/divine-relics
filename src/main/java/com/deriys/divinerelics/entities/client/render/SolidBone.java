@@ -94,15 +94,13 @@ record SolidBone(GeoBone bone, float[] faces, SolidBone[] children) {
         for (int face = 0; face < all.length; face += FACE) {
             normal.set(all[face], all[face + 1], all[face + 2]);
             normal.transform(pose.normal());
+            int flat = (int) all[face + 3];
+            if (flat != 0) {
+                CubeFace.toTheLight(normal, (flat & FLAT_X) != 0, (flat & FLAT_Y) != 0, (flat & FLAT_Z) != 0);
+            }
             float normalX = normal.x();
             float normalY = normal.y();
             float normalZ = normal.z();
-            int flat = (int) all[face + 3];
-            if (flat != 0) { // GeckoLib turns the normals of flat cubes to the light, so both of their sides look the same
-                normalX = (flat & (FLAT_Y | FLAT_Z)) != 0 ? Math.abs(normalX) : normalX;
-                normalY = (flat & (FLAT_X | FLAT_Z)) != 0 ? Math.abs(normalY) : normalY;
-                normalZ = (flat & (FLAT_X | FLAT_Y)) != 0 ? Math.abs(normalZ) : normalZ;
-            }
             for (int corner = face + FIRST_CORNER; corner < face + FACE; corner += CubeFace.CORNER_SIZE) {
                 float x = all[corner];
                 float y = all[corner + 1];
