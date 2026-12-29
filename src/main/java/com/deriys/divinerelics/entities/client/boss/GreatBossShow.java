@@ -85,8 +85,7 @@ public abstract class GreatBossShow<T extends GreatBoss> extends BossShow<T> {
         });
     }
 
-    /** First a thin, broken ring that runs after its enemy. When the place is fixed it becomes a whole one, and another one closes in it until the blow falls. */
-    /** Rings around a marked place, from the moment it is shown until the blow. */
+    /** Around a marked place: first a thin, broken ring that runs after its enemy. When the place is fixed it becomes a whole one, and another one closes in it until the blow falls. */
     protected void mark(BossMark mark, Function<Canvas, Vec3> place) {
         int move = this.boss.getMoveStart();
         RunicEffects.light(mark.blow() - mark.shown(), 0.0D, (canvas, age, part) -> {
