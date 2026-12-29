@@ -387,6 +387,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **RS-1** Draugr, Hel Walkers, the Huldra Brothers, Thor and the mini bosses look and move exactly as their models and animations say, however quickly they are drawn. *(Decision)*
 - **RS-2** How long an animation is does not matter: for every bone only the key of the moment is looked at, not all of those before it. *(Decision)*
 - **RS-3** What is over leaves nothing behind in the memory: no picture of ice that has melted, and no world that the player has left. *(Decision)*
+- **RS-4** The movements of the runic attacks are ready before the first fight. Nobody's picture stands still because one is seen for the first time. *(Decision)*
 
 ## Showroom (SH)
 

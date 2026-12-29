@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -17,6 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -65,6 +67,20 @@ class RunicMotionTest {
         assertEquals(EnumSet.allOf(RunicAttack.class), seen);
         assertTrue(compared > 5000, "compared only " + compared);
         assertTrue(wrong.isEmpty(), wrong.size() + " of " + compared + " differ:\n" + String.join("\n", wrong.subList(0, Math.min(40, wrong.size()))));
+    }
+
+    /** RS-4: working one out takes several thousandths of a second, which the picture would stand still in the middle of a fight. */
+    @Test
+    void allMovementsCanBeMadeBeforehand() throws ReflectiveOperationException {
+        Field motion = RunicAttack.class.getDeclaredField("motion");
+        motion.setAccessible(true);
+        for (RunicAttack attack : RunicAttack.values()) {
+            motion.set(attack, null); // another test may have asked for it already
+        }
+        RunicAttack.prepare();
+        for (RunicAttack attack : RunicAttack.values()) {
+            assertNotNull(motion.get(attack), attack + " would be made in the middle of a fight");
+        }
     }
 
     private static List<Vec3> places(RunicAttack attack, double tick) {
