@@ -499,7 +499,7 @@ public class LeviathanAxeTests {
             arena.after(50, () -> {
                 expectOneAxe(arena, owner, "Two and a half seconds after the call");
                 arena.expect(owner.getInventory().getItem(5).is(axe()), "The axe should be in the hand that called it, but it holds " + owner.getMainHandItem());
-                wayBack.expectSmoothCurve(0.9D);
+                wayBack.expectSmoothCurve(0.9D, 15.0F);
                 arena.succeed();
             });
         });

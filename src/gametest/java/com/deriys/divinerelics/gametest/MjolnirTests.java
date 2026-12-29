@@ -904,6 +904,7 @@ public class MjolnirTests {
      * into the hand. On the owner's screen it moves without a jerk.
      * WHY: MJ-22 (Decision: as in God of War).
      * HOW: The hammer is thrown against a wall 24 blocks away and called. A copy of what the owner's screen shows is recorded in every tick.
+     * After its bounce it stands on its head, tilted by 4 to 16 degrees, a little different every time. The straighter it stands, the farther it has to turn: up to 17.2 degrees in the second tick.
      */
     @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
     public static void mjolnir_fliesBackInASmoothCurve(GameTestHelper helper) {
@@ -915,7 +916,7 @@ public class MjolnirTests {
             owner.rightClickWithEmptyHand();
             arena.after(50, () -> {
                 arena.expect(hammersOf(owner) == 1, "The hammer should be back");
-                wayBack.expectSmoothCurve(0.9D);
+                wayBack.expectSmoothCurve(0.9D, 18.0F);
                 arena.succeed();
             });
         }));
