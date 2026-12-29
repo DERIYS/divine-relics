@@ -32,19 +32,19 @@ final class SpearMove {
             new double[][]{{0.0D, 0.8725D, -0.77D, 0.72D}, {1.9D, 0.60D, -0.50D, 0.34D}, {4.3D, 0.30D, -0.30D, 1.42D}, {6.0D, 0.31D, -0.31D, 1.36D}, {9.0D, 0.62D, -0.52D, 0.92D}, {12.0D, 0.8725D, -0.77D, 0.72D}},
             new double[][]{{0.0D, 0.0D, 77.5D}, {1.9D, 11.0D, 13.0D}, {4.3D, 6.0D, 7.0D}, {6.0D, 6.0D, 7.0D}, {8.8D, 5.0D, 42.0D}, {12.0D, 0.0D, 77.5D}});
 
-    /** The spear is lifted upright and its lower end is banged on the ground, like a staff. Its times are ticks. */
+    /** The spear is lifted upright and its lower end is banged on the ground, like a staff, and never moves sideways meanwhile. Its times are ticks. */
     static final SpearMove GROUND_STRIKE = new SpearMove(14.0D, 1.4D,
             new double[][]{{0.0D, 0.0D}, {1.8D, -9.0D}, {3.0D, 9.0D}, {7.0D, 6.0D}, {13.0D, 0.0D}},
             new double[][]{{0.0D, 0.0D}, {1.8D, -6.0D}, {3.0D, 8.0D}, {7.0D, 6.0D}, {13.0D, 0.0D}},
-            new double[][]{{0.0D, 0.0D, -72.0D}, {1.8D, 2.0D, 44.0D}, {3.0D, 10.0D, 4.0D}, {6.8D, 10.0D, 5.0D}, {13.0D, 0.0D, -72.0D}},
+            new double[][]{{0.0D, 0.0D, -72.0D}, {1.8D, -9.0D, 44.0D}, {3.0D, -7.0D, 4.0D}, {6.8D, -8.0D, 5.0D}, {13.0D, 0.0D, -72.0D}},
             new double[][]{{0.0D, 0.0D}, {1.8D, -16.0D}, {3.2D, 14.0D}, {7.0D, 8.0D}, {13.0D, 0.0D}},
             new double[][]{{0.0D, 0.0D, 18.0D}, {1.7D, 0.0D, 84.0D}, {3.0D, 0.0D, 90.0D}, {6.8D, 0.0D, 90.0D}, {13.0D, 0.0D, 18.0D}},
             new double[][]{{0.0D, 0.0D}},
             new double[][]{{0.0D, 0.0D}, {1.6D, 1.0D}, {7.2D, 1.0D}, {10.5D, 0.0D}, {14.0D, 0.0D}},
             new double[][]{{0.0D, 0.42D}, {1.8D, 0.42D}, {3.0D, -0.05D}, {3.8D, 0.03D}, {4.8D, 0.0D}, {14.0D, 0.0D}},
-            new double[][]{{0.0D, 0.8725D, -0.77D, 0.72D}, {1.8D, 0.56D, -0.28D, 0.80D}, {3.0D, 0.46D, -0.92D, 0.86D}, {3.8D, 0.46D, -0.84D, 0.86D}, {4.8D, 0.46D, -0.88D, 0.86D}, {7.0D, 0.47D, -0.88D, 0.86D},
+            new double[][]{{0.0D, 0.8725D, -0.77D, 0.72D}, {1.8D, 0.8725D, -0.28D, 0.86D}, {3.0D, 0.8725D, -0.92D, 0.92D}, {3.8D, 0.8725D, -0.84D, 0.92D}, {4.8D, 0.8725D, -0.88D, 0.92D}, {7.0D, 0.8725D, -0.88D, 0.92D},
                     {13.0D, 0.8725D, -0.77D, 0.72D}},
-            new double[][]{{0.0D, 0.0D, 77.5D}, {1.8D, 6.0D, 84.0D}, {3.0D, 3.0D, 90.0D}, {7.0D, 3.0D, 90.0D}, {13.0D, 0.0D, 77.5D}});
+            new double[][]{{0.0D, 0.0D, 77.5D}, {1.8D, 0.0D, 84.0D}, {3.0D, 0.0D, 90.0D}, {7.0D, 0.0D, 90.0D}, {13.0D, 0.0D, 77.5D}});
 
     final double length;
     private final double begins;
