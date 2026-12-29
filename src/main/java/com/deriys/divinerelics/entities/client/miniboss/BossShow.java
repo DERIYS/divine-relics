@@ -46,6 +46,10 @@ public abstract class BossShow<T extends MiniBoss> {
 
     protected final T boss;
     private final Map<String, Point> points = new HashMap<>();
+    /** The bones of this model that lead to the watched places, from its root on. */
+    @Nullable
+    private GeoModel model;
+    private List<Limb> limbs = List.of();
     /** The move whose effects are being shown, and up to which of its ticks they have been. */
     private int shownMove = Integer.MIN_VALUE;
     private int shownTick;
@@ -55,8 +59,6 @@ public abstract class BossShow<T extends MiniBoss> {
         private final String bone;
         private final Vec3 place;
         private final Deque<Seen> seen = new ArrayDeque<>();
-        private GeoModel model;
-        private List<GeoBone> bones = List.of();
 
         private Point(String bone, Vec3 place) {
             this.bone = bone;
@@ -88,6 +90,13 @@ public abstract class BossShow<T extends MiniBoss> {
                 before = seen;
             }
             return before == null ? null : before.place;
+        }
+    }
+
+    /** A bone with watched places on it or farther out. Most of them share the bones near the root, and each is only turned once in a picture. */
+    private record Limb(GeoBone bone, List<Point> points, List<Limb> limbs) {
+        private Limb(GeoBone bone) {
+            this(bone, new ArrayList<>(), new ArrayList<>());
         }
     }
 
@@ -137,6 +146,7 @@ public abstract class BossShow<T extends MiniBoss> {
      */
     protected final void watch(String name, String bone, double x, double y, double z) {
         this.points.put(name, new Point(bone, new Vec3(x / 16.0D, y / 16.0D, z / 16.0D)));
+        this.model = null; // its bone is looked up with the next picture
     }
 
     /** Where a watched place was when the boss was drawn last, or its middle if it has not been drawn. */
@@ -184,25 +194,39 @@ public abstract class BossShow<T extends MiniBoss> {
 
     /** Called when the boss has been drawn, so its bones are in the pose of this moment. */
     final void drawn(GeoModel model, float scale, float partialTick) {
-        double tick = this.boss.tickCount + partialTick;
-        Vec3 feet = this.boss.getPosition(partialTick);
-        for (Point point : this.points.values()) {
-            if (point.model != model) { // GeckoLib makes a new one when resources are reloaded
-                point.model = model;
-                point.bones = new ArrayList<>();
-                for (GeoBone bone = model.getBone(point.bone).orElse(null); bone != null; bone = bone.parent) {
-                    point.bones.add(0, bone);
-                }
+        if (this.model != model) { // GeckoLib makes a new one when resources are reloaded
+            this.model = model;
+            this.limbs = new ArrayList<>();
+            for (Point point : this.points.values()) {
+                model.getBone(point.bone).ifPresent(bone -> this.limb(bone).points.add(point));
             }
-            PoseStack pose = new PoseStack();
-            pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, this.boss.yBodyRotO, this.boss.yBodyRot)));
-            pose.scale(scale, scale, scale);
-            for (GeoBone bone : point.bones) {
-                RenderUtils.prepMatrixForBone(pose, bone);
+        }
+        PoseStack pose = new PoseStack();
+        pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, this.boss.yBodyRotO, this.boss.yBodyRot)));
+        pose.scale(scale, scale, scale);
+        look(this.limbs, pose, this.boss.tickCount + partialTick, this.boss.getPosition(partialTick));
+    }
+
+    private Limb limb(GeoBone bone) {
+        List<Limb> beside = bone.parent == null ? this.limbs : this.limb(bone.parent).limbs;
+        return beside.stream().filter(limb -> limb.bone == bone).findFirst().orElseGet(() -> {
+            Limb limb = new Limb(bone);
+            beside.add(limb);
+            return limb;
+        });
+    }
+
+    private static void look(List<Limb> limbs, PoseStack pose, double tick, Vec3 feet) {
+        for (Limb limb : limbs) {
+            pose.pushPose();
+            RenderUtils.prepMatrixForBone(pose, limb.bone);
+            for (Point point : limb.points) {
+                Vector4f place = new Vector4f((float) point.place.x, (float) point.place.y, (float) point.place.z, 1.0F);
+                place.transform(pose.last().pose());
+                point.remember(new Seen(tick, feet.add(place.x(), place.y(), place.z())));
             }
-            Vector4f place = new Vector4f((float) point.place.x, (float) point.place.y, (float) point.place.z, 1.0F);
-            place.transform(pose.last().pose());
-            point.remember(new Seen(tick, feet.add(place.x(), place.y(), place.z())));
+            look(limb.limbs, pose, tick, feet);
+            pose.popPose();
         }
     }
 
