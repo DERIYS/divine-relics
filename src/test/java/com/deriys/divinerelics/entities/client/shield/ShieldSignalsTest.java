@@ -56,4 +56,22 @@ class ShieldSignalsTest {
         assertEquals(ShieldMotion.RAISE, this.signals.next(true, 13, 5.0D));
         assertNull(this.signals.next(true, 14, 1.0D));
     }
+
+    /** GS-14 and GS-7: the shield is forced down, but can be raised again at once, also so quickly that nobody saw it go down. */
+    @Test
+    void aBrokenGuardIsNotCutOffWhenTheShieldGoesDown() {
+        this.signals.next(true, 1, 100.0D);
+        this.signals.broken(ShieldMotion.BEATEN_DOWN);
+        assertEquals(ShieldMotion.BEATEN_DOWN, this.signals.next(true, 20, 7.0D));
+        assertNull(this.signals.next(true, 21, 1.0D), "others hear a little later that the shield is down");
+        assertNull(this.signals.next(false, 0, 2.0D));
+        assertEquals(ShieldMotion.RAISE, this.signals.next(true, 1, 3.0D));
+        this.signals.broken(ShieldMotion.TORN_ASIDE);
+        assertEquals(ShieldMotion.TORN_ASIDE, this.signals.next(true, 9, 9.0D));
+        for (int age = 1; age <= 4; age++) {
+            assertNull(this.signals.next(true, 9 + age, age));
+        }
+        assertEquals(ShieldMotion.RAISE, this.signals.next(true, 14, 5.0D));
+        assertEquals(ShieldMotion.LOWER, this.signals.next(false, 0, 6.0D), "an ordinary one again");
+    }
 }

@@ -8,6 +8,7 @@ import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -72,6 +73,16 @@ public final class Recordings {
     static void playAlong(SoundEvent event, SoundSource source, Supplier<Vec3> place) {
         if (has(event)) {
             Minecraft.getInstance().getSoundManager().play(HeldSound.once(event, source, () -> true).at(place));
+        }
+    }
+
+    /** Plays what a player does, see {@link HeldSound#with}, also if there is only something that stands in for a recording. */
+    public static void playWith(Player player, Supplier<SoundEvent> sound) {
+        SoundEvent event = sound.get();
+        if (!isSilent(event.getLocation())) {
+            Minecraft mc = Minecraft.getInstance();
+            float pitch = pitch();
+            mc.getSoundManager().play(HeldSound.with(event, player == mc.player, () -> PlayerSounds.middle(player), () -> !player.isRemoved()).high(() -> pitch));
         }
     }
 

@@ -2209,6 +2209,10 @@
       "subtitle": "sounds.divinerelics.guardian_shield_knocked_down",
       "sounds": [
         {
+          "name": "minecraft:item.shield.break",
+          "type": "event"
+        },
+        {
           "name": "divinerelics:guardian_shield_knocked_down_1",
           "weight": 1000000
         },

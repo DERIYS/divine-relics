@@ -1,12 +1,14 @@
 package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.blades.BladesTargets;
+import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.RunicPlayer;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSounds;
@@ -16,7 +18,9 @@ import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.miniboss.MiniBossSettings;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import com.deriys.divinerelics.miniboss.dreki.Dreki;
+import com.deriys.divinerelics.miniboss.dreki.DrekiMoves;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSettings;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncientMoves;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncientSettings;
 import com.deriys.divinerelics.miniboss.hateful.HatefulSettings;
 import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
@@ -721,6 +725,76 @@ public class MiniBossTests {
                 arena.succeed();
             });
         });
+    }
+
+    /**
+     * WHAT: The blows that force a shield down break the guard of a Guardian Shield and push it where the weapon goes: the Hateful's first cleave to her right, the sword of the Traveller and
+     * the arm of the Frost Ancient down, and the Dreki's bite straight back.
+     * WHY: GS-14, HA-4, TR-4, FA-9, DK-4 (Decision).
+     * HOW: A player in front of each of them holds up a shield. They see the boss's right as their own left.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBossBlow_pushesAShieldWhereItGoes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        record Blow(EntityType<? extends MiniBoss> kind, BossMove move, double far, BrokenGuard way) {
+        }
+        List<Blow> blows = List.of(new Blow(DREntityTypes.HATEFUL.get(), HatefulMoves.CLEAVE, 2.4D, BrokenGuard.LEFT), new Blow(DREntityTypes.TRAVELLER.get(), TravellerMoves.SLAM, 2.8D, BrokenGuard.DOWN),
+                new Blow(DREntityTypes.FROST_ANCIENT.get(), FrostAncientMoves.ARM_SMASH, 2.4D, BrokenGuard.DOWN), new Blow(DREntityTypes.DREKI.get(), DrekiMoves.BITE, 3.8D, BrokenGuard.BACK));
+        int[] done = {0};
+        for (int i = 0; i < blows.size(); i++) {
+            Blow blow = blows.get(i);
+            double x = -15.0D + 10.0D * i;
+            MiniBoss boss = still(arena, blow.kind, x, -8);
+            TestPlayer player = arena.player("Blocks" + i, x, 0, -8 + blow.far);
+            player.look(180.0F, 0.0F);
+            player.hold(DRItems.GUARDIAN_SHIELD.get());
+            player.rightClick(InteractionHand.MAIN_HAND);
+            arena.after(10, () -> boss.begin(blow.move, player));
+            arena.after(10 + blow.move.getHit(0) + 3, () -> {
+                List<BrokenGuard> ways = player.messages(GuardBreakS2CPacket.class).stream().filter(message -> message.playerId() == player.getId()).map(GuardBreakS2CPacket::way).toList();
+                arena.expect(!player.isUsingItem(), blow.move + " did not force the shield down");
+                arena.expect(ways.equals(List.of(blow.way)), blow.move + " should push the shield " + blow.way + ", but did " + ways);
+                boss.discard();
+                if (++done[0] == blows.size()) {
+                    arena.succeed();
+                }
+            });
+        }
+    }
+
+    /**
+     * WHAT: A swing pushes every shield it meets the way the weapon goes there, wherever around the boss somebody stands. Whoever turns their back to it lowers the shield, but nothing
+     * is shown.
+     * WHY: GS-14 (Decision).
+     * HOW: Players all around a boss look at it and hold up a shield, and one looks away. The weapon goes all the way round, once an ordinary one and once a red one.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBossBlow_pushesShieldsAllAround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (boolean red : new boolean[]{false, true}) {
+            double x = red ? 9 : -9;
+            MiniBoss boss = still(arena, DREntityTypes.HATEFUL.get(), x, 0);
+            List<TestPlayer> players = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                double angle = Math.toRadians(60.0D * i + 20.0D);
+                TestPlayer player = arena.player((red ? "Red" : "Blow") + i, x + 2.2D * Math.sin(angle), 0, 2.2D * Math.cos(angle));
+                player.look((float) (180.0D - Math.toDegrees(angle)) + (i == 5 ? 180.0F : 0.0F), 0.0F);
+                player.hold(DRItems.GUARDIAN_SHIELD.get());
+                player.rightClick(InteractionHand.MAIN_HAND);
+                players.add(player);
+            }
+            arena.after(12, () -> {
+                BossBlow blow = BossBlow.of(boss, 2.0D).from(red ? BossBlow.From.RIGHT : BossBlow.From.LEFT).throwing(0.5D, 0.0D, 0.0D);
+                (red ? blow.red() : blow).swing(3.0D, -180.0D, 180.0D);
+                for (TestPlayer player : players) {
+                    boolean looksAway = player == players.get(5);
+                    List<BrokenGuard> ways = player.messages(GuardBreakS2CPacket.class).stream().filter(message -> message.playerId() == player.getId()).map(GuardBreakS2CPacket::way).toList();
+                    arena.expect(!player.isUsingItem(), player.getScoreboardName() + " still holds the shield up");
+                    arena.expect(ways.equals(looksAway ? List.of() : List.of(red ? BrokenGuard.RIGHT : BrokenGuard.LEFT)), "The shield of " + player.getScoreboardName() + " was pushed " + ways);
+                }
+            });
+        }
+        arena.after(14, arena::succeed);
     }
 
     /**

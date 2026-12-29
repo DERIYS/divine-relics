@@ -2,6 +2,7 @@ package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
+import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StopShieldUseS2CPacket;
 import com.deriys.divinerelics.event.DRGameEvents;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
@@ -27,14 +28,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -43,6 +49,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ShieldReactionsTest {
+    /** Away from an attacker in the south. */
+    private static final Vec3 AHEAD = new Vec3(0.0D, 0.0D, -1.0D);
+
     private Player player;
     private ItemStack offhand;
     private ItemCooldowns cooldowns;
@@ -121,7 +130,7 @@ class ShieldReactionsTest {
     @ValueSource(booleans = {false, true})
     void disableUsesActualShieldAndFiveSecondCooldown(boolean guardian) {
         Item item = guardian ? mock(GuardianShield.class) : Items.SHIELD;
-        ShieldReactions.disableBlocking(player, item);
+        ShieldReactions.disableBlocking(player, item, AHEAD);
         verify(cooldowns).addCooldown(item, 100);
         verify(player).stopUsingItem();
         verify(player.level).broadcastEntityEvent(player, (byte) 30);
@@ -175,7 +184,7 @@ class ShieldReactionsTest {
     @Test
     void groundDisableClearsPendingParryReleaseWithoutRemovingNewCooldown() {
         ShieldReactions.queueParryRelease(player);
-        ShieldReactions.disableBlocking(player, Items.SHIELD);
+        ShieldReactions.disableBlocking(player, Items.SHIELD, AHEAD);
         ShieldReactions.finishParry(player);
         verify(cooldowns).addCooldown(Items.SHIELD, 100);
         verify(cooldowns, never()).removeCooldown(any());
@@ -217,5 +226,68 @@ class ShieldReactionsTest {
         when(attack.getSourcePosition()).thenReturn(new Vec3(attackerX, 0.0D, attackerZ));
 
         assertEquals(front, GuardianShield.comesFromFront(player, attack));
+    }
+
+    /** Runs a hit against this shield on the server, and returns what everybody is told about it. */
+    private GuardBreakS2CPacket broken(Item item, Consumer<ServerPlayer> hit) {
+        ServerPlayer blocker = mock(ServerPlayer.class);
+        blocker.level = mock(Level.class);
+        ItemStack shield = mock(ItemStack.class);
+        when(shield.getItem()).thenReturn(item);
+        when(blocker.getUseItem()).thenReturn(shield);
+        when(blocker.getCooldowns()).thenReturn(cooldowns);
+        when(blocker.getYRot()).thenReturn(0.0F); // looks south
+        try (MockedStatic<DRMessages> messages = mockStatic(DRMessages.class)) {
+            ArgumentCaptor<Object> told = ArgumentCaptor.forClass(Object.class);
+            hit.accept(blocker);
+            messages.verify(() -> DRMessages.sendToTrackingEntityAndSelf(told.capture(), eq(blocker)), atMost(1));
+            return told.getAllValues().isEmpty() ? null : (GuardBreakS2CPacket) told.getValue();
+        }
+    }
+
+    /** GS-14 */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void everybodyIsToldThatAHardHitHasBrokenTheGuard(boolean disables) {
+        GuardianShield shield = mock(GuardianShield.class);
+        GuardBreakS2CPacket told = broken(shield, blocker -> {
+            if (disables) {
+                ShieldReactions.disableBlocking(blocker, shield, AHEAD);
+            } else {
+                ShieldReactions.breakGuard(blocker, AHEAD);
+            }
+            verify(blocker).stopUsingItem();
+        });
+        assertEquals(BrokenGuard.BACK, told.way());
+    }
+
+    @Test
+    void anOrdinaryShieldOrAHitFromBehindBreaksNoGuard() {
+        assertNull(broken(Items.SHIELD, blocker -> ShieldReactions.breakGuard(blocker, AHEAD)));
+        assertNull(broken(mock(GuardianShield.class), blocker -> {
+            when(blocker.position()).thenReturn(Vec3.ZERO);
+            when(blocker.getViewVector(1.0F)).thenReturn(new Vec3(0.0D, 0.0D, 1.0D));
+            ShieldReactions.strikeThrough(blocker, new Vec3(0.0D, 0.0D, -2.0D), AHEAD.reverse());
+            verify(blocker).stopUsingItem();
+        }));
+        assertNull(broken(mock(GuardianShield.class), ShieldReactions::interruptBlocking), "this is how a parry ends");
+    }
+
+    /** GS-14: Minecraft itself decides whether an axe disables a shield, after the blow was blocked. */
+    @ParameterizedTest
+    @CsvSource({"true,true,true", "true,false,false", "false,true,false"})
+    void anAxeBeatsTheShieldDownIfItDisablesIt(boolean axe, boolean disabled, boolean breaks) {
+        GuardianShield shield = mock(GuardianShield.class);
+        LivingEntity attacker = mock(LivingEntity.class);
+        ItemStack weapon = mock(ItemStack.class);
+        when(weapon.canDisableShield(any(), any(), any())).thenReturn(axe);
+        when(attacker.getMainHandItem()).thenReturn(weapon);
+        when(cooldowns.isOnCooldown(shield)).thenReturn(disabled);
+        GuardBreakS2CPacket told = broken(shield, blocker -> {
+            ShieldReactions.onBlocked(blocker, DamageSource.mobAttack(attacker));
+            ShieldReactions.finishAxe(blocker);
+            ShieldReactions.finishAxe(blocker);
+        });
+        assertEquals(breaks ? BrokenGuard.DOWN : null, told == null ? null : told.way());
     }
 }

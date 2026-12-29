@@ -6,6 +6,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** When one hears the Guardian Shield fold (SO-15). */
 class ShieldFoldsAloudTest {
@@ -77,6 +78,17 @@ class ShieldFoldsAloudTest {
         assertEquals(1, heard(new int[]{0, 6}, 5), "lowered with a parry");
         assertEquals(1, heard(new int[]{0, 6, 8, 20}, 5), "raised again right after a parry, before it folds, and lowered later");
         assertEquals(2, heard(new int[]{0, 10, 20, 30}, -1), "raised and lowered twice");
+    }
+
+    /** Others may see for a moment that the shield goes down before they hear that a hit has broken the guard. */
+    @Test
+    void itIsNotHeardTwiceWhenItFoldsAlready() {
+        ShieldMoves moves = raised(12);
+        assertTrue(moves.foldsAloud(ShieldMotion.BEATEN_DOWN));
+        moves.start(ShieldMotion.LOWER);
+        moves.tick();
+        assertTrue(moves.pose(0.0D).open() > 0.5D);
+        assertFalse(moves.foldsAloud(ShieldMotion.BEATEN_DOWN));
     }
 
     @Test

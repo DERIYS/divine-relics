@@ -30,6 +30,7 @@ import java.util.function.DoubleConsumer;
 public final class ThorShieldKnockback {
     /** Highest speed per axis a motion packet can carry to a client (ClientboundSetEntityMotionPacket clamps it). */
     private static final double MAX_SYNCED_SPEED = 3.9D;
+    private static final Vec3 FROM_THE_SKY = new Vec3(0.0D, -1.0D, 0.0D);
     /** The entity whose shield blocked the last hit (set from the ShieldBlockEvent, server thread only). */
     @Nullable
     private static LivingEntity lastShieldBlocker;
@@ -97,8 +98,14 @@ public final class ThorShieldKnockback {
         return hurtWithKnockback(target, source, source.position(), attack, radius, hurt);
     }
 
-    /** @param from the target flies away from here */
+    /** @param from the target flies away from here, and that is also where the blow comes from */
     public static boolean hurtWithKnockback(LivingEntity target, Entity source, Vec3 from, ThorAttackState attack, double radius,
+                                            BooleanSupplier hurt) {
+        return hurtWithKnockback(target, source, from, attack == ThorAttackState.LIGHTNING_ATTACK ? FROM_THE_SKY : weaponWay(target, from, 0), attack, radius, hurt);
+    }
+
+    /** @param weapon the way the weapon goes, which is where a shield is pushed */
+    public static boolean hurtWithKnockback(LivingEntity target, Entity source, Vec3 from, Vec3 weapon, ThorAttackState attack, double radius,
                                             BooleanSupplier hurt) {
         Launch launch = launchFor(attack);
         Item shield = target.getUseItem().getItem();
@@ -118,16 +125,17 @@ public final class ThorShieldKnockback {
             double multiplier = parried ? DivineRelicsCommonConfig.THOR_PARRY_KNOCKBACK_MULTIPLIER.get() : 1.0D;
             launch(target, from, distance, launch.height, multiplier);
             if (!blocked && (attack == ThorAttackState.SHOCKWAVE || attack == ThorAttackState.LIGHTNING_ATTACK) && target instanceof Player player && player.isBlocking()) {
-                ShieldReactions.interruptBlocking(player); // it strikes right through the shield
+                // It strikes right through the shield. Lightning does so wherever the player looks.
+                ShieldReactions.strikeThrough(player, weapon == FROM_THE_SKY ? player.getEyePosition().add(player.getLookAngle()) : from, weapon);
             }
             if (blocked && target instanceof Player player) {
                 if (parried) {
                     ShieldReactions.releaseParry(player, shield);
                 } else if (attack == ThorAttackState.GROUND_ATTACK) {
-                    ShieldReactions.disableBlocking(player, shield);
+                    ShieldReactions.disableBlocking(player, shield, weapon);
                 } else if (attack.isMelee() || attack == ThorAttackState.LEG_ATTACK
                         || attack == ThorAttackState.CLAP_ATTACK) {
-                    ShieldReactions.interruptBlocking(player);
+                    ShieldReactions.breakGuard(player, weapon);
                 }
             }
         }
@@ -155,6 +163,14 @@ public final class ThorShieldKnockback {
      * @return what became of it
      */
     public static Outcome hurtAndThrow(LivingEntity target, Vec3 way, double height, double blockedPart, OnShield onShield, BooleanSupplier hurt) {
+        return hurtAndThrow(target, way, new Vec3(target.getX() - way.x, target.getY(), target.getZ() - way.z), way, height, blockedPart, onShield, hurt);
+    }
+
+    /**
+     * @param from   where whoever strikes stands
+     * @param weapon the way the weapon goes, which is where a shield is pushed
+     */
+    public static Outcome hurtAndThrow(LivingEntity target, Vec3 way, Vec3 from, Vec3 weapon, double height, double blockedPart, OnShield onShield, BooleanSupplier hurt) {
         Item shield = target.getUseItem().getItem();
         Outcome outcome = strike(target, hurt);
         if (!outcome.hurt && !outcome.blocked) {
@@ -170,9 +186,11 @@ public final class ThorShieldKnockback {
             if (outcome.parried) {
                 ShieldReactions.releaseParry(player, shield);
             } else if (outcome.blocked && onShield == OnShield.DISABLES) {
-                ShieldReactions.disableBlocking(player, shield);
-            } else if (outcome.blocked ? onShield == OnShield.LOWERS : player.isBlocking()) {
-                ShieldReactions.interruptBlocking(player);
+                ShieldReactions.disableBlocking(player, shield, weapon);
+            } else if (outcome.blocked && onShield == OnShield.LOWERS) {
+                ShieldReactions.breakGuard(player, weapon);
+            } else if (!outcome.blocked && player.isBlocking()) {
+                ShieldReactions.strikeThrough(player, from, weapon);
             }
         }
         return outcome;
@@ -268,6 +286,17 @@ public final class ThorShieldKnockback {
     /** Upward speed that lifts an entity {@code height} blocks at the top of its flight. */
     static double launchSpeed(double height) {
         return ThorKnockbackPhysics.launchSpeed(height);
+    }
+
+    /**
+     * The way of a weapon when it meets somebody.
+     *
+     * @param from  where whoever swings it stands
+     * @param right 1 if they swing it to their right, -1 to their left, and 0 straight ahead
+     */
+    public static Vec3 weaponWay(LivingEntity target, Vec3 from, int right) {
+        Vec3 ahead = horizontalDirection(target, from);
+        return right == 0 ? ahead : new Vec3(-ahead.z * right, 0.0D, ahead.x * right);
     }
 
     private static Vec3 horizontalDirection(LivingEntity target, Vec3 from) {

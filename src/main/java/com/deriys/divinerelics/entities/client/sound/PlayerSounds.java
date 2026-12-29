@@ -88,7 +88,7 @@ public final class PlayerSounds {
         return HeldSound.loop(event, SoundSource.PLAYERS, () -> !player.isRemoved()).at(() -> middle(player));
     }
 
-    private static Vec3 middle(Player player) {
+    static Vec3 middle(Player player) {
         return player.position().add(0.0D, player.getBbHeight() * 0.6D, 0.0D);
     }
 

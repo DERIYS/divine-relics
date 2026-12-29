@@ -2,12 +2,10 @@ package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.init.DRItems;
-import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,8 +24,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Consumer;
-
-import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class GuardianShield extends ShieldItem {
     /** Attackers who shoot or cast from further away than this many blocks are not hurt by a parry. */
@@ -69,9 +65,6 @@ public class GuardianShield extends ShieldItem {
     public InteractionResultHolder<ItemStack> use(Level p_43099_, Player player, InteractionHand p_43101_) {
         ItemStack itemstack = player.getItemInHand(p_43101_);
         player.startUsingItem(p_43101_);
-        if (player.isUsingItem() && player.getUseItem() == itemstack) {
-            player.getLevel().playSound(null, player.getOnPos(), DRSounds.GUARDIAN_SHIELD_OPEN.get(), SoundSource.PLAYERS, 1.0f, RAND.nextFloat() * 0.1F + 0.95F);
-        }
         return InteractionResultHolder.consume(itemstack);
     }
 
@@ -138,7 +131,7 @@ public class GuardianShield extends ShieldItem {
     }
 
     /** The same "in front of the player" check (ignoring height) that Minecraft uses for blocking with a shield. */
-    private static boolean isInFront(Player player, Vec3 position) {
+    static boolean isInFront(Player player, Vec3 position) {
         Vec3 toPlayer = position.vectorTo(player.position()).normalize();
         return new Vec3(toPlayer.x, 0.0D, toPlayer.z).dot(player.getViewVector(1.0F)) < 0.0D;
     }

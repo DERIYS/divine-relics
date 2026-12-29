@@ -160,7 +160,7 @@ public class FrostAncient extends MiniBoss {
             IceMissile.launch(this, this.getMoveTarget(), hit);
         } else if (move == FrostAncientMoves.ARM_SMASH && hit == 0) {
             Set<LivingEntity> met = new HashSet<>(); // whom the arm meets does not feel the shock as well, not even behind a shield
-            BossBlow.of(this, FrostAncientSettings.SMASH_DAMAGE.get()).onShield(OnShield.LOWERS, 1.0D).throwing(0.7D, 0.0D, 0.0D).whom(met::add).strip(0.0D, ARM_ENDS, ARM_LEFT, ARM_RIGHT);
+            BossBlow.of(this, FrostAncientSettings.SMASH_DAMAGE.get()).from(BossBlow.From.ABOVE).onShield(OnShield.LOWERS, 1.0D).throwing(0.7D, 0.0D, 0.0D).whom(met::add).strip(0.0D, ARM_ENDS, ARM_LEFT, ARM_RIGHT);
             BossBlow.of(this, FrostAncientSettings.SMASH_SHOCK_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).throwing(1.4D, 0.0D, 0.35D)
                     .whom(victim -> BossBlow.isOnTheGround(victim, this.getY()) && met.add(victim)).burst(this.place(FIST_AHEAD, FIST_RIGHT, 0.0D), SHOCK_RADIUS);
         } else if (move == FrostAncientMoves.ARM_SMASH) {

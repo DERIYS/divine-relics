@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.shield;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.render.HeadFirst;
+import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -56,6 +57,11 @@ public final class ShieldClient {
     /** The server says that somebody has parried an attack. */
     public static void hearParry(Player player) {
         VIEWS.computeIfAbsent(player, ShieldView::new).parry();
+    }
+
+    /** The server says that a hard hit has broken somebody's guard. */
+    public static void hearBroken(Player player, BrokenGuard way) {
+        VIEWS.computeIfAbsent(player, ShieldView::new).breaks(way);
     }
 
     /** How the arm is held that moves the shield. {@code null} if the game holds it as usual. */

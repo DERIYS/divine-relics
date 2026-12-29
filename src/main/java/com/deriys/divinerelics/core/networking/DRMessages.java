@@ -15,8 +15,8 @@ public class DRMessages {
     /** Bump whenever packet layouts or registrations change (1.3: forced shield release, 1.4: flying with Mjölnir, 1.6: the Blades of Chaos,
      * 1.7: without the gauntlet's particles, 1.8: runic attacks, spears that go right through somebody,
      * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield, 2.3: the strike of the Motosignir,
-     * 2.4: dodges with Heimdall's Gauntlet, 2.5: no spears any more that go right through somebody). */
-    private static final String PROTOCOL_VERSION = "2.5";
+     * 2.4: dodges with Heimdall's Gauntlet, 2.5: no spears any more that go right through somebody, 2.6: a broken guard). */
+    private static final String PROTOCOL_VERSION = "2.6";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -185,6 +185,12 @@ public class DRMessages {
                 .decoder(ShieldParryS2CPacket::new)
                 .encoder(ShieldParryS2CPacket::toBytes)
                 .consumerMainThread(ShieldParryS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(GuardBreakS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(GuardBreakS2CPacket::new)
+                .encoder(GuardBreakS2CPacket::toBytes)
+                .consumerMainThread(GuardBreakS2CPacket::handle)
                 .add();
     }
 

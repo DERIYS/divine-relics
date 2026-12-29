@@ -44,6 +44,12 @@ public final class HeldSound extends AbstractTickableSoundInstance {
         return new HeldSound(event, source, false, lasts);
     }
 
+    /** What a player does: it goes along with them to its end. What somebody does themselves is right in their ears, or it would come from one side as soon as they move. */
+    static HeldSound with(SoundEvent event, boolean own, Supplier<Vec3> place, BooleanSupplier lasts) {
+        HeldSound sound = once(event, SoundSource.PLAYERS, lasts);
+        return own ? sound.inTheEars() : sound.at(place);
+    }
+
     /** Heard from this place, wherever that moves. */
     public HeldSound at(Supplier<Vec3> place) {
         this.place = place;
