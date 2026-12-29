@@ -45,6 +45,11 @@ public final class ThorShieldKnockback {
         return lastShieldWasParried;
     }
 
+    /** The world is left: whoever blocked last would keep all of it in the memory. */
+    public static void forget() {
+        lastShieldBlocker = null;
+    }
+
     public static double surfaceDistance(Entity source, LivingEntity target) {
         AABB a = source.getBoundingBox();
         AABB b = target.getBoundingBox();
