@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.entities.client.spear;
 
 import com.deriys.divinerelics.blades.Curves;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -12,6 +14,8 @@ import java.util.List;
 final class SpearStrike {
     /** In so many ticks a hit takes over from the blow. */
     private static final double TAKES_OVER = 2.0D;
+    /** Where the lower end of the spear hits the ground, seen from the feet of somebody who looks along +z and has it in the right hand, in blocks. */
+    private static final Vec3 SPOT = new Vec3(-0.4D, 0.0D, 0.61D);
 
     /** One thing that the spear does at a moment, and how much of it counts. */
     record Part(SpearMove move, double time, double weight) {
@@ -32,6 +36,11 @@ final class SpearStrike {
             this.hitAt = this.ticks;
         }
         return this.ticks++ == SpearMove.LANDS;
+    }
+
+    /** Where the lower end of the spear hits the ground, seen from the feet of a player whose body is turned to {@code yaw}. */
+    static Vec3 spot(float yaw, boolean leftHanded) {
+        return SpearPose.mirrored(SPOT, leftHanded).yRot(-yaw * Mth.DEG_TO_RAD);
     }
 
     boolean isOver() {

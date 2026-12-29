@@ -249,10 +249,22 @@ class SpearPoseTest {
                     Moment standing = moment(doing, arm, 0.0D, SpearMove.GROUND_STRIKE, time);
                     Vec3 end = standing.at(-SpearPose.LOWER_END);
                     assertEquals(ground(doing), end.y, 0.06D, doing + ": the lower end is not on the ground at " + time);
-                    assertTrue(end.z > 0.45D && end.z < 0.8D, doing + ": it stands " + end.z + " blocks ahead, not in the middle of the ring");
+                    double beside = end.multiply(1.0D, 0.0D, 1.0D).distanceTo(SpearStrike.spot(0.0F, arm == HumanoidArm.LEFT));
+                    assertTrue(beside < 0.05D, doing + ": it stands " + beside + " blocks beside the middle of the ring at " + time);
                     assertTrue(standing.spear.way().y > 0.98D, doing + ": it does not stand upright");
                 }
             }
+        }
+    }
+
+    /** Ring and sound are in the world, where the player may be turned anywhere. */
+    @Test
+    void theRingTurnsWithThePlayer() {
+        for (boolean leftHanded : new boolean[]{false, true}) {
+            Vec3 toTheSouth = SpearStrike.spot(0.0F, leftHanded);
+            Vec3 toTheWest = SpearStrike.spot(90.0F, leftHanded);
+            assertTrue(leftHanded ? toTheSouth.x > 0.3D : toTheSouth.x < -0.3D, "the ring is not at the side of the spear");
+            assertEquals(0.0D, new Vec3(-toTheSouth.z, 0.0D, toTheSouth.x).distanceTo(toTheWest), NOTHING);
         }
     }
 

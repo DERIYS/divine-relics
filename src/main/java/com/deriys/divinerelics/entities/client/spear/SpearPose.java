@@ -111,7 +111,7 @@ record SpearPose(HumanoidArm mainArm, boolean slim, ItemTransform inHand, Turn a
         return Turn.between(ahead, way).times(Turn.between(turn.apply(0.0D, 1.0D, 0.0D), ahead)).times(turn);
     }
 
-    private static Vec3 mirrored(Vec3 v, boolean leftHanded) {
+    static Vec3 mirrored(Vec3 v, boolean leftHanded) {
         return leftHanded ? new Vec3(-v.x, v.y, v.z) : v;
     }
 }

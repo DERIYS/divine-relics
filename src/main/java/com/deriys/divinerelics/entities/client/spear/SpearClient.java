@@ -52,7 +52,7 @@ import java.util.function.BiConsumer;
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
 public final class SpearClient {
-    /** From the player to the middle of the golden ring, in blocks. */
+    /** From the player to the middle of the golden ring if there is no blow, in blocks. */
     private static final double RING_AHEAD = 0.7D;
     private static final double RING_HEIGHT = 0.08D;
     private static final float LOUD = 2.0F;
@@ -81,7 +81,7 @@ public final class SpearClient {
         if (isSpear(player.getMainHandItem())) {
             STRIKES.put(player, new Striking(new WeakReference<>(player), new SpearStrike()));
         } else {
-            lands(player);
+            showLanding(player, Vec3.directionFromRotation(0.0F, player.getYRot()).scale(RING_AHEAD));
         }
     }
 
@@ -102,15 +102,16 @@ public final class SpearClient {
             player.yBodyRot = Mth.rotLerp(0.5F, player.yBodyRot, player.getYHeadRot());
         }
         if (strike.tick(player.swinging && player.swingTime == 0 && isSwinging(player))) {
-            lands(player);
+            showLanding(player, SpearStrike.spot(player.yBodyRot, player.getMainArm() == HumanoidArm.LEFT));
         }
         if (strike.isOver()) {
             STRIKES.remove(player);
         }
     }
 
-    private static void lands(Player player) {
-        Vec3 place = player.position().add(Vec3.directionFromRotation(0.0F, player.getYRot()).scale(RING_AHEAD)).add(0.0D, RING_HEIGHT, 0.0D);
+    /** Everything that can be seen and heard when the spear hits the ground, {@code spot} away from the player's feet. */
+    private static void showLanding(Player player, Vec3 spot) {
+        Vec3 place = player.position().add(spot).add(0.0D, RING_HEIGHT, 0.0D);
         SpearBlast.strike((ClientLevel) player.level, place);
         if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().closerThan(place, HEARD)) {
             player.level.playLocalSound(place.x, place.y, place.z, DRSounds.DRAUPNIR_SPEAR_EXPLOSION_HIT.get(), SoundSource.PLAYERS, LOUD, DraupnirSpear.getRandomPitch(), false);
