@@ -37,7 +37,7 @@ All numbers are for the default settings.
 - **MJ-19** The hammer only carries whoever holds it: switching to another item during the flight ends a dive at once and makes the landing as deadly as every fall. *(Decision)*
 - **MJ-20** Once it has come to rest, the hammer lies quietly on every player's screen; it does not jump up and down. *(Decision)*
 - **MJ-21** Wherever the hammer hits, it never ends up inside of blocks, and it falls down when the block it stands on is gone. *(Decision)*
-- **MJ-22** Called back, the hammer breaks loose slowly, gets faster and faster, swings out to the side of its owner's main hand and comes from there right into the hand that called it. The curve breaks no more blocks than a straight way would, and it goes through enemies that stand between owner and hammer. Without room in the inventory it drops to its owner's feet. *(Decision: as in God of War)*
+- **MJ-22** Called back, the hammer first stays as it is for a fifth of a second, while one hears the snap of the call; in the middle of a throw or a bounce it simply goes on for so long. Then it breaks loose slowly, gets faster and faster, swings out to the side of its owner's main hand and comes from there right into the hand that called it. The curve breaks no more blocks than a straight way would, and it goes through enemies that stand between owner and hammer. Without room in the inventory it drops to its owner's feet. *(Decision: as in God of War)*
 - **MJ-23** Where the hammer hits, glowing lightning and smoke burst away from the surface, once per blow. *(Decision)*
 - **MJ-24** The lightning of the relics and of Thor's hammer sets whoever it strikes on fire for eight seconds, players as well, but never the ground. *(Decision)*
 - **MJ-25** The random bolts around the impact of a thrown hammer (MJ-11) come down up to 12.5 blocks away, on top of the ground there. They hurt like every other bolt of the hammer. *(Decision)*
@@ -59,7 +59,7 @@ All numbers are for the default settings.
 - **LA-8** Never lost: death, disconnect, portal, far away (over 100 blocks it returns by itself). *(Changes, Decision)*
 - **LA-9** The return speed setting changes how fast it returns. *(Setting)*
 - **LA-10** Freezing makes enemies slower and, once frozen through, hurts them, like powder snow. *(Guide: "rendering them immobile for longer"; Minecraft)*
-- **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22). *(Decision: as in God of War)*
+- **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22), but sets off at once, without waiting for a snap. *(Decision: as in God of War)*
 - **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
 - **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
 - **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. The recordings, and all sounds of the hammer, stay as they are. *(Decision)*

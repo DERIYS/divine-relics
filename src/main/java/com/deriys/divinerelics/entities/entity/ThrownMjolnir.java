@@ -63,6 +63,12 @@ public class ThrownMjolnir extends ReturningWeapon {
     public static double STRIKE_RADIUS = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_RADIUS.get();
     public static double STRIKE_FORCE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_FORCE.get();
     public static double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_MJOLNIR_RETURNING_SPEED.get();
+    /** In which tick after the call it sets off: when the snap, with which its sound begins, is over. */
+    private static final int AFTER_THE_SNAP = 5;
+    /** Server: its owner has called it, and it sets off in so many ticks. */
+    private int ticksUntilItSetsOff;
+    /** Server: its sound began with the call. */
+    private boolean heard;
     /** Server: Thor has caught it, and it is gone after this many more ticks. */
     private int ticksUntilGone;
     /** Set for hammers thrown by Thor, so orphans (Thor unloaded or gone) can be cleaned up instead of lingering. */
@@ -97,6 +103,9 @@ public class ThrownMjolnir extends ReturningWeapon {
             return;
         }
 
+        if (this.ticksUntilItSetsOff > 0 && --this.ticksUntilItSetsOff == 0) {
+            this.comeBackByItself();
+        }
         if (this.level.isClientSide) {
             if (this.isStuck() && this.placeOnTheServer != null) {
                 this.setPos(this.placeOnTheServer);
@@ -285,6 +294,42 @@ public class ThrownMjolnir extends ReturningWeapon {
         super.setReturning(returning);
     }
 
+    /** Its owner calls it with a snap. That is heard at once; the hammer goes on as before until the snap is over, and only then flies back. */
+    public void call() {
+        if (!this.isCalled()) {
+            this.ticksUntilItSetsOff = AFTER_THE_SNAP;
+            this.heard = true;
+            super.onSetOff();
+        }
+    }
+
+    @Override
+    protected void onSetOff() {
+        if (!this.heard) {
+            super.onSetOff(); // nobody has called it: it comes back by itself, or to Thor
+        }
+        this.heard = false;
+    }
+
+    /** Whether it is on its way back, or about to be. */
+    public boolean isCalled() {
+        return this.isReturning() || this.ticksUntilItSetsOff > 0;
+    }
+
+    /** Nothing is left of a call: the next one is heard again. */
+    private void forgetCall() {
+        this.ticksUntilItSetsOff = 0;
+        this.heard = false;
+    }
+
+    /** Whoever has called it gets it into the hand, not into some pocket because they have run into it before it set off. */
+    @Override
+    public void playerTouch(Player player) {
+        if (!this.isCalled()) {
+            super.playerTouch(player);
+        }
+    }
+
     /** Not while it pulls its owner along. */
     @Override
     protected boolean staysOut() {
@@ -318,12 +363,14 @@ public class ThrownMjolnir extends ReturningWeapon {
     @Override
     protected void drop() {
         super.drop();
+        this.forgetCall();
         this.hit = true; // it only falls down, it does not strike
     }
 
     @Override
     protected void relax() {
         super.relax();
+        this.forgetCall();
         this.hit = true; // so that it won't spawn lightnings
     }
 
@@ -550,7 +597,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("thisHit", this.hit);
-        tag.putBoolean("Returning", this.isReturning());
+        tag.putBoolean("Returning", this.isCalled()); // a call is not forgotten, even if it has not set off yet
         tag.putBoolean("ThrownByThor", this.thrownByThor);
     }
 

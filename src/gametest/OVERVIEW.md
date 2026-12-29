@@ -1,12 +1,12 @@
 # All arena tests
 
-526 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+528 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
 | Area | Tests | Known mismatches |
 |---|---|---|
-| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 59 |  |
+| [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 61 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
@@ -61,6 +61,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnir_burstsIntoLightningWhereItHits` | Where the hammer hits, lightning and smoke burst away from the surface, once per blow. | MJ-23 |
 | ✔ | `relicLightning_burnsCreaturesButNotTheGround` | The lightning of the relics sets creatures and players on fire for several seconds, but not the ground. A fire that burned before keeps burning. | MJ-24 |
 | ✔ | `mjolnir_fliesBackInASmoothCurve` | The called hammer breaks loose slowly, gets faster and faster, swings out to the right of its owner and comes from there right into the hand, without a jerk on the screen. | MJ-22 |
+| ✔ | `mjolnir_setsOffAfterTheSnap` | The call is heard at once, and the hammer sets off a fifth of a second later. Its sound is not played twice. | MJ-22 |
+| ✔ | `mjolnir_keepsTheCallUntilItSetsOff` | Whoever runs into the hammer right after the call still gets it into the hand that called it, and saving the game in that moment does not make it forget the call. | MJ-22 MJ-15 |
 | ✔ | `mjolnir_comesBackIntoTheHandThatCalledIt` | The hammer comes back into the hand it was called with, also in the middle of a throw or while its owner runs. | MJ-22 |
 | ✔ | `mjolnir_smashesBlocksOnItsWayBack` | On its way back the hammer breaks normal blocks, but not bedrock, chests and shulker boxes. It still arrives. | MJ-12 |
 | ✔ | `mjolnir_hitsOnceOnItsWayBack` | Somebody standing in the way of the returning hammer is hit once, not again and again. | MJ-12 MJ-10 |

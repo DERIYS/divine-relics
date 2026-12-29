@@ -49,8 +49,7 @@ public class MjolnirBindingC2SPacket {
                     for (String mjolnir: copyList) {
                         Entity thrownMjolnirEntity = serverLevel.getEntity(UUID.fromString(mjolnir));
                         if (thrownMjolnirEntity instanceof ThrownMjolnir thrownMjolnir) {
-                            thrownMjolnir.setReturning(true);
-                            thrownMjolnir.relaxed = false;
+                            thrownMjolnir.call();
                         }
                     }
                 }
