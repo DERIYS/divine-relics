@@ -4,8 +4,10 @@ import com.deriys.divinerelics.boss.sigrun.SigrunBody.Place;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /** The blows of her wings and her scythe: when which of them goes where, and what it does to whoever it goes through. */
 final class SigrunBlades {
@@ -69,6 +71,7 @@ final class SigrunBlades {
             made = BossBlow.of(sigrun, (blow == 2 ? SigrunSettings.LAST_SCYTHE_DAMAGE : SigrunSettings.SCYTHE_DAMAGE).get()).onShield(OnShield.DISABLES, 0.5D);
             made = blow == 2 ? made.throwing(2.4D, -1.0D, 0.4D) : made.throwing(0.5D, 0.0D, 0.1D);
         }
-        return made.whom(victim -> (move != SigrunMoves.SWOOP || !victim.isCrouching()) && sigrun.strikesAnew(victim, blow));
+        Predicate<LivingEntity> anew = sigrun.anew(blow);
+        return made.whom(victim -> (move != SigrunMoves.SWOOP || !victim.isCrouching()) && anew.test(victim));
     }
 }

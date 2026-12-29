@@ -285,5 +285,6 @@ public class Hateful extends MiniBoss {
         super.readAdditionalSaveData(tag);
         this.entityData.set(ROARS, tag.getByte("Roars"));
         this.entityData.set(BURST, HatefulSettings.ROAR_RADIUS.get().floatValue()); // she may be in the middle of a roar
+        this.hasJustRoared = this.isDoing(HatefulMoves.ROAR.getName());
     }
 }

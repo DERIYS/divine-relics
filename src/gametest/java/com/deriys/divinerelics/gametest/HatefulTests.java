@@ -630,15 +630,16 @@ public class HatefulTests {
     }
 
     /**
-     * WHAT: When she is loaded again in the middle of a roar, it still ends in its burst.
+     * WHAT: When she is loaded again in the middle of a roar, it still ends in its burst, and an attack comes before the next roar.
      * WHY: HA-10, MB-9.
-     * HOW: She begins to roar next to a husk, is saved and loaded, and the husk has to be hurt.
+     * HOW: With a quarter of her health she begins her first roar next to a husk, and is saved and loaded. The husk has to be hurt, and what she does next may not be the second roar yet.
      */
-    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hatefulRoar_burstsAfterAReload(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Hateful hateful = still(arena, 0, 0);
         Husk near = arena.dummy(0, 0, 2.5, 500);
+        hateful.setHealth(hateful.getMaxHealth() * 0.25F);
         hateful.begin(hateful.findMove("roar"), null);
         arena.after(10, () -> {
             CompoundTag saved = new CompoundTag();
@@ -646,11 +647,19 @@ public class HatefulTests {
             hateful.discard();
             Hateful again = (Hateful) EntityType.create(saved, arena.level()).orElseThrow();
             again.setUUID(UUID.randomUUID());
-            arena.add(again);
-            again.goalSelector.removeAllGoals();
             again.targetSelector.removeAllGoals();
-            arena.after(3, () -> arena.expect(again.isDoing("roar"), "Set-up: she does not roar any more after loading, but " + again.getMove()));
-            arena.when(() -> near.getHealth() < near.getMaxHealth(), arena::succeed);
+            arena.add(again);
+            again.setTarget(near);
+            int[] roar = new int[1];
+            arena.after(3, () -> {
+                arena.expect(again.isDoing("roar"), "Set-up: she does not roar any more after loading, but " + again.getMove());
+                roar[0] = again.getMoveStart();
+                arena.when(() -> again.getMove() != null && again.getMoveStart() != roar[0], () -> {
+                    arena.expect(near.getHealth() < 500.0F, "her roar did not burst after loading");
+                    arena.expect(!again.isDoing("roar"), "she roared twice in a row");
+                    arena.succeed();
+                });
+            });
         });
     }
 

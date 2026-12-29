@@ -1,6 +1,6 @@
 # All arena tests
 
-636 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+638 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -20,13 +20,13 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 30 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 31 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 14 |  |
-| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 28 |  |
+| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 29 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
@@ -448,6 +448,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBoss_isBroughtDownByARunicAttack` | The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck. | MB-21 |
 | ✔ | `miniBoss_fallsBackWhileItGetsUp` | A mini boss that is struck by a runic attack while it is just getting up falls back. What that attack leaves behind does not bring it down again much later. | MB-21 |
 | ✔ | `miniBossChange_cannotBeStopped` | When a boss is so badly hurt that it changes, nothing stops that: no parry and no runic attack brings it down in the middle of it. Afterwards they do again. | MB-22 |
+| ✔ | `miniBossChange_goesOnAfterAReload` | The first storm of a Dreki cannot be stopped either when it was saved and loaded in the middle of it. | MB-22, MB-9 |
 | ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
 
 ## The Hateful
@@ -469,7 +470,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hateful_roarsAt60And30Percent` | She roars at 60 and at 30 percent of her health, not before, and each roar ends in a burst that throws away from her. She remembers it when she is loaded again. | HA-10, HA-11, MB-9 |
 | ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
 | ✔ | `hateful_fallsBeforeSheRoars` | A runic blow brings her down first, also when the same blow makes her roar. The roar comes when she has got up. | MB-21, MB-22 |
-| ✔ | `hatefulRoar_burstsAfterAReload` | When she is loaded again in the middle of a roar, it still ends in its burst. | HA-10, MB-9 |
+| ✔ | `hatefulRoar_burstsAfterAReload` | When she is loaded again in the middle of a roar, it still ends in its burst, and an attack comes before the next roar. | HA-10, MB-9 |
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
 | ✔ | `hatefulDash_leadsIntoTheNextAttack` | Out of her dash she strikes at once. | HA-12 |
@@ -607,6 +608,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sigrunShield_closesTowardsWhoeverStrikes` | She closes her wings towards whoever strikes her, also when she is after somebody else. | SG-13 |
 | ✔ | `sigrunShield_yieldsOnlyToHeavyRunicAttacks` | Her closed wings stop a light runic attack from the front, also what arrives long after it. From behind it hurts her, but she keeps her wings closed. A heavy one goes through them and brings her down. | SG-13, MB-21 |
 | ✔ | `sigrunFury_comesOnceAtHalfOfHerHealth` | At half of her health her fury comes, once: nothing gets at her until she bursts open, which hurts everybody within five blocks. Nothing stops that, neither a parry nor a runic attack nor a thrown weapon. Then her second phase is on, also after her part of the world was loaded again. | SG-14, SG-15, MB-9, MB-22 |
+| ✔ | `sigrunFury_countsNoBlowTwice` | When her fury begins in the middle of a blow, that blow strikes nobody twice, and her burst spares nobody whom it has struck. | GB-4, SG-14 |
 | ✔ | `sigrunFury_waitsUntilSheStands` | If her fury is due while she is high in the air or lies on the ground, it comes as soon as she stands there again. | SG-14, MB-21 |
 | ✔ | `sigrunFury_bringsNewAttacks` | What belongs to her second phase only comes then. | SG-15, SG-19 |
 | ✔ | `sigrunFury_halvesHerPauses` | In her second phase her pauses between two attacks are half as long. | SG-15 |
