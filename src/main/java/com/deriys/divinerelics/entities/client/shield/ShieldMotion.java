@@ -18,7 +18,7 @@ enum ShieldMotion {
      */
     PARRY(Keys.PARRY);
 
-    /** So many ticks after the click the shield is completely open. It begins to block at about the same time, like every shield. */
+    /** So many ticks after the click the shield is completely open. It protects from the click on, so a parry may well begin while it still opens. */
     static final int OPEN_TICKS = 5;
 
     private final double[][] keys;

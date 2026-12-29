@@ -159,8 +159,10 @@ public class DivineRelicsCommonConfig {
         HEIMDALL_GAUNTLET_COOLDOWN = BUILDER.comment("Cooldown period for using Heimdall's Gauntlet, measured in ticks.")
                 .define("Heimdall's Gauntlet Cooldown", 1200);
 
-        GUARDIAN_SHIELD_PARRY_WINDOW = BUILDER.comment("Time window for successfully parrying an attack after opening the Guardian Shield (in ticks).")
-                .define("Parry Window Duration", 12);
+        // This was called "Parry Window Duration" (12) when the shield did nothing in the first five of these ticks. With the new name, the
+        // old value that is still in everybody's settings file is dropped; otherwise one could parry for twice as long as intended.
+        GUARDIAN_SHIELD_PARRY_WINDOW = BUILDER.comment("How many ticks before the hit the Guardian Shield may be raised to parry it (20 ticks are one second). Raised earlier than that, it only blocks.")
+                .defineInRange("Parry Window", 6, 0, 200);
 
         MJOLNIR_DAMAGE = BUILDER.comment("Melee damage dealt by Mjölnir.")
                 .defineInRange("Mjölnir Damage", 25.0f, 0f, 1000f);

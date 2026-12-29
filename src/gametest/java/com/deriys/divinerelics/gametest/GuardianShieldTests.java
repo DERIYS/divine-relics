@@ -4,6 +4,7 @@ import com.deriys.divinerelics.core.networking.packets.ShieldParryS2CPacket;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.items.ShieldReactions;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
@@ -37,7 +38,7 @@ import java.util.stream.Stream;
  * next to a relic weapon.
  * <p>
  * Players in these tests look south (+z) unless the test says otherwise, so "in front" means a larger z. A parry is
- * possible up to 12 ticks after raising the shield; tests about plain blocking therefore wait 20 ticks first.
+ * possible up to 6 ticks after raising the shield; tests about plain blocking therefore wait 20 ticks first.
  */
 @GameTestHolder("divinerelics")
 @PrefixGameTestTemplate(false)
@@ -45,6 +46,8 @@ public class GuardianShieldTests {
     private static final String BATCH = "guardianShield";
     /** Raised this long, the shield is fully open and the time for a parry is over. */
     private static final int ONLY_BLOCKING = 20;
+    /** Raised so shortly before a hit, it parries. */
+    private static final int JUST_IN_TIME = 4;
 
     // ---------------------------------------------------------------- blocking
 
@@ -301,42 +304,105 @@ public class GuardianShieldTests {
     // ---------------------------------------------------------------- parrying
 
     /**
-     * WHAT: A shield raised at most 12 ticks before a hit parries it: no damage, and the attacker is hurt and stunned (slowness,
+     * WHAT: A shield raised at most 6 ticks before a hit parries it, even in the very moment of the hit: no damage, and the attacker is hurt and stunned (slowness,
      * weakness and nausea). Raised earlier than that it only blocks: no damage, but nothing happens to the attacker.
-     * WHY: GS-3, GS-5 (Guide, Setting).
-     * HOW: Four players raise the shield and are hit by a mob after 5 ticks (the moment any shield starts to protect), 12, 13
-     * and 40 ticks.
+     * WHY: GS-3, GS-5 (Guide, Decision, Setting).
+     * HOW: Seven players raise the shield and are hit by a mob at once, after 1, 3, 5, 6, 7 and 40 ticks. (Minecraft itself lets a shield protect only after 5.)
      */
     @GameTest(template = Arena.LARGE, batch = BATCH)
-    public static void guardianShield_parriesOnlyInTheFirst12Ticks(GameTestHelper helper) {
+    public static void guardianShield_parriesUntilTheMomentOfTheHit(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        int[] delays = {5, 12, 13, 40};
+        int[] delays = {0, 1, 3, 5, 6, 7, 40};
         for (int i = 0; i < delays.length; i++) {
             int delay = delays[i];
-            double x = -9 + 6 * i;
+            double x = -15 + 5 * i;
             TestPlayer player = arena.player("raised" + delay, x, 0, 0);
             Husk attacker = arena.dummy(x, 0, 1.5, 40);
-            raise(player, DRItems.GUARDIAN_SHIELD.get());
-            arena.after(delay, () -> {
+            arena.after(3, () -> raise(player, DRItems.GUARDIAN_SHIELD.get()));
+            Runnable hit = () -> {
                 attacker.doHurtTarget(player);
                 String when = "Hit " + delay + " ticks after raising the shield: ";
                 arena.expect(player.getHealth() == 20, when + "the player should not lose health, but has " + player.getHealth());
-                if (delay <= 12) {
+                if (delay <= 6) {
                     arena.expect(attacker.getHealth() < 40, when + "the attacker should be hurt by the parry");
                     arena.expect(isStunned(attacker), when + "the attacker should be stunned, but only has " + attacker.getActiveEffects());
                 } else {
                     arena.expect(attacker.getHealth() == 40, when + "too late for a parry, but the attacker lost " + (40 - attacker.getHealth()) + " health");
                     arena.expect(attacker.getActiveEffects().isEmpty(), when + "too late for a parry, but the attacker has " + attacker.getActiveEffects());
                 }
+            };
+            arena.after(3 + delay, hit);
+        }
+        arena.after(50, arena::succeed);
+    }
+
+    /**
+     * WHAT: A shield raised again before it could fold only blocks. Once it was folded, or if a blow has forced it down, it parries again.
+     * WHY: GS-5 (Decision). Otherwise clicking quickly would parry everything.
+     * HOW: Four players hold the shield up. Three let go of it for 1, 5 and 6 ticks, raise it again and are hit 2 ticks later. With the fourth one the server takes it down, as a
+     * heavy blow does, and it is raised again in the next tick. All must stay unhurt, but only the last two may parry.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH)
+    public static void guardianShield_quickClickingIsNoEndlessParry(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] down = {1, 5, 6, 1};
+        for (int i = 0; i < down.length; i++) {
+            boolean forced = i == 3;
+            boolean parries = down[i] >= 6 || forced;
+            double x = -9 + 6 * i;
+            String what = "Down for " + down[i] + " ticks" + (forced ? ", because a blow forced it down: " : ": ");
+            TestPlayer player = arena.player("clicker" + i, x, 0, 0);
+            Husk attacker = arena.dummy(x, 0, 1.5, 40);
+            raise(player, DRItems.GUARDIAN_SHIELD.get());
+            arena.after(ONLY_BLOCKING, () -> {
+                if (forced) {
+                    ShieldReactions.interruptBlocking(player);
+                } else {
+                    player.release();
+                }
+                arena.expect(!player.isUsingItem(), "Set-up: the shield should be down");
+            });
+            arena.after(ONLY_BLOCKING + down[i], player::rightClick);
+            arena.after(ONLY_BLOCKING + down[i] + 2, () -> {
+                attacker.doHurtTarget(player);
+                arena.expect(player.getHealth() == 20, what + "the player should not lose health, but has " + player.getHealth());
+                arena.expect(attacker.getHealth() < 40 == parries, what + "the shield should " + (parries ? "parry" : "only block") + ", but the attacker lost " + (40 - attacker.getHealth()) + " health");
             });
         }
-        arena.after(45, arena::succeed);
+        arena.after(ONLY_BLOCKING + 15, arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever died with the shield raised parries with the first raise of the new life already.
+     * WHY: GS-3 (Guide). The new player has the number of the old one, so the shield of the old one could be mistaken for a shield that is still folding.
+     * HOW: A player dies while holding the shield up, comes back 10 ticks later, raises a shield again and is hit 2 ticks after that.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void guardianShield_parriesRightAfterARespawn(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("mortal", 0, 0, -3);
+        raise(player, DRItems.GUARDIAN_SHIELD.get());
+        arena.after(30, () -> {
+            arena.expect(player.isBlocking(), "Set-up: the shield should be up");
+            player.kill();
+        });
+        arena.after(40, () -> {
+            TestPlayer reborn = player.respawn(arena.at(0, 0, 0));
+            Husk attacker = arena.dummy(0, 0, 1.5, 40);
+            arena.after(2, () -> raise(reborn, DRItems.GUARDIAN_SHIELD.get()));
+            arena.after(4, () -> {
+                attacker.doHurtTarget(reborn);
+                arena.expect(reborn.getHealth() == 20, "The player should not lose health, but has " + reborn.getHealth());
+                arena.expect(attacker.getHealth() < 40, "The first raise after a death should parry, but it only blocked");
+                arena.succeed();
+            });
+        });
     }
 
     /**
      * WHAT: A sword hit of another player is parried too, and even a blow that would kill does no damage.
      * WHY: GS-3 (Guide). "Block an attack just before impact, redirecting the enemy's force back upon them".
-     * HOW: One player is hit with a netherite sword, another by a mob for 1000 damage, both 8 ticks after raising the shield.
+     * HOW: One player is hit with a netherite sword, another by a mob for 1000 damage, both 4 ticks after raising the shield.
      */
     @GameTest(template = Arena.SMALL, batch = BATCH)
     public static void guardianShield_parriesPlayersAndDeadlyBlows(GameTestHelper helper) {
@@ -349,7 +415,7 @@ public class GuardianShieldTests {
         Husk giant = arena.dummy(3, 0, 1.5, 40);
         raise(duellist, DRItems.GUARDIAN_SHIELD.get());
         raise(hero, DRItems.GUARDIAN_SHIELD.get());
-        arena.after(8, () -> {
+        arena.after(JUST_IN_TIME, () -> {
             attacker.leftClick(duellist);
             hero.hurt(DamageSource.mobAttack(giant), 1000);
             arena.expect(duellist.getHealth() == 20, "The parried sword hit should do no damage, health is " + duellist.getHealth());
@@ -363,7 +429,7 @@ public class GuardianShieldTests {
     /**
      * WHAT: An attack from behind cannot be parried: it hurts the player and does nothing to the attacker.
      * WHY: GS-4 (Decision). Parry only from the front.
-     * HOW: Two players raise the shield at the same time and are hit 8 ticks later, one from the front, one from behind.
+     * HOW: Two players raise the shield at the same time and are hit 4 ticks later, one from the front, one from behind.
      */
     @GameTest(template = Arena.SMALL, batch = BATCH)
     public static void guardianShield_parriesOnlyFromTheFront(GameTestHelper helper) {
@@ -374,7 +440,7 @@ public class GuardianShieldTests {
         Husk behind = arena.dummy(3, 0, -1.5, 40);
         raise(facing, DRItems.GUARDIAN_SHIELD.get());
         raise(surprised, DRItems.GUARDIAN_SHIELD.get());
-        arena.after(8, () -> {
+        arena.after(JUST_IN_TIME, () -> {
             front.doHurtTarget(facing);
             behind.doHurtTarget(surprised);
             arena.expect(facing.getHealth() == 20 && front.getHealth() < 40, "Set-up: the hit from the front should be parried");
@@ -400,7 +466,7 @@ public class GuardianShieldTests {
         arena.add(new EvokerFangs(arena.level(), pos.x, pos.y, pos.z, 0, 0, evoker));
         float[] lowest = {20};
         arena.everyTick(() -> lowest[0] = Math.min(lowest[0], player.getHealth()));
-        arena.after(1, () -> raise(player, DRItems.GUARDIAN_SHIELD.get())); // the fangs bite 8 ticks after they appeared
+        arena.after(4, () -> raise(player, DRItems.GUARDIAN_SHIELD.get())); // the fangs bite 8 ticks after they appeared
         arena.after(20, () -> {
             arena.expect(evoker.getHealth() < before && isStunned(evoker), "The evoker should be hurt and stunned by the parry");
             arena.expect(lowest[0] == 20, "The parry should protect the player, but they lost " + (20 - lowest[0]) + " health");
@@ -421,9 +487,9 @@ public class GuardianShieldTests {
         TestPlayer farTarget = arena.player("farTarget", 8, 0, 0);
         Mob nearArcher = arena.passive(EntityType.PILLAGER, -8, 0, 4); // a skeleton would burn in the sun
         Mob farArcher = arena.passive(EntityType.PILLAGER, 8, 0, 15);
-        raise(nearTarget, DRItems.GUARDIAN_SHIELD.get());
-        raise(farTarget, DRItems.GUARDIAN_SHIELD.get());
         arena.after(5, () -> {
+            raise(nearTarget, DRItems.GUARDIAN_SHIELD.get());
+            raise(farTarget, DRItems.GUARDIAN_SHIELD.get());
             shootArrow(arena, nearArcher, -8, 2.5);
             shootArrow(arena, farArcher, 8, 2.5); // as if it had been on its way for a while
         });
@@ -457,17 +523,17 @@ public class GuardianShieldTests {
             other.doHurtTarget(blocking);
             raise(parrying, DRItems.GUARDIAN_SHIELD.get());
         });
-        arena.after(ONLY_BLOCKING + 8, () -> {
+        arena.after(ONLY_BLOCKING + JUST_IN_TIME, () -> {
             arena.expect(blocking.isBlocking(), "A normal block should not lower the shield");
             first.doHurtTarget(parrying);
             arena.expect(first.getHealth() < 40, "Set-up: the first hit should be parried");
         });
-        arena.after(ONLY_BLOCKING + 9, () -> {
+        arena.after(ONLY_BLOCKING + JUST_IN_TIME + 1, () -> {
             arena.expect(!parrying.isUsingItem(), "The shield should be down after the parry");
             parrying.rightClick();
             arena.expect(parrying.isUsingItem(), "The shield should go up again right after a parry");
         });
-        arena.after(ONLY_BLOCKING + 9 + 8, () -> {
+        arena.after(ONLY_BLOCKING + JUST_IN_TIME + 1 + JUST_IN_TIME, () -> {
             second.doHurtTarget(parrying);
             arena.expect(parrying.getHealth() == 20 && second.getHealth() < 40, "The second hit should be parried as well; player health " + parrying.getHealth() + ", attacker lost " + (40 - second.getHealth()));
             arena.succeed();
@@ -492,12 +558,12 @@ public class GuardianShieldTests {
         Husk other = arena.dummy(3, 0, 1.5, 40);
         Mob evoker = arena.passive(EntityType.EVOKER, 0, 0, 3);
         raise(blocking, DRItems.GUARDIAN_SHIELD.get());
+        arena.after(ONLY_BLOCKING + 8 - JUST_IN_TIME, () -> raise(parrying, DRItems.GUARDIAN_SHIELD.get()));
         arena.after(ONLY_BLOCKING, () -> {
-            raise(parrying, DRItems.GUARDIAN_SHIELD.get());
             Vec3 pos = arena.at(0, 0, 0.6);
             arena.add(new EvokerFangs(arena.level(), pos.x, pos.y, pos.z, 0, 0, evoker));
         });
-        arena.after(ONLY_BLOCKING + 1, () -> raise(bewitched, DRItems.GUARDIAN_SHIELD.get())); // the fangs bite 8 ticks after they appeared
+        arena.after(ONLY_BLOCKING + 4, () -> raise(bewitched, DRItems.GUARDIAN_SHIELD.get())); // the fangs bite 8 ticks after they appeared
         arena.after(ONLY_BLOCKING + 8, () -> {
             first.doHurtTarget(parrying);
             atOnce.doHurtTarget(parrying);
@@ -518,25 +584,25 @@ public class GuardianShieldTests {
     }
 
     /**
-     * WHAT: The Guardian Shield protects at least as soon after the right-click as an ordinary shield.
-     * WHY: GS-8 (Guide). "Unleash the shield in a heartbeat".
-     * HOW: For 1 to 8 ticks after raising, measures whether a mob's hit still hurts, side by side with an ordinary shield, and
-     * compares the first tick with full protection.
+     * WHAT: The Guardian Shield protects from the moment of the right-click, an ordinary shield only after a few ticks.
+     * WHY: GS-8 (Guide, Decision). "Unleash the shield in a heartbeat".
+     * HOW: For 0 to 8 ticks after raising, measures whether a mob's hit still hurts, side by side with an ordinary shield. The first tick with full protection
+     * counts.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH)
-    public static void guardianShield_opensAsFastAsAnOrdinaryShield(GameTestHelper helper) {
+    public static void guardianShield_protectsFromTheClickOn(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         int[] firstSafe = {99, 99}; // ordinary, Guardian
-        for (int delay = 1; delay <= 8; delay++) {
+        for (int delay = 0; delay <= 8; delay++) {
             int ticks = delay;
             for (int kind = 0; kind < 2; kind++) {
                 int shield = kind;
-                double x = -18 + 4 * delay;
+                double x = -16 + 4 * delay;
                 double z = kind == 0 ? -8 : 8;
                 TestPlayer player = arena.player("p" + ticks, x, 0, z);
                 Husk attacker = arena.dummy(x, 0, z + 1.5, 100);
-                raise(player, kind == 0 ? Items.SHIELD : DRItems.GUARDIAN_SHIELD.get());
-                arena.after(ticks, () -> {
+                arena.after(3, () -> raise(player, shield == 0 ? Items.SHIELD : DRItems.GUARDIAN_SHIELD.get()));
+                arena.after(3 + ticks, () -> {
                     attacker.doHurtTarget(player);
                     if (player.getHealth() == 20) {
                         firstSafe[shield] = Math.min(firstSafe[shield], ticks);
@@ -544,9 +610,9 @@ public class GuardianShieldTests {
                 });
             }
         }
-        arena.after(10, () -> {
+        arena.after(13, () -> {
             arena.expect(firstSafe[0] > 1 && firstSafe[0] <= 8, "Set-up: an ordinary shield should need a few ticks, needed " + firstSafe[0]);
-            arena.expect(firstSafe[1] <= firstSafe[0], "The Guardian Shield protects only after " + firstSafe[1] + " ticks, an ordinary shield after " + firstSafe[0]);
+            arena.expect(firstSafe[1] == 0, "The Guardian Shield should protect at once, but only does so after " + firstSafe[1] + " ticks, an ordinary shield after " + firstSafe[0]);
             arena.succeed();
         });
     }

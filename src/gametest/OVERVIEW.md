@@ -1,6 +1,6 @@
 # All arena tests
 
-547 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+549 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -11,7 +11,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
-| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 21 |  |
+| [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 23 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 12 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
@@ -261,14 +261,16 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `guardianShield_stopsEvokerFangsInFront` | The fangs of an evoker snapping right in front of the raised shield do no damage. | GS-2 |
 | ✔ | `guardianShield_stopsSonicBoomInFront` | The sonic boom of a warden from the front does no damage. | GS-2 |
 | ✔ | `guardianShield_stopsPoisonPotionsInFront` | The bad effects of a splash potion do not get through either: a poison potion that breaks on the shield does not poison. | GS-2 |
-| ✔ | `guardianShield_parriesOnlyInTheFirst12Ticks` | A shield raised at most 12 ticks before a hit parries it: no damage, and the attacker is hurt and stunned (slowness, weakness and nausea). Raised earlier than that it only blocks: no damage, but nothing happens to the attacker. | GS-3 GS-5 |
+| ✔ | `guardianShield_parriesUntilTheMomentOfTheHit` | A shield raised at most 6 ticks before a hit parries it, even in the very moment of the hit: no damage, and the attacker is hurt and stunned (slowness, weakness and nausea). Raised earlier than that it only blocks: no damage, but nothing happens to the attacker. | GS-3 GS-5 |
+| ✔ | `guardianShield_quickClickingIsNoEndlessParry` | A shield raised again before it could fold only blocks. Once it was folded, or if a blow has forced it down, it parries again. | GS-5 |
+| ✔ | `guardianShield_parriesRightAfterARespawn` | Whoever died with the shield raised parries with the first raise of the new life already. | GS-3 |
 | ✔ | `guardianShield_parriesPlayersAndDeadlyBlows` | A sword hit of another player is parried too, and even a blow that would kill does no damage. | GS-3 |
 | ✔ | `guardianShield_parriesOnlyFromTheFront` | An attack from behind cannot be parried: it hurts the player and does nothing to the attacker. | GS-4 |
 | ✔ | `guardianShield_parriesMagic` | Magic can be parried too: raised just before evoker fangs bite, the shield saves the player and strikes back at an evoker close by. | GS-2 GS-3 |
 | ✔ | `guardianShield_parryDoesNotReachFarArchers` | Parrying an arrow protects the player, but only an archer close by feels the parry. One far away is left alone. | GS-10 |
 | ✔ | `guardianShield_isLoweredByAParryAndReadyAgain` | After a parry the shield goes down by itself, and can be raised again right away, even for a second parry. A normal block does not lower it. | GS-7 |
 | ✔ | `guardianShield_everybodySeesAParry` | A parry is shown to the player and to everybody who can see them, once, also a parry of magic or of two hits at once. A hit that is only blocked is not. | GS-12 |
-| ✔ | `guardianShield_opensAsFastAsAnOrdinaryShield` | The Guardian Shield protects at least as soon after the right-click as an ordinary shield. | GS-8 |
+| ✔ | `guardianShield_protectsFromTheClickOn` | The Guardian Shield protects from the moment of the right-click, an ordinary shield only after a few ticks. | GS-8 |
 | ✔ | `guardianShield_absorbsFallsWhenLookingDown` | Falling with the raised shield does no damage while looking down, no matter how high. Looking ahead, or without the shield, the fall hurts as always. | GS-6 |
 | ✔ | `offhandShield_protectsNextToARelicWeapon` | With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, both an ordinary shield and the Guardian Shield in the off hand can be raised and protect. | GS-9 |
 | ✔ | `offhandShield_absorbsFallsNextToAxeAndSpear` | The Guardian Shield in the off hand also absorbs a fall while the main hand holds the Leviathan Axe or the spear. | GS-6 GS-9 |

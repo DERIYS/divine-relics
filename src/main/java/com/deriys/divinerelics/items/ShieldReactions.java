@@ -66,6 +66,7 @@ public final class ShieldReactions {
 
     public static void interruptBlocking(Player player) {
         PENDING_PARRY_RELEASES.remove(player);
+        ShieldTiming.makeReady(player);
         player.stopUsingItem();
         if (player instanceof ServerPlayer serverPlayer) {
             DRMessages.sendToPlayer(new StopShieldUseS2CPacket(), serverPlayer);

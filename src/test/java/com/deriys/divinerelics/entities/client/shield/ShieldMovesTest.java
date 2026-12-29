@@ -25,7 +25,7 @@ class ShieldMovesTest {
         }
     }
 
-    /** One movement cuts off another one at every possible moment. Nothing may jump, and a raised shield is always open when it blocks. */
+    /** One movement cuts off another one at every possible moment. Nothing may jump, and a raised shield is always open in time. */
     @Test
     void nothingJumpsHoweverQuicklyTheShieldIsRaisedAndLowered() {
         for (int raised = 0; raised <= 12; raised++) {
@@ -39,7 +39,7 @@ class ShieldMovesTest {
                         before = play(moves, next, second, before, what);
                         before = play(moves, last, ShieldMotion.OPEN_TICKS, before, what);
                         if (last == ShieldMotion.RAISE) {
-                            assertEquals(1.0D, moves.pose(0.0D).open(), 1.0E-6D, what + ": open when it blocks");
+                            assertEquals(1.0D, moves.pose(0.0D).open(), 1.0E-6D, what + ": open in time");
                         }
                         play(moves, null, 12, before, what);
                         assertArrayEquals(last == ShieldMotion.RAISE ? UP : DOWN, values(moves.pose(0.0D)), 0.12D, what + ": comes to rest");
@@ -73,6 +73,28 @@ class ShieldMovesTest {
                     moves.tick();
                 }
             }
+        }
+    }
+
+    /** The shield parries from the click on, so the hit may come when the arm has hardly been raised. The strike has to be the whole one all the same. */
+    @Test
+    void aParryStrikesAsideHoweverShortlyBeforeTheShieldWasRaised() {
+        for (int raised = 0; raised <= 6; raised++) {
+            ShieldMoves moves = new ShieldMoves();
+            moves.start(ShieldMotion.RAISE);
+            for (int i = 0; i < raised; i++) {
+                moves.tick();
+            }
+            moves.start(ShieldMotion.PARRY);
+            for (int i = 0; i < 3; i++) {
+                moves.tick();
+            }
+            ShieldPose pose = moves.pose(0.0D);
+            String what = "raised for " + raised + " ticks: ";
+            assertTrue(pose.armOutward() > 40.0D, what + "the arm swings out only to " + pose.armOutward());
+            assertTrue(pose.turn() > 40.0D, what + "in the own view the shield turns only to " + pose.turn());
+            assertTrue(pose.up() > -0.1D, what + "in the own view the shield is too low, at " + pose.up());
+            assertTrue(pose.open() > Math.min(1.0D, (raised + 3.0D) / ShieldMotion.OPEN_TICKS) - 0.03D, what + "the shield does not go on opening as fast as before, it is at " + pose.open());
         }
     }
 
