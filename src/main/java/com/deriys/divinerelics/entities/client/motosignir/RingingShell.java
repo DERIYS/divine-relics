@@ -24,7 +24,11 @@ final class RingingShell {
     /** How high up on the shell the second line is. */
     private static final double HIGH = Math.sin(40.0D * Mth.DEG_TO_RAD);
     private static final int AROUND = 72;
-    private static final int UP = 20;
+    private static final int UP = 30;
+    /** Through one's own eyes: how fast its wall of light thins out upwards, how far apart the bands on it are, and how many of them pass in a tick. */
+    private static final double THINS_OUT = 13.0D * Mth.DEG_TO_RAD;
+    private static final double BANDS = 22.0D * Mth.DEG_TO_RAD;
+    private static final double CLIMB = 0.4D;
     /** The ring on the ground is cut where the ground is so much higher or lower. */
     private static final double STEP = 0.6D;
 
@@ -56,7 +60,7 @@ final class RingingShell {
         double calm = 1.0D - 0.55D * age / this.lasts;
         if (age <= this.lasts * FADES_ON) {
             this.ground(brush, level, far, strong * 0.95D);
-            this.shell(brush, far, strong);
+            this.shell(brush, far, strong, age);
             double chest = this.across(far, CHEST);
             if (chest > 0.2D) {
                 for (Vec3[] strand : string(this.middle, chest, CHEST, 8, (0.10D + 0.05D * chest) * calm, age)) {
@@ -103,12 +107,33 @@ final class RingingShell {
         return strands;
     }
 
-    /** The clear shell itself: only its rim shows, where one looks along it. */
-    private void shell(GoldBrush brush, double far, double strong) {
-        double shows = 0.52D * strong * (brush.firstPerson() ? GoldBrush.near(far, 1.5D, 3.0D) : 1.0D);
-        if (shows < GoldBrush.LEAST) {
+    /**
+     * How strongly the shell shows at one of its places. It is clear, so only its rim does, where one looks along it. But from the middle one looks straight through it everywhere, and would
+     * never see one's own wave: through a player's eyes it is a wall of light from the inside, which rises from the ground and thins out upwards, and bands run up on it over one's head.
+     *
+     * @param way from the middle to that place, one block long
+     * @param eye as seen from the middle
+     */
+    static double shows(Vec3 way, double far, Vec3 eye, boolean firstPerson, double age) {
+        Vec3 seen = way.scale(far).subtract(eye);
+        double distance = Math.max(1.0E-3D, seen.length());
+        double rim = 1.0D - Math.abs(way.dot(seen)) / distance;
+        double shows = 0.52D * rim * rim * rim;
+        if (firstPerson) {
+            double up = Math.abs(Math.asin(Mth.clamp(way.y, -1.0D, 1.0D)));
+            double band = 0.5D + 0.5D * Math.cos(Mth.TWO_PI * (up / BANDS - age * CLIMB));
+            double wall = Math.exp(-up / THINS_OUT);
+            double inside = 0.10D + 0.46D * wall + 0.30D * band * band * band * (1.0D - wall);
+            shows = Math.max(shows * GoldBrush.near(far, 1.5D, 3.0D), inside * GoldBrush.near(far - eye.length(), 0.2D, 1.0D));
+        }
+        return shows * GoldBrush.near(distance, 0.8D, 2.5D);
+    }
+
+    private void shell(GoldBrush brush, double far, double strong, double age) {
+        if (strong < GoldBrush.LEAST) {
             return;
         }
+        Vec3 eye = brush.eye().subtract(this.middle);
         Vec3[] last = null;
         double[] lastStrong = null;
         for (int i = 0; i <= AROUND; i++) {
@@ -119,10 +144,7 @@ final class RingingShell {
                 double height = Mth.HALF_PI * (j - UP) / UP;
                 Vec3 way = new Vec3(Math.cos(height) * Math.cos(angle), Math.sin(height), Math.cos(height) * Math.sin(angle));
                 places[j] = this.middle.add(way.scale(far));
-                Vec3 seen = places[j].subtract(brush.eye());
-                double distance = Math.max(1.0E-3D, seen.length());
-                double rim = 1.0D - Math.abs(way.dot(seen)) / distance;
-                strengths[j] = shows * rim * rim * rim * GoldBrush.near(distance, 0.8D, 2.5D);
+                strengths[j] = strong * shows(way, far, eye, brush.firstPerson(), age);
             }
             for (int j = 0; last != null && j < 2 * UP; j++) {
                 if (Math.max(Math.max(lastStrong[j], lastStrong[j + 1]), Math.max(strengths[j], strengths[j + 1])) > 0.02D) {
