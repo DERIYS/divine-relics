@@ -584,7 +584,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossMark_staysWhereTheBlowFalls` | A place that is marked follows the enemy at first and then stays. The blow falls there, and nowhere else, however fast they run. | GB-3 |
 | ✔ | `greatBoss_turnsBeforeEveryBlow` | Before every single blow of a series it turns again towards where its enemy is by then. | GB-2 |
 | ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
-| ✔ | `greatBossBlow_hurtsWhenOneHasSeenIt` | A weapon hurts somebody when one has seen it reach them, and not before. | GB-4 |
+| ✔ | `greatBossBlow_hurtsWhenItArrives` | A weapon hurts somebody in the tick in which it reaches them, not before and not later. | GB-4 |
 | ✔ | `greatBossBlow_strikesWhoeverStandsLower` | A weapon also strikes an enemy who stands up to two blocks lower, as on a slope. | GB-4 |
 | ✔ | `greatBossBlow_pushesAShieldWhereItGoes` | A blow that breaks the guard of a Guardian Shield pushes it the way the weapon really goes there. | GS-14 |
 | ✔ | `greatBoss_doesNotFollowALateStepAside` | A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more. | GB-2 |

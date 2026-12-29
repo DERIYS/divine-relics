@@ -334,12 +334,12 @@ public class GreatBossTests {
     }
 
     /**
-     * WHAT: A weapon hurts somebody when one has seen it reach them, and not before: at the end of the tick in which it goes through them.
+     * WHAT: A weapon hurts somebody in the tick in which it reaches them, not before and not later.
      * WHY: GB-4.
-     * HOW: Sigrun lunges past a husk, and her body strikes whoever it meets. In the tick in which it goes through the husk that one is still unhurt, and a tick later it is not.
+     * HOW: Sigrun lunges past a husk, and in every tick her body strikes whoever it meets. The husk has to be unhurt until the tick in which it goes through it, and hurt in that one.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
-    public static void greatBossBlow_hurtsWhenOneHasSeenIt(GameTestHelper helper) {
+    public static void greatBossBlow_hurtsWhenItArrives(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         BossBody<Place> body = new BossBody<>("sigrun", List.of(Place.values()), 0.8D);
         Sigrun boss = MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -8);
@@ -347,20 +347,18 @@ public class GreatBossTests {
         boss.begin(SigrunMoves.LUNGE, arena.dummy(0, 0, 7, 500));
         boolean[] met = new boolean[1];
         for (int i = 6; i < SigrunMoves.LUNGE.getHit(0); i++) {
+            int tick = i;
             arena.after(i, () -> {
                 BossSweep sweep = BossSweep.of(boss, body, SigrunMoves.LUNGE, boss.getMoveTick() - 1, 0.8D, Place.WAIST, Place.WAIST);
-                if (met[0] || !sweep.touches(husk.getBoundingBox())) {
-                    return;
-                }
-                met[0] = true;
+                met[0] |= sweep.touches(husk.getBoundingBox());
                 BossBlow.of(boss, 5.0D).through(sweep);
-                arena.expectNear(husk.getHealth(), 500.0D, 0.01D, "health of the husk before one has seen the blow");
-                arena.after(1, () -> {
-                    arena.expect(husk.getHealth() < 500.0F, "the husk was not hurt a tick later either");
-                    arena.succeed();
-                });
+                arena.expect(husk.getHealth() < 500.0F == met[0], "at tick " + tick + " the husk has " + husk.getHealth() + " health, and the weapon has " + (met[0] ? "" : "not ") + "reached it");
             });
         }
+        arena.after(SigrunMoves.LUNGE.getHit(0) + 1, () -> {
+            arena.expect(met[0], "she did not come near the husk, so this tests nothing");
+            arena.succeed();
+        });
     }
 
     /**
