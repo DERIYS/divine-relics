@@ -1,6 +1,6 @@
 # All arena tests
 
-549 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+554 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -17,7 +17,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
-| [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 7 |  |
+| [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 26 |  |
@@ -565,6 +565,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorDefeat_comesDownFirst` | Struck in the air, Thor first comes down, and only then his last words begin. | TH-32 |
 | ✔ | `thorDefeat_owesNothingWhenHeIsInterrupted` | If Thor is removed before he has left, or his part of the world is not loaded any more, what he owes is not lost, and it is not there twice. | TH-36 |
 | ✔ | `thorDefeat_everybodyHearsItFromHim` | Everybody up to 64 blocks away is told about Thor's defeat at once. Their own game lets his voice begin then and carries it along with him; the server sends no sound of its own, which would stay behind. | TH-31 TH-34 |
+| ✔ | `thorDefeat_endsHisShockwave` | A shockwave that is on its way when Thor is beaten dies away: it hurts nobody and breaks nothing any more. | TH-29 TH-35 |
+| ✔ | `thorDefeat_newcomersHearNoFightMusic` | Whoever only comes when Thor is beaten already does not hear his fight music. | TH-16 |
+| ✔ | `thorDefeat_standsOnTheGroundOfAPool` | Beaten in shallow water Thor stands on its ground, not on its surface. | TH-32 |
+| ✔ | `thorDefeat_staysDownOnHisKnee` | Beaten while he is still down on his knee from his arrival, Thor stays there, and then goes on as always. | TH-32 |
+| ✔ | `thorDefeat_leavesTheStormOfAnotherThor` | When Thor leaves he takes his storm with him, but not that of another Thor who is still there. If he is removed before he has left, the storm ends all the same. | TH-3 TH-16 TH-36 |
 
 ## Draugr
 

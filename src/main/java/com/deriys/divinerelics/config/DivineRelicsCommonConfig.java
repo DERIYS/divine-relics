@@ -370,7 +370,7 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Thor Follow Range", 50.0f, 0f, 1000f);
         THOR_SPEED_MODIFIER = BUILDER.comment("How fast Thor will follow you")
                 .defineInRange("Thor Speed Modifier", 0.3f, 0f, 1f);
-        THOR_XP_AMOUNT = BUILDER.comment("Amount of XP dropped upon Thor's death")
+        THOR_XP_AMOUNT = BUILDER.comment("Amount of XP that Thor leaves behind when he is beaten")
                 .define("Thor XP Amount", 2000);
 
         RunicSettings.define(BUILDER);

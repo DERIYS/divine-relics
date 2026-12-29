@@ -3,7 +3,7 @@ package com.deriys.divinerelics.thor;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
-import com.deriys.divinerelics.util.GroundSurface;
+import com.deriys.divinerelics.init.DREntityTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -13,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -65,7 +64,7 @@ public final class ThorDefeat {
     private static final float FLIES = -142.0F;
     /** So long he falls at most, in ticks: below the world there is no ground. */
     private static final int LONGEST_FALL = 100;
-    /** Whoever hears of it so many ticks later sees the rest of it, but does not hear his voice: a recording can only begin at its beginning. */
+    /** Whoever comes so many ticks later sees the rest of it, but does not hear his voice: a recording can only begin at its beginning. */
     private static final int LATE = 10;
     /** So many ticks before his movement his voice begins: what the game plays is heard 0.05 to 0.06 seconds later (measured in the game), and he has to move with what is heard. */
     private static final int VOICE_AHEAD = 1;
@@ -101,6 +100,8 @@ public final class ThorDefeat {
     private boolean storm;
     /** Server: he comes out of a saved world, where nobody waits for the rest any more. */
     private boolean isOver;
+    /** Server: how he flies on if he was struck in the air. */
+    private Vec3 falls = Vec3.ZERO;
 
     public ThorDefeat(ThorEntity thor) {
         this.thor = thor;
@@ -113,6 +114,7 @@ public final class ThorDefeat {
         this.withoutMjolnir = !this.thor.hasMjolnir();
         this.partner = this.findPartner(blow.getEntity());
         this.storm = true;
+        this.falls = this.thor.getDeltaMovement();
         this.stance.begin(this.thor.yBodyRot);
         this.begin(kneels ? Way.KNEELING : this.thor.isOnGround() || this.isSwimming() ? Way.STANDING : Way.FALLING);
         if (this.withoutMjolnir && this.thor.findThrownMjolnir() instanceof ThrownMjolnir hammer) {
@@ -173,6 +175,8 @@ public final class ThorDefeat {
             if (tick >= 0 && !this.withoutMjolnir) {
                 this.thor.setHasMjolnirInHands(true);
             }
+            this.falls = new Vec3(this.falls.x * 0.91D, Math.min(this.falls.y, this.thor.getDeltaMovement().y), this.falls.z * 0.91D); // as Minecraft lets everybody fly on, but nobody pushes him any more
+            this.thor.setDeltaMovement(this.falls);
             if (tick > -SEEN_LATER && (this.thor.isOnGround() || this.isSwimming() || tick >= LONGEST_FALL)) {
                 this.begin(Way.LANDED);
                 tick = -SEEN_LATER;
@@ -253,7 +257,9 @@ public final class ThorDefeat {
     private void endStorm() {
         if (this.storm && this.thor.level instanceof ServerLevel level) {
             this.storm = false;
-            level.setWeatherParameters(0, 0, false, false);
+            if (level.getEntities(DREntityTypes.THOR.get(), LivingEntity::isAlive).isEmpty()) { // it may be that of another one by now
+                level.setWeatherParameters(0, 0, false, false);
+            }
         }
     }
 
@@ -303,7 +309,8 @@ public final class ThorDefeat {
             return;
         }
         int late = (int) this.thor.level.getGameTime() - tag.getInt("Start");
-        this.isSeenFromTheBeginning = late <= LATE;
+        // Whoever has seen him before hears of it at once. If that seems late, it is only because the server has been slow, and the time of the world here has run ahead of it.
+        this.isSeenFromTheBeginning = this.thor.tickCount > 0 || late <= LATE;
         // His voice begins in the next tick. From then on nothing counts but his age here: the time of the world jumps now and then.
         this.startAge = this.thor.tickCount + (!this.isSeenFromTheBeginning ? SEEN_LATER - late : SEEN_LATER + (next == Way.LANDED ? LANDS_LATER : 0));
         if (!this.isOn()) {
@@ -321,8 +328,11 @@ public final class ThorDefeat {
 
     /** Which movement belongs to this moment, and from which of its ticks on it has to be played. */
     public void animate(SyncedAnimationController<?> controller, float partialTick) {
-        double tick = Math.max(0.0D, 20.0D * this.seconds(partialTick));
+        double tick = 20.0D * this.seconds(partialTick);
         Way now = this.wayAt(partialTick);
+        if (tick < 0.0D && now != Way.FALLING) {
+            return; // whatever he was doing goes on until then, or he would be ahead of his voice to the end
+        }
         boolean joins = tick >= GETS_UP && now != Way.FALLING;
         String animation = (joins ? Way.STANDING : now).animation;
         if (this.withoutMjolnir && (joins || now == Way.STANDING || now == Way.LANDED)) {
@@ -335,7 +345,7 @@ public final class ThorDefeat {
         boolean goesOn = joins && !this.shown.isEmpty();
         controller.setFading(goesOn ? Fading.QUICK : now == Way.LANDED ? Fading.LANDING : Fading.OUT_OF_THE_FIGHT);
         this.shown = animation;
-        controller.playFrom(new AnimationBuilder().addAnimation("animation.thor." + animation, now == Way.FALLING ? ILoopType.EDefaultLoopTypes.LOOP : ILoopType.EDefaultLoopTypes.PLAY_ONCE), tick);
+        controller.playFrom(new AnimationBuilder().addAnimation("animation.thor." + animation, now == Way.FALLING ? ILoopType.EDefaultLoopTypes.LOOP : ILoopType.EDefaultLoopTypes.PLAY_ONCE), Math.max(0.0D, tick));
     }
 
     /** What was swinging carries on for a while when he is struck: arms and hammer longest, legs least. */
@@ -441,11 +451,17 @@ public final class ThorDefeat {
     private void turn() {
         double seconds = this.seconds(0.0F);
         Way now = this.wayAt(0.0F);
-        Level level = this.thor.level;
         if (now == Way.FALLING) {
             this.stance.fall(this.thor.position(), this.partnerEyes());
         } else {
-            this.stance.tick(seconds, now == Way.STANDING, this.thor.position(), this.partnerEyes(), place -> GroundSurface.at(level, place.x, place.z, this.thor.getY(), 1.0D, 1));
+            this.stance.tick(seconds, now == Way.STANDING, this.thor.position(), this.partnerEyes(), this::groundAt);
         }
+    }
+
+    /** What he can stand on there, at most a block higher or lower than where he was struck. Water does not carry him. */
+    private double groundAt(Vec3 place) {
+        Vec3 above = new Vec3(place.x, this.thor.getY() + 1.05D, place.z);
+        BlockHitResult ground = this.thor.level.clip(new ClipContext(above, above.subtract(0.0D, 2.1D, 0.0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.thor));
+        return ground.getType() == HitResult.Type.MISS || ground.isInside() ? Double.NaN : ground.getLocation().y;
     }
 }

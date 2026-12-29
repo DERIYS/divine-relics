@@ -4,6 +4,7 @@ import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.thor.ThorDefeat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -30,7 +31,7 @@ public final class DefeatShadow {
     public static void render(ThorEntity thor, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
         ThorDefeat defeat = thor.defeat();
         double flying = Math.max(0.0D, defeat.ticksSinceLeaving(partialTick)) / FADES;
-        if (flying >= 1.0D || defeat.wayAt(partialTick) == ThorDefeat.Way.FALLING || thor.isInvisible()) {
+        if (flying >= 1.0D || defeat.wayAt(partialTick) == ThorDefeat.Way.FALLING || thor.isInvisible() || !Minecraft.getInstance().options.entityShadows().get()) {
             return;
         }
         Vec3 feet = thor.getPosition(partialTick);

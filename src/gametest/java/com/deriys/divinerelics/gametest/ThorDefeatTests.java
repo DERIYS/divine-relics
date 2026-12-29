@@ -1,8 +1,10 @@
 package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.core.networking.packets.ThorPlayMusicS2CPacket;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
+import com.deriys.divinerelics.entities.entity.ThorShockwave;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
@@ -314,10 +316,143 @@ public class ThorDefeatTests {
         });
     }
 
+    /**
+     * WHAT: A shockwave that is on its way when Thor is beaten dies away: it hurts nobody and breaks nothing any more.
+     * WHY: TH-29, TH-35 (Decision).
+     * HOW: Thor sends a wave down the arena. When it has run four blocks he is beaten. Farther on it would run over a husk and into a wall of earth. Neither may notice anything.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 200)
+    public static void thorDefeat_endsHisShockwave(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = victor(arena, 3, -16);
+        ThorEntity thor = puppet(arena, 0, -16);
+        Husk inTheWay = arena.dummy(0, 0, 0, 1000);
+        for (int x = -4; x <= 4; x++) {
+            for (int y = 0; y < 4; y++) {
+                arena.setBlock(x, y, 5, Blocks.DIRT);
+            }
+        }
+        thor.startAttack(ThorAttackState.SHOCKWAVE, inTheWay);
+        arena.when(() -> arena.find(ThorShockwave.class).stream().anyMatch(wave -> arena.relative(wave.position()).z > -11), () -> {
+            beat(arena, player, thor);
+            arena.after(40, () -> {
+                arena.expect(arena.find(ThorShockwave.class).isEmpty(), "The wave should have died away");
+                arena.expect(inTheWay.getHealth() == 1000, "The wave of a beaten Thor should not hurt anybody, but the husk lost " + TestPlayer.lost(inTheWay, 1000) + " health");
+                for (int x = -4; x <= 4; x++) {
+                    for (int y = 0; y < 4; y++) {
+                        arena.expect(arena.level().getBlockState(arena.block(x, y, 5)).is(Blocks.DIRT), "The wave of a beaten Thor should not break anything");
+                    }
+                }
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Whoever only comes when Thor is beaten already does not hear his fight music.
+     * WHY: TH-16 (Changes, Decision).
+     * HOW: Thor is long in the fight, so whoever sees him for the first time gets the music at once. One player is there before he is beaten, another one comes two seconds after. Only the first one may be told to play it.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 200)
+    public static void thorDefeat_newcomersHearNoFightMusic(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ThorEntity thor = puppet(arena, 0, 0);
+        thor.tickCount = 1000;
+        TestPlayer player = victor(arena, 0, -3);
+        arena.after(20, () -> {
+            arena.expect(!player.messages(ThorPlayMusicS2CPacket.class).isEmpty(), "Test set-up: whoever comes to the fight should hear its music");
+            beat(arena, player, thor);
+        });
+        arena.after(60, () -> {
+            TestPlayer newcomer = victor(arena, 6, 6);
+            arena.after(40, () -> {
+                arena.expect(!thor.isRemoved(), "Test set-up: Thor should still be there");
+                arena.expect(newcomer.messages(ThorPlayMusicS2CPacket.class).isEmpty(), "Nobody should hear the fight music any more when Thor is beaten");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Beaten in shallow water Thor stands on its ground, not on its surface.
+     * WHY: TH-32 (Decision).
+     * HOW: Thor stands in a pool one block deep when he is beaten. Four seconds later he must still be drawn at its bottom.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 200)
+    public static void thorDefeat_standsOnTheGroundOfAPool(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                boolean isEdge = Math.abs(x) == 4 || Math.abs(z) == 4;
+                arena.setBlock(x, 0, z, isEdge ? Blocks.STONE : Blocks.WATER);
+            }
+        }
+        TestPlayer player = victor(arena, 0, -3);
+        ThorEntity thor = puppet(arena, 0, 0);
+        arena.after(20, () -> beat(arena, player, thor));
+        arena.after(100, () -> {
+            arena.expect(thor.isInWater(), "Test set-up: Thor should be in the water");
+            arena.expectNear(thor.defeat().stance().shift(1.0F).y, 0, 0.05, "How high above the ground of the pool Thor is drawn");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Beaten while he is still down on his knee from his arrival, Thor stays there, and then goes on as always.
+     * WHY: TH-32 (Decision).
+     * HOW: Thor is beaten half a second after he has struck the ground. He must not begin with stumbling, and leave after the same time as always.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 400)
+    public static void thorDefeat_staysDownOnHisKnee(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = victor(arena, 0, -3);
+        ThorEntity thor = puppet(arena, 0, 0);
+        thor.startAttack(ThorAttackState.ARRIVAL, null);
+        arena.after(ThorAttackState.ARRIVAL.getImpactTick() + 10, () -> {
+            beat(arena, player, thor);
+            int beaten = arena.time();
+            arena.expect(thor.defeat().wayAt(0.0F) == ThorDefeat.Way.KNEELING, "Thor should stay on his knee, but it is " + thor.defeat().wayAt(0.0F));
+            arena.when(() -> !arena.find(ExperienceOrb.class).isEmpty(), () -> {
+                arena.expectNear(arena.time() - beaten, ThorDefeat.LEAVES, 3, "Ticks until he leaves");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: When Thor leaves he takes his storm with him, but not that of another Thor who is still there. If he is removed before he has left, the storm ends all the same.
+     * WHY: TH-3, TH-16, TH-36 (Decision).
+     * HOW: A storm rages and two Thors are there. The first one is beaten and leaves: the storm must go on. Then the second one is beaten and removed two seconds later: it must end.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorStorms", timeoutTicks = 500)
+    public static void thorDefeat_leavesTheStormOfAnotherThor(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        arena.level().setWeatherParameters(0, 60000, true, true);
+        TestPlayer player = victor(arena, 0, -3);
+        ThorEntity first = puppet(arena, 0, 0);
+        ThorEntity second = puppet(arena, 12, 12);
+        arena.after(3, () -> beat(arena, player, first));
+        arena.when(first::isRemoved, () -> {
+            arena.expect(arena.level().getLevelData().isThundering(), "The storm of the second Thor should go on when the first one leaves");
+            beat(arena, player, second);
+            arena.after(40, () -> {
+                arena.expect(arena.level().getLevelData().isThundering(), "The storm should rage until he leaves");
+                second.discard();
+                arena.expect(!arena.level().getLevelData().isThundering() && !arena.level().getLevelData().isRaining(), "The storm should end when he is removed");
+                arena.succeed();
+            });
+        });
+    }
+
     // ---------------------------------------------------------------- helpers
 
     @AfterBatch(batch = "thorDefeat")
     public static void calmAfterDefeat(ServerLevel level) {
+        ThorSummoningTests.calm(level);
+    }
+
+    @AfterBatch(batch = "thorStorms")
+    public static void calmAfterStorms(ServerLevel level) {
         ThorSummoningTests.calm(level);
     }
 

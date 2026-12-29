@@ -53,6 +53,8 @@ public final class DefeatShow {
     private int shown = Integer.MIN_VALUE;
     @Nullable
     private ThorDefeat.Way shownWay;
+    /** In which of his ticks he was drawn last. */
+    private int drawnAt = Integer.MIN_VALUE;
 
     private DefeatShow(ThorEntity thor) {
         this.thor = thor;
@@ -98,6 +100,7 @@ public final class DefeatShow {
             PoseStack pose = new PoseStack();
             pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - show.defeat.stance().yaw(partialTick)));
             pose.scale(scale, scale, scale);
+            show.drawnAt = thor.tickCount;
             show.places.drawn(model, pose, thor.tickCount + partialTick, thor.getPosition(partialTick).add(show.defeat.place(partialTick)));
         }
     }
@@ -177,9 +180,9 @@ public final class DefeatShow {
 
     // ---------------------------------------------------------------- what
 
-    /** Where a place on him is, or his chest if he is not in view. */
+    /** Where a place on him is, or his middle if he is not in view. */
     private Vec3 at(String name) {
-        Vec3 place = this.places.at(name);
+        Vec3 place = this.drawnAt < this.thor.tickCount - 2 ? null : this.places.at(name);
         return place == null ? this.defeat.body(0.0F) : place;
     }
 

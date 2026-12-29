@@ -290,7 +290,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     /** Wherever it is on its way, it falls down there. */
     public void fallDown() {
         Vec3 movement = this.getDeltaMovement();
-        this.drop();
+        this.relax();
         this.setDeltaMovement(movement.multiply(0.25D, 0.0D, 0.25D));
         this.hasImpulse = true;
     }

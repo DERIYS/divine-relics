@@ -521,7 +521,9 @@ public class ThorEntity extends Monster implements IAnimatable {
                 }
             }
 
-            this.music.tick();
+            if (!this.defeat.isOn()) { // nobody comes into his fight any more
+                this.music.tick();
+            }
         }
 
         if (!this.level.isClientSide && this.waitsForMjolnir() && !this.defeat.isOn()) {
@@ -768,7 +770,9 @@ public class ThorEntity extends Monster implements IAnimatable {
         } else {
             this.bossEvent.addPlayer(serverPlayer);
         }
-        this.music.seenBy(serverPlayer);
+        if (!this.defeat.isOn()) {
+            this.music.seenBy(serverPlayer);
+        }
     }
 
     @Override

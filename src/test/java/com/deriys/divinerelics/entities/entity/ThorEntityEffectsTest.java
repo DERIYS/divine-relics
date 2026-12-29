@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.sound.RelicSound;
@@ -45,8 +46,10 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.MockedStatic;
 import org.mockito.MockedConstruction;
 import org.mockito.ArgumentCaptor;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -319,6 +322,74 @@ class ThorEntityEffectsTest {
         if (!grounded) {
             verify(level, never()).getHeightmapPos(any(Heightmap.Types.class), any(BlockPos.class));
         }
+    }
+
+    // ---------------------------------------------------------------- when his defeat begins on a client (TH-32, TH-34)
+
+    /** What a client plays of his defeat, tick by tick. */
+    private record Played(List<Integer> voice, List<String> movements) {
+    }
+
+    /** @param age how long the client has known him, and {@code late} how many ticks ago it began according to its own clock */
+    private static Played defeat(ThorDefeat.Way way, int age, int late, int ticks) throws Exception {
+        ThorEntity thor = thor(true);
+        Field client = Level.class.getDeclaredField("isClientSide");
+        client.setAccessible(true);
+        client.setBoolean(thor.level, true);
+        when(thor.level.getGameTime()).thenReturn(5000L);
+        thor.tickCount = age;
+        Field parts = ThorEntity.class.getDeclaredField("defeat");
+        parts.setAccessible(true);
+        ThorDefeat defeat = (ThorDefeat) parts.get(thor);
+        CompoundTag tag = new CompoundTag();
+        tag.putByte("Way", (byte) way.ordinal());
+        tag.putInt("Start", 5000 - late);
+        defeat.follow(tag);
+
+        Played played = new Played(new ArrayList<>(), new ArrayList<>());
+        SyncedAnimationController<?> controller = mock(SyncedAnimationController.class);
+        for (int tick = 0; tick <= ticks; tick++, thor.tickCount++) {
+            int now = tick;
+            if (tick > 0 && defeat.beginsToSpeak()) {
+                played.voice.add(tick);
+            }
+            doAnswer(invocation -> played.movements.add(now + ": " + invocation.<AnimationBuilder>getArgument(0).getRawAnimationList().get(0).animationName.replace("animation.thor.", "")
+                    + " from " + Math.round(invocation.<Double>getArgument(1) * 10.0D) / 10.0D)).when(controller).playFrom(any(AnimationBuilder.class), anyDouble());
+            defeat.animate(controller, 0.0F);
+        }
+        return played;
+    }
+
+    /** What the game plays is heard a tick later, so his voice has to begin a tick before he moves. */
+    @Test
+    void hisVoiceBeginsATickBeforeHisMovement() throws Exception {
+        Played played = defeat(ThorDefeat.Way.STANDING, 300, 0, 60);
+        assertEquals(List.of(1), played.voice);
+        assertEquals(List.of("2: defeat from 0.0"), played.movements);
+    }
+
+    /** The time of the world goes on for a client while the server is stuck, but nobody who stands in front of him may miss his words because of that. */
+    @Test
+    void aSlowServerDoesNotSilenceHim() throws Exception {
+        assertEquals(defeat(ThorDefeat.Way.STANDING, 300, 0, 60), defeat(ThorDefeat.Way.STANDING, 300, 40, 60));
+    }
+
+    @Test
+    void whoeverComesInTheMiddleSeesTheRestWithoutHisVoice() throws Exception {
+        Played played = defeat(ThorDefeat.Way.STANDING, 0, 100, 60);
+        assertEquals(List.of(), played.voice);
+        assertEquals(List.of("0: defeat from 98.0"), played.movements);
+    }
+
+    /** Out of the air and from his knee he gets up at the same moment as always: 1.84 seconds after his voice has begun to be heard. */
+    @Test
+    void howeverHeWasStruckHeGetsUpWithTheSameWords() throws Exception {
+        Played kneels = defeat(ThorDefeat.Way.KNEELING, 300, 0, 60);
+        assertEquals(List.of(1), kneels.voice);
+        assertEquals(List.of("2: defeat_on_one_knee from 0.0", "39: defeat from 37.0"), kneels.movements);
+        Played lands = defeat(ThorDefeat.Way.LANDED, 300, 0, 60);
+        assertEquals(List.of(3), lands.voice);
+        assertEquals(List.of("0: defeat_in_the_air from 0.0", "4: defeat_landing from 0.0", "41: defeat from 37.0"), lands.movements);
     }
 
     private static ThorEntity thor(boolean clientSide) {
