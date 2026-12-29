@@ -1,0 +1,86 @@
+package com.deriys.divinerelics.boss.sigrun;
+
+import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.MiniBossSettings;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
+
+/** Server: what she does when somebody strikes her again and again, or stays so close that her blows would go over them. After her longest attacks she does neither for a second. */
+final class SigrunPressed {
+    /** So many ticks she does nothing after her longest attacks: the moment to strike back. */
+    static final int REST = 20;
+    /** Blows follow one another if no more ticks lie between them, and only somebody so near makes her close her wings. */
+    private static final int IN_A_ROW = 40;
+    private static final double PRESSES = 4.0D;
+
+    private final Sigrun sigrun;
+    /** How many blows in a row have hurt her, and how old she was at the last one. */
+    private int blows;
+    private int lastBlow;
+    /** For so many ticks somebody has been too close, while she could have begun an attack. She bears that for as long as a breath takes. */
+    private int tooClose;
+    private int patience;
+    /** Before she is this old she only gets her breath back. */
+    private int restsUntil;
+
+    SigrunPressed(Sigrun sigrun) {
+        this.sigrun = sigrun;
+    }
+
+    static boolean wearsOut(@Nullable BossMove move) {
+        return move == SigrunMoves.SCYTHE || move == SigrunMoves.PLUNGE_THRICE;
+    }
+
+    /** A blow has hurt her. */
+    void countBlow(DamageSource source) {
+        if (this.sigrun.getMove() != SigrunMoves.STAGGER && source.getEntity() instanceof LivingEntity attacker && this.sigrun.distanceBetweenBodies(attacker) <= PRESSES) {
+            this.blows = this.sigrun.tickCount - this.lastBlow <= IN_A_ROW ? this.blows + 1 : 1;
+            this.lastBlow = this.sigrun.tickCount;
+        }
+    }
+
+    void tick() {
+        int age = this.sigrun.tickCount;
+        if (wearsOut(this.sigrun.getMove())) {
+            this.restsUntil = age + REST;
+        }
+        LivingEntity target = this.sigrun.getTarget();
+        boolean free = target != null && this.sigrun.isAlive() && this.sigrun.isIntroduced() && this.sigrun.isFree() && this.sigrun.getStreak().next() == null && this.sigrun.canReach(target);
+        double distance = target == null ? 0.0D : this.sigrun.distanceBetweenBodies(target);
+        this.tooClose = free && distance < SigrunMoves.CLOSEST ? this.tooClose + 1 : 0;
+        if (this.tooClose == 1) {
+            this.patience = this.sigrun.breathe();
+        }
+        if (!free || age < this.restsUntil || !this.sigrun.keepsStreak()) {
+            return;
+        }
+        if (this.blows >= SigrunSettings.GUARD_AFTER.get() && this.sigrun.isReady(SigrunMoves.GUARD)) {
+            this.blows = 0;
+            if (age - this.lastBlow <= 2 * IN_A_ROW && distance <= PRESSES) {
+                this.closeWings(target);
+            }
+        } else if (this.tooClose > this.patience) {
+            this.breakAway(target);
+        }
+    }
+
+    /** Nothing gets through them from the front. Sometimes their burst is only the beginning. */
+    private void closeWings(LivingEntity target) {
+        if (this.sigrun.getRandom().nextDouble() < MiniBossSettings.STREAKS.get()) {
+            this.sigrun.begin(SigrunMoves.DOORS, target);
+        } else {
+            this.sigrun.begin(SigrunMoves.GUARD, target);
+        }
+    }
+
+    /** She gets away from them and attacks from there, or closes her wings. */
+    private void breakAway(LivingEntity target) {
+        int answer = this.sigrun.getRandom().nextInt(SigrunMoves.BREAKS_AWAY.size() + 1);
+        if (answer == SigrunMoves.BREAKS_AWAY.size() && this.sigrun.isReady(SigrunMoves.GUARD)) {
+            this.sigrun.begin(SigrunMoves.GUARD, target);
+        } else {
+            this.sigrun.begin(SigrunMoves.BREAKS_AWAY.get(answer % SigrunMoves.BREAKS_AWAY.size()), target);
+        }
+    }
+}
