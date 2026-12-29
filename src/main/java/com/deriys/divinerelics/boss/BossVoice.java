@@ -20,12 +20,13 @@ import java.util.function.DoubleSupplier;
 public final class BossVoice {
     /** Heard as far away as its attacks. */
     private static final float FAR = 2.0F;
+    private static final DoubleSupplier ALWAYS = () -> 1.0D;
 
     /**
      * One thing it can shout.
      *
      * @param event of which there can be several recordings
-     * @param lasts for so many ticks it does not shout anything else
+     * @param lasts for so many ticks it does not shout anything else: as long as the longest recording
      */
     public record Shout(String event, int lasts) {
         public static Shout of(String event, double seconds) {
@@ -40,11 +41,15 @@ public final class BossVoice {
      */
     public record Moment(BossMove move, int tick, DoubleSupplier chance, List<Shout> choice) {
         public static Moment of(BossMove move, double seconds, Shout... choice) {
-            return new Moment(move, BossMove.ticks(seconds), () -> 1.0D, List.of(choice));
+            return new Moment(move, BossMove.ticks(seconds), ALWAYS, List.of(choice));
         }
 
         public Moment sometimes(DoubleSupplier chance) {
             return new Moment(this.move, this.tick, chance, this.choice);
+        }
+
+        boolean isAlwaysUsed() {
+            return this.chance == ALWAYS;
         }
 
         /** What it shouts this time. */
@@ -67,6 +72,13 @@ public final class BossVoice {
     BossVoice(MiniBoss boss, List<Moment> moments) {
         this.boss = boss;
         this.moments = moments;
+    }
+
+    /** Another move begins: what it shouted before is over, unless it still shouts. */
+    void begins() {
+        if (!this.isShouting()) {
+            this.now = null;
+        }
     }
 
     void during(BossMove move, int tick) {
@@ -97,7 +109,7 @@ public final class BossVoice {
 
     /** Its attack is broken off, and the shout sticks in its throat. */
     void breakOff() {
-        if (this.isShouting() && this.boss.level instanceof ServerLevel level) {
+        if (this.now != null && this.boss.level instanceof ServerLevel level) { // also when it should be over: somebody's own recording may last longer
             level.getChunkSource().broadcast(this.boss, new ClientboundStopSoundPacket(this.sound(this.now).getLocation(), this.boss.getSoundSource()));
         }
         this.now = null;

@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 /**
  * What happens to the relics, one sound for each event. The recordings are put into {@code assets/divinerelics/sounds} and are called like the event: {@code mjolnir_fly_loop.ogg}
- * for a loop or a whole movement, {@code mjolnir_hit_wall_1.ogg}, {@code _2} and {@code _3} for something of which there are several. As long as none of them is there, what
+ * for a loop or a whole movement, {@code mjolnir_hit_wall_1.ogg}, {@code _2} and so on for something of which there are several. As long as none of them is there, what
  * {@code sounds.json} names first stands in for them, or nothing is heard. The older events are in {@link DRSounds}.
  */
 public enum RelicSound implements Supplier<SoundEvent> {

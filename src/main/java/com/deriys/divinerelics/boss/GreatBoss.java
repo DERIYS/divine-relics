@@ -251,6 +251,7 @@ public abstract class GreatBoss extends MiniBoss {
     protected void whenBegun(BossMove move) {
         this.struck.clear();
         this.flight = null;
+        this.voice.begins();
     }
 
     /** For a blow that goes on for a while: everybody is struck by it once. */

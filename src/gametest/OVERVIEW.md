@@ -33,7 +33,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
-| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 14 |  |
+| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 15 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
 
@@ -804,6 +804,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_ofAMiniBossInPain` | Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more. | SO-8, SO-9 |
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 | ✔ | `sounds_ofAKingWhoShouts` | King Hrolf shouts with his blows and is silent otherwise. Sometimes he shouts words before a great attack, never the same ones twice in a row. Whoever breaks his attack off does not hear the end of his shout. | SO-19, SO-20, SO-8 |
+| ✔ | `sounds_ofSigrun` | Sigrun calls "Valhalla!" every time before her three plunges, and shouts with her blows. A blow that her shut wings stop sounds like that, and not as if she were hurt. | SO-19, SO-20, SO-5 |
 | ✔ | `sounds_ofALongerStorm` | The storm of King Hrolf has a longer recording after his wrath, because there are more circles in it then. | SO-8 |
 
 ## Showroom (to watch)

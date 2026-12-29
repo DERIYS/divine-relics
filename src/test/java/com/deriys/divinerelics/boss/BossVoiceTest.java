@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class BossVoiceTest {
     private static final Set<String> NOT_ATTACKS = Set.of(BossMove.INTRO, BossMove.STAGGER, BossMove.DEATH);
 
-    /** For the lists of both bosses: every shout lies within an attack, and there is a sound for it. */
+    /** For the lists of both bosses: every shout lies within an attack, there is a sound for it, and none is left out because of another one. Only words, which do not always come, may be in the way of others. */
     public static void check(String boss, List<Moment> moments) throws Exception {
         JsonObject sounds;
         try (InputStreamReader reader = new InputStreamReader(Objects.requireNonNull(BossVoiceTest.class.getResourceAsStream("/assets/divinerelics/sounds.json")), StandardCharsets.UTF_8)) {
@@ -35,6 +35,10 @@ public class BossVoiceTest {
             for (Shout shout : moment.choice()) {
                 assertTrue(sounds.has(boss + "_" + shout.event()), boss + " has no sound " + shout.event());
                 assertTrue(moment.tick() + shout.lasts() <= move.getDuration(), shout + " goes on after " + move);
+                for (Moment next : moments) {
+                    assertTrue(next.move() != move || next.tick() <= moment.tick() || !moment.isAlwaysUsed() || moment.tick() + shout.lasts() <= next.tick(),
+                            shout + " in " + move + " is in the way of " + next.choice());
+                }
             }
         }
     }
