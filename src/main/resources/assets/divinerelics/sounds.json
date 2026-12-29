@@ -238,7 +238,8 @@
       "subtitle": "sounds.divinerelics.thor_fight_music",
       "sounds": [
         {
-          "name": "divinerelics:thor_fight_music_loop"
+          "name": "divinerelics:thor_fight_music_loop",
+          "stream": true
         }
       ]
     },
@@ -353,7 +354,10 @@
     "harmony": {
       "subtitle": "sounds.divinerelics.harmony",
       "sounds": [
-        "divinerelics:harmony"
+        {
+          "name": "divinerelics:harmony",
+          "stream": true
+        }
       ]
     },
     "hateful_slam": {
@@ -757,7 +761,10 @@
     "scape_theme": {
       "subtitle": "sounds.divinerelics.scape_theme",
       "sounds": [
-        "divinerelics:scape_theme"
+        {
+          "name": "divinerelics:scape_theme",
+          "stream": true
+        }
       ]
     }
   }

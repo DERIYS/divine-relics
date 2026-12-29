@@ -380,6 +380,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-1** Whatever sounds at a place in the world gets quieter with the distance, until it cannot be heard any more, no matter whether it was recorded in stereo. What sounds at the player's own place, like their shield, is as loud as the recording. *(Decision; Minecraft)*
 - **SO-2** What Draugr, Hel Walkers and Thor do is heard from the side on which they are. Only whoever his hammer has just hit hears his mockery right at their ear. *(Decision; Minecraft)*
 - **SO-3** Fight music, Thor's and that of the mini bosses, does not fade like that, neither in the fight nor on a music disc. *(Decision)*
+- **SO-4** Music that lasts for minutes, in fights and on discs, is read bit by bit while it plays. It does not fill the memory. *(Decision)*
 
 ## Showroom (SH)
 
