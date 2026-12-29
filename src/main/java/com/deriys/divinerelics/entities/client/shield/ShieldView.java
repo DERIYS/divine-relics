@@ -91,14 +91,15 @@ final class ShieldView {
         this.right = isRight(player, this.hand);
         this.moves.tick();
         ShieldMotion next = this.signals.next(up, player.getTicksUsingItem(), this.moves.age());
+        if (this.moves.foldsAloud(next)) {
+            Recordings.play(RelicSound.GUARDIAN_SHIELD_CLOSE.get(), SoundSource.PLAYERS, player.getEyePosition(), 1.0D);
+        }
         if (next != null) {
             this.moves.start(next);
             this.turnsBody = true;
         }
         if (next == ShieldMotion.PARRY) {
             this.sparks(player);
-        } else if (next == ShieldMotion.LOWER) {
-            Recordings.play(RelicSound.GUARDIAN_SHIELD_CLOSE.get(), SoundSource.PLAYERS, player.getEyePosition(), 1.0D);
         }
         this.turnsBody &= !player.swinging;
         this.loose.approach(up ? 1.0F : 0.0F, 0.4F);
