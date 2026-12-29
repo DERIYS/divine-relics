@@ -4,6 +4,7 @@ import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.tuple.Pair;
 import software.bernie.geckolib3.core.AnimationState;
 import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.builder.Animation;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
 import software.bernie.geckolib3.core.builder.ILoopType;
 import software.bernie.geckolib3.core.controller.AnimationController;
@@ -43,6 +44,8 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     private double lastTick = Double.NaN;
     /** How fast animations play from the next picture on, see {@link #setRate}. */
     private double rate = 1.0D;
+    /** The animation whose keys lie on {@link KeyTrack}s, or {@code null}. */
+    private Animation laid;
 
     public SyncedAnimationController(T animatable, String name, float transitionLengthTicks, IAnimationPredicate<T> predicate) {
         super(animatable, name, transitionLengthTicks, predicate);
@@ -70,7 +73,12 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     @Override
     public void process(double tick, AnimationEvent<T> event, List<IBone> bones,
                         Map<String, Pair<IBone, BoneSnapshot>> snapshots, MolangParser parser, boolean crashWhenCantFindBone) {
+        if (this.currentAnimation != null && this.currentAnimation != this.laid) {
+            this.laid = this.currentAnimation;
+            KeyTrack.lay(this.laid);
+        }
         super.process(tick, event, bones, snapshots, parser, crashWhenCantFindBone);
+        KeyTrack.startAt(0.0D);
         if (this.blending) {
             this.blend(tick);
         }
@@ -162,8 +170,15 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         this.rate = Math.max(0.01D, rate);
     }
 
+    /** GeckoLib asks for the moment that this answers, or for the very beginning while it changes to another animation. */
     @Override
     protected double adjustTick(double tick) {
+        double adjusted = this.timeOf(tick);
+        KeyTrack.startAt(this.getAnimationState() == AnimationState.Running ? adjusted : 0.0D);
+        return adjusted;
+    }
+
+    private double timeOf(double tick) {
         if (this.rate != this.animationSpeed) {
             this.tickOffset = tick - Math.max(0.0D, tick - this.tickOffset) * this.animationSpeed / this.rate;
             this.animationSpeed = this.rate;

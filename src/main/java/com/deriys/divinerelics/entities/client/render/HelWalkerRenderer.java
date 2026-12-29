@@ -7,9 +7,8 @@ import com.deriys.divinerelics.entities.entity.HelWalkerEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
-public class HelWalkerRenderer extends GeoEntityRenderer<HelWalkerEntity> {
+public class HelWalkerRenderer extends CreatureRenderer<HelWalkerEntity> {
     // Asked for on every drawn frame, so created once instead of each time.
     private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/hel_walker.png");
     private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/hel_walker_glow.png");

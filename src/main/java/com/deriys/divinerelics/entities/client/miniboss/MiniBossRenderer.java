@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.miniboss;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
+import com.deriys.divinerelics.entities.client.render.CreatureRenderer;
 import com.deriys.divinerelics.entities.client.render.GlowLayer;
 import com.deriys.divinerelics.entities.client.render.StuckSpearLayer;
 import com.deriys.divinerelics.miniboss.BossMove;
@@ -19,7 +20,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
 
 import java.util.ArrayList;
@@ -28,7 +28,7 @@ import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
 /** Draws a mini boss, and tells its {@link BossShow} where its weapons are. */
-public abstract class MiniBossRenderer<T extends MiniBoss> extends GeoEntityRenderer<T> {
+public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRenderer<T> {
     private final float scale;
     private final List<Glow<T>> glows = new ArrayList<>();
     /** How it dissolves when it dies, if it does. */

@@ -380,11 +380,19 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-1** Whatever sounds at a place in the world gets quieter with the distance, until it cannot be heard any more, no matter whether it was recorded in stereo. What sounds at the player's own place, like their shield, is as loud as the recording. *(Decision; Minecraft)*
 - **SO-2** What Draugr, Hel Walkers and Thor do is heard from the side on which they are. Only whoever his hammer has just hit hears his mockery right at their ear. *(Decision; Minecraft)*
 - **SO-3** Fight music, Thor's and that of the mini bosses, does not fade like that, neither in the fight nor on a music disc. *(Decision)*
+- **SO-4** Music that lasts for minutes, in fights and on discs, is read bit by bit while it plays. It does not fill the memory. *(Decision)*
 - **SO-5** Whatever happens to the relics, the runic attacks, the mini bosses and Thor has a sound of its own, for which a recording only has to be put into the folder `sounds`, called like the event: `_loop.ogg` at the end for something that lasts, `_1.ogg` to `_3.ogg` for something of which there are several, one of which is enough. From then on only the recordings are heard. Until then the sound that was there before stands in, or nothing is heard. *(Decision)*
 - **SO-6** What lasts as long as the game wants is a loop: a weapon that is held ready, flies, tumbles, falls or comes back, a player who flies with the hammer, falls behind the shield or is protected by the Bifrost, the spears before they explode, what the mini bosses throw, their breath and the open core of the Frost Ancient. Loops fade in and out within a fifth of a second, and of one thing only one is heard at a time. On its way back a weapon gets louder and a little higher. What rushes past a player without hitting them is heard too. *(Decision)*
 - **SO-7** One hears what a thrown weapon hits: ground, wall, ceiling, for axe and spear also wood, or somebody; and whatever else happens to it on its way, at the moment it happens. The same goes for what the mini bosses throw. *(Decision)*
 - **SO-8** A move of a mini boss, a runic attack and Thor's arrival can have one recording from the beginning to the end. Then their effects make no sounds of their own. When a move or a runic attack is broken off, its sound ends too, but not when the next one follows it. *(Decision)*
 - **SO-9** Thor, the Hateful and the Traveller cry out louder when they lose at least 15 health at once. *(Decision)*
+
+## Running smoothly (RS)
+
+- **RS-1** Draugr, Hel Walkers, the Huldra Brothers, Thor and the mini bosses look and move exactly as their models and animations say, however quickly they are drawn. *(Decision)*
+- **RS-2** How long an animation is does not matter: for every bone only the key of the moment is looked at, not all of those before it. *(Decision)*
+- **RS-3** What is over leaves nothing behind in the memory: no picture of ice that has melted, and no world that the player has left. *(Decision)*
+- **RS-4** The movements of the runic attacks are ready before the first fight. Nobody's picture stands still because one is seen for the first time. *(Decision)*
 
 ## Showroom (SH)
 

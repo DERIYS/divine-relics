@@ -31,6 +31,7 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -69,6 +70,15 @@ public final class BladesClient {
     static BladesControl control() {
         Player player = Minecraft.getInstance().player;
         return player != null && player == controlled && BladesOfChaos.isHeldBy(player) ? control : null;
+    }
+
+    /** The player leaves this world: nothing here may hold on to them, or all of it would stay in the memory. */
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            control = null;
+            controlled = null;
+        }
     }
 
     // ---------------------------------------------------------------- what the server says

@@ -74,11 +74,11 @@ public final class FrostGround {
     private final int size;
     private final Vec3 middle;
     private final List<Piece> pieces;
-    private final CompletableFuture<int[]> painted;
+    /** Its picture, until the graphics card has it. */
+    @Nullable
+    private CompletableFuture<int[]> painted;
     @Nullable
     private ResourceLocation picture;
-    @Nullable
-    private DynamicTexture texture;
     @Nullable
     private RenderType type;
 
@@ -152,20 +152,27 @@ public final class FrostGround {
     }
 
     private boolean isReady() {
-        if (this.type == null && this.painted.isDone()) {
+        if (this.painted != null && this.painted.isDone()) {
             int[] pixels = this.painted.join();
+            this.painted = null;
             NativeImage image = new NativeImage(this.size * 2, this.size, false);
             for (int row = 0; row < this.size; row++) {
                 for (int column = 0; column < this.size * 2; column++) {
                     image.setPixelRGBA(column, row, pixels[row * this.size * 2 + column]);
                 }
             }
-            this.texture = new DynamicTexture(image);
             this.picture = new ResourceLocation(DivineRelics.MODID, "frost_ground_" + number++);
-            Minecraft.getInstance().getTextureManager().register(this.picture, this.texture);
+            Minecraft.getInstance().getTextureManager().register(this.picture, handOver(image));
             this.type = FireRenderType.ground(this.picture);
         }
         return this.type != null;
+    }
+
+    /** Gives a picture to the graphics card. The game would keep its own copy as well, up to a megabyte, and never free it, not even when the picture is not needed any more. */
+    static DynamicTexture handOver(NativeImage image) {
+        DynamicTexture texture = new DynamicTexture(image);
+        texture.setPixels(null);
+        return texture;
     }
 
     private void close() {

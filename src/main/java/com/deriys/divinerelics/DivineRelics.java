@@ -10,6 +10,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.entities.client.render.*;
 import com.deriys.divinerelics.init.*;
 import com.deriys.divinerelics.init.DRItemProperties;
+import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.world.feature.DRConfiguredFeatures;
 import com.deriys.divinerelics.world.feature.DRPlacedFeatures;
 import com.electronwill.nightconfig.core.CommentedConfig;
@@ -113,7 +114,8 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.THROWN_LEVIATHAN.get(), ThrownLeviathanRenderer::new);
                 DRItemProperties.addCustomItemProperties();
             });
-            Motions.prepare(); // takes a few thousandths of a second here, on another thread, and not in the middle of the first fight
+            Motions.prepare(); // takes about a tenth of a second here, on another thread, and not in the middle of the first fight
+            RunicAttack.prepare();
         }
     }
 }
