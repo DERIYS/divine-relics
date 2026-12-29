@@ -252,6 +252,12 @@ public abstract class GreatBoss extends MiniBoss {
         return (source.isBypassInvul() || !this.isOutOfReach()) && super.hurt(source, amount);
     }
 
+    /** Not even the parry of something it has thrown before. */
+    @Override
+    protected boolean isUnstoppable(BossMove move) {
+        return this.isOutOfReach() || super.isUnstoppable(move);
+    }
+
     /** Motosignir, for example, pushes and stuns also whom it could not hurt. */
     @Override
     public void knockback(double strength, double x, double z) {

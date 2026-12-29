@@ -1073,8 +1073,8 @@ public class MiniBossTests {
     /**
      * WHAT: When a boss is so badly hurt that it changes, nothing stops that: no parry and no runic attack brings it down in the middle of it. Afterwards they do again.
      * WHY: MB-22.
-     * HOW: The Hateful roars, and the Dreki lets its first storm loose. Both are parried and struck by a runic attack in the middle of it, and have to go on. As soon as they do something else a parry
-     * brings them down.
+     * HOW: The Hateful roars, and the Dreki lets its first storm loose. Both are parried and struck by a runic attack in the middle of it, and have to go on. In their next attack a parry brings them
+     * down, also when it is another storm.
      */
     @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
     public static void miniBossChange_cannotBeStopped(GameTestHelper helper) {
@@ -1096,7 +1096,7 @@ public class MiniBossTests {
             }
             arena.after(move.getDuration() + 2, () -> {
                 arena.expect(!boss.isDoing(BossMove.STAGGER), name + " fell after its " + change + " because of a parry in the middle of it");
-                boss.begin(boss.findMove(roars ? "cleave" : "snap"), null);
+                boss.begin(boss.findMove(roars ? "cleave" : change), null); // the next storm of the Dreki is an attack like any other
                 boss.whenParried();
             });
             arena.after(move.getDuration() + 5, () -> {

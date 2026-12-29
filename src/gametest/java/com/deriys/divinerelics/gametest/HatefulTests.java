@@ -15,6 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -27,6 +28,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /** The Hateful's attacks. What she shares with the other mini bosses is in {@link MiniBossTests}. She looks south (+z), so her right is west (-x). */
 @GameTestHolder("divinerelics")
@@ -600,6 +602,55 @@ public class HatefulTests {
             arena.expect(again.getRoars() == 2, "she forgot her roars when she was loaded again");
             free[0] = true;
             arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: A runic blow brings her down first, also when the same blow makes her roar. The roar comes when she has got up.
+     * WHY: MB-21, MB-22.
+     * HOW: She has an enemy whom no attack of hers reaches. At once her health falls to 55 percent and she is struck by runes: she has to stagger, and to roar later.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hateful_fallsBeforeSheRoars(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = arena.spawn(DREntityTypes.HATEFUL.get(), 0, 0, -14);
+        MiniBossTests.introduced(hateful);
+        hateful.targetSelector.removeAllGoals();
+        hateful.setTarget(arena.dummy(0, 0, 14, 500));
+        arena.after(5, () -> {
+            arena.expect(hateful.getMove() == null, "Set-up: she should not be able to attack anybody, but she does " + hateful.getMove());
+            hateful.setHealth(hateful.getMaxHealth() * 0.55F);
+            hateful.whenStruckByRunes(new Object());
+        });
+        arena.after(7, () -> arena.expect(hateful.isDoing(BossMove.STAGGER) && hateful.getRoars() == 0, "the runes did not bring her down before her roar, she does " + hateful.getMove()));
+        arena.when(() -> hateful.getRoars() == 1, () -> {
+            arena.expect(hateful.isDoing("roar") && arena.time() > 15, "she did not roar when she had got up");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: When she is loaded again in the middle of a roar, it still ends in its burst.
+     * WHY: HA-10, MB-9.
+     * HOW: She begins to roar next to a husk, is saved and loaded, and the husk has to be hurt.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void hatefulRoar_burstsAfterAReload(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = still(arena, 0, 0);
+        Husk near = arena.dummy(0, 0, 2.5, 500);
+        hateful.begin(hateful.findMove("roar"), null);
+        arena.after(10, () -> {
+            CompoundTag saved = new CompoundTag();
+            hateful.save(saved);
+            hateful.discard();
+            Hateful again = (Hateful) EntityType.create(saved, arena.level()).orElseThrow();
+            again.setUUID(UUID.randomUUID());
+            arena.add(again);
+            again.goalSelector.removeAllGoals();
+            again.targetSelector.removeAllGoals();
+            arena.after(3, () -> arena.expect(again.isDoing("roar"), "Set-up: she does not roar any more after loading, but " + again.getMove()));
+            arena.when(() -> near.getHealth() < near.getMaxHealth(), arena::succeed);
         });
     }
 
