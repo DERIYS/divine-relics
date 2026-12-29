@@ -87,6 +87,8 @@ public class Dreki extends MiniBoss {
     private static final double SWEEPS_UP = 0.9D;
     /** So near behind it somebody is a nuisance. */
     private static final double BREATHES_DOWN_ITS_NECK = 4.0D;
+    /** Whoever has run under its leap: from its body on, in blocks. Its jaws come down farther ahead. */
+    private static final double LANDS_ON = 1.4D;
     /** Its head only looks so far aside, and its neck only bends so far for that. */
     private static final int HEAD_ASIDE = 45;
     private static final float NECK_ASIDE = 24.0F;
@@ -273,6 +275,7 @@ public class Dreki extends MiniBoss {
         LivingEntity victim = this.grip.victim();
         if (hit == 0) {
             if (!this.grip.seize() && this.isAlive()) { // somebody's thorns may have killed it
+                BossBlow.of(this, DrekiSettings.GRAB_SLAM_DAMAGE.get()).red().throwing(1.6D, 0.0D, 0.3D).swing(LANDS_ON, -70.0D, 70.0D);
                 this.restsUntil = this.tickCount + AFTER_MISSING;
                 this.skipTo(GETS_UP);
             }

@@ -322,7 +322,7 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             // Not where his chest was drawn last: he may be outside the picture, and his beam in it.
             float yaw = Mth.rotLerp(canvas.partialTick, this.boss.yBodyRotO, this.boss.yBodyRot);
             Vec3 from = FrostBeam.from(this.boss.getPosition(canvas.partialTick), yaw, tick);
-            Vec3 to = from.lerp(FrostBeam.end(this.boss.level, this.boss, from, FrostBeam.way(yaw, tick)), Curves.smooth(age / 3.0D));
+            Vec3 to = from.lerp(FrostBeam.end(this.boss.level, this.boss, from, FrostBeam.way(yaw, tick, this.boss.getBeamTilt())), Curves.smooth(age / 3.0D));
             Vec3 middle = from.lerp(to, 0.5D);
             // It must not fill the picture of whoever stands in it.
             double near = canvas.view.eye.distanceTo(nearest(from, to, canvas.view.eye));
@@ -342,7 +342,7 @@ class FrostAncientShow extends BossShow<FrostAncient> {
     /** What it does where it ends, and to whoever is in it. */
     private void beamMeets(int tick) {
         Vec3 from = FrostBeam.from(this.boss.position(), this.boss.yBodyRot, tick);
-        Vec3 way = FrostBeam.way(this.boss.yBodyRot, tick);
+        Vec3 way = FrostBeam.way(this.boss.yBodyRot, tick, this.boss.getBeamTilt());
         Vec3 to = FrostBeam.end(this.boss.level, this.boss, from, way);
         Vec3 ground = onGround(to);
         boolean low = to.y - ground.y < 0.4D;

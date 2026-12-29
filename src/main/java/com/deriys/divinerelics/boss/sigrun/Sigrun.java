@@ -400,6 +400,8 @@ public class Sigrun extends GreatBoss {
             Set<UUID> struck = new HashSet<>();
             BossBlow.of(this, SigrunSettings.HAMMER_DAMAGE.get()).red().throwing(2.2D, 0.0D, 1.1D).whom(victim -> isNew(victim, struck)).burst(light, SigrunMoves.HAMMER_RADIUS);
             this.unleashed.ring(light, struck);
+        } else if (move == SigrunMoves.SWOOP) {
+            SigrunBlades.brush(this);
         } else if (move == SigrunMoves.FLASH) {
             this.dazzle();
         } else if (move == SigrunMoves.GUARD) {

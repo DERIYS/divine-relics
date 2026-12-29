@@ -392,6 +392,34 @@ public class SigrunTests {
         });
     }
 
+    /**
+     * WHAT: Whoever stands right beside her is taken along by her swoop as well, unless they crouch.
+     * WHY: SG-6.
+     * HOW: Two husks touch her, one in front and one half behind her, and a player crouches right in front of another Sigrun. The husks have to lose 12, the player nothing.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void sigrunSwoop_takesAlongWhoeverIsClose(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer crouches = strong(arena, "Crouches", 10, -4.1D);
+        arena.everyTick(() -> {
+            crouches.setShiftKeyDown(true);
+            crouches.setPose(Pose.CROUCHING);
+        });
+        List<Husk> husks = List.of(arena.dummy(-10, 0, -4.2D, 200), arena.dummy(0.6D, 0, -5.6D, 200));
+        arena.after(3, () -> {
+            sigrun(arena, -10, -5).begin(SigrunMoves.SWOOP, husks.get(0));
+            sigrun(arena, 0, -5).begin(SigrunMoves.SWOOP, husks.get(1));
+            sigrun(arena, 10, -5).begin(SigrunMoves.SWOOP, crouches);
+        });
+        arena.after(3 + SigrunMoves.SWOOP.getHit(0) + 5, () -> {
+            for (Husk husk : husks) {
+                arena.expectNear(200.0D - husk.getHealth(), 12.0D, 0.1D, "damage of the swoop to somebody right beside her");
+            }
+            arena.expectNear(lost(crouches), 0.0D, 0.01D, "damage of the swoop to a player who crouches right before her");
+            arena.succeed();
+        });
+    }
+
     // ---------------------------------------------------------------- out of the air
 
     /**

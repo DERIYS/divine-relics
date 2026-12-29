@@ -11,6 +11,9 @@ import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.runic.Frozen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.EntityTypeTags;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -59,6 +63,9 @@ public class FrostAncient extends MiniBoss {
     /** What the clients are told about a blow against him: it met stone, or his core. */
     private static final byte STONE_STRUCK = 101;
     private static final byte CORE_STRUCK = 102;
+
+    /** So many degrees higher than his chest points his beam goes. */
+    private static final EntityDataAccessor<Float> BEAM_TILT = SynchedEntityData.defineId(FrostAncient.class, EntityDataSerializers.FLOAT);
 
     private final FrostCore core = new FrostCore(this);
     private final FrostBeam beam = new FrostBeam(this);
@@ -162,6 +169,26 @@ public class FrostAncient extends MiniBoss {
             BossBlow.of(this, FrostAncientSettings.SMASH_BURST_DAMAGE.get()).red().throwing(5.0D, 0.0D, 0.5D)
                     .also(victim -> Frozen.slow(victim, CHILLS)).burst(middle, IcyGround.OF_SMASH.radius());
         }
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(BEAM_TILT, 0.0F);
+    }
+
+    public float getBeamTilt() {
+        return this.entityData.get(BEAM_TILT);
+    }
+
+    void setBeamTilt(float tilt) {
+        this.entityData.set(BEAM_TILT, tilt);
+    }
+
+    /** Whom he has begun his move against, for {@link FrostBeam}. */
+    @Nullable
+    LivingEntity aimsAt() {
+        return this.getMoveTarget();
     }
 
     /** Turns towards the enemy of his move, by at most so many degrees. */

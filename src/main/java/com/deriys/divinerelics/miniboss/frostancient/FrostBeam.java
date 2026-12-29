@@ -9,6 +9,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +28,10 @@ public final class FrostBeam {
     private static final double HALF_WIDTH = 0.35D;
     /** Degrees a tick. */
     private static final float FOLLOWS = 0.6F;
+    /** Up and down it follows a little faster, and at most so many degrees from where his chest points: an enemy may stand on a slope. */
+    private static final float TILTS = 2.0F;
+    private static final float FARTHEST_DOWN = 35.0F;
+    private static final float FARTHEST_UP = 20.0F;
     /** It hurts the same one no more often than this, in ticks. */
     private static final int BETWEEN = 2;
     private static final int CHILLS = 40;
@@ -74,9 +79,18 @@ public final class FrostBeam {
         return feet.add(forward.x * ahead - forward.z * right, number(3, tick), forward.z * ahead + forward.x * right);
     }
 
-    /** Which way it goes then. */
-    public static Vec3 way(float yaw, double tick) {
-        return Vec3.directionFromRotation((float) -number(5, tick), (float) (yaw - number(4, tick)));
+    /** @param tilt so many degrees higher than his chest points. @return which way it goes then */
+    public static Vec3 way(float yaw, double tick, float tilt) {
+        return Vec3.directionFromRotation((float) -number(5, tick) - tilt, (float) (yaw - number(4, tick)));
+    }
+
+    /** How much higher or lower than usual it has to go for this one. */
+    private float wantedTilt(@Nullable LivingEntity target) {
+        if (target == null) {
+            return 0.0F;
+        }
+        Vec3 way = target.position().subtract(this.ancient.position());
+        return Mth.clamp((float) Math.toDegrees(Math.atan2(way.y, Math.max(1.5D, way.horizontalDistance()))), -FARTHEST_DOWN, FARTHEST_UP);
     }
 
     /** Where it ends: at the first block in its way. */
@@ -98,8 +112,10 @@ public final class FrostBeam {
             return;
         }
         this.ancient.follow(FOLLOWS);
+        float wanted = this.wantedTilt(this.ancient.aimsAt());
+        this.ancient.setBeamTilt(tick == BEGINS ? wanted : Mth.approach(this.ancient.getBeamTilt(), wanted, TILTS));
         Vec3 from = from(this.ancient.position(), this.ancient.getYRot(), tick);
-        Vec3 to = end(this.ancient.level, this.ancient, from, way(this.ancient.getYRot(), tick));
+        Vec3 to = end(this.ancient.level, this.ancient, from, way(this.ancient.getYRot(), tick, this.ancient.getBeamTilt()));
         if (laysIceAt(tick)) {
             this.ancient.getIcyGround().lay(to, IcyGround.OF_BEAM);
         }

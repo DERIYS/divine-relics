@@ -28,6 +28,8 @@ final class SigrunBlades {
     /** Swung from the side a wing covers more than when it is thrust forward. Whoever jumps aside from her lunge must not be caught by its rim. */
     private static final double WIDE = 0.35D;
     private static final double NARROW = 0.2D;
+    /** Between her body and theirs, in blocks. */
+    private static final double BRUSHES = 0.5D;
     private static final List<Cut> CUTS = List.of(
             new Cut(SigrunMoves.WING_COMBO, 0, 2, WIDE, Place.RIGHT_WRIST, Place.RIGHT_LONG, Place.RIGHT_SHORT),
             new Cut(SigrunMoves.WING_COMBO, 1, 2, WIDE, Place.LEFT_WRIST, Place.LEFT_LONG, Place.LEFT_SHORT),
@@ -53,6 +55,11 @@ final class SigrunBlades {
                 }
             }
         }
+    }
+
+    /** In her swoop she takes along whoever is so close that her wing passes behind them. Whoever crouches is safe there as well. */
+    static void brush(Sigrun sigrun) {
+        blow(sigrun, SigrunMoves.SWOOP, 0).swing(BRUSHES, -180.0D, 180.0D);
     }
 
     /** What a blow of her wings or her scythe does to whoever it goes through. */

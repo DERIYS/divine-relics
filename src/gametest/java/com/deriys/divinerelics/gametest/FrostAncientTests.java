@@ -356,6 +356,36 @@ public class FrostAncientTests {
     }
 
     /**
+     * WHAT: The beam also meets an enemy who stands lower or higher than he does.
+     * WHY: FA-6.
+     * HOW: Before one of them the ground falls by one block, before another one it rises by one. Each has to hurt the husk that stands there.
+     */
+    @GameTest(template = Arena.LARGE, batch = "frost_ancient", timeoutTicks = 200)
+    public static void frostAncientBeam_goesUpAndDown(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk[] husks = new Husk[2];
+        for (int i = 0; i < 2; i++) {
+            int x = i == 0 ? -9 : 9;
+            int up = i == 0 ? -1 : 1;
+            for (int aside = -3; aside <= 3; aside++) {
+                for (int z = -6; z <= 6; z++) {
+                    arena.setBlock(x + aside, up < 0 ? -1 : 0, z, up < 0 ? Blocks.AIR : Blocks.STONE);
+                    arena.setBlock(x + aside, -2, z, Blocks.STONE);
+                }
+            }
+            FrostAncient ancient = MiniBossTests.still(arena, DREntityTypes.FROST_ANCIENT.get(), x, -9);
+            husks[i] = arena.dummy(x, up, -4.4D, 200);
+            Husk enemy = husks[i];
+            arena.after(2, () -> ancient.begin(FrostAncientMoves.BEAM, enemy));
+        }
+        arena.after(75, () -> {
+            arena.expect(husks[0].getHealth() < 195.1F, "the beam went over the husk one block lower");
+            arena.expect(husks[1].getHealth() < 195.1F, "the beam went under the husk one block higher");
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: The beam ends at a wall. Whoever stays in it takes three hits, and the third freezes them solid.
      * WHY: FA-6, MB-7.
      * HOW: A player stands to his right, where the beam burns longest, and a husk in front of him behind a wall. The player must lose 15 health and be frozen,

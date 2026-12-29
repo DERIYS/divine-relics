@@ -170,7 +170,54 @@ public class DrekiTests {
         });
     }
 
+    /**
+     * WHAT: Whoever stands pressed against its body is swept along by the tail blow as well.
+     * WHY: DK-5.
+     * HOW: One husk stands inside its body in front, another one touches its side. Both have to lose 12.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 60)
+    public static void drekiTail_strikesWhoeverStandsAgainstIt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki dreki = MiniBossTests.still(arena, DREntityTypes.DREKI.get(), 0, 0);
+        double touches = (dreki.getBbWidth() + 0.6D) / 2.0D;
+        Husk[] husks = {arena.dummy(0, 0, touches - 0.3D, 200), arena.dummy(touches, 0, 0, 200)};
+        arena.after(1, () -> dreki.begin(DrekiMoves.TAIL, null));
+        arena.after(DrekiMoves.TAIL.getDuration() + 2, () -> {
+            for (Husk husk : husks) {
+                arena.expectNear(200.0D - husk.getHealth(), 12.0D, 0.1D, "damage of the tail to somebody who stands against its body");
+            }
+            arena.succeed();
+        });
+    }
+
     // ---------------------------------------------------------------- leap and grab
+
+    /**
+     * WHAT: Whoever runs under its leap is not caught, but it lands on them.
+     * WHY: DK-6.
+     * HOW: It leaps at a husk that is moved right in front of its feet when it has taken off, and at another one that is moved aside. The first one has to lose 14, the other one nothing.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 100)
+    public static void drekiLeap_landsOnWhoeverRunsUnderIt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki[] drekis = {MiniBossTests.still(arena, DREntityTypes.DREKI.get(), -8, Z), MiniBossTests.still(arena, DREntityTypes.DREKI.get(), 8, Z)};
+        Husk[] husks = {arena.dummy(-8, 0, Z + 7, 200), arena.dummy(8, 0, Z + 7, 200)};
+        for (int i = 0; i < 2; i++) {
+            int number = i;
+            arena.after(1, () -> drekis[number].begin(DrekiMoves.GRAB, husks[number]));
+        }
+        arena.after(DrekiMoves.GRAB.getHit(0) - 1, () -> {
+            Vec3 ahead = drekis[0].position().add(0.0D, 0.0D, (drekis[0].getBbWidth() + 0.6D) / 2.0D + 1.0D);
+            husks[0].setPos(ahead.x, husks[0].getY(), ahead.z);
+            husks[1].setPos(husks[1].position().add(5.0D, 0.0D, 0.0D));
+        });
+        arena.after(DrekiMoves.GRAB.getHit(0) + 6, () -> {
+            arena.expectNear(200.0D - husks[0].getHealth(), 14.0D, 0.1D, "damage to the husk under its leap");
+            arena.expectNear(husks[1].getHealth(), 200.0D, 0.01D, "health of the husk that has stepped aside");
+            arena.expect(drekis[0].getPassengers().isEmpty(), "it holds the husk under its leap in its jaws");
+            arena.succeed();
+        });
+    }
 
     /**
      * WHAT: It leaps to its enemy, seizes them, slams them into the ground, shakes them and flings them away, ahead and to its right.

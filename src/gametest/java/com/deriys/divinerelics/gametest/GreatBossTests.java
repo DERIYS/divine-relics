@@ -20,6 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -251,6 +252,45 @@ public class GreatBossTests {
         }
         arena.after(lunge.getHit(0) + 1, () -> {
             arena.expect(fast[0] >= 3, "she was never fast enough for this to test anything");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: A weapon also strikes an enemy who stands up to two blocks lower, as on a slope.
+     * WHY: GB-4.
+     * HOW: Right before their feet the ground falls by one block, or by two. Sigrun thrusts her wing at a husk down there and lunges at another one, and Hrolf cuts at a third one with his sword, twice.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void greatBossBlow_strikesWhoeverStandsLower(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (int x = -15; x <= 15; x++) {
+            for (int z = -5; z <= 8; z++) {
+                int deep = x < -5 ? 1 : 2;
+                for (int y = -deep; y < 0; y++) {
+                    arena.setBlock(x, y, z, Blocks.AIR);
+                }
+                arena.setBlock(x, -deep - 1, z, Blocks.STONE);
+            }
+        }
+        GreatBoss[] bosses = {MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), -11, -6), MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 0, -6), MiniBossTests.still(arena, DREntityTypes.HROLF.get(), 10, -6)};
+        BossMove[] moves = {SigrunMoves.WING_SPEAR, SigrunMoves.LUNGE, HrolfMoves.SWORD_LEAP};
+        Husk[] husks = {arena.dummy(-11, -1, -3.4D, 500), arena.dummy(0, -2, -3.4D, 500), arena.dummy(10, -2, -2.4D, 500)};
+        int[] hits = new int[3];
+        for (int i = 0; i < 3; i++) {
+            int number = i;
+            float[] health = {500.0F};
+            husks[i].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
+            arena.after(2, () -> bosses[number].begin(moves[number], husks[number]));
+            arena.everyTick(() -> {
+                hits[number] += husks[number].getHealth() < health[0] - 1.0F ? 1 : 0;
+                health[0] = husks[number].getHealth();
+            });
+        }
+        arena.after(70, () -> {
+            arena.expect(hits[0] == 1, "the wing went over the husk one block lower: " + hits[0] + " blows");
+            arena.expect(hits[1] == 1, "the lunge went over the husk two blocks lower: " + hits[1] + " blows");
+            arena.expect(hits[2] == 2, "of the two cuts, so many met the husk two blocks lower: " + hits[2]);
             arena.succeed();
         });
     }

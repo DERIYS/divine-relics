@@ -1,6 +1,6 @@
 # All arena tests
 
-638 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+643 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -23,10 +23,10 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 31 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
-| [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
-| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 14 |  |
-| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 29 |  |
+| [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 35 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 15 |  |
+| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 30 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
@@ -516,6 +516,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `frostAncientBurst_answersWhoStaysClose` | The core burst is his answer to somebody who stays close, and to nobody else. | FA-5 |
 | ✔ | `frostAncientFreezing_isNoDeathSentence` | Whoever is frozen solid can neither walk nor strike, but is not hit again before they are free and have had a moment to move. | FA-12 |
 | ✔ | `frostAncientBeam_runsFromHisRightToHisLeft` | The beam runs from his right to his left where his chest points and hurts whoever it passes, one after the other. | FA-6, MB-3 |
+| ✔ | `frostAncientBeam_goesUpAndDown` | The beam also meets an enemy who stands lower or higher than he does. | FA-6 |
 | ✔ | `frostAncientBeam_endsAtAWallAndFreezes` | The beam ends at a wall. Whoever stays in it takes three hits, and the third freezes them solid. | FA-6, MB-7 |
 | ✔ | `frostAncientBeam_isHeldByAShield` | The beam follows its enemy more slowly than one walks. A shield holds it but is pushed back. | FA-6 |
 | ✔ | `frostAncientIce_chillsAndMelts` | His ice makes whoever stands on it slow. It melts and changes no block. | FA-10, FA-11 |
@@ -535,7 +536,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiBite_forcesShieldDown` | The big bite costs 15 health and throws straight back. A raised shield stops it, but is forced down and can be raised again at once. | DK-4, MB-5, MB-6 |
 | ✔ | `drekiBite_staggersWhenParried` | Whoever parries the big bite with the Guardian Shield staggers the Dreki. | DK-4 |
 | ✔ | `drekiTail_strikesOneAfterTheOther` | The tail strikes everybody when it gets to them: first at its left, then in front, then at its right, each along its way. Whoever is in the air above it is not hit. | DK-5, MB-5 |
+| ✔ | `drekiTail_strikesWhoeverStandsAgainstIt` | Whoever stands pressed against its body is swept along by the tail blow as well. | DK-5 |
 | ✔ | `drekiGrab_seizesSlamsAndFlings` | It leaps to its enemy, seizes them, slams them into the ground, shakes them and flings them away, ahead and to its right. | DK-6, MB-5 |
+| ✔ | `drekiLeap_landsOnWhoeverRunsUnderIt` | Whoever runs under its leap is not caught, but it lands on them. | DK-6 |
 | ✔ | `drekiGrab_missesWhoeverStepsAside` | It leaps to where its enemy stood when it took off. Whoever steps aside then is not caught, and has a moment before it attacks again. | DK-6 |
 | ✔ | `drekiGrab_stopsAtAWall` | It does not leap through a wall. | DK-6, MB-7 |
 | ✔ | `drekiGrab_onlyBitesWhoeverIsTooLarge` | Whoever is too large for its jaws is only bitten. | DK-6 |
@@ -576,6 +579,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBoss_turnsBeforeEveryBlow` | Before every single blow of a series it turns again towards where its enemy is by then. | GB-2 |
 | ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
 | ✔ | `greatBossBlow_hurtsWhenOneHasSeenIt` | A weapon hurts somebody when one has seen it reach them, and not before. | GB-4 |
+| ✔ | `greatBossBlow_strikesWhoeverStandsLower` | A weapon also strikes an enemy who stands up to two blocks lower, as on a slope. | GB-4 |
 | ✔ | `greatBoss_doesNotFollowALateStepAside` | A step aside right before a blow gets one out of it, also when it is one of a series or belongs to a very short flight: it does not turn after them any more. | GB-2 |
 | ✔ | `greatBoss_forgetsTheOldMark` | Before the red ring appears it turns towards its enemy, and not towards the place that the last blow has hit. | GB-2, GB-3 |
 | ✔ | `greatBossFlight_hasAnEnd` | It does not fly farther than an attack reaches, and when its enemy is suddenly gone it flies on to where they were. | GB-1 |
@@ -598,6 +602,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sigrunBlows_stopAtAWall` | No attack goes through a wall. | MB-7, GB-1 |
 | ✔ | `sigrunYellowBlows_breakAShield` | A held-up shield stops her wing blows and the swoop and can be raised again at once. The spear, the lunge and the scythe are stopped as well, but break it: it cannot be used for a while. | SG-3, SG-4, SG-6, SG-12, GB-3 |
 | ✔ | `sigrunSwoop_goesOverWhoeverCrouches` | Whoever crouches is under the swoop. | SG-6 |
+| ✔ | `sigrunSwoop_takesAlongWhoeverIsClose` | Whoever stands right beside her is taken along by her swoop as well, unless they crouch. | SG-6 |
 | ✔ | `sigrunPlunge_strikesTheRedRing` | Her plunge hurts whoever she lands on by 20 and everybody else in the red ring by 10, through every shield. Whoever has left the ring in time is not hurt, and three plunges each come down where their enemy is then. | SG-5, GB-3 |
 | ✔ | `sigrunFeathers_blind` | Three lashes of feathers hurt by 4 each and blind for two seconds. A shield and a wall stop them. | SG-7, MB-7 |
 | ✔ | `sigrunIce_slowsAndMeetsWhoeverWalks` | Five splinters of ice hurt by 6 each and slow their victim down. They fly to where somebody walks to, and none goes through a body. | SG-9 |

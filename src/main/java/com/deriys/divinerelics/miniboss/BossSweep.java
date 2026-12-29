@@ -14,13 +14,18 @@ public final class BossSweep {
     /** It is looked at so many times in a tick, and at so many places along the weapon. */
     private static final int MOMENTS = 5;
     private static final int ALONG = 4;
+    /** Whoever stands up to so many blocks lower than the boss is struck as if they stood beside it: nobody holds a weapon over the head of somebody on a slope. */
+    private static final double LOWER = 2.0D;
 
     /** For every moment some places along the weapon. */
     private final List<Vec3[]> lines = new ArrayList<>();
     private final double radius;
+    /** The ground from which the boss strikes. */
+    private final double floor;
 
-    private BossSweep(double radius) {
+    private BossSweep(double radius, double floor) {
         this.radius = radius;
+        this.floor = floor;
     }
 
     /**
@@ -31,7 +36,7 @@ public final class BossSweep {
      * @param from   where it begins, and {@code to} where it ends
      */
     public static <P extends BossBody.Place> BossSweep of(MiniBoss boss, BossBody<P> body, BossMove move, int tick, double radius, P from, P to) {
-        BossSweep sweep = new BossSweep(radius);
+        BossSweep sweep = new BossSweep(radius, boss.getY() - move.up(tick + 1.0D));
         for (int i = 0; i < MOMENTS; i++) {
             double part = (double) i / (MOMENTS - 1);
             Vec3 place = new Vec3(Mth.lerp(part, boss.xo, boss.getX()), Mth.lerp(part, boss.yo, boss.getY()), Mth.lerp(part, boss.zo, boss.getZ()));
@@ -56,7 +61,7 @@ public final class BossSweep {
 
     /** Whether it has gone through this box. */
     public boolean touches(AABB box) {
-        AABB wide = box.inflate(this.radius);
+        AABB wide = box.expandTowards(0.0D, Mth.clamp(this.floor - box.minY, 0.0D, LOWER), 0.0D).inflate(this.radius);
         for (int i = 0; i < this.lines.size(); i++) {
             Vec3[] line = this.lines.get(i);
             if (wide.contains(line[0]) || wide.clip(line[0], line[ALONG]).isPresent()) {
@@ -79,6 +84,6 @@ public final class BossSweep {
                 all = all.minmax(new AABB(place, place));
             }
         }
-        return all.inflate(this.radius);
+        return all.expandTowards(0.0D, -LOWER, 0.0D).inflate(this.radius);
     }
 }

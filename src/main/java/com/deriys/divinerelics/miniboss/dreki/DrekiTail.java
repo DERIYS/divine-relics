@@ -26,6 +26,9 @@ final class DrekiTail {
     private static final double BELOW = 0.9D;
     /** Whoever has jumped higher than this clears it everywhere, also where it comes a little higher. */
     private static final double JUMPED_OVER = 1.0D;
+    /** Whoever stands so close to its body is swept along by it, although the tail itself passes behind them. Halfway round it gets to them. */
+    private static final double UP_CLOSE = 0.2D;
+    private static final int HALFWAY = 4;
     /** How far it throws: away from the Dreki, and along the way of the tail. */
     private static final double AWAY = 2.4D;
     private static final double ALONG = 3.4D;
@@ -46,11 +49,15 @@ final class DrekiTail {
         }
         int tick = move.getHit(hit);
         for (LivingEntity target : this.dreki.level.getEntitiesOfClass(LivingEntity.class, this.dreki.getBoundingBox().inflate(REACH, 1.0D, REACH))) {
-            if (target != this.dreki && !this.struck.contains(target.getId()) && this.touches(target, tick)) {
+            if (target != this.dreki && !this.struck.contains(target.getId()) && (this.touches(target, tick) || hit == HALFWAY && this.isUpClose(target))) {
                 this.struck.add(target.getId());
                 this.strike(target);
             }
         }
+    }
+
+    private boolean isUpClose(LivingEntity target) {
+        return this.dreki.distanceBetweenBodies(target) <= UP_CLOSE && !this.dreki.isBehind(target) && target.getY() - this.dreki.getY() < JUMPED_OVER;
     }
 
     private boolean touches(LivingEntity target, int tick) {
