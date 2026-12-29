@@ -577,14 +577,15 @@ public class HatefulTests {
             arena.expect(hateful.getRoars() == 0 && !hateful.isDoing("roar"), "she roared although she was not hurt");
             hateful.setHealth(hateful.getMaxHealth() * 0.59F);
         });
-        arena.when(() -> hateful.getRoars() == 1, () -> {
-            arena.expect(hateful.isDoing("roar"), "she counted a roar without roaring");
+        arena.when(() -> hateful.isDoing("roar"), () -> {
+            arena.expect(hateful.getRoars() == 0, "she counted a roar that has not burst yet");
             arena.expect(arena.time() > 100, "she roared too early");
             BossMove roar = hateful.findMove("roar");
             Husk near = arena.dummy(-3.4, 0, 0, 200);
             Husk far = arena.dummy(6, 0, 0, 200);
             arena.after(roar.getHit(0) - 2, () -> arena.expectNear(lost(near), 0.0D, 0.01D, "health lost before the burst"));
             arena.after(roar.getHit(0) + 22, () -> {
+                arena.expect(hateful.getRoars() == 1, "she did not count the roar that has burst");
                 arena.expectNear(lost(near), 16.0D, 0.5D, "damage of the burst");
                 arena.expectNear(lost(far), 0.0D, 0.01D, "health lost 6 blocks away from the burst");
                 arena.expect(arena.relative(near.position()).x < -6.0D, "the burst threw only to x " + arena.relative(near.position()).x);
@@ -600,6 +601,27 @@ public class HatefulTests {
             arena.expect(again.getRoars() == 2, "she forgot her roars when she was loaded again");
             free[0] = true;
             arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: When she is brought down in the middle of her roar, she has not roared yet: it comes later.
+     * WHY: MB-21, HA-10.
+     * HOW: She has 55 percent of her health left and is about to roar when something brings her down. Nothing may have burst. She has to roar again, and that one counts.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void hateful_roarsLaterWhenBroughtDown(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = arena.spawn(DREntityTypes.HATEFUL.get(), 0, 0, 0);
+        MiniBossTests.introduced(hateful);
+        hateful.targetSelector.removeAllGoals();
+        Husk enemy = arena.dummy(0, 0, 2, 100000);
+        hateful.setTarget(enemy);
+        hateful.setHealth(hateful.getMaxHealth() * 0.55F);
+        arena.when(() -> hateful.isDoing("roar") && hateful.getMoveTick() == 12, () -> {
+            hateful.whenParried();
+            arena.after(3, () -> arena.expect(hateful.isDoing(BossMove.STAGGER) && hateful.getRoars() == 0, "she was not brought down out of her roar, or counted it: " + hateful.getMove() + ", " + hateful.getRoars()));
+            arena.after(5, () -> arena.when(() -> hateful.isDoing("roar"), () -> arena.when(() -> hateful.getRoars() == 1, arena::succeed)));
         });
     }
 

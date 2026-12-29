@@ -171,7 +171,6 @@ public class Hateful extends MiniBoss {
             this.hasJustRoared = move == HatefulMoves.ROAR;
         }
         if (move == HatefulMoves.ROAR && tick == 0) {
-            this.entityData.set(ROARS, (byte) Math.min(this.getRoars() + 1, ROARS_AT.length));
             this.entityData.set(BURST, HatefulSettings.ROAR_RADIUS.get().floatValue());
         } else if (move == HatefulMoves.DASH) {
             if (tick == 0) {
@@ -234,6 +233,7 @@ public class Hateful extends MiniBoss {
                 HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot() + turned, HatefulSettings.WAVE_RANGE.get(), 0, blow);
             }
         } else if (move == HatefulMoves.ROAR) {
+            this.entityData.set(ROARS, (byte) Math.min(this.getRoars() + 1, ROARS_AT.length)); // only now: if she is brought down before that, it is still to come
             BossBlow.of(this, HatefulSettings.ROAR_DAMAGE.get()).red().throwing(5.0D, 0.0D, 0.9D).burst(this.position(), this.getBurst());
         }
     }

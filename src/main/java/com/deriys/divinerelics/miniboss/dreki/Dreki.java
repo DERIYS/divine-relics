@@ -244,6 +244,7 @@ public class Dreki extends MiniBoss {
         } else if (move == DrekiMoves.GRAB) {
             this.grab(hit);
         } else if (move == DrekiMoves.DISCHARGE) {
+            this.stormed = true; // only now: if it is brought down before that, its storm is still to come
             this.discharge(hit);
         } else if (move == DrekiMoves.SPIT) {
             DrekiSpark.spit(this, this.getMoveTarget());
@@ -495,7 +496,6 @@ public class Dreki extends MiniBoss {
             if (this.isAlive() && this.getTarget() == null) {
                 this.hunt.rest();
             } else if (this.isAlive() && this.isCharged() && !this.stormed && this.isIntroduced() && this.isFree()) {
-                this.stormed = true;
                 this.begin(DrekiMoves.DISCHARGE, this.getTarget());
             }
         }

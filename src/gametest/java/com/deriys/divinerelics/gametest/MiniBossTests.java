@@ -978,33 +978,35 @@ public class MiniBossTests {
     /**
      * WHAT: The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck.
      * WHY: MB-21.
-     * HOW: The Traveller and the Hateful are in the middle of an attack when a player beats Thunder's Drum in front of each of them, which strikes three times. From the first blow on until the
-     * weapon is back they may do nothing but lie there, and the player must not lose any more health. Afterwards they get up and fight on.
+     * HOW: The Traveller and the Hateful are in the middle of an attack when a player beats Thunder's Drum in front of each of them, which strikes three times, and the Dreki when another one
+     * calls the Eye of the Storm, which takes longer than it would lie there after one blow. From the first blow on until the last one they may do nothing but lie there, and the player must not
+     * lose any more health. Afterwards they get up and fight on.
      */
     @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 400)
     public static void miniBoss_isBroughtDownByARunicAttack(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        boolean[] done = new boolean[2];
-        struckByRunes(arena, DREntityTypes.TRAVELLER.get(), -8, "slam_attack", done, 0);
-        struckByRunes(arena, DREntityTypes.HATEFUL.get(), 8, "spin", done, 1);
-        arena.when(() -> done[0] && done[1], arena::succeed);
+        boolean[] done = new boolean[3];
+        struckByRunes(arena, DREntityTypes.TRAVELLER.get(), -13, 5.0D, "slam_attack", RunicAttack.THUNDERS_DRUM, done, 0);
+        struckByRunes(arena, DREntityTypes.HATEFUL.get(), 0, 5.0D, "spin", RunicAttack.THUNDERS_DRUM, done, 1);
+        struckByRunes(arena, DREntityTypes.DREKI.get(), 13, 5.0D, "snap", RunicAttack.EYE_OF_THE_STORM, done, 2);
+        arena.when(() -> done[0] && done[1] && done[2], arena::succeed);
     }
 
-    private static void struckByRunes(Arena arena, EntityType<? extends MiniBoss> kind, double x, String attack, boolean[] done, int number) {
+    private static void struckByRunes(Arena arena, EntityType<? extends MiniBoss> kind, double x, double away, String attack, RunicAttack rune, boolean[] done, int number) {
         MiniBoss boss = arena.spawn(kind, x, 0, -4);
         introduced(boss);
         boss.targetSelector.removeAllGoals();
         String name = boss.getBossName();
-        TestPlayer player = arena.player("Drums " + (int) x, x, 0, 1);
+        TestPlayer player = arena.player("Runes " + (int) x, x, 0, -4 + away);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0D);
         player.setHealth(1000.0F);
         player.look(180.0F, 0.0F);
-        RunicPlayer runes = RunicPlayer.of(arena, player, RunicAttack.THUNDERS_DRUM);
+        RunicPlayer runes = RunicPlayer.of(arena, player, rune);
         boss.setTarget(player);
         float[] health = {boss.getHealth(), 0.0F};
         boolean[] struck = {false, false};
-        arena.after(3, () -> runes.perform(RunicAttack.THUNDERS_DRUM, () -> {
-            arena.expect(struck[0], name + " was not hit by Thunder's Drum, so this tests nothing");
+        arena.after(3, () -> runes.perform(rune, () -> {
+            arena.expect(struck[0], name + " was not hit by " + rune + ", so this tests nothing");
             struck[1] = true;
             arena.when(() -> boss.getMove() != null && !boss.isDoing(BossMove.STAGGER), () -> done[number] = true);
         }));
@@ -1025,6 +1027,41 @@ public class MiniBossTests {
                 arena.expectNear(player.getHealth(), health[1], 0.01D, "health of the player since the runic attack has struck " + name);
             }
         });
+    }
+
+    /**
+     * WHAT: A mini boss that is struck by a runic attack while it is just getting up falls back. What that attack leaves behind does not bring it down again much later.
+     * WHY: MB-21.
+     * HOW: The Dreki and the Frost Ancient have been parried and are on their way up when an attack strikes them: they have to lie there again, and get up later. Six seconds after its first blow the
+     * same attack strikes them once more, and they stay on their feet.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 300)
+    public static void miniBoss_fallsBackWhileItGetsUp(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] done = new int[1];
+        for (EntityType<? extends MiniBoss> kind : List.of(DREntityTypes.DREKI.get(), DREntityTypes.FROST_ANCIENT.get())) {
+            MiniBoss boss = still(arena, kind, kind == DREntityTypes.DREKI.get() ? -8 : 8, 0);
+            String name = boss.getBossName();
+            int[] lies = boss.findMove(BossMove.STAGGER).getLies();
+            Object attack = new Object();
+            boss.whenParried();
+            arena.after(2, () -> arena.expect(boss.isDoing(BossMove.STAGGER), name + " was not brought down by a parry"));
+            arena.when(() -> boss.isDoing(BossMove.STAGGER) && boss.getMoveTick() > lies[1] + 5, () -> {
+                boss.whenStruckByRunes(attack);
+                arena.after(2, () -> arena.expect(boss.isDoing(BossMove.STAGGER) && boss.getMoveTick() <= lies[1], name + " went on getting up, it is at tick " + boss.getMoveTick()));
+                arena.after(18, () -> arena.expect(boss.isDoing(BossMove.STAGGER) && boss.getMoveTick() <= lies[1], name + " was up again too soon, it is at tick " + boss.getMoveTick()));
+                arena.after(120, () -> {
+                    arena.expect(!boss.isDoing(BossMove.STAGGER), name + " still lies there six seconds later");
+                    boss.whenStruckByRunes(attack);
+                });
+                arena.after(123, () -> {
+                    arena.expect(!boss.isDoing(BossMove.STAGGER), name + " was brought down by what an old runic attack has left behind");
+                    if (++done[0] == 2) {
+                        arena.succeed();
+                    }
+                });
+            });
+        }
     }
 
     /**
