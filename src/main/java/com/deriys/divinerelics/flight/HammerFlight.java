@@ -152,7 +152,7 @@ public final class HammerFlight {
     public static boolean pullToHammer(ServerPlayer player) {
         ThrownMjolnir nearest = null;
         for (ThrownMjolnir hammer : thrownHammers(player)) {
-            if (!hammer.isReturning() && !hammer.relaxed && (nearest == null || hammer.distanceToSqr(player) < nearest.distanceToSqr(player))) {
+            if (!hammer.isCalled() && !hammer.relaxed && (nearest == null || hammer.distanceToSqr(player) < nearest.distanceToSqr(player))) {
                 nearest = hammer;
             }
         }
