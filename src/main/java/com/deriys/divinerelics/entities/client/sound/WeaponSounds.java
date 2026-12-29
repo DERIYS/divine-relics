@@ -115,7 +115,7 @@ public final class WeaponSounds {
 
     /** On its way back it gets faster and faster, and one hears that. */
     private double loudness() {
-        return this.way == Way.COMES_BACK ? 0.55D + 0.45D * this.comes() : 1.0D;
+        return this.way == Way.COMES_BACK ? 0.75D + 0.25D * this.comes() : 1.0D;
     }
 
     private double height() {

@@ -1,6 +1,6 @@
 # All arena tests
 
-537 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+538 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -28,7 +28,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
-| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 9 |  |
+| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 10 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
 
@@ -672,6 +672,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_ofAHammerThatIsCalled` | The hammer bounces off, lands, is called with a snap at its owner's hand, breaks loose a moment later and is caught, and each of that is heard once. | SO-7, MJ-22 |
 | ✔ | `sounds_ofAnAxeThatIsCalled` | The axe is called at its owner's hand, breaks loose, breaks a block that is in its way and hits somebody on its way back, and each of that is heard. | SO-7, LA-11 |
 | ✔ | `sounds_ofBadlyHurtBosses` | The Hateful and Thor cry out louder when they lose much health at once. | SO-9 |
+| ✔ | `sounds_ofThorsAttacksStayLoudWithinHisReach` | As far as an attack of Thor reaches, and always within 16 blocks, at least 60 percent of its loudness is left. | TH-27 |
 | ✔ | `sounds_ofAMiniBossInPain` | Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more. | SO-8, SO-9 |
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 

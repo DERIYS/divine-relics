@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
@@ -42,7 +44,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 
 /** Which sound the server sends for what happens. How the loops come and go on a player's own computer is checked by HeldSoundTest and WeaponSoundsTest, the recordings by SoundFilesTest. */
@@ -255,6 +259,40 @@ public class SoundTests {
                 expectHeard(arena, player, hurt, boss.position(), 1);
                 expectHeard(arena, player, heavy, boss.position(), 1);
             }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: As far as an attack of Thor reaches, and always within 16 blocks, at least 60 percent of its loudness is left.
+     * WHY: TH-27.
+     * HOW: Seven Thors each begin another attack. How far Minecraft lets a sound be heard follows from the volume it is sent with; the reach of the attacks comes from the settings.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void sounds_ofThorsAttacksStayLoudWithinHisReach(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Listener", 0, 0, 0);
+        Map<ThorAttackState, Double> attacks = new EnumMap<>(Map.of(ThorAttackState.MELEE_ATTACK, 16.0D, ThorAttackState.LEG_ATTACK, 16.0D,
+                ThorAttackState.CLAP_ATTACK, Math.max(16.0D, DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get()), ThorAttackState.GROUND_ATTACK, Math.max(16.0D, DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get()),
+                ThorAttackState.MJOLNIR_THROW, DivineRelicsCommonConfig.THOR_FOLLOW_RANGE.get(), ThorAttackState.SHOCKWAVE, DivineRelicsCommonConfig.THOR_SHOCKWAVE_RANGE.get(),
+                ThorAttackState.LIGHTNING_ATTACK, DivineRelicsCommonConfig.THOR_SHOCKWAVE_RANGE.get()));
+        Map<ThorAttackState, ThorEntity> thors = new EnumMap<>(ThorAttackState.class);
+        Husk target = arena.dummy(0, 0, 12, 1000);
+        attacks.keySet().forEach(attack -> {
+            ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), -12 + 4 * thors.size(), 0, -12);
+            thor.setSummoningComplete(true);
+            thors.put(attack, thor);
+        });
+        arena.after(2, () -> thors.forEach((attack, thor) -> thor.startAttack(attack, target)));
+        arena.after(10, () -> { // before the first of them hits
+            thors.forEach((attack, thor) -> {
+                List<ClientboundSoundPacket> heard = player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound().getLocation().getPath().startsWith("thor_")
+                        && packet.getSound().getLocation().getPath().endsWith("_attack") && new Vec3(packet.getX(), packet.getY(), packet.getZ()).closerThan(thor.position(), 2.0D)).toList();
+                arena.expect(heard.size() == 1, attack + " should be heard once, but was heard " + heard.size() + " times");
+                double left = 1.0D - attacks.get(attack) / (16.0D * heard.get(0).getVolume());
+                arena.expect(left > 0.59D, "Of " + attack + " only " + Math.round(100.0D * left) + " percent are left after " + attacks.get(attack) + " blocks");
+                thor.discard();
+            });
             arena.succeed();
         });
     }

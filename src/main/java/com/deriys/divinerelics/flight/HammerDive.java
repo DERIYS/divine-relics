@@ -91,7 +91,7 @@ public final class HammerDive {
 
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 80, 2));
         LightningStrike.strike(player.getLevel(), player, player.getOnPos(), player, damageSource, damage, force, 5);
-        player.level.playSound(null, player, RelicSound.MJOLNIR_BOLTS.get(), SoundSource.PLAYERS, 3.0F, 1.0F);
+        player.level.playSound(null, player, RelicSound.MJOLNIR_BOLTS.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
 
         if (!HammerFlight.isResting(player)) { // that pause is longer
             player.getCooldowns().addCooldown(mjolnir, 70);

@@ -92,7 +92,8 @@ public final class StereoSounds {
         return new float[]{place[0] - listener[0], place[1] - listener[1], place[2] - listener[2]};
     }
 
-    private static int source(Channel channel) {
+    /** The number that OpenAL knows a sound by. */
+    static int source(Channel channel) {
         try {
             if (source == null) {
                 source = ObfuscationReflectionHelper.findField(Channel.class, "f_83642_");

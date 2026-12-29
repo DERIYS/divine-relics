@@ -116,13 +116,13 @@ public class DRSounds {
     public static final RegistryObject<SoundEvent> MJOLNIR_THROWING =
             registerSoundEvent("mjolnir_throw");
     public static final RegistryObject<SoundEvent> MJOLNIR_IMPACT =
-            registerSoundEvent("mjolnir_ground_impact", 48);
+            registerSoundEvent("mjolnir_ground_impact", 250);
     public static final RegistryObject<SoundEvent> MJOLNIR_RETURN =
             registerSoundEvent("mjolnir_return");
     public static final RegistryObject<SoundEvent> MJOLNIR_PIERCE =
             registerSoundEvent("mjolnir_pierce");
     public static final RegistryObject<SoundEvent> MJOLNIR_THUNDER =
-            registerSoundEvent("mjolnir_thunder");
+            registerSoundEvent("mjolnir_thunder", 250);
 
     public static final RegistryObject<SoundEvent> GUARDIAN_SHIELD_OPEN =
             registerSoundEvent("guardian_shield_open");
@@ -130,7 +130,7 @@ public class DRSounds {
             registerSoundEvent("guardian_shield_parry");
 
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_IMPACT =
-            registerSoundEvent("leviathan_ground_impact", 32);
+            registerSoundEvent("leviathan_ground_impact", 250);
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_PIERCE =
             registerSoundEvent("leviathan_pierce");
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_RETURN =

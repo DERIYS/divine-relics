@@ -575,7 +575,7 @@ public class ThrownMjolnir extends ReturningWeapon {
      */
     private void mjolnirHit(LivingEntity owner, Level level, BlockPos blockPos, @Nullable Entity directTarget, Vec3 impact) {
         if (!(owner instanceof ThorEntity)) {
-            level.playSound(null, impact.x, impact.y, impact.z, RelicSound.MJOLNIR_BOLTS.get(), SoundSource.PLAYERS, 3.0F, 1.0F);
+            level.playSound(null, impact.x, impact.y, impact.z, RelicSound.MJOLNIR_BOLTS.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
         // A living target gets its bolt from the area strike below, like everything around it, not a second one here.
         boolean struckAlready = false;

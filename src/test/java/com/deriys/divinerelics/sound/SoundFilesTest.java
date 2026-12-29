@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.sound;
 
 import com.deriys.divinerelics.entities.client.sound.Recordings;
+import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -126,6 +127,17 @@ class SoundFilesTest {
                 }
             }
         }
+    }
+
+    /** SO-11: they turn round after 100 blocks, and there at least 60 percent of their loudness is left. */
+    @Test
+    void hammerAndAxeAreHeardOverTheirWholeWay() throws Exception {
+        JsonObject sounds = read("sounds.json");
+        for (String event : List.of("mjolnir_fly_loop", "mjolnir_back_loop", "mjolnir_back_end", "mjolnir_hit_wall", "mjolnir_ground_impact", "leviathan_fly_loop", "leviathan_back_loop",
+                "leviathan_back_end", "leviathan_hit_enemy", "leviathan_ground_impact")) {
+            assertTrue(1.0D - ReturningWeapon.FARTHEST / reach(sounds, event) >= 0.6D, event + " is only heard " + reach(sounds, event) + " blocks away");
+        }
+        assertTrue(1.0D - ReturningWeapon.FARTHEST / (5.0D * reach(sounds, "mjolnir_thunder")) >= 0.6D, "it is sent with the volume 5");
     }
 
     @Test
