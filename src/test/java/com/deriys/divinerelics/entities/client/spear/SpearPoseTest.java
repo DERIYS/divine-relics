@@ -256,6 +256,23 @@ class SpearPoseTest {
         }
     }
 
+    /** The spear stays at the side where it is held: it used to come to the middle of the picture for the blow. */
+    @Test
+    void theBlowGoesStraightDown() {
+        double beside = restInOwnView().place().x;
+        for (double time = 0.0D; time <= SpearMove.GROUND_STRIKE.length; time += PART) {
+            WeaponGrip own = inOwnView(SpearMove.GROUND_STRIKE, time);
+            assertEquals(beside, own.place().x, 0.02D, "the spear moves aside in the own view at " + time);
+            assertEquals(0.0D, own.way().x, 0.02D, "it leans aside in the own view at " + time);
+            for (HumanoidArm arm : HumanoidArm.values()) {
+                for (Doing doing : Doing.values()) {
+                    double held = SpearPose.gameGrip(asInTheGame(doing, arm), arm, IN_HAND.get(arm)).place().x;
+                    assertEquals(held, moment(doing, arm, 0.0D, SpearMove.GROUND_STRIKE, time).spear().place().x, 0.04D, doing + ": the spear moves aside at " + time);
+                }
+            }
+        }
+    }
+
     /** The game's own swing, tick by tick, as in LivingEntity. */
     private static final class Swing {
         private boolean isOn;
