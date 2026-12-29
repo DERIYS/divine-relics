@@ -16,9 +16,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The music of every mini boss, and one sound for every move, heard from the beginning of the move. The moves last as long as in the original games. A recording of one is called
+ * The music of every boss, and one sound for every move, heard from the beginning of the move. The moves last as long as in the original games. A recording of one is called
  * {@code <boss>_<move>.ogg}; until it lies in the folder, Minecraft's own sounds stand in for it. Besides, there is what happens to the bosses, and to what they throw or send off: nobody
- * knows beforehand when that lands. {@link com.deriys.divinerelics.sound.RelicSound} explains how those recordings are called.
+ * knows beforehand when that lands. What the great bosses shout is not in the recordings of their attacks, see {@link com.deriys.divinerelics.boss.BossVoice}.
+ * {@link com.deriys.divinerelics.sound.RelicSound} explains how those recordings are called.
  */
 public final class BossSounds {
     /** Whoever loses so much health at once cries out louder. */
@@ -38,9 +39,9 @@ public final class BossSounds {
         register("traveller", "idle_loop", "step", "hurt_heavy");
         register("frost_ancient", "idle_loop", "step", "hurt_stone", "core_loop", "missile_launch", "missile_loop", "missile_hit", "missile_wall", "missile_back", "missile_core");
         register("dreki", "idle_loop", "step", "spark_launch", "spark_loop", "spark_pass", "spark_hit", "spark_ground", "net_loop", "net_sting", "net_end");
-        register("sigrun", "fight_music", "fight_ending", "hurt", "hurt_heavy", "step", "intro", "wing_combo", "wing_spear", "lunge", "plunge", "plunge_thrice", "swoop", "feathers", "pillars", "ice", "hammer", "flash", "scythe", "guard", "dodge", "fury", "stagger", "death");
+        register("sigrun", "fight_music", "fight_ending", "hurt", "hurt_heavy", "step", "intro", "wing_combo", "wing_spear", "lunge", "plunge", "plunge_thrice", "swoop", "feathers", "pillars", "ice", "hammer", "flash", "scythe", "guard", "dodge", "fury", "stagger", "death", "hurt_wings", "idle_loop", "idle_fury_loop", "hover_loop", "burning_loop", "shout", "shout_long", "laugh", "cry_valhalla");
         register("hrolf", "fight_music", "fight_ending", "hurt", "hurt_heavy", "step", "intro", "smoke_fall", "leap_fist", "sword_leap", "leap_back", "maul_spin", "poison_slam", "mace_clap", "storm", "fire_orbs", "bifrost", "wrath", "stagger", "death",
-                "grave_wake", "grave_burst", "fire_launch", "fire_hit");
+                "grave_wake", "grave_burst", "fire_launch", "fire_loop", "fire_pass", "fire_hit", "pool_loop", "storm_long", "idle_loop", "idle_late_loop", "shout", "shout_long", "groan", "cry_kneel", "cry_bow", "cry_bifrost");
     }
 
     private static void register(String boss, String... moves) {
@@ -66,9 +67,9 @@ public final class BossSounds {
         return lost >= HEAVY;
     }
 
-    /** A move is broken off: nothing of it may be heard any more. */
-    static void silence(MiniBoss boss, BossMove move) {
-        SoundEvent sound = of(boss.getBossName(), move.getName());
+    /** Whoever hears it now does not hear it any more. */
+    static void silence(MiniBoss boss, String recording) {
+        SoundEvent sound = of(boss.getBossName(), recording);
         if (sound != null && boss.level instanceof ServerLevel level) {
             level.getChunkSource().broadcast(boss, new ClientboundStopSoundPacket(sound.getLocation(), boss.getSoundSource()));
         }

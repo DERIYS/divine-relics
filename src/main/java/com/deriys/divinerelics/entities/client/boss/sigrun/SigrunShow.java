@@ -216,6 +216,15 @@ class SigrunShow extends GreatBossShow<Sigrun> {
         }
     }
 
+    @Override
+    protected String loop() {
+        if (this.boss.isFlying() && this.boss.getMove() == null && this.boss.isAlive()) {
+            return "hover_loop";
+        }
+        String loop = super.loop();
+        return loop != null && this.boss.getPhase() > 0 ? "idle_fury_loop" : loop;
+    }
+
     /** From her second phase on the edges of her long blades lose embers. */
     void burns() {
         for (String side : SIDES) {

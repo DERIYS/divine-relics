@@ -233,7 +233,7 @@ public abstract class BossShow<T extends MiniBoss> {
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
         int last = move.getName().equals(BossMove.DEATH) ? this.boss.getDeathTime() : move.getDuration();
-        SoundEvent whole = this.sound(move.getName());
+        SoundEvent whole = this.sound(this.boss.getRecording(move));
         boolean isRecorded = whole != null && Recordings.has(whole);
         while (this.shownTick < Math.min(tick, last)) {
             this.shownTick++;

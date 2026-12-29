@@ -254,13 +254,23 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         throw new IllegalArgumentException(this.getBossName() + " has no move " + name);
     }
 
+    /** What the recording of a move is called, from its beginning to its end. */
+    public String getRecording(BossMove move) {
+        return move.getName();
+    }
+
+    /** A move is broken off: nothing of it may be heard any more. */
+    protected void silence(BossMove move) {
+        BossSounds.silence(this, this.getRecording(move));
+    }
+
     /** Begins a move, whatever it was doing. It plays out by itself, also when its target is gone by then. */
     public final void begin(BossMove move, @Nullable LivingEntity target) {
         int place = this.getMoves().indexOf(move);
         BossMove before = this.getMove();
         // Whatever could be followed by the next one plays out, also under the next one.
         if (before != null && (move.getName().equals(BossMove.STAGGER) || move.getName().equals(BossMove.DEATH) || this.progress.getTick() < before.getFreeFrom())) {
-            BossSounds.silence(this, before);
+            this.silence(before);
         }
         this.streak.begins(move);
         this.balance.forget();
@@ -273,7 +283,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.0D, 1.0D, 0.0D));
         }
         this.updateControlFlags();
-        SoundEvent sound = BossSounds.of(this.getBossName(), move.getName());
+        SoundEvent sound = BossSounds.of(this.getBossName(), this.getRecording(move));
         if (sound != null) {
             this.playSound(sound, FAR_SOUND, 1.0F);
         }
@@ -345,7 +355,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             if (other != null) {
                 this.skipTo(other);
                 if (other > tick) { // sooner than the recording of the whole stagger ends
-                    BossSounds.silence(this, move);
+                    this.silence(move);
                 }
             }
         }

@@ -8,10 +8,12 @@ import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -55,6 +57,15 @@ public final class Recordings {
         }
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(event, source, (float) volume, pitch(), SoundInstance.createUnseededRandom(), place.x, place.y, place.z));
         return true;
+    }
+
+    /** Plays the loop made for this event at a place, for so many ticks at most. */
+    public static void playFor(SoundEvent event, SoundSource source, Vec3 place, int ticks, BooleanSupplier lasts) {
+        if (has(event)) {
+            Level level = Minecraft.getInstance().level;
+            long end = level.getGameTime() + ticks;
+            Minecraft.getInstance().getSoundManager().play(HeldSound.loop(event, source, () -> level.getGameTime() < end && lasts.getAsBoolean()).at(() -> place));
+        }
     }
 
     /** The same for something that moves: the recording goes along with it, to its end. */

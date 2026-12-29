@@ -51,7 +51,7 @@ public class HrolfTests {
     }
 
     /** He has his wrath behind him. */
-    private static Hrolf late(Arena arena, double x, double z) {
+    static Hrolf late(Arena arena, double x, double z) {
         Hrolf hrolf = hrolf(arena, x, z);
         CompoundTag tag = hrolf.saveWithoutId(new CompoundTag());
         tag.putInt("Phase", Hrolf.LATE);

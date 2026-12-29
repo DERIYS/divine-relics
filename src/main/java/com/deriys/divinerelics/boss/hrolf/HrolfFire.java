@@ -3,6 +3,7 @@ package com.deriys.divinerelics.boss.hrolf;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.boss.hrolf.HrolfFireView;
+import com.deriys.divinerelics.entities.client.sound.ShotSounds;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -86,7 +87,10 @@ public class HrolfFire extends Projectile {
             this.discard();
         }
         if (this.level.isClientSide) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HrolfFireView.tick(this));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                HrolfFireView.tick(this);
+                ShotSounds.tick(this);
+            });
         }
     }
 

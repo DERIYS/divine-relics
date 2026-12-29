@@ -24,6 +24,7 @@ import org.jetbrains.annotations.NotNull;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -66,6 +67,7 @@ public abstract class GreatBoss extends MiniBoss {
     private BossFlight flight;
     /** Server: whom each blow of the current move has struck already. */
     private final Map<Integer, Set<UUID>> struck = new HashMap<>();
+    private final BossVoice voice = new BossVoice(this, this.getShouts());
 
     protected GreatBoss(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -80,6 +82,22 @@ public abstract class GreatBoss extends MiniBoss {
 
     protected final void setPhase(int phase) {
         this.entityData.set(PHASE, (byte) phase);
+    }
+
+    // ---------------------------------------------------------------- shouting
+
+    /** When it shouts, and what. The same list for every one of its kind. */
+    protected abstract List<BossVoice.Moment> getShouts();
+
+    @Override
+    protected void during(BossMove move, int tick) {
+        this.voice.during(move, tick);
+    }
+
+    @Override
+    protected void silence(BossMove move) {
+        super.silence(move);
+        this.voice.breakOff();
     }
 
     // ---------------------------------------------------------------- turning
