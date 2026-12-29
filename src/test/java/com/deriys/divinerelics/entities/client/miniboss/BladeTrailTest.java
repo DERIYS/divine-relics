@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.miniboss;
 
-import com.deriys.divinerelics.entities.client.miniboss.BossShow.Seen;
+import com.deriys.divinerelics.entities.client.render.WatchedPlaces;
+import com.deriys.divinerelics.entities.client.render.WatchedPlaces.Seen;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class BladeTrailTest {
     private static double farthestFromCircle(Seen older, Seen newer) {
         double farthest = 0.0D;
         for (double tick = 0.5D; tick <= 1.0D; tick += 0.05D) {
-            farthest = Math.max(farthest, Math.abs(BossShow.curve(older, seen(1), seen(2), newer, tick).horizontalDistance() - RADIUS));
+            farthest = Math.max(farthest, Math.abs(WatchedPlaces.curve(older, seen(1), seen(2), newer, tick).horizontalDistance() - RADIUS));
         }
         return farthest;
     }
@@ -35,12 +36,12 @@ class BladeTrailTest {
 
     @Test
     void itGoesThroughEveryPlaceTheBladeWasSeenAt() {
-        assertEquals(0.0D, BossShow.curve(seen(0), seen(1), seen(2), seen(3), 0.5D).distanceTo(seen(1).place()), 1.0E-9D);
-        assertEquals(0.0D, BossShow.curve(seen(0), seen(1), seen(2), null, 1.0D).distanceTo(seen(2).place()), 1.0E-9D);
+        assertEquals(0.0D, WatchedPlaces.curve(seen(0), seen(1), seen(2), seen(3), 0.5D).distanceTo(seen(1).place()), 1.0E-9D);
+        assertEquals(0.0D, WatchedPlaces.curve(seen(0), seen(1), seen(2), null, 1.0D).distanceTo(seen(2).place()), 1.0E-9D);
     }
 
     @Test
     void withOnlyTwoPlacesItIsAStraightLine() {
-        assertEquals(0.0D, BossShow.curve(null, seen(1), seen(2), null, 0.75D).distanceTo(seen(1).place().lerp(seen(2).place(), 0.5D)), 1.0E-9D);
+        assertEquals(0.0D, WatchedPlaces.curve(null, seen(1), seen(2), null, 0.75D).distanceTo(seen(1).place().lerp(seen(2).place(), 0.5D)), 1.0E-9D);
     }
 }
