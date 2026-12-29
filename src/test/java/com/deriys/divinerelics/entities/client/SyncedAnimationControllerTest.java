@@ -115,6 +115,27 @@ class SyncedAnimationControllerTest {
         }
     }
 
+    /** With 20 pictures a second an attack must be as far as with 240, or the blow lands before one sees it. */
+    @ParameterizedTest
+    @EnumSource(Fight.class)
+    void attacksAreNotBehindOnASlowComputer(Fight fight) throws Exception {
+        List<Frame> slow = play(fight, false, 20);
+        List<Frame> quick = play(fight, false, 240);
+        int compared = 0;
+        for (double start : new double[]{FIRST_ATTACK, SECOND_ATTACK}) {
+            for (Frame frame : slow) {
+                double elapsed = frame.tick - start;
+                if (elapsed >= 2.0D && elapsed <= fight.attackTicks - 1.0D) {
+                    Frame same = quick.stream().filter(other -> Math.abs(other.tick - frame.tick) < 1.0E-6D).findFirst().orElseThrow();
+                    float off = biggestDifference(frame, same);
+                    assertTrue(off < 0.5F, off + " degrees off " + elapsed + " ticks into the attack");
+                    compared++;
+                }
+            }
+        }
+        assertTrue(compared > 20, "only " + compared + " pictures were compared");
+    }
+
     @ParameterizedTest
     @EnumSource(Fight.class)
     void walkingEndsUpExactlyAsAnimated(Fight fight) throws Exception {
