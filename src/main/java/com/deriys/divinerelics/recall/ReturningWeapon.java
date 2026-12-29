@@ -183,8 +183,13 @@ public abstract class ReturningWeapon extends AbstractArrow {
             ReturnFlight.hitEntities(this, owner, from, to, this.returnHitEntityIds, this::canHitEntity, this::onHitEntity);
         }
         if (this.ticksOnTheWayBack++ == 0) {
-            this.playSound(this.returningSound(), this.returningVolume(), 1.0F);
+            this.onSetOff();
         }
+    }
+
+    /** It has just begun to fly back: what one hears of that. */
+    protected void onSetOff() {
+        this.playSound(this.returningSound(), this.returningVolume(), 1.0F);
     }
 
     /** After the movement of a tick. Returns whether the weapon has reached its owner; then it is gone, or falls to their feet. */
