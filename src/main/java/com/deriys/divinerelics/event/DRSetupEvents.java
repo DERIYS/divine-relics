@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.event;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.boss.hrolf.Hrolf;
+import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.capabilities.DRCapabilities;
 import com.deriys.divinerelics.entities.entity.BrokEntity;
 import com.deriys.divinerelics.entities.entity.DraugrEntity;
@@ -36,6 +38,8 @@ public class DRSetupEvents {
         event.put(DREntityTypes.TRAVELLER.get(), Traveller.createAttributes().build());
         event.put(DREntityTypes.FROST_ANCIENT.get(), FrostAncient.createAttributes().build());
         event.put(DREntityTypes.DREKI.get(), Dreki.createAttributes().build());
+        event.put(DREntityTypes.SIGRUN.get(), Sigrun.createAttributes().build());
+        event.put(DREntityTypes.HROLF.get(), Hrolf.createAttributes().build());
     }
 
     @SubscribeEvent

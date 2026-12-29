@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.init;
 
+import com.deriys.divinerelics.boss.hrolf.Hrolf;
+import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.*;
@@ -140,6 +142,22 @@ public class DREntityTypes {
                             .clientTrackingRange(8)
                             .updateInterval(20)
                             .build(new ResourceLocation(DivineRelics.MODID, "dreki_spark").toString()));
+
+    public static final RegistryObject<EntityType<Sigrun>> SIGRUN =
+            ENTITY_TYPES.register("sigrun",
+                    () -> EntityType.Builder.of(Sigrun::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(0.9F, 2.6F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "sigrun").toString()));
+
+    public static final RegistryObject<EntityType<Hrolf>> HROLF =
+            ENTITY_TYPES.register("hrolf",
+                    () -> EntityType.Builder.of(Hrolf::new, MobCategory.MONSTER)
+                            .fireImmune()
+                            .sized(1.0F, 3.0F)
+                            .clientTrackingRange(10)
+                            .build(new ResourceLocation(DivineRelics.MODID, "hrolf").toString()));
 
     /** Lightning called down by a relic or by Thor. */
     public static final RegistryObject<EntityType<LightningBolt>> RELIC_LIGHTNING =

@@ -132,6 +132,12 @@ public class DRItems {
     public static final RegistryObject<Item> DREKI_SPAWN_EGG = ITEMS.register("dreki_spawn_egg",
             () -> new ForgeSpawnEggItem(DREntityTypes.DREKI, 0x3B3547, 0xB5402E, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
 
+    public static final RegistryObject<Item> SIGRUN_SPAWN_EGG = ITEMS.register("sigrun_spawn_egg",
+            () -> new ForgeSpawnEggItem(DREntityTypes.SIGRUN, 0xD9B45A, 0xFFF1C2, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+
+    public static final RegistryObject<Item> HROLF_SPAWN_EGG = ITEMS.register("hrolf_spawn_egg",
+            () -> new ForgeSpawnEggItem(DREntityTypes.HROLF, 0x5A1F1C, 0x35D07F, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
+
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
     }

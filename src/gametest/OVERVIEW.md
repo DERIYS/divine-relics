@@ -25,6 +25,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 6 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -553,6 +554,17 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiSwims_andDives` | It swims about as fast as it runs, and follows its enemy under water. | DK-12 |
 | ✔ | `dreki_isFrozenByAThrownAxe` | A thrown Leviathan Axe freezes it, wherever it hits. | LA-3, DK-2 |
 | ✔ | `dreki_doesItsStreaks` | Its streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | DK-14, MB-16 |
+
+## Great bosses
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `greatBossFlight_endsAtItsEnemy` | A flying attack ends right before its enemy, however far away they stand, higher or lower as well, and always in the same time. | GB-1 |
+| ✔ | `greatBossFlight_followsUntilTheLastMoment` | Until right before the blow it follows whoever walks. A step aside in the last moment gets one out of its way. | GB-1, GB-2 |
+| ✔ | `greatBossFlight_isInStepOnAScreen` | On the screen of a player it is where the server has it, also while it still follows its enemy, and above all when it strikes. | GB-1, MB-13 |
+| ✔ | `greatBossMark_staysWhereTheBlowFalls` | A place that is marked follows the enemy at first and then stays. The blow falls there, and nowhere else, however fast they run. | GB-3 |
+| ✔ | `greatBoss_turnsBeforeEveryBlow` | Before every single blow of a series it turns again towards where its enemy is by then. | GB-2 |
+| ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
 
 ## Thor: his defeat
 

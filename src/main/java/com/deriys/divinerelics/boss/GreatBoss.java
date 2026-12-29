@@ -1,0 +1,258 @@
+package com.deriys.divinerelics.boss;
+
+import com.deriys.divinerelics.init.DREntityData;
+import com.deriys.divinerelics.miniboss.BossFlight;
+import com.deriys.divinerelics.miniboss.BossMark;
+import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.MiniBoss;
+import com.deriys.divinerelics.blades.Curves;
+import com.deriys.divinerelics.util.GroundSurface;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+/**
+ * A boss on the level of Thor. It fights like a {@link MiniBoss}, and besides that it flies to where its enemy really is, turns towards them again before every single blow, marks the places it
+ * will hit, and becomes another one when it is badly hurt.
+ */
+public abstract class GreatBoss extends MiniBoss {
+    /** At most so many degrees it turns in a tick: 540 in a second. Whoever gets behind it faster than that has earned it. */
+    private static final float FASTEST_TURN = 27.0F;
+    /** At most so many blocks it flies in a tick over the ground: 28 in a second. */
+    private static final double FASTEST_FLIGHT = 1.4D;
+    /** It counts on its enemy to walk on, but not farther than that. */
+    private static final double EXPECTS = 2.0D;
+    /** It flies to somebody who stands so much higher or lower. */
+    private static final double CLIMBS = 3.0D;
+    private static final double SINKS = 6.0D;
+    /** From this height on it is in the air. */
+    private static final double ALOFT = 0.01D;
+
+    /** Where its flight began, and then which way, how far and how high it goes. */
+    private static final EntityDataAccessor<Vec3> TAKE_OFF = SynchedEntityData.defineId(GreatBoss.class, DREntityData.PLACE);
+    private static final EntityDataAccessor<Vec3> COURSE = SynchedEntityData.defineId(GreatBoss.class, DREntityData.PLACE);
+    /** To which flight of which move these two belong. */
+    private static final EntityDataAccessor<Integer> FLIGHT = SynchedEntityData.defineId(GreatBoss.class, EntityDataSerializers.INT);
+    /** The place on the ground that the next blow will hit. */
+    private static final EntityDataAccessor<Vec3> MARK = SynchedEntityData.defineId(GreatBoss.class, DREntityData.PLACE);
+    private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(GreatBoss.class, EntityDataSerializers.BYTE);
+
+    private final EnemyMotion enemyMotion = new EnemyMotion();
+    /** Server: whom each blow of the current move has struck already. */
+    private final Map<Integer, Set<UUID>> struck = new HashMap<>();
+
+    protected GreatBoss(EntityType<? extends Monster> type, Level level) {
+        super(type, level);
+    }
+
+    // ---------------------------------------------------------------- phases
+
+    /** 0 at first, and one more each time it has become another one. */
+    public final int getPhase() {
+        return this.entityData.get(PHASE);
+    }
+
+    protected final void setPhase(int phase) {
+        this.entityData.set(PHASE, (byte) phase);
+    }
+
+    // ---------------------------------------------------------------- turning
+
+    @Override
+    protected void aim(BossMove move, int tick, @Nullable LivingEntity target) {
+        this.mark(move, tick, target);
+        if (target == null) {
+            return;
+        }
+        for (int[] turn : move.getTurns()) {
+            this.turnSoftly(target.position(), turn[0], turn[1], tick);
+        }
+        for (BossFlight flight : move.getFlights()) {
+            Vec3 goal = this.isMarked(move, flight) ? this.getMark() : target.position();
+            this.turnSoftly(goal, flight.looks(), flight.turnedAt(), tick);
+        }
+        this.hasImpulse |= move.isCarried(); // see MiniBoss
+    }
+
+    /** It turns so that it faces the place at {@code to}: softly at both ends, whatever is still missing. */
+    private void turnSoftly(Vec3 place, int from, int to, int tick) {
+        if (tick < from || tick >= to) {
+            return;
+        }
+        double before = Curves.smooth((double) (tick - from) / (to - from));
+        double after = Curves.smooth((double) (tick + 1 - from) / (to - from));
+        Vec3 way = place.subtract(this.position());
+        double missing = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - this.getYRot()));
+        this.turnTo(place, (float) Math.min(FASTEST_TURN, missing * (after - before) / (1.0D - before)));
+    }
+
+    // ---------------------------------------------------------------- marked places
+
+    /** The place that the next blow will hit, or that the last one has hit. */
+    public final Vec3 getMark() {
+        return this.entityData.get(MARK);
+    }
+
+    private void mark(BossMove move, int tick, @Nullable LivingEntity target) {
+        for (BossMark mark : move.getMarks()) {
+            if (tick == mark.shown() || tick > mark.shown() && tick <= mark.locked()) {
+                Vec3 place = target == null ? tick == mark.shown() ? this.position() : this.getMark() : target.position();
+                double ground = GroundSurface.nearest(this.level, place.x, place.z, place.y, 1, 4);
+                this.entityData.set(MARK, new Vec3(place.x, Double.isInfinite(ground) ? place.y : ground, place.z));
+            }
+        }
+    }
+
+    /** Whether a flight ends at a marked place instead of at the enemy: then nobody has to fear that it follows them out of it. */
+    private boolean isMarked(BossMove move, BossFlight flight) {
+        return move.getMarks().stream().anyMatch(mark -> mark.blow() == flight.to());
+    }
+
+    // ---------------------------------------------------------------- flying
+
+    /** Which flight this is, so that a client never goes on with an old one. */
+    private int nameOf(BossMove move, BossFlight flight) {
+        return this.getMoveStart() * 8 + move.getFlights().indexOf(flight);
+    }
+
+    @Override
+    protected Vec3 step(BossMove move, int from, int to) {
+        BossFlight flight = move.flightAt(from);
+        if (flight == null) {
+            return this.forward().scale(move.ahead(to) - move.ahead(from)).add(0.0D, move.up(to) - move.up(from), 0.0D);
+        }
+        if (!this.level.isClientSide) {
+            this.setCourse(move, flight, from);
+        } else if (this.entityData.get(FLIGHT) != this.nameOf(move, flight)) {
+            return Vec3.ZERO; // it has not heard yet where this one goes
+        }
+        Vec3 course = this.entityData.get(COURSE);
+        Vec3 way = new Approach(this.entityData.get(TAKE_OFF), course.x, course.y, course.z).at(move, flight, to).subtract(this.position());
+        double far = way.horizontalDistance();
+        double most = FASTEST_FLIGHT * 1.2D * (to - from); // behind a corner it was stopped at it does not catch up in one leap
+        return far > most ? new Vec3(way.x * most / far, way.y, way.z * most / far) : way;
+    }
+
+    /** Server: where this flight goes, as long as it may still change its mind. */
+    private void setCourse(BossMove move, BossFlight flight, int tick) {
+        int name = this.nameOf(move, flight);
+        boolean begins = this.entityData.get(FLIGHT) != name;
+        if (!begins && tick >= flight.lock()) {
+            return;
+        }
+        if (begins) {
+            this.entityData.set(TAKE_OFF, this.position());
+            this.entityData.set(FLIGHT, name);
+        }
+        Vec3 from = this.entityData.get(TAKE_OFF);
+        LivingEntity target = this.getMoveTarget();
+        Vec3 goal = this.isMarked(move, flight) ? this.getMark() : target == null ? null : this.enemyMotion.placeIn(target, flight.to() - tick, EXPECTS);
+        double most = FASTEST_FLIGHT * (flight.to() - flight.from());
+        if (goal == null) {
+            this.entityData.set(COURSE, new Vec3(this.getYRot(), Math.min(most, move.ahead(flight.to()) - move.ahead(flight.from())), 0.0D));
+            return;
+        }
+        Vec3 way = goal.subtract(from);
+        double ground = GroundSurface.nearest(this.level, goal.x, goal.z, goal.y, 1, 4);
+        double rise = Mth.clamp((Double.isInfinite(ground) ? goal.y : ground) - (from.y - move.up(flight.from())), -SINKS, CLIMBS);
+        this.entityData.set(COURSE, new Vec3(Math.toDegrees(Math.atan2(-way.x, way.z)), Math.min(most, way.horizontalDistance() - flight.stop()), rise));
+    }
+
+    /** Whether its animation has it in the air now. Nothing pulls it down then. */
+    public final boolean isAloft() {
+        BossMove move = this.getMove();
+        if (move == null) {
+            return false;
+        }
+        int tick = this.level.isClientSide ? (int) this.getMoveTick(0.0F) : Math.max(0, this.getMoveTick());
+        return move.up(tick) > ALOFT || move.up(tick + 1) > ALOFT;
+    }
+
+    @Override
+    public boolean isNoGravity() {
+        return super.isNoGravity() || this.isAloft();
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, @NotNull DamageSource source) {
+        return false;
+    }
+
+    // ---------------------------------------------------------------- blows
+
+    @Override
+    protected void whenBegun(BossMove move) {
+        this.struck.clear();
+    }
+
+    /** For a blow that goes on for a while: everybody is struck by it once. */
+    protected final Predicate<LivingEntity> once(int blow) {
+        return victim -> this.struck.computeIfAbsent(blow, key -> new HashSet<>()).add(victim.getUUID());
+    }
+
+    // ---------------------------------------------------------------- being hurt
+
+    /** Whether nothing gets at it now: it is gone in smoke, or out of sight. */
+    protected boolean isOutOfReach() {
+        return false;
+    }
+
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        return (source.isBypassInvul() || !this.isOutOfReach()) && super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !this.isOutOfReach();
+    }
+
+    // ---------------------------------------------------------------- the rest
+
+    @Override
+    public void tick() {
+        if (!this.level.isClientSide) {
+            this.enemyMotion.watch(this.getMoveTarget() == null ? this.getTarget() : this.getMoveTarget());
+        }
+        super.tick();
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(TAKE_OFF, Vec3.ZERO);
+        this.entityData.define(COURSE, Vec3.ZERO);
+        this.entityData.define(FLIGHT, -1);
+        this.entityData.define(MARK, Vec3.ZERO);
+        this.entityData.define(PHASE, (byte) 0);
+    }
+
+    @Override
+    public void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Phase", this.getPhase());
+    }
+
+    @Override
+    public void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.setPhase(tag.getInt("Phase"));
+    }
+}

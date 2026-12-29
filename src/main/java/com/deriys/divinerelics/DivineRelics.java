@@ -1,5 +1,7 @@
 package com.deriys.divinerelics;
 
+import com.deriys.divinerelics.entities.client.boss.hrolf.HrolfRenderer;
+import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunRenderer;
 import com.deriys.divinerelics.entities.client.miniboss.dreki.DrekiRenderer;
 import com.deriys.divinerelics.entities.client.miniboss.frostancient.FrostAncientRenderer;
 import com.deriys.divinerelics.entities.client.miniboss.hateful.HatefulRenderer;
@@ -54,6 +56,7 @@ public class DivineRelics
         DRSounds.register(modEventBus);
         DREffects.register(modEventBus);
         DREntityTypes.register(modEventBus);
+        DREntityData.register(modEventBus);
         DRParticles.register(modEventBus);
         DRConfiguredFeatures.register(modEventBus);
         DRPlacedFeatures.register(modEventBus);
@@ -106,6 +109,8 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.ICE_MISSILE.get(), NoopRenderer::new); // see IceMissileView
                 EntityRenderers.register(DREntityTypes.DREKI.get(), DrekiRenderer::new);
                 EntityRenderers.register(DREntityTypes.DREKI_SPARK.get(), NoopRenderer::new);
+                EntityRenderers.register(DREntityTypes.SIGRUN.get(), SigrunRenderer::new);
+                EntityRenderers.register(DREntityTypes.HROLF.get(), HrolfRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
                 EntityRenderers.register(DREntityTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);

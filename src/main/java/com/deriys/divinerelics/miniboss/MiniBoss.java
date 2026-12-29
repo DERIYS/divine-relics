@@ -114,6 +114,15 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** One of its blows lands. */
     protected abstract void strike(BossMove move, int hit);
 
+    /** A move has begun. */
+    protected void whenBegun(BossMove move) {
+    }
+
+    /** It has lost so much health that something has to happen, see {@link #getStaggers}. */
+    protected void whenWeakened() {
+        this.stagger();
+    }
+
     /** Every tick of a move, before its blows. */
     protected void during(BossMove move, int tick) {
     }
@@ -255,6 +264,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (sound != null) {
             this.playSound(sound, FAR_SOUND, 1.0F);
         }
+        this.whenBegun(move);
     }
 
     /** Begins the first attack of a streak. The others follow by themselves, as long as they reach their enemy. */
@@ -309,22 +319,31 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (Math.abs(start - this.getMoveStart()) > 2) { // it stood still for a while, too far away from every player to be simulated
             this.entityData.set(MOVE_START, start);
         }
-        LivingEntity target = this.progress.getTarget();
-        if (target != null && move.aimsAt(tick)) {
-            this.turnTo(target.position(), move.getTurnSpeed());
-            this.hasImpulse |= move.isCarried(); // the clients carry it themselves, so they have to know at once which way it faces, and not only every third tick
-        }
+        this.aim(move, tick, this.progress.getTarget());
         if (move.isCarried()) {
             this.entityData.set(STRIDE, (float) this.stride(move));
-            double step = (move.ahead(tick + 1) - move.ahead(tick)) * this.entityData.get(STRIDE);
-            if (step != 0.0D) {
-                this.move(MoverType.SELF, this.forward().scale(step));
+            Vec3 step = this.step(move, tick, tick + 1);
+            if (step.lengthSqr() > 0.0D) {
+                this.move(MoverType.SELF, step);
             }
         }
         this.during(move, tick);
         if (this.getMove() == move && this.progress.tick(this, move::hitsAt, move.getDuration(), () -> this.strike(move, move.hitNumber(this.progress.getTick())))) {
             this.end(move);
         }
+    }
+
+    /** Every tick of a move, before it goes anywhere: it turns towards its enemy. */
+    protected void aim(BossMove move, int tick, @Nullable LivingEntity target) {
+        if (target != null && move.aimsAt(tick)) {
+            this.turnTo(target.position(), move.getTurnSpeed());
+            this.hasImpulse |= move.isCarried(); // the clients carry it themselves, so they have to know at once which way it faces, and not only every third tick
+        }
+    }
+
+    /** How the game carries it from one tick of a move to a later one. Server and clients both ask for it. */
+    protected Vec3 step(BossMove move, int from, int to) {
+        return this.forward().scale((move.ahead(to) - move.ahead(from)) * this.entityData.get(STRIDE));
     }
 
     private void end(BossMove move) {
@@ -370,10 +389,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.carriedMove = this.getMoveStart();
             this.carriedTo = tick;
         }
-        double step = move.ahead(tick + 1) - move.ahead(this.carriedTo);
-        if (step > 0.0D) {
+        Vec3 step = tick + 1 > this.carriedTo ? this.step(move, this.carriedTo, tick + 1) : Vec3.ZERO;
+        if (step.lengthSqr() > 0.0D) {
             // A little downwards too: only whoever stands on the ground climbs a step.
-            this.move(MoverType.SELF, this.forward().scale(step * this.entityData.get(STRIDE)).add(0.0D, -0.1D, 0.0D));
+            this.move(MoverType.SELF, this.isNoGravity() ? step : step.add(0.0D, -0.1D, 0.0D));
         }
         this.carriedTo = Math.max(this.carriedTo, tick + 1);
         this.trusts = LAST_WORD;
@@ -402,7 +421,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (this.level.isClientSide && this.trusts > 0) { // only turned by the server, and let down where there is no ground
             this.lerpX = this.getX();
             this.lerpZ = this.getZ();
-            this.lerpY = this.onGround ? this.getY() : this.lerpY;
+            this.lerpY = this.onGround || this.isNoGravity() ? this.getY() : this.lerpY;
         } else if (this.level.isClientSide && this.trusts == 0) { // now to the last place that the server has told
             Vec3 told = this.getPositionCodec().decode(0L, 0L, 0L);
             boolean turns = this.lerpSteps > 0;
@@ -471,7 +490,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         double[] staggersAt = this.getStaggers();
         if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
             this.staggers++;
-            this.stagger();
+            this.whenWeakened();
         }
         return hurt;
     }

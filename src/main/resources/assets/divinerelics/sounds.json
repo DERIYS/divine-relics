@@ -3498,5 +3498,499 @@
           "weight": 1000000
         }
       ]
+    },
+    "sigrun_hurt": {
+      "subtitle": "sounds.divinerelics.sigrun_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_hurt",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_hurt_heavy": {
+      "subtitle": "sounds.divinerelics.sigrun_hurt_heavy",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_hurt_heavy",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_step": {
+      "subtitle": "sounds.divinerelics.sigrun_step",
+      "sounds": [
+        {
+          "name": "minecraft:entity.iron_golem.step",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_step",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_intro": {
+      "subtitle": "sounds.divinerelics.sigrun_intro",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.growl",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_intro",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_wing_combo": {
+      "subtitle": "sounds.divinerelics.sigrun_wing_combo",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_wing_combo",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_wing_spear": {
+      "subtitle": "sounds.divinerelics.sigrun_wing_spear",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_wing_spear",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_lunge": {
+      "subtitle": "sounds.divinerelics.sigrun_lunge",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_lunge",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_plunge": {
+      "subtitle": "sounds.divinerelics.sigrun_plunge",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_plunge",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_plunge_thrice": {
+      "subtitle": "sounds.divinerelics.sigrun_plunge_thrice",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_plunge_thrice",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_swoop": {
+      "subtitle": "sounds.divinerelics.sigrun_swoop",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_swoop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_feathers": {
+      "subtitle": "sounds.divinerelics.sigrun_feathers",
+      "sounds": [
+        {
+          "name": "minecraft:entity.arrow.shoot",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_feathers",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_pillars": {
+      "subtitle": "sounds.divinerelics.sigrun_pillars",
+      "sounds": [
+        {
+          "name": "minecraft:entity.blaze.shoot",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_pillars",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_ice": {
+      "subtitle": "sounds.divinerelics.sigrun_ice",
+      "sounds": [
+        {
+          "name": "minecraft:entity.arrow.shoot",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_ice",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_hammer": {
+      "subtitle": "sounds.divinerelics.sigrun_hammer",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.activate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_hammer",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_flash": {
+      "subtitle": "sounds.divinerelics.sigrun_flash",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.activate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_flash",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_scythe": {
+      "subtitle": "sounds.divinerelics.sigrun_scythe",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_scythe",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_guard": {
+      "subtitle": "sounds.divinerelics.sigrun_guard",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_guard",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_dodge": {
+      "subtitle": "sounds.divinerelics.sigrun_dodge",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.flap",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_dodge",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_fury": {
+      "subtitle": "sounds.divinerelics.sigrun_fury",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither.spawn",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_fury",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_stagger": {
+      "subtitle": "sounds.divinerelics.sigrun_stagger",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.stunned",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_stagger",
+          "weight": 1000000
+        }
+      ]
+    },
+    "sigrun_death": {
+      "subtitle": "sounds.divinerelics.sigrun_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither.death",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:sigrun_death",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_hurt": {
+      "subtitle": "sounds.divinerelics.hrolf_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_hurt",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_hurt_heavy": {
+      "subtitle": "sounds.divinerelics.hrolf_hurt_heavy",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_hurt_heavy",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_step": {
+      "subtitle": "sounds.divinerelics.hrolf_step",
+      "sounds": [
+        {
+          "name": "minecraft:entity.iron_golem.step",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_step",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_intro": {
+      "subtitle": "sounds.divinerelics.hrolf_intro",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ender_dragon.growl",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_intro",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_smoke_fall": {
+      "subtitle": "sounds.divinerelics.hrolf_smoke_fall",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_smoke_fall",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_leap_fist": {
+      "subtitle": "sounds.divinerelics.hrolf_leap_fist",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_leap_fist",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_sword_leap": {
+      "subtitle": "sounds.divinerelics.hrolf_sword_leap",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_sword_leap",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_leap_back": {
+      "subtitle": "sounds.divinerelics.hrolf_leap_back",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_leap_back",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_maul_spin": {
+      "subtitle": "sounds.divinerelics.hrolf_maul_spin",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_maul_spin",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_poison_slam": {
+      "subtitle": "sounds.divinerelics.hrolf_poison_slam",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_poison_slam",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_mace_clap": {
+      "subtitle": "sounds.divinerelics.hrolf_mace_clap",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.attack.sweep",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_mace_clap",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_storm": {
+      "subtitle": "sounds.divinerelics.hrolf_storm",
+      "sounds": [
+        {
+          "name": "minecraft:entity.lightning_bolt.thunder",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_storm",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_fire_orbs": {
+      "subtitle": "sounds.divinerelics.hrolf_fire_orbs",
+      "sounds": [
+        {
+          "name": "minecraft:entity.blaze.shoot",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_fire_orbs",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_bifrost": {
+      "subtitle": "sounds.divinerelics.hrolf_bifrost",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.activate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_bifrost",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_wrath": {
+      "subtitle": "sounds.divinerelics.hrolf_wrath",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither.spawn",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_wrath",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_stagger": {
+      "subtitle": "sounds.divinerelics.hrolf_stagger",
+      "sounds": [
+        {
+          "name": "minecraft:entity.ravager.stunned",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_stagger",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_death": {
+      "subtitle": "sounds.divinerelics.hrolf_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither.death",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_death",
+          "weight": 1000000
+        }
+      ]
     }
   }

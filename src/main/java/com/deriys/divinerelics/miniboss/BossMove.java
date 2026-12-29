@@ -1,5 +1,8 @@
 package com.deriys.divinerelics.miniboss;
 
+import javax.annotation.Nullable;
+import java.util.List;
+
 /**
  * One movement of a mini boss that plays out from beginning to end: an attack, the introduction, a stagger or the death. The times are those of its
  * animation, which are those of the original games, so that its sounds fit. All times are written in seconds, as in the {@code attacks.json} of the
@@ -26,8 +29,13 @@ public final class BossMove {
     /** So many ticks before each of its blows it stops turning, or -1 if it only aims at the beginning. */
     private int settles = -1;
     private int freeFrom;
-    /** Ticks and blocks ahead of where it began, straight lines in between. */
+    /** Seconds, blocks ahead of where it began, and blocks up if there is a third number. Straight lines in between. */
     private double[][] way = {};
+    private List<BossFlight> flights = List.of();
+    /** From which tick to which it turns towards its enemy, softly. Only for bosses that fly. */
+    private int[][] turns = {};
+    private List<BossWarning> warnings = List.of();
+    private List<BossMark> marks = List.of();
 
     private BossMove(String name, double seconds) {
         this.name = name;
@@ -104,9 +112,40 @@ public final class BossMove {
         return this;
     }
 
-    /** How the game carries it ahead: pairs of seconds and blocks from where it began. */
+    /** How the game carries it: seconds, blocks ahead of where it began, and blocks up if it leaves the ground. */
     public BossMove way(double[]... keys) {
         this.way = keys;
+        return this;
+    }
+
+    /** In these parts of its way it goes right to its enemy. */
+    public BossMove flies(BossFlight... flights) {
+        this.flights = List.of(flights);
+        return this;
+    }
+
+    /** From when to when it turns towards where its enemy is now, once for every blow: pairs of seconds. */
+    public BossMove turns(double[]... seconds) {
+        this.turns = new int[seconds.length][];
+        for (int i = 0; i < seconds.length; i++) {
+            this.turns[i] = new int[]{ticks(seconds[i][0]), ticks(seconds[i][1])};
+        }
+        return this;
+    }
+
+    /** A ring at each of these seconds says what helps against the blow that follows. */
+    public BossMove warns(BossWarning.Kind kind, double... seconds) {
+        BossWarning[] rings = new BossWarning[seconds.length];
+        for (int i = 0; i < seconds.length; i++) {
+            rings[i] = new BossWarning(ticks(seconds[i]), kind);
+        }
+        this.warnings = List.of(rings);
+        return this;
+    }
+
+    /** The places on the ground that it hits, one after the other. */
+    public BossMove marks(BossMark... marks) {
+        this.marks = List.of(marks);
         return this;
     }
 
@@ -204,19 +243,55 @@ public final class BossMove {
         return this.isCarried() && tick + 1.0D > this.way[0][0] * 20.0D && tick < this.way[this.way.length - 1][0] * 20.0D;
     }
 
+    /** The flight that it is on at this tick. */
+    @Nullable
+    public BossFlight flightAt(int tick) {
+        for (BossFlight flight : this.flights) {
+            if (flight.isOn(tick)) {
+                return flight;
+            }
+        }
+        return null;
+    }
+
+    public List<BossFlight> getFlights() {
+        return this.flights;
+    }
+
+    public int[][] getTurns() {
+        return this.turns;
+    }
+
+    public List<BossWarning> getWarnings() {
+        return this.warnings;
+    }
+
+    public List<BossMark> getMarks() {
+        return this.marks;
+    }
+
     /** How many blocks ahead of its beginning it is at this tick. */
     public double ahead(double tick) {
-        if (this.way.length == 0) {
+        return this.along(tick, 1);
+    }
+
+    /** How many blocks above the ground it is at this tick. */
+    public double up(double tick) {
+        return this.along(tick, 2);
+    }
+
+    private double along(double tick, int side) {
+        if (this.way.length == 0 || this.way[0].length <= side) {
             return 0.0D;
         }
         double seconds = tick / 20.0D;
         for (int i = 1; i < this.way.length; i++) {
             if (seconds < this.way[i][0]) {
                 double part = Math.max(0.0D, seconds - this.way[i - 1][0]) / (this.way[i][0] - this.way[i - 1][0]);
-                return this.way[i - 1][1] + part * (this.way[i][1] - this.way[i - 1][1]);
+                return this.way[i - 1][side] + part * (this.way[i][side] - this.way[i - 1][side]);
             }
         }
-        return this.way[this.way.length - 1][1];
+        return this.way[this.way.length - 1][side];
     }
 
     @Override

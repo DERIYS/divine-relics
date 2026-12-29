@@ -320,6 +320,15 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **DK-13** Before it breaks out of the ground, only the furrow of its crest gives away where it is: it has no shadow then and cannot be aimed at. *(Decision)*
 - **DK-14** Its streaks, which wait when its first storm is due: the side bite and the big bite; the tail, and the leap after whom it has thrown; the ball of lightning, and the leap right behind it. Charged also the side bite, the tail and the ball of lightning after whom that has thrown. *(Decision)*
 
+## Great bosses (GB)
+
+What Sigrun and King Hrolf have in common, on top of what they share with the mini bosses (MB-2 to MB-7, MB-9 to MB-13, MB-16, MB-17, MB-20, MB-21). What only one of them does stands in a section of its own below.
+
+- **GB-1** An attack that carries it to its enemy ends right there, however far away they stand, also higher or lower, and always in the same time. It is where its animation has it, on every screen. *(Decision: "make sure for all attacks when the boss flies to its target first it actually flies to it and not just some determined distance further")*
+- **GB-2** Before every single blow of a series it turns again towards where its enemy is by then, softly, and at most 540 degrees a second. Right before the blow it does not change its way any more: a late step aside gets one out of it. *(Decision: "make sure the whirl is aware of the player's current position")*
+- **GB-3** A ring that spreads from its chest announces every blow that a held-up shield does not stop, 0.85 seconds before: red, get away; yellow, parry it; blue, break it off yourself. A place on the ground that will be hit is marked with a red ring. It follows the enemy at first and then stays, and whoever sprints gets out of it. *(Decision: "make the red and yellow attack announcements a bit earlier so that the player has a chance to dodge or parry")*
+- **GB-4** A blow strikes whoever the weapon goes through, when it goes through them, also when it covers several blocks in a tick. Everybody is struck once. *(Decision: "make sure when you implement it in the game that the hit is actually made to the player")*
+
 ## Draugr and Hel Walkers (DR, HW)
 
 - **DR-1** A Draugr attacks players and villagers on sight. *(Guide)*

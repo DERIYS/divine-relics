@@ -62,6 +62,13 @@ public abstract class BossShow<T extends MiniBoss> {
     /** One tick of a move, on time with its animation. */
     protected abstract void show(BossMove move, int tick);
 
+    /** One tick of a move: what warns of its blows. A red ring at the beginning of every red one, as with Thor: no shield helps. */
+    protected void announce(BossMove move, int tick) {
+        if (tick == 0 && move.isRed()) {
+            this.boss.level.addParticle(DRParticles.THOR_WARNING.get(), true, this.boss.getX(), this.boss.getY() + this.boss.getBbHeight() * 0.7D, this.boss.getZ(), 0.0D, 0.0D, 0.0D);
+        }
+    }
+
     /** Every tick, whatever it does. */
     protected void always() {
     }
@@ -217,9 +224,6 @@ public abstract class BossShow<T extends MiniBoss> {
         if (this.shownMove != this.boss.getMoveStart() || tick - this.shownTick > LONGEST_GAP) {
             this.shownMove = this.boss.getMoveStart();
             this.shownTick = tick <= LONGEST_GAP ? -1 : tick - 1; // what happened before it could be seen is not made up for
-            if (move.isRed() && this.shownTick < 0) { // as with Thor: no shield helps
-                this.boss.level.addParticle(DRParticles.THOR_WARNING.get(), true, this.boss.getX(), this.boss.getY() + this.boss.getBbHeight() * 0.7D, this.boss.getZ(), 0.0D, 0.0D, 0.0D);
-            }
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
         int last = move.getName().equals(BossMove.DEATH) ? this.boss.getDeathTime() : move.getDuration();
@@ -227,6 +231,7 @@ public abstract class BossShow<T extends MiniBoss> {
         boolean isRecorded = whole != null && Recordings.has(whole);
         while (this.shownTick < Math.min(tick, last)) {
             this.shownTick++;
+            this.announce(move, this.shownTick);
             RunicEffects.quietly(isRecorded, () -> this.show(move, this.shownTick));
         }
     }
