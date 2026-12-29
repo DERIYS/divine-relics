@@ -10,6 +10,8 @@ public final class Timing {
     private static final double[] CUT_ENDS = {0.0D, 9.0D, 15.5D, 22.2D, 28.6D, 37.4D};
     private static final double[] CUT_MIDDLES = {0.0D, 5.5D, 12.0D, 18.5D, 25.0D, 34.2D};
     public static final int CUTS = 5;
+    /** So many ticks before the middle of a cut its recording begins: one hears the blade come. */
+    public static final double WHOOSH_COMES = 2.5D;
     static final double ALL_CUTS = 48.0D;
     static final double BLADES_BACK = 8.5D;
 
@@ -18,6 +20,7 @@ public final class Timing {
     private static final double PULL_ARRIVES = 21.6D;
     private static final double PULL_LIFTS_OFF = 13.0D;
     private static final double FLY_STICKS = 9.0D;
+    private static final double FLY_LIFTS_OFF = 13.2D;
     private static final double FLY_ARRIVES = 22.0D;
     /** How long after sticking the blade needs until it has really cut, or until the second one has. */
     private static final double TO_CUT = 0.2D;
@@ -25,6 +28,8 @@ public final class Timing {
     /** The wheel strikes this long after it began, at the earliest and by itself. */
     public static final int SHORTEST_SPIN = 10;
     public static final int LONGEST_SPIN = 60;
+    /** So many degrees before a turn is full, the blade is right beside the player. */
+    private static final double WHIZZES = 60.0D;
     /** The ground glows for a moment before it goes off. */
     public static final int FUSE = 2;
     static final double MISS = 26.0D;
@@ -53,6 +58,11 @@ public final class Timing {
     /** When a cut goes right through what is in front of the player. */
     public static double cutMiddle(int cut) {
         return CUT_MIDDLES[cut];
+    }
+
+    /** Whether the sound of a cut is due that begins so many ticks before its middle. The click for the cut may have come later than that: then it is due at once. */
+    public static boolean cutIsHeard(int cut, double time, double before) {
+        return time >= CUT_MIDDLES[cut] - before && time < CUT_MIDDLES[cut] + 1.0D;
     }
 
     // ---------------------------------------------------------------- pull and flight
@@ -90,8 +100,8 @@ public final class Timing {
     private static Clock flyClock(double far) {
         double out = Mth.clamp((far - 1.0D) / 8.6D, 0.3D, 1.6D);
         double way = Mth.clamp(0.5D + 0.5D * (far - 2.0D) / 7.6D, 0.45D, 1.35D);
-        double arrived = 9.4D + 3.8D * out + (FLY_ARRIVES - 13.2D) * way;
-        return new Clock(new double[][]{{-9.0D, -9.0D}, {5.2D, 5.2D}, {FLY_STICKS, 5.2D + 3.8D * out}, {13.2D, 9.4D + 3.8D * out}, {FLY_ARRIVES, arrived}, {FLY_ARRIVES + 60.0D, arrived + 60.0D}});
+        double arrived = 9.4D + 3.8D * out + (FLY_ARRIVES - FLY_LIFTS_OFF) * way;
+        return new Clock(new double[][]{{-9.0D, -9.0D}, {5.2D, 5.2D}, {FLY_STICKS, 5.2D + 3.8D * out}, {FLY_LIFTS_OFF, 9.4D + 3.8D * out}, {FLY_ARRIVES, arrived}, {FLY_ARRIVES + 60.0D, arrived + 60.0D}});
     }
 
     static DoubleUnaryOperator clock(boolean fly, double far) {
@@ -120,6 +130,11 @@ public final class Timing {
     /** From here on the second cut can not be stopped any more. */
     public static double tooLateToLetGo(boolean fly, double far) {
         return clock(fly, far).applyAsDouble(fly ? FLY_ARRIVES : PULL_ARRIVES) - 1.2D;
+    }
+
+    /** The chain is pulled tight with a jerk. */
+    public static double jerks(boolean fly, double far) {
+        return clock(fly, far).applyAsDouble((fly ? FLY_LIFTS_OFF : PULL_LIFTS_OFF) - 2.0D);
     }
 
     /** The second blade cuts. */
@@ -151,6 +166,11 @@ public final class Timing {
         double place = Mth.clamp(tick, 3.0D, SPUN.length - 1.001D);
         int entry = (int) place;
         return SPUN[entry] + (SPUN[entry + 1] - SPUN[entry]) * (place - entry);
+    }
+
+    /** Whether the blade has whizzed past the player between these two moments, which it does once a turn. */
+    public static boolean whizzesPast(double before, double now) {
+        return Math.floor((WHIZZES - spun(now)) / 360.0D) > Math.floor((WHIZZES - spun(before)) / 360.0D);
     }
 
     /** From the moment the button is let go: how far the blade still turns until it points at the ground in front of the player, and how long that takes. */
