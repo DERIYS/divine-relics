@@ -180,9 +180,10 @@ All numbers are for the default settings.
 - **MO-6** Hidden: used from the off hand, the cooldown is twice as long, against overusing it. Not to be mentioned in the guidebook. *(Decision)*
 - **MO-7** It does nothing while its user is sneaking. *(Decision)*
 - **MO-8** The fork is struck a quarter of a second after the click. Its wave starts there and then, and races out to the edge of the radius in less than half a second. Everybody is hurt and stunned at the moment it reaches them, the closest first. Damage and push are measured from there too, whatever the user does meanwhile. If the user dies before the strike, there is none. *(Decision)*
-- **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. *(Decision)*
+- **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. From outside the wave is a clear shell with a bright rim. Whoever is inside of it, above all the user, sees it through their own eyes as a dome: a wall of light that races away, with bands that run up on it over their head. *(Decision)*
 - **MO-10** After the strike the fork goes straight back to where it is held, without a pose in between. Its runes burn while it is ready, go out while it rings, and fill up again until it can be used once more. *(Decision)*
 - **MO-11** Through one's own eyes the strike is a hard blow: both arms swing towards each other and only get faster until the fork lands on the other forearm. There the fork stops dead for a moment, the other arm is knocked away, and the view jolts a little (as much as the game's setting for distortion effects allows). Then the fork bounces off, and about 0.6 seconds after the click it is back where it is held. *(Decision)*
+- **MO-12** From close by (up to 2.5 blocks) it takes 2 to 4 of the 10 hearts from a player in full netherite armour with Protection IV. *(Decision, Setting)*
 
 ## Yggdrasil Branch (YB)
 

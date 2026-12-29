@@ -1,6 +1,6 @@
 # All arena tests
 
-646 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+647 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -13,7 +13,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 23 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
-| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 12 |  |
+| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 13 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 40 |  |
@@ -321,6 +321,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `motosignir_hurtsAndStunsEverythingWithin10Blocks` | The wave hurts and stuns (slowness, weakness, nausea) everything alive within 10 blocks: monsters, animals and other players, in every direction, also in the air and behind the user. Nobody further away notices anything. | MO-1 |
 | ✔ | `motosignir_reaches10BlocksDiagonallyToo` | "Within a 10 block radius" also counts diagonally: whoever stands further away than 10 blocks is safe there too. | MO-1 |
 | ✔ | `motosignir_hurtsCloserEnemiesMore` | The closer the enemy, the greater the damage. | MO-2 |
+| ✔ | `motosignir_takes2To4HeartsThroughTheBestArmour` | From close by, the wave takes 2 to 4 of the 10 hearts from a player in full netherite armour with Protection IV. | MO-12 |
 | ✔ | `motosignir_pushesEnemiesAway` | Enemies are knocked back, straight away from the user, and further than by an ordinary hit. | MO-3 |
 | ✔ | `motosignir_doesNotAffectItsUser` | The user feels nothing of the own wave: no damage, no effects, no push. | MO-4 |
 | ✔ | `motosignir_hasACooldownOf200Ticks` | After use, Motosignir cannot be used again for 200 ticks (ten seconds). | MO-5 |
