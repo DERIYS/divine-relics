@@ -44,6 +44,8 @@ class TravellerShow extends BossShow<Traveller> {
     private Vec3 lastTip = Vec3.ZERO;
     private Vec3 tipWay = Vec3.ZERO;
     private final boolean[] footLifted = new boolean[2];
+    /** How much of his armour was gone before he staggered. A parry makes him stagger as well, and nothing breaks then. */
+    private int broken;
 
     TravellerShow(Traveller boss) {
         super(boss);
@@ -72,6 +74,9 @@ class TravellerShow extends BossShow<Traveller> {
 
     @Override
     protected void always() {
+        if (!this.boss.isDoing(BossMove.STAGGER)) {
+            this.broken = this.boss.getBroken();
+        }
         Vec3 tip = this.at("tip");
         this.tipWay = tip.distanceTo(this.lastTip) < FASTEST ? tip.subtract(this.lastTip) : Vec3.ZERO;
         this.lastTip = tip;
@@ -275,6 +280,9 @@ class TravellerShow extends BossShow<Traveller> {
         }
         switch (tick) {
             case 0 -> {
+                if (this.boss.getBroken() == this.broken) {
+                    return;
+                }
                 if (this.boss.getBroken() < 2) {
                     this.breaksOff("left_shoulder", 5);
                     this.breaksOff("left_forearm", 3);

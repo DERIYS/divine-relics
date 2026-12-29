@@ -3,9 +3,6 @@ package com.deriys.divinerelics.miniboss;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** MB-20 and MB-21: for how long a parry or a runic attack keeps a mini boss down. */
 class BossBalanceTest {
@@ -42,38 +39,28 @@ class BossBalanceTest {
     @Test
     void whoeverStaggersForAReasonOfItsOwnTakesTheWholeTime() {
         BossBalance balance = new BossBalance();
-        assertEquals(60, liesFor(balance, STAGGER));
         balance.fall(STAGGER, 100, 8);
         balance.forget();
         assertEquals(60, liesFor(balance, STAGGER));
+        balance.hold(105, 5);
+        assertEquals(60, liesFor(balance, STAGGER), "a blow in the middle of it made it shorter");
+        balance.hold(105, 45);
+        assertEquals(50 + 30, liesFor(balance, STAGGER), 1, "a blow did not keep it down for longer");
     }
 
     @Test
-    void furtherBlowsKeepItDownButNotForEver() {
+    void aRunicAttackKeepsItDownButNotForEver() {
         BossBalance balance = new BossBalance();
-        balance.fall(STAGGER, 100, 20);
+        Object attack = new Object();
+        int last = 0;
         for (int age = 100; age < 400; age += 10) {
-            balance.hold(age, 20);
+            balance.push(attack, age, 20);
+            int ticks = balance.takePush();
+            last = ticks > 0 ? age + ticks : last;
         }
-        assertEquals(BossBalance.LONGEST + 30, liesFor(balance, STAGGER), 1);
-    }
-
-    @Test
-    void aBlowDoesNotHoldWhoeverIsUpAgain() {
-        BossBalance balance = new BossBalance();
-        balance.hold(100, 50);
-        assertNull(balance.goesOnAt(STAGGER, 30, 110));
-    }
-
-    @Test
-    void everyRunicAttackCountsOnce() {
-        BossBalance balance = new BossBalance();
-        Object first = new Object();
-        Object second = new Object();
-        assertTrue(balance.isStruckBy(first));
-        assertFalse(balance.isStruckBy(first));
-        assertTrue(balance.isStruckBy(second));
-        assertFalse(balance.isStruckBy(first), "what the first attack has left behind counts as a new one");
+        assertEquals(100 + BossBalance.LONGEST, last);
+        balance.push(new Object(), 400, 20);
+        assertEquals(20, balance.takePush(), "another attack does not count");
     }
 
     @Test

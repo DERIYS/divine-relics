@@ -443,6 +443,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossStreak_givesWay` | What is more important comes before the rest of a streak: the Hateful's roar, the Dreki's first storm and the Frost Ancient's answer to somebody who stays close. The streaks for a badly hurt boss are only for that one. After a streak it rests longer. | MB-16, HA-10, HA-15, DK-10, DK-14, FA-13 |
 | ✔ | `miniBoss_isBroughtDownByAParry` | Whoever parries a blow with the Guardian Shield breaks the streak it belongs to and brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt. | MB-20 |
 | ✔ | `miniBoss_isBroughtDownByARunicAttack` | The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck. | MB-21 |
+| ✔ | `miniBoss_fallsBackWhileItGetsUp` | A mini boss that is struck by a runic attack while it is just getting up falls back. What that attack leaves behind does not bring it down again much later. | MB-21 |
 | ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
 
 ## The Hateful
@@ -462,6 +463,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hatefulSpin_strikesAllAroundOnce` | The fire spin reaches everybody around her once and throws ahead and to her right. | HA-8, MB-5 |
 | ✔ | `hatefulWave_runsInThreeTongues` | The fan of flames strikes everybody once, also where its tongues still run side by side. Far enough away one can stand between them. A shield stops it. | HA-9 |
 | ✔ | `hateful_roarsAt60And30Percent` | She roars at 60 and at 30 percent of her health, not before, and each roar ends in a burst that throws away from her. She remembers it when she is loaded again. | HA-10, HA-11, MB-9 |
+| ✔ | `hateful_roarsLaterWhenBroughtDown` | When she is brought down in the middle of her roar, she has not roared yet: it comes later. | MB-21, HA-10 |
 | ✔ | `hateful_roarsTwiceWhenHurtBadly` | Whoever takes her from full health to below 30 percent at once hears both roars, with one attack in between. | HA-10 |
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |

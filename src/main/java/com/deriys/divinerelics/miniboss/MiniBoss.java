@@ -333,6 +333,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             Integer other = this.balance.goesOnAt(move, tick, this.tickCount);
             if (other != null) {
                 this.skipTo(other);
+                if (other > tick) { // sooner than the recording of the whole stagger ends
+                    BossSounds.silence(this, move);
+                }
             }
         }
         this.during(move, tick);
@@ -389,7 +392,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     /** Somebody has parried one of its attacks with the Guardian Shield: that ends its streak and brings it down. */
     public final void whenParried() {
-        this.loseBalance(MiniBossSettings.PARRY_STAGGER.get());
+        this.streak.end();
+        this.balance.push(BossMove.ticks(MiniBossSettings.PARRY_STAGGER.get()));
     }
 
     /**
@@ -398,31 +402,24 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
      * @param attack the same object for all blows of one attack
      */
     public final void whenStruckByRunes(Object attack) {
-        double seconds = MiniBossSettings.RUNIC_STAGGER.get();
-        if (this.balance.isStruckBy(attack)) {
-            this.loseBalance(seconds);
-        } else if (seconds > 0.0D) {
-            this.balance.hold(this.tickCount, BossMove.ticks(seconds));
-        }
+        this.balance.push(attack, this.tickCount, BossMove.ticks(MiniBossSettings.RUNIC_STAGGER.get()));
     }
 
-    private void loseBalance(double seconds) {
-        this.streak.end();
-        this.balance.push(BossMove.ticks(seconds));
-    }
-
-    /** At the end of its tick, when no blow of its own is under way any more. */
+    /** Before and after everything it does in a tick, but never while a blow of its own is under way. */
     private void fallIfPushed() {
         int ticks = this.balance.takePush();
         if (ticks <= 0 || !this.isAlive() || !this.isIntroduced()) {
             return;
         }
         BossMove stagger = this.findMove(BossMove.STAGGER);
-        if (this.isDoing(BossMove.STAGGER)) {
-            this.balance.hold(this.tickCount, ticks);
-        } else {
+        if (!this.isDoing(BossMove.STAGGER)) {
             this.begin(stagger, this.getTarget());
             this.balance.fall(stagger, this.tickCount, ticks);
+        } else if (stagger.getLies() != null && this.getMoveTick() > stagger.getLies()[1]) {
+            this.skipTo(stagger.getLies()[0]);
+            this.balance.fallBack(this.tickCount, ticks);
+        } else {
+            this.balance.hold(this.tickCount, ticks);
         }
     }
 
@@ -496,6 +493,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
                 this.faceNearestPlayer();
                 this.begin(this.findMove(BossMove.INTRO), null);
             }
+            this.fallIfPushed(); // whoever was struck since its last tick does not strike back any more
             this.advanceMove();
             this.fallIfPushed();
             this.keepApart();
