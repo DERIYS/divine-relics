@@ -416,6 +416,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.balance.push(attack, this.tickCount, BossMove.ticks(MiniBossSettings.RUNIC_STAGGER.get()));
     }
 
+    /** Whether a runic attack that hurts it right now can bring it down, a light one or a heavy one. */
+    public boolean yieldsToRunes(boolean heavy) {
+        return true;
+    }
+
     /** Before and after everything it does in a tick, but never while a blow of its own is under way. */
     private void fallIfPushed() {
         int ticks = this.balance.takePush();
