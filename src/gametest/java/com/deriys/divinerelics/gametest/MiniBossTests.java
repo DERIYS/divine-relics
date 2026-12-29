@@ -285,7 +285,8 @@ public class MiniBossTests {
     private static void leapOnAScreen(Arena arena, MiniBoss boss, Husk target, double slides, BiConsumer<MiniBoss, Integer> each) {
         TestPlayer viewer = arena.player("Viewer", 8, 0, 0);
         BossMove slam = boss.findMove("slam_attack");
-        arena.when(() -> ClientCopy.of(viewer, boss) != null, () -> {
+        // Not at once: when somebody else comes into sight in the same tick, such as a player from the next arena, Minecraft does not tell the first one what has just changed.
+        arena.after(10, () -> arena.when(() -> ClientCopy.of(viewer, boss) != null, () -> {
             ClientCopy<MiniBoss> screen = ClientCopy.of(viewer, boss);
             Vec3[] landed = new Vec3[1];
             boss.begin(slam, target);
@@ -304,7 +305,7 @@ public class MiniBossTests {
                 arena.expectNear(screen.entity().position().distanceTo(landed[0]), 0.0D, slides, "how far it slid on the screen after its leap");
                 arena.succeed();
             });
-        });
+        }));
     }
 
     /**
