@@ -41,6 +41,9 @@ public class DRCreativeTab {
 
             items.add(new ItemStack(DRItems.DIVINE_MEAD.get()));
 
+            items.add(new ItemStack(DRItems.SKOFNUNG_HILT.get()));
+            items.add(new ItemStack(DRBlocks.HROLF_GRAVE.get()));
+
             items.add(new ItemStack(DRItems.HACKSILVER.get()));
             items.add(new ItemStack(DRItems.COMPRESSED_HACKSILVER.get()));
             items.add(new ItemStack(DRItems.HACKSILVER_INGOT.get()));

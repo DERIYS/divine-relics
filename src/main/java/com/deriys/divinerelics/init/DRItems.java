@@ -138,6 +138,10 @@ public class DRItems {
     public static final RegistryObject<Item> HROLF_SPAWN_EGG = ITEMS.register("hrolf_spawn_egg",
             () -> new ForgeSpawnEggItem(DREntityTypes.HROLF, 0x5A1F1C, 0x35D07F, new Item.Properties().tab(CreativeModeTab.TAB_MISC)));
 
+    /** What is left of King Hrolf's sword: the key to his grave. */
+    public static final RegistryObject<Item> SKOFNUNG_HILT = ITEMS.register("skofnung_hilt",
+            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
     }

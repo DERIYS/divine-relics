@@ -1,0 +1,209 @@
+package com.deriys.divinerelics.boss.hrolf.grave;
+
+import com.deriys.divinerelics.boss.hrolf.Hrolf;
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
+import com.deriys.divinerelics.entities.client.SyncedAnimationController;
+import com.deriys.divinerelics.entities.client.boss.hrolf.GraveShow;
+import com.deriys.divinerelics.init.DRBlockEntities;
+import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import org.jetbrains.annotations.NotNull;
+import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.builder.ILoopType;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
+/**
+ * King Hrolf's grave: it sleeps until somebody brings the hilt of Skofnung, wakes, and bursts, and only then he is put into the world. As long as he is there it is broken, so one grave never
+ * has two of them. If he falls it stays broken. If he goes back, it closes again and gives the hilt back.
+ */
+public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
+    /** Whoever is so close when it bursts is pushed away so far, without being hurt. */
+    private static final double PUSHES = 4.0D;
+    private static final double PUSHED = 5.2D;
+    private static final double LIFTED = 0.45D;
+
+    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    /** Game time at which its state began: everybody sees it at the same moment of its animation. */
+    private long since;
+    /** Whether somebody has given a hilt for it. Whoever is in creative mode keeps theirs. */
+    private boolean hasHilt;
+
+    public HrolfGraveEntity(BlockPos pos, BlockState state) {
+        super(DRBlockEntities.HROLF_GRAVE.get(), pos, state);
+    }
+
+    public GraveState getState() {
+        return this.getBlockState().getValue(HrolfGrave.STATE);
+    }
+
+    public Direction getFacing() {
+        return this.getBlockState().getValue(HrolfGrave.FACING);
+    }
+
+    /** The ground in its middle. */
+    public Vec3 getMiddle() {
+        return Vec3.atBottomCenterOf(this.worldPosition);
+    }
+
+    /** How many ticks ago its state began. */
+    public double getAge(float partialTick) {
+        return this.level == null ? 0.0D : this.level.getGameTime() - this.since + partialTick;
+    }
+
+    // ---------------------------------------------------------------- what happens to it
+
+    private void change(GraveState state) {
+        if (this.level != null) {
+            this.since = this.level.getGameTime();
+            HrolfGrave.change(this.level, this.worldPosition, state);
+            this.setChanged();
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), HrolfGrave.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Somebody has put the hilt into it. */
+    void wake(boolean hiltIsUsedUp) {
+        this.hasHilt = hiltIsUsedUp;
+        this.change(GraveState.WAKE);
+        this.play("grave_wake");
+    }
+
+    private void burst() {
+        this.change(GraveState.BURST);
+        this.play("grave_burst");
+        Hrolf hrolf = DREntityTypes.HROLF.get().create(this.level);
+        if (hrolf != null) {
+            Vec3 place = this.getMiddle();
+            hrolf.moveTo(place.x, place.y, place.z, this.getFacing().toYRot(), 0.0F);
+            hrolf.yBodyRot = hrolf.yHeadRot = this.getFacing().toYRot();
+            hrolf.comesFrom(this.worldPosition);
+            hrolf.begin(hrolf.findMove(BossMove.INTRO), null); // at once: he kneels as soon as one sees him, and looks where the stone has looked
+            this.level.addFreshEntity(hrolf);
+        }
+        this.pushAway(hrolf);
+    }
+
+    private void pushAway(LivingEntity but) {
+        Vec3 middle = this.getMiddle();
+        for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, new AABB(middle, middle).inflate(PUSHES, 3.0D, PUSHES), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(other -> other != but && other.isAlive()))) {
+            Vec3 way = victim.position().subtract(middle).multiply(1.0D, 0.0D, 1.0D);
+            if (way.length() <= PUSHES) {
+                Vec3 away = way.lengthSqr() < 1.0E-4D ? Vec3.atLowerCornerOf(this.getFacing().getNormal()) : way.normalize();
+                ThorShieldKnockback.hurtAndThrow(victim, away.scale(PUSHED), LIFTED, 1.0D, OnShield.HOLDS, () -> true);
+            }
+        }
+    }
+
+    /** He has gone back into it. Nobody has to look for the hilt twice because of a fight they have lost. */
+    public void close() {
+        if (this.level == null || this.getState().isWhole()) {
+            return;
+        }
+        this.change(GraveState.ASLEEP);
+        if (this.hasHilt) {
+            this.hasHilt = false;
+            Vec3 place = this.getMiddle().add(Vec3.atLowerCornerOf(this.getFacing().getNormal()).scale(1.4D));
+            ItemEntity hilt = new ItemEntity(this.level, place.x, place.y + 0.4D, place.z, new ItemStack(DRItems.SKOFNUNG_HILT.get()), 0.0D, 0.1D, 0.0D);
+            hilt.setUnlimitedLifetime();
+            this.level.addFreshEntity(hilt);
+        }
+    }
+
+    private void play(String event) {
+        BossSounds.play(this.level, this.getMiddle().add(0.0D, 1.0D, 0.0D), "hrolf", event, 3.0F);
+    }
+
+    void tick() {
+        if (this.level.isClientSide) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GraveShow.tick(this));
+            return;
+        }
+        GraveState state = this.getState();
+        if (state.getTicks() > 0 && this.getAge(0.0F) >= state.getTicks()) {
+            if (state == GraveState.WAKE) {
+                this.burst();
+            } else {
+                this.change(GraveState.BROKEN);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- saving, and what the clients know
+
+    @Override
+    protected void saveAdditional(@NotNull CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.putLong("Since", this.since);
+        tag.putBoolean("HasHilt", this.hasHilt);
+    }
+
+    @Override
+    public void load(@NotNull CompoundTag tag) {
+        super.load(tag);
+        this.since = tag.getLong("Since");
+        this.hasHilt = tag.getBoolean("HasHilt");
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag() {
+        return this.saveWithoutMetadata();
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    // ---------------------------------------------------------------- animation
+
+    /** Its pieces fly farther than one block. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(this.worldPosition).inflate(4.0D);
+    }
+
+    private <E extends IAnimatable> PlayState animate(AnimationEvent<E> event) {
+        GraveState state = this.getState();
+        String animation = "animation.grave." + state.getSerializedName();
+        if (state.getTicks() > 0 && event.getController() instanceof SyncedAnimationController<?> controller) {
+            controller.playSynced(animation, (int) this.since, Math.min(this.getAge(event.getPartialTick()), state.getTicks() - 0.1D));
+        } else {
+            event.getController().setAnimation(new AnimationBuilder().addAnimation(animation, ILoopType.EDefaultLoopTypes.LOOP));
+        }
+        return PlayState.CONTINUE;
+    }
+
+    @Override
+    public void registerControllers(AnimationData data) {
+        data.addAnimationController(new SyncedAnimationController<>(this, "controller", 0, this::animate));
+    }
+
+    @Override
+    public AnimationFactory getFactory() {
+        return this.factory;
+    }
+}

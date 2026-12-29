@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
+import com.deriys.divinerelics.boss.hrolf.HrolfFire;
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.DivineRelics;
@@ -158,6 +159,18 @@ public class DREntityTypes {
                             .sized(1.0F, 3.0F)
                             .clientTrackingRange(10)
                             .build(new ResourceLocation(DivineRelics.MODID, "hrolf").toString()));
+
+    /** One of King Hrolf's balls of fire. Clients let it fly by themselves. */
+    public static final RegistryObject<EntityType<HrolfFire>> HROLF_FIRE =
+            ENTITY_TYPES.register("hrolf_fire",
+                    () -> EntityType.Builder.<HrolfFire>of(HrolfFire::new, MobCategory.MISC)
+                            .noSave()
+                            .noSummon()
+                            .fireImmune()
+                            .sized(0.7F, 0.7F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .build(new ResourceLocation(DivineRelics.MODID, "hrolf_fire").toString()));
 
     /** Lightning called down by a relic or by Thor. */
     public static final RegistryObject<EntityType<LightningBolt>> RELIC_LIGHTNING =

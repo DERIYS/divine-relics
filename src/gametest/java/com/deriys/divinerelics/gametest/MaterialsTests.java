@@ -178,9 +178,9 @@ public class MaterialsTests {
     }
 
     /**
-     * WHAT: No block of the mod vanishes without a trace when it is mined with the right tool.
+     * WHAT: No block of the mod vanishes without a trace when it is mined with the right tool. Only what nobody can break drops nothing.
      * WHY: MT-6 (Minecraft).
-     * HOW: A player mines every block the mod adds with a Svartalfheim Steel pickaxe, the one tool that is right for all of them.
+     * HOW: A player mines every block the mod adds with a Svartalfheim Steel pickaxe, the one tool that is right for all of them, except those that are as hard as bedrock.
      */
     @GameTest(template = Arena.SMALL, batch = "materials")
     public static void allBlocks_dropSomething(GameTestHelper helper) {
@@ -189,7 +189,7 @@ public class MaterialsTests {
         int checked = 0;
         for (Map.Entry<ResourceKey<Block>, Block> entry : ForgeRegistries.BLOCKS.getEntries()) {
             ResourceLocation id = entry.getKey().location();
-            if (id.getNamespace().equals("divinerelics")) {
+            if (id.getNamespace().equals("divinerelics") && entry.getValue().defaultDestroyTime() >= 0.0F) {
                 Map<String, Integer> drops = mine(arena, miner, id.toString(), stack("divinerelics:svartalfheim_steel_pickaxe"));
                 arena.expect(!drops.isEmpty(), id + " drops nothing at all");
                 checked++;

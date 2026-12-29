@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.boss.hrolf.grave.HrolfGrave;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -50,6 +51,11 @@ public class DRBlocks {
     public static final RegistryObject<Block> OBSIDIAN_ASGARDIAN_STEEL_ORE = registerBlock("obsidian_asgardian_steel_ore",
             () -> new Block(BlockBehaviour.Properties.of(Material.STONE)
                     .strength(8f).requiresCorrectToolForDrops().sound(SoundType.ANCIENT_DEBRIS)), DRCreativeTab.MAINTAB);
+
+    /** King Hrolf's grave. Only creative players can break it. */
+    public static final RegistryObject<Block> HROLF_GRAVE = registerBlock("hrolf_grave",
+            () -> new HrolfGrave(BlockBehaviour.Properties.of(Material.STONE).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion()
+                    .lightLevel(state -> state.getValue(HrolfGrave.STATE).getLight())), DRCreativeTab.MAINTAB);
 
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> block, CreativeModeTab tab) {
         RegistryObject<T> toReturn = BLOCKS.register(name, block);

@@ -1,0 +1,21 @@
+package com.deriys.divinerelics.init;
+
+import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** The blocks that know more than their state. */
+public class DRBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, DivineRelics.MODID);
+
+    public static final RegistryObject<BlockEntityType<HrolfGraveEntity>> HROLF_GRAVE = BLOCK_ENTITIES.register("hrolf_grave",
+            () -> BlockEntityType.Builder.of(HrolfGraveEntity::new, DRBlocks.HROLF_GRAVE.get()).build(null));
+
+    public static void register(IEventBus eventBus) {
+        BLOCK_ENTITIES.register(eventBus);
+    }
+}
