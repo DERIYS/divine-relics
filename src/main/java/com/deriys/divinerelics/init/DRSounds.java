@@ -105,7 +105,7 @@ public class DRSounds {
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_THROWING =
             registerSoundEvent("draupnir_spear_throwing");
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_LANDING =
-            registerSoundEvent("draupnir_spear_landing");
+            registerSoundEvent("draupnir_spear_landing", 32);
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_HIT =
             registerSoundEvent("draupnir_spear_hit");
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_EXPLOSION_HIT =
@@ -116,7 +116,7 @@ public class DRSounds {
     public static final RegistryObject<SoundEvent> MJOLNIR_THROWING =
             registerSoundEvent("mjolnir_throw");
     public static final RegistryObject<SoundEvent> MJOLNIR_IMPACT =
-            registerSoundEvent("mjolnir_ground_impact");
+            registerSoundEvent("mjolnir_ground_impact", 48);
     public static final RegistryObject<SoundEvent> MJOLNIR_RETURN =
             registerSoundEvent("mjolnir_return");
     public static final RegistryObject<SoundEvent> MJOLNIR_PIERCE =
@@ -130,7 +130,7 @@ public class DRSounds {
             registerSoundEvent("guardian_shield_parry");
 
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_IMPACT =
-            registerSoundEvent("leviathan_ground_impact");
+            registerSoundEvent("leviathan_ground_impact", 32);
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_PIERCE =
             registerSoundEvent("leviathan_pierce");
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_RETURN =
@@ -149,6 +149,11 @@ public class DRSounds {
 
     public static RegistryObject<SoundEvent> registerSoundEvent(String name) {
         return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name)));
+    }
+
+    /** @param reach how many blocks away players are told about it, whatever its volume is */
+    public static RegistryObject<SoundEvent> registerSoundEvent(String name, int reach) {
+        return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name), reach));
     }
 
     public static void register(IEventBus eventBus) {

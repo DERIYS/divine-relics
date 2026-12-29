@@ -58,7 +58,7 @@ public final class ShotSounds {
         ShotSounds sounds = of(spark);
         sounds.loop(spark, "dreki", !spark.hasBurst() ? "spark_loop" : spark.getNet() > 0.0F ? "net_loop" : null, spark::position);
         if (!spark.hasBurst() && sounds.past.isNow(spark.position(), spark.getDeltaMovement(), ear())) {
-            Recordings.play(BossSounds.of("dreki", "spark_pass"), SoundSource.HOSTILE, spark.position(), 1.0D);
+            Recordings.playAlong(BossSounds.of("dreki", "spark_pass"), SoundSource.HOSTILE, spark::position);
         }
     }
 
@@ -67,7 +67,7 @@ public final class ShotSounds {
         if (fire.isRunning()) {
             sounds.loop(fire, "hateful", isBesideAnother(fire) ? null : "flames_loop", fire::front);
             if (sounds.past.isNow(fire.front(), fire.heading().scale(HatefulFire.SPEED), ear())) {
-                Recordings.play(BossSounds.of("hateful", "flames_pass"), SoundSource.HOSTILE, fire.front(), 1.0D);
+                Recordings.playAlong(BossSounds.of("hateful", "flames_pass"), SoundSource.HOSTILE, fire::front);
             }
             return;
         }

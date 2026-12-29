@@ -213,7 +213,7 @@ public class IceMissile extends Projectile {
     }
 
     private void play(String event, Vec3 place) {
-        BossSounds.play(this.level, place, "frost_ancient", event, 1.5F);
+        BossSounds.play(this.level, place, "frost_ancient", event, 2.5F);
     }
 
     // ---------------------------------------------------------------- where it lands

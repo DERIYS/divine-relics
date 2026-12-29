@@ -185,7 +185,7 @@ public class DrekiSpark extends Projectile {
     }
 
     private void play(String event) {
-        BossSounds.play(this.level, this.position(), "dreki", event, 1.5F);
+        BossSounds.play(this.level, this.position(), "dreki", event, 2.5F);
     }
 
     private boolean hurts(LivingEntity target, double damage) {

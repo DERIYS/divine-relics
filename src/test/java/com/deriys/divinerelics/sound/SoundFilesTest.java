@@ -98,6 +98,36 @@ class SoundFilesTest {
         }
     }
 
+    private static int reach(JsonObject sounds, String event) {
+        int reach = Integer.MAX_VALUE;
+        for (JsonElement sound : sounds.getAsJsonObject(event).getAsJsonArray("sounds")) {
+            if (sound.isJsonObject() && sound.getAsJsonObject().has("weight")) {
+                reach = Math.min(reach, sound.getAsJsonObject().has("attenuation_distance") ? sound.getAsJsonObject().get("attenuation_distance").getAsInt() : 16);
+            }
+        }
+        return reach;
+    }
+
+    /** SO-7: whoever hears a weapon fly also hears what it hits. */
+    @Test
+    void theHitsOfAWeaponAreHeardAsFarAsItsFlight() throws Exception {
+        JsonObject sounds = read("sounds.json");
+        for (RelicSound sound : RelicSound.values()) {
+            if (sound.reach() > 0) {
+                assertEquals(sound.reach(), reach(sounds, sound.id()), sound.id() + ": as far as its recordings are heard, and no farther, the server has to tell players about it");
+            }
+        }
+        for (String weapon : List.of("mjolnir", "leviathan", "draupnir_spear")) {
+            int flight = reach(sounds, weapon + "_fly_loop");
+            for (String event : sounds.keySet()) {
+                boolean isGround = event.equals(weapon + "_ground_impact") || event.equals(weapon + "_landing");
+                if (event.startsWith(weapon + "_hit_") && !event.equals("draupnir_spear_hit_enemy") || isGround) { // that one is sent with twice the volume
+                    assertTrue(reach(sounds, event) >= flight, event + " is only heard " + reach(sounds, event) + " blocks away, the flight " + flight);
+                }
+            }
+        }
+    }
+
     @Test
     void whatStandsInIsThere() throws Exception {
         Set<String> recordings = recordings();

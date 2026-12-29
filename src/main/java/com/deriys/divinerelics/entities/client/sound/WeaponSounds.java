@@ -10,6 +10,7 @@ import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -91,12 +92,15 @@ public final class WeaponSounds {
         }
     }
 
+    /** It is heard from where the weapon is, also while that flies on: the last whoosh begins far away and ends in the hand. */
     private void play(RelicSound sound) {
-        Recordings.play(sound.get(), SoundSource.PLAYERS, this.place(), 1.0D);
+        Recordings.playAlong(sound.get(), SoundSource.PLAYERS, this::place);
     }
 
+    /** Caught, it is gone at once, although the player has not quite seen it arrive. What still sounds of it is in the hand. */
     private Vec3 place() {
-        return this.weapon.position();
+        Entity owner = this.weapon.isRemoved() && this.way == Way.COMES_BACK ? this.weapon.getOwner() : null;
+        return owner == null ? this.weapon.position() : owner.position().add(0.0D, owner.getBbHeight() * 0.6D, 0.0D);
     }
 
     private static Vec3 ear() {

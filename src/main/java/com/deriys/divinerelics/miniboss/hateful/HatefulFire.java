@@ -159,7 +159,7 @@ public class HatefulFire extends Entity {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ShotSounds.tick(this));
         } else {
             if (ran && this.stopped) {
-                BossSounds.play(this.level, this.front(), "hateful", "flames_end", 1.0F);
+                BossSounds.play(this.level, this.front(), "hateful", "flames_end", 2.5F);
             }
             if (age % AGAIN == 0) {
                 this.burn(age);
@@ -197,7 +197,7 @@ public class HatefulFire extends Entity {
                 if (ThorShieldKnockback.hurtAndThrow(victim, this.direction.scale(this.blow.push), this.blow.lift, 0.5D, OnShield.LOWERS,
                         () -> victim.hurt(this.damageSource(), (float) this.blow.damage)).hurt()) {
                     victim.setSecondsOnFire((int) Math.round(this.blow.seconds));
-                    BossSounds.play(this.level, victim.position(), "hateful", "flames_hit", 1.0F);
+                    BossSounds.play(this.level, victim.position(), "hateful", "flames_hit", 2.5F);
                 }
             }
         }

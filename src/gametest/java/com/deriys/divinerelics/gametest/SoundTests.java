@@ -109,6 +109,7 @@ public class SoundTests {
                 arena.setBlock(lanes[2] + i, 6, j - 1, Blocks.STONE);
             }
         }
+        TestPlayer far = arena.player("Far", 0, 0, -22);
         Vec3 ahead = new Vec3(0, 0, 1);
         thrown(arena, owner, stack, weapon, arena.at(lanes[0], 3, 0), new Vec3(0, -1, 0.1D));
         thrown(arena, owner, stack, weapon, arena.at(lanes[1], 1.6, 0), ahead);
@@ -119,6 +120,7 @@ public class SoundTests {
             expectHeard(arena, owner, wall, arena.at(lanes[1], 1.6, 4), 1);
             expectHeard(arena, owner, ceiling, arena.at(lanes[2], 6, 0), 1);
             expectHeard(arena, owner, wood, arena.at(lanes[3], 1.6, 4), 1);
+            expectHeard(arena, far, wall, arena.at(lanes[1], 1.6, 4), 1); // 26 blocks away one still hears the weapon fly
             arena.succeed();
         });
     }

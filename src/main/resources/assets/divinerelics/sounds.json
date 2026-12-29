@@ -44,15 +44,18 @@
         },
         {
           "name": "divinerelics:draupnir_spear_landing_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_landing_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_landing_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -116,15 +119,18 @@
         "divinerelics:mjolnir_ground_impact",
         {
           "name": "divinerelics:mjolnir_ground_impact_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_ground_impact_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_ground_impact_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -222,15 +228,18 @@
         },
         {
           "name": "divinerelics:leviathan_ground_impact_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_ground_impact_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_ground_impact_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1267,15 +1276,18 @@
       "sounds": [
         {
           "name": "divinerelics:mjolnir_pass_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_pass_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_pass_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1285,15 +1297,18 @@
         "divinerelics:mjolnir_ground_impact",
         {
           "name": "divinerelics:mjolnir_hit_wall_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_hit_wall_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_hit_wall_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1303,15 +1318,18 @@
         "divinerelics:mjolnir_ground_impact",
         {
           "name": "divinerelics:mjolnir_hit_ceiling_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_hit_ceiling_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_hit_ceiling_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1337,15 +1355,18 @@
       "sounds": [
         {
           "name": "divinerelics:mjolnir_break_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_break_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_break_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1364,15 +1385,18 @@
       "sounds": [
         {
           "name": "divinerelics:mjolnir_top_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_top_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_top_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1395,15 +1419,18 @@
         },
         {
           "name": "divinerelics:mjolnir_land_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_land_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_land_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1412,15 +1439,18 @@
       "sounds": [
         {
           "name": "divinerelics:mjolnir_loose_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_loose_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_loose_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1439,15 +1469,18 @@
       "sounds": [
         {
           "name": "divinerelics:mjolnir_back_end_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_back_end_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         },
         {
           "name": "divinerelics:mjolnir_back_end_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 48
         }
       ]
     },
@@ -1660,15 +1693,18 @@
         },
         {
           "name": "divinerelics:leviathan_hit_enemy_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_enemy_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_enemy_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1677,15 +1713,18 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_off_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_off_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_off_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1694,15 +1733,18 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_freeze_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_freeze_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_freeze_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1726,15 +1768,18 @@
         },
         {
           "name": "divinerelics:leviathan_hit_wall_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_wall_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_wall_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1748,15 +1793,18 @@
         },
         {
           "name": "divinerelics:leviathan_hit_ceiling_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_ceiling_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_ceiling_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1770,15 +1818,18 @@
         },
         {
           "name": "divinerelics:leviathan_hit_wood_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_wood_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_wood_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1787,15 +1838,18 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_loose_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_loose_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_loose_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1814,15 +1868,18 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_break_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_break_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_break_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1835,15 +1892,18 @@
         },
         {
           "name": "divinerelics:leviathan_hit_back_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_back_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_hit_back_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1852,15 +1912,18 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_back_end_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_back_end_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:leviathan_back_end_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1961,15 +2024,18 @@
         },
         {
           "name": "divinerelics:draupnir_spear_hit_wall_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_hit_wall_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_hit_wall_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -1982,15 +2048,18 @@
         },
         {
           "name": "divinerelics:draupnir_spear_hit_ceiling_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_hit_ceiling_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_hit_ceiling_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -2003,15 +2072,18 @@
         },
         {
           "name": "divinerelics:draupnir_spear_hit_wood_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_hit_wood_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_hit_wood_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },
@@ -2029,15 +2101,18 @@
       "sounds": [
         {
           "name": "divinerelics:draupnir_spear_short_1",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_short_2",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         },
         {
           "name": "divinerelics:draupnir_spear_short_3",
-          "weight": 1000000
+          "weight": 1000000,
+          "attenuation_distance": 32
         }
       ]
     },

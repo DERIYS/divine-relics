@@ -11,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import java.util.function.Supplier;
+
 /**
  * Which events have a recording made for them in the sounds folder, and which only something that stands in for one.
  * <p>
@@ -47,6 +49,13 @@ public final class Recordings {
         }
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(event, source, (float) volume, pitch(), SoundInstance.createUnseededRandom(), place.x, place.y, place.z));
         return true;
+    }
+
+    /** The same for something that moves: the recording goes along with it, to its end. */
+    static void playAlong(SoundEvent event, SoundSource source, Supplier<Vec3> place) {
+        if (has(event)) {
+            Minecraft.getInstance().getSoundManager().play(HeldSound.once(event, source, () -> true).at(place));
+        }
     }
 
     /** Recordings are played as they were made. Only a little higher or lower, so that they do not sound the same each time. */
