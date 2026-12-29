@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.packets.MotosignirStrikeS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.MotosignirStunS2CPacket;
 import com.deriys.divinerelics.gametest.support.Arena;
@@ -16,8 +17,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -64,6 +67,10 @@ public class MotosignirTests {
         Cow cow = arena.passive(EntityType.COW, 0, 0, -8);
         near.add(cow);
         near.add(arena.player("other", 4, 0, 4));
+        near.forEach(entity -> { // the dead are not stunned
+            entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            entity.setHealth(100);
+        });
         List<LivingEntity> far = new ArrayList<>();
         far.add(arena.dummy(11, 0, 0, 100));
         far.add(arena.dummy(0, 0, -11, 100));
@@ -77,7 +84,7 @@ public class MotosignirTests {
                 LivingEntity entity = near.get(i);
                 String what = entity.getName().getString() + " at " + places.get(i) + " (" + String.format(java.util.Locale.ROOT, "%.1f", places.get(i).length()) + " blocks away) ";
                 arena.expect(entity.getHealth() < entity.getMaxHealth(), what + "should be hurt");
-                arena.expect(entity.isDeadOrDying() || stunEffects(entity) == 3, what + "should have slowness, weakness and nausea, but has " + entity.getActiveEffects());
+                arena.expect(stunEffects(entity) == 3, what + "should have slowness, weakness and nausea, but has " + entity.getActiveEffects());
             }
             far.forEach(entity -> expectUntouched(arena, entity));
             arena.succeed();
@@ -135,6 +142,43 @@ public class MotosignirTests {
                 arena.expectNear(TestPlayer.lost(east.get(i), 200), damage, 0.5, "Damage at " + distance + " blocks to the east, compared with the south,");
                 previous = damage;
             }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: From close by, the wave takes 2 to 4 of the 10 hearts from a player in full netherite armour with Protection IV.
+     * WHY: MO-12 (Decision).
+     * HOW: Three players in that armour stand 1.5, 2.5 and 9 blocks away. The first two must lose 4 to 8 health, which is 2 to 4 hearts, the one far away less than that.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH)
+    public static void motosignir_takes2To4HeartsThroughTheBestArmour(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer user = arena.player("user", 0, 0, 0);
+        List<TestPlayer> victims = List.of(arena.player("beside", 0, 0, 1.5), arena.player("close", 2.5, 0, 0), arena.player("far", -9, 0, 0));
+        float[] lost = new float[victims.size()];
+        for (TestPlayer victim : victims) {
+            for (Item piece : List.of(Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS)) {
+                ItemStack armour = new ItemStack(piece);
+                armour.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 4);
+                victim.setItemSlot(LivingEntity.getEquipmentSlotForItem(armour), armour);
+            }
+        }
+        user.hold(DRItems.MOTOSIGNIR.get());
+        arena.after(5, () -> {
+            victims.forEach(victim -> arena.expect(victim.getArmorValue() == 20 && victim.getHealth() == 20, "Set-up: " + victim.getName().getString() + " should wear full netherite and be unhurt"));
+            user.rightClick();
+            arena.everyTick(() -> { // well-fed players soon get some of it back
+                for (int i = 0; i < lost.length; i++) {
+                    lost[i] = Math.max(lost[i], TestPlayer.lost(victims.get(i), 20));
+                }
+            });
+        });
+        arena.after(5 + OVER, () -> {
+            String setting = " (with the setting Motosignir Damage at " + DivineRelicsCommonConfig.MOTOSIGNIR_DAMAGE.get() + ")";
+            arena.expect(lost[0] >= 4 && lost[0] <= 8, "The player 1.5 blocks away should lose 4 to 8 health, but lost " + lost[0] + setting);
+            arena.expect(lost[1] >= 4 && lost[1] <= 8, "The player 2.5 blocks away should lose 4 to 8 health, but lost " + lost[1] + setting);
+            arena.expect(lost[2] > 0 && lost[2] < 4, "The player 9 blocks away should be hurt, but lose less than 4 health, and lost " + lost[2] + setting);
             arena.succeed();
         });
     }

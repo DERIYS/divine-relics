@@ -145,8 +145,8 @@ public class DivineRelicsCommonConfig {
 
         MOTOSIGNIR_RANGE = BUILDER.comment("The range of the Motosignir's sound wave effect (in blocks)")
                 .defineInRange("Motosignir Radius", 10f, 0f, 30f);
-        MOTOSIGNIR_DAMAGE = BUILDER.comment("The damage dealt by the Motosignir's sound wave.")
-                .defineInRange("Motosignir Damage", 20.0f, 0f, 100f);
+        MOTOSIGNIR_DAMAGE = BUILDER.comment("The damage dealt by the Motosignir's sound wave to whoever is right beside its user, before their armor takes its share. It gets less with the distance: about half of it is left 10 blocks away. From close by, 30 takes 2 to 3 hearts from a player in full netherite armor with Protection IV.")
+                .defineInRange("Motosignir Damage", 30.0f, 0f, 100f);
         MOTOSIGNIR_FORCE = BUILDER.comment("The knockback force applied to targets hit by the Motosignir's sound wave.")
                 .defineInRange("Motosignir Force", 1.1f, 0f, 100f);
         MOTOSIGNIR_EFFECTS_DURATION = BUILDER.comment("Duration of the stun effects caused by the Motosignir (in ticks)")
