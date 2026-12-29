@@ -26,6 +26,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 18 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 33 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 13 |  |
+| [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
+| [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -610,6 +612,50 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sigrun_breaksAwayFromWhoeverStaysClose` | Nobody is safe right in front of her: she dodges back and attacks from there, or closes her wings. | SG-18 |
 | ✔ | `sigrun_doesHerStreaks` | Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | SG-19, MB-16, MB-17 |
 
+## King Hrolf Kraki
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `hrolfSmokeFall_strikesTheRing` | The falling blow does all of its damage in the middle of the red ring, half of it at its edge, and none outside. It comes down exactly where the ring is. | KH-3, GB-3 |
+| ✔ | `hrolfSmokeFall_canOnlyBeOutrun` | Whoever runs as soon as the ring stands still gets out of the falling blow, however he has glided. Whoever stays is hit, from wherever he begins it. | KH-3, GB-3 |
+| ✔ | `hrolfSmoke_nothingGetsAtHim` | As long as he is smoke nothing gets at him. | KH-2 |
+| ✔ | `hrolfSmoke_cannotBePushedOrStunned` | As long as he is smoke nobody can push him or put an effect on him. | KH-2 |
+| ✔ | `hrolfSmoke_takesShapeInSight` | He takes shape where he stands on the ground, before his enemy and not behind their back, with no wall between them. | KH-2 |
+| ✔ | `hrolfSmokeFall_isInStepOnAScreen` | On the screen of a player he falls where he falls on the server, also after he has glided there from far away. | KH-3, MB-13 |
+| ✔ | `hrolfFlyingAttacks_strikeAtEveryDistance` | His flying attacks strike whoever stands still or runs away, from the nearest to the farthest place from where he begins them, with every one of their blows, and everybody once for each. | KH-4, KH-5, KH-6, KH-8, GB-1, GB-4 |
+| ✔ | `hrolfFlyingAttacks_missAStepAsideAndStopAtAWall` | Whoever steps aside right before a blow is not hit by it, and neither is anybody behind a wall. | KH-4, KH-5, KH-6, KH-8, GB-2, MB-7 |
+| ✔ | `hrolfYellowAttacks_breakAShield` | A raised shield is enough for the first two blows of the whirl. The third one breaks it, and so do the punch and the first cut with Skofnung. | KH-4, KH-5, KH-6 |
+| ✔ | `hrolfSwordLeap_canBeParried` | Whoever parries the first cut with Skofnung brings him down, and the second does not come. | KH-5, MB-20 |
+| ✔ | `hrolfPoisonSlam_fillsNineBlocks` | The pool is there long before the slam, holds the feet and hurts a little. The slam does less damage at the edge, poisons, and hurts nobody outside. The pool stays for a while. | KH-7 |
+| ✔ | `hrolfPoisonSlam_isGoneWhenHeIsBroughtDown` | When the slam is broken off the pool is gone. His own poison does nothing to him. | KH-7, MB-21 |
+| ✔ | `hrolfPoisonSlam_isOverAfterAReload` | When he is loaded again in the middle of his poison slam, the slam does not come any more: nobody could see the pool. | KH-7, MB-9 |
+| ✔ | `hrolfClap_canBeBrokenOff` | The clap goes through a shield, does 37 damage and nails its victim to the spot. A hard blow from close by breaks it off, a weak one does not, and any blow by somebody with a shield does. | KH-8, KH-12 |
+| ✔ | `hrolfStorm_strikesTheCircles` | Whoever runs is not hit by his storm, and whoever stands still is hit four times, by the later strikes less, because they still cannot move. After his wrath there are six circles. | KH-9 |
+| ✔ | `hrolfStorm_isMercifulToWhoCannotMove` | Whoever cannot move for another reason takes only a third of a strike as well. | KH-9 |
+| ✔ | `hrolfAloft_isBroughtDown` | A thrown weapon brings him down from his storm, an arrow does not. The light of the Bifrost is broken off by an arrow as well. | KH-9, KH-11, KH-12 |
+| ✔ | `hrolfBifrost_breaksOutAroundHim` | When nobody breaks it off, the light of the Bifrost hurts everybody within 6.5 blocks of the place he hangs over, less at the edge, through every shield. He only does it after his wrath. | KH-11 |
+| ✔ | `hrolfFire_arrivesInTime` | The two balls of fire arrive at the same moments, however far away his enemy is, and where they walk to. Each does 16 damage, and they burn. | KH-10 |
+| ✔ | `hrolfFire_canBeStopped` | A shield and a wall stop the balls of fire. Whoever strikes one in the air bursts it, and it hurts nobody. | KH-10 |
+| ✔ | `hrolfWrath_comesOnceAtHalfOfHisHealth` | At half of his health his wrath comes, once. Nothing hurts him while he gathers it, then he bursts open and is another one. No blow kills him before that. | KH-13 |
+| ✔ | `hrolfWrath_waitsUntilHeStands` | If he hangs in the air or lies there when his wrath is due, it comes as soon as he stands. | KH-13, MB-21 |
+| ✔ | `hrolfWrath_cannotBeStopped` | Neither a parry nor a runic attack stops his wrath, before he bursts open and after it. | KH-13, MB-22 |
+| ✔ | `hrolf_givesWayWhenCrowded` | Whoever strikes him three times in a row from close by makes him give way, and he comes back with Skofnung. With a wall on his way he stays, also when it is not behind his back yet. | KH-15, KH-16 |
+| ✔ | `hrolfStreaks_playOut` | Each of his streaks plays out: one attack follows the other, and each finds its enemy. | KH-16, MB-16, MB-17 |
+| ✔ | `hrolf_neverRepeatsHimself` | In a long fight he waits between two attacks, never does the same one three times in a row, and uses many of them. After his wrath he waits half as long. | KH-14, KH-1, MB-3 |
+| ✔ | `hrolfDeath_takesItsTime` | He dies with his own movement: he lies there and dissolves, is gone after it, and leaves steel and experience. | KH-17, MB-8 |
+
+## King Hrolf's grave
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `hrolfGrave_opensWithTheHilt` | Without the hilt nothing happens, only a message says that something is missing. With it the grave wakes, the hilt is used up, and after 2.6 seconds it bursts and he is there. Whoever stands close is pushed back, but not hurt. | KH-18, KH-19 |
+| ✔ | `hrolfGrave_saysThatSomethingIsMissing` | Without the hilt the stone says what is wrong. | KH-18 |
+| ✔ | `hrolfGrave_cannotBeBroken` | Nobody in survival mode can break it, no explosion either. In creative mode both of its blocks go together. | KH-18 |
+| ✔ | `hrolfGrave_staysBrokenWhenHeFalls` | As long as he is there, no second hilt wakes his grave. If he falls, it stays broken. | KH-19, KH-20 |
+| ✔ | `hrolfGrave_closesWhenEverybodyHasLeft` | When there is nobody left to fight, he goes back after half a minute. The grave closes and gives the hilt back. As long as somebody is near he stays. | KH-20 |
+| ✔ | `hrolfGrave_closesAfterALongTime` | Whoever is in creative mode keeps the hilt and gets none back. He also goes back if his part of the world was not loaded for long. | KH-20 |
+| ✔ | `hrolfGrave_remembersWhatItDoes` | The grave remembers what it does when its part of the world is loaded again. | KH-19 |
+
 ## Thor: his defeat
 
 | | Test | What should happen | Promise |
@@ -701,7 +747,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `asgardianOre_needsASvartalfheimPickaxe` | Asgardian Steel Ore can be mined with a Svartalfheim Steel pickaxe and with nothing else: not with netherite, not with Asgardian Steel itself, and not with another Svartalfheim Steel tool. | MT-3 |
 | ✔ | `ores_dropMoreWithFortune` | A pickaxe with Fortune III gives clearly more Hacksilver and Svartalfheim nuggets than one without. | MT-5 |
 | ✔ | `ores_dropThemselvesWithSilkTouch` | A pickaxe with Silk Touch gives the ore block itself, for all ores of the mod. | MT-5 |
-| ✔ | `allBlocks_dropSomething` | No block of the mod vanishes without a trace when it is mined with the right tool. | MT-6 |
+| ✔ | `allBlocks_dropSomething` | No block of the mod vanishes without a trace when it is mined with the right tool. Only what nobody can break drops nothing. | MT-6 |
 | ✔ | `netheritePickaxe_minesBlocksThatNeedNetherite` | Blocks which other mods mark as "needs netherite" can be mined with a netherite pickaxe, although this mod adds tool materials of its own. A diamond pickaxe stays too weak for them. | MT-10 |
 | ✔ | `nuggetsAndHacksilver_areCombinedInACraftingTable` | Four Hacksilver make one Compressed Hacksilver; nine nuggets make one raw steel, for both steels. | MT-1 MT-4 |
 | ✔ | `guidebook_shownRecipesWork` | Every recipe shown in the guidebook works in a crafting table (or furnace) and makes what the page is about. | MT-9 |
