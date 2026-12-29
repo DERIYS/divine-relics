@@ -387,8 +387,10 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **SO-8** A move of a mini boss, a runic attack and Thor's arrival can have one recording from the beginning to the end. Then their effects make no sounds of their own. When a move or a runic attack is broken off, its sound ends too, but not when the next one follows it. *(Decision)*
 - **SO-9** Thor, the Hateful and the Traveller cry out louder when they lose at least 15 health at once. *(Decision)*
 - **SO-10** Where lightning is in a recording already (Thor's lightning attack, the bolts around Mjölnir, Thor's landing), one still hears its thunder, but only 40 percent as loud, so that it does not drown the recording. All other lightning thunders as usual. *(Decision)*
-- **SO-11** Mjölnir and the Leviathan Axe are heard over the whole way they fly, up to 100 blocks: with recordings of their own, at least 60 percent of the loudness of their flight, their way back and their hits is left there. *(Decision)*
+- **SO-11** Mjölnir and the Leviathan Axe are heard over the whole way they fly, up to 100 blocks, and one hears how far away they are: recordings of their own fade as in nature, to half after 24 blocks and a seventh after 100, and get duller. *(Decision)*
 - **SO-12** A parry with the Guardian Shield is played 2.5 times as loud as it was recorded, and what Thor says 1.5 times, or one would miss them in the noise of the fight. *(Decision)*
+- **SO-13** Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly: at least three quarters of its loudness are left, from however far away they shot. *(Decision)*
+- **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. *(Decision)*
 
 ## Running smoothly (RS)
 
