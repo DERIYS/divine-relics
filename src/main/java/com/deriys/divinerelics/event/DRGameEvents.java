@@ -19,6 +19,7 @@ import com.deriys.divinerelics.flight.HammerDive;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.ShieldParry;
 import com.deriys.divinerelics.items.ShieldReactions;
+import com.deriys.divinerelics.items.ShieldTiming;
 import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.thor.ThorMusic;
 import net.minecraft.nbt.CompoundTag;
@@ -37,6 +38,7 @@ import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
@@ -93,6 +95,11 @@ public class DRGameEvents {
     }
 
     @SubscribeEvent
+    public static void onItemUse(LivingEntityUseItemEvent.Start event) {
+        ShieldTiming.onRaise(event);
+    }
+
+    @SubscribeEvent
     public static void onShieldBlock(ShieldBlockEvent event) {
         LivingEntity entity = event.getEntity();
         if (event.getDamageSource() instanceof RedAttackDamage) {
@@ -141,6 +148,7 @@ public class DRGameEvents {
             HammerDive.track(event.player);
         } else {
             ShieldReactions.finishParry(event.player);
+            ShieldTiming.track(event.player);
         }
     }
 

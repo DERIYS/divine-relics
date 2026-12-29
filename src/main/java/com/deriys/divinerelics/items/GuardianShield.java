@@ -1,6 +1,5 @@
 package com.deriys.divinerelics.items;
 
-import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
@@ -83,7 +82,7 @@ public class GuardianShield extends ShieldItem {
 
     /** Whether the player raised the Guardian Shield recently enough that an attack hitting it now is parried. */
     public static boolean isParrying(Player player) {
-        return isRaised(player) && player.getTicksUsingItem() <= DivineRelicsCommonConfig.GUARDIAN_SHIELD_PARRY_WINDOW.get();
+        return isRaised(player) && ShieldTiming.isJustRaised(player);
     }
 
     /** Whether the player parries this attack: the shield was raised just in time, and the attack comes from the front. */
@@ -114,7 +113,7 @@ public class GuardianShield extends ShieldItem {
         return isRaised(player) && (isInFront(player, potion.position()) || thrower != null && isInFront(player, thrower.position()));
     }
 
-    /** Whether the player holds the Guardian Shield up. It needs a moment until it protects, see {@link #isRaised}. */
+    /** Whether the player holds the Guardian Shield up. It protects from the beginning, see {@link ShieldTiming}. */
     public static boolean isHeldUp(Player player) {
         return player.isUsingItem() && player.getUseItem().getItem() instanceof GuardianShield;
     }

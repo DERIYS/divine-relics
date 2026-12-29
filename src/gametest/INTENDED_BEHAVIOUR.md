@@ -142,16 +142,16 @@ All numbers are for the default settings.
 
 - **GS-1** Raised, it blocks attacks from the front like any shield, including thrown Mjölnirs and Draupnir spears, which ordinary shields cannot stop. *(Guide, Changes)*
 - **GS-2** "Any threat, be it magical or physical": it also stops magic from the front, that is potions (damage and bad effects), evoker fangs and the sonic boom. *(Guide, Decision)*
-- **GS-3** Raised at most 12 ticks before the hit, it parries: the player takes no damage and the attacker is hurt and stunned. *(Guide, Setting)*
+- **GS-3** Raised at the last moment, at most 6 ticks before the hit, it parries: the player takes no damage and the attacker is hurt and stunned. The time counts from the click, and there is no "too late" before the hit. *(Guide: "just before impact", Decision, Setting)*
 - **GS-4** Parrying only works against attacks from the front. *(Decision)*
-- **GS-5** Raised too long ago, it only blocks. *(Setting)*
+- **GS-5** Raised too long ago, it only blocks. The same goes for a shield that is raised again before it could fold (6 ticks): clicking quickly is no parry that never ends. *(Setting, Decision)*
 - **GS-6** Falling from any height while looking down with the shield raised does no damage. *(Guide)*
-- **GS-7** After a successful parry the shield is lowered, and it can be raised again right away. *(Changes)*
-- **GS-8** It opens quicker than, or as quick as, a normal shield. *(Guide: "in a heartbeat")*
+- **GS-7** After a successful parry the shield is lowered, and it can be raised again right away, also for the next parry. So can a shield that a blow has forced down. *(Changes, Decision)*
+- **GS-8** It protects from the moment of the click. A normal shield needs a quarter of a second for that. *(Guide: "in a heartbeat", Decision)*
 - **GS-9** With Mjölnir, the Leviathan Axe or the Draupnir Spear in the main hand, any shield in the off hand can be raised with its own key. *(Changes, Text)*
 - **GS-10** Arrows, potions and spells can be parried too, but the attacker only feels it if close by (up to 6 blocks). *(Decision; the 6 blocks were chosen while writing the code)*
-- **GS-11** Raised, the shield opens on the arm within a quarter of a second, which is about the moment in which it begins to protect: a bar shoots out, and both halves of the disc sweep round like the hands of a clock. Lowered, it folds just as fast where it can be seen, and only then the arm goes down with it. The folded shield consists of the same pieces as the open one, so none of them appears, vanishes or is exchanged on the way. However quickly it is raised and lowered, neither the arm nor the shield jumps. Players see their own hand and forearm in it. *(Decision)*
-- **GS-12** A parry strikes the weapon aside: the arm swings the shield out to the side on which it is held, its face first, and a few golden sparks fly. Everybody who sees the player sees it, and nobody sees it when a hit is only blocked. *(Decision)*
+- **GS-11** Raised, the shield opens on the arm within a quarter of a second (it protects from the beginning, GS-8): a bar shoots out, and both halves of the disc sweep round like the hands of a clock. Lowered, it folds just as fast where it can be seen, and only then the arm goes down with it. The folded shield consists of the same pieces as the open one, so none of them appears, vanishes or is exchanged on the way. However quickly it is raised and lowered, neither the arm nor the shield jumps. Players see their own hand and forearm in it. *(Decision)*
+- **GS-12** A parry strikes the weapon aside: the arm swings the shield out to the side on which it is held, its face first, and a few golden sparks fly. It is the whole strike even if the hit comes right after the click. Everybody who sees the player sees it, and nobody sees it when a hit is only blocked. *(Decision)*
 - **GS-13** Whoever falls onto the shield as in GS-6, and deeper than three blocks, falls head first behind it with the arm stretched out, as in a dive with Mjölnir (MJ-26) but without lightning. Looking up, lowering the shield or landing puts them back on their feet. How fast and where they fall does not change. *(Decision)*
 
 ## Heimdall's Gauntlet (HG)

@@ -7,6 +7,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * One movement of the shield after the other. A new one begins where and as fast as the last one was, so nothing jumps, however quickly the shield is raised and lowered.
  * It only covers the way that is left: somebody who raises a shield again that has hardly gone down does not swing it up from below. What does not fit into that fades out.
+ * Only a parry is always the whole strike, even if the arm has hardly been raised when the hit comes.
  */
 @OnlyIn(Dist.CLIENT)
 final class ShieldMoves {
@@ -40,8 +41,8 @@ final class ShieldMoves {
         double[] first = next.at(this.begins);
         double[] second = next.at(this.begins + MOMENT);
         double[] end = next.at(next.length());
-        this.bodyWay = wayLeft(now, first, end, 0, ShieldPose.OWN_VIEW);
-        this.ownWay = wayLeft(now, first, end, ShieldPose.OWN_VIEW, ShieldPose.OPEN);
+        this.bodyWay = next == ShieldMotion.PARRY ? 1.0D : wayLeft(now, first, end, 0, ShieldPose.OWN_VIEW);
+        this.ownWay = next == ShieldMotion.PARRY ? 1.0D : wayLeft(now, first, end, ShieldPose.OWN_VIEW, ShieldPose.OPEN);
         for (int i = 0; i < ShieldPose.OPEN; i++) {
             double way = this.way(i);
             double max = ShieldPose.isPlace(i) ? MAX_WAY : MAX_TURN;
@@ -96,9 +97,11 @@ final class ShieldMoves {
         for (int i = 0; i < ShieldPose.OPEN; i++) {
             values[i] = Mth.lerp(this.way(i), end[i], values[i]) + (this.rest[i] + (this.speed[i] + FADE * this.rest[i]) * since) * left;
         }
-        if (this.motion != ShieldMotion.LOWER) { // what was half open goes on from there, and is ready in time
-            double open = this.motion == ShieldMotion.RAISE ? 1.0D : values[ShieldPose.OPEN];
-            values[ShieldPose.OPEN] = Math.max(0.0D, open - this.closed * Math.max(0.0D, 1.0D - since / ShieldMotion.OPEN_TICKS));
+        double opened = since / ShieldMotion.OPEN_TICKS;
+        if (this.motion == ShieldMotion.RAISE) { // what was half open goes on from there, and is ready in time
+            values[ShieldPose.OPEN] = 1.0D - this.closed * Math.max(0.0D, 1.0D - opened);
+        } else if (this.motion == ShieldMotion.PARRY) { // here it goes on as fast as it began
+            values[ShieldPose.OPEN] = Math.min(values[ShieldPose.OPEN], 1.0D - this.closed + opened);
         }
         return values;
     }
