@@ -55,9 +55,13 @@ class StereoSoundsTest {
     }
 
     private static Heard play(int channels, float x, float z, float volume, Change change) {
+        return play(channels, x, z, volume, 440.0D, change);
+    }
+
+    private static Heard play(int channels, float x, float z, float volume, double hertz, Change change) {
         short[] tone = new short[RATE / 4 * channels];
         for (int i = 0; i < tone.length; i++) {
-            tone[i] = (short) (10000 * Math.sin(2.0D * Math.PI * 440.0D * (i / channels) / RATE));
+            tone[i] = (short) (10000 * Math.sin(2.0D * Math.PI * hertz * (i / channels) / RATE));
         }
         int buffer = AL10.alGenBuffers();
         AL10.alBufferData(buffer, channels == 1 ? AL10.AL_FORMAT_MONO16 : AL10.AL_FORMAT_STEREO16, tone, RATE);
@@ -91,6 +95,82 @@ class StereoSoundsTest {
     @Test
     void withoutHelpStereoDoesNotFade() {
         assertEquals(1.0D, stereo(12.0F, source -> { }), 0.01D);
+    }
+
+    /** SO-12 */
+    @Test
+    void theParryAndTheEndOfADiveAreRaised() {
+        assertEquals(LouderSounds.PARRY, LouderSounds.times(new ResourceLocation("divinerelics", "guardian_shield_parry")));
+        assertEquals(LouderSounds.DIVE, LouderSounds.times(new ResourceLocation("divinerelics", "mjolnir_dive_hit")));
+    }
+
+    /** SO-12, in mono and in stereo, at the player's own place and farther away. */
+    @Test
+    void whatNobodyMayMissIsLouderThanItWasRecorded() {
+        for (int channels = 1; channels <= 2; channels++) {
+            for (float distance : new float[]{1.0F, 8.0F}) {
+                Change asUsual = source -> StereoSounds.place(source, SoundSource.HOSTILE);
+                double before = play(channels, 0, -distance, 1.0F, asUsual).loudness();
+                double after = play(channels, 0, -distance, 1.0F, source -> {
+                    asUsual.apply(source);
+                    LouderSounds.raise(source, LouderSounds.PARRY);
+                }).loudness();
+                assertEquals(LouderSounds.PARRY, after / before, 0.1D, channels + " channels, " + distance + " blocks away");
+            }
+        }
+    }
+
+    /** SO-11, in mono and in stereo: as loud as recorded nearby, half as loud after 24 blocks, a seventh after 100, wherever the sound was when it began. In stereo a little quieter nearby. */
+    @Test
+    void theFlyingHammerFadesAsInNature() {
+        for (int channels = 1; channels <= 2; channels++) {
+            double before = 2.0D;
+            for (float distance : new float[]{4.0F, 8.0F, 16.0F, 24.0F, 50.0F, 100.0F}) {
+                double heard = flying(channels, distance, 1.0F, 440.0D) / play(channels, 0, 0, 1.0F, source -> { }).loudness();
+                assertEquals(Math.min(1.0D, 16.0D / (8.0D + distance)), heard, channels == 1 ? 0.03D : distance < 20.0F ? 0.33D : 0.06D, channels + " channels, " + distance + " blocks away");
+                assertTrue(heard < before || channels == 1 && distance <= 8.0F, "it should get quieter all the way");
+                before = heard;
+            }
+        }
+    }
+
+    /** SO-11: also for a loop that fades out in the hand, and for a player who has turned the sounds of players down. */
+    @Test
+    void theFlyingHammerIsHalfAsLoudWithHalfTheVolume() {
+        for (int channels = 1; channels <= 2; channels++) {
+            for (float distance : new float[]{0.0F, 2.0F, 8.0F, 50.0F}) {
+                assertEquals(0.5D, flying(channels, distance, 0.5F, 440.0D) / flying(channels, distance, 1.0F, 440.0D), 0.02D, channels + " channels, " + distance + " blocks away");
+            }
+        }
+    }
+
+    /** SO-11: the air swallows high notes. */
+    @Test
+    void theFlyingHammerGetsDullerFarAway() {
+        double nearby = flying(1, 8.0F, 1.0F, 8000.0D) / flying(1, 8.0F, 1.0F, 440.0D);
+        double farAway = flying(1, 100.0F, 1.0F, 8000.0D) / flying(1, 100.0F, 1.0F, 440.0D);
+        assertTrue(farAway < 0.4D * nearby, "high notes should lose more than deep ones, but keep " + farAway / nearby);
+    }
+
+    private static double flying(int channels, float distance, float volume, double tone) {
+        return play(channels, 0, 0, volume, tone, source -> {
+            StereoSounds.follow(source);
+            DistantSounds.fade(source);
+            AL10.alSourcefv(source, AL10.AL_POSITION, new float[]{0, 0, -distance});
+        }).loudness();
+    }
+
+    /** A loop fades in at the player's own hand, and then it flies away. */
+    @Test
+    void aLoopThatBeginsSilentlyFadesOnItsWay() {
+        for (float distance : new float[]{8.0F, 12.0F, 17.0F}) {
+            double heard = play(2, 0, 0, 0.0F, source -> {
+                StereoSounds.follow(source);
+                AL10.alSourcef(source, AL10.AL_GAIN, 1.0F);
+                AL10.alSourcefv(source, AL10.AL_POSITION, new float[]{0, 0, -distance});
+            }).loudness() / play(2, 0, 0, 1.0F, source -> { }).loudness();
+            assertEquals(Math.max(0.0D, 1.0D - distance / REACH), heard, 0.03D, distance + " blocks away");
+        }
     }
 
     @Test

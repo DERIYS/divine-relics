@@ -56,10 +56,25 @@ class BossMovesTest {
             for (int tick = 0; tick < 400; tick++) {
                 if (move.hitsAt(tick)) {
                     assertTrue(tick < move.getDuration(), boss + " " + move + " hits after its end");
-                    assertTrue(move.hitNumber(tick) > 0 || !move.aimsAt(tick), boss + " " + move + " still turns while it hits: nobody could get out of the way");
+                    assertTrue(!move.aimsAt(tick) && !move.aimsAt(tick - 1) && !move.aimsAt(tick - 2), boss + " " + move + " still turns while it hits: nobody could get out of the way");
                 }
             }
         }));
+    }
+
+    @Test
+    void whoeverFollowsTurnsBetweenItsBlowsAndNotAfterTheLast() {
+        BossMove move = BossMove.of("blows", 3.0D).hits(1.0D, 2.0D).follows(0.1D, 9.0D);
+        for (int tick = 0; tick < 60; tick++) {
+            assertEquals(tick < 18 || tick > 20 && tick < 38, move.aimsAt(tick), "at tick " + tick);
+        }
+    }
+
+    @Test
+    void theWindUpEndsWithTheFirstBlowOrTheFirstStep() {
+        assertEquals(20, BossMove.of("blow", 3.0D).hits(1.0D, 2.0D).getWindUp());
+        assertEquals(10, BossMove.of("leap", 3.0D).hits(1.0D).way(new double[]{0.5D, 0.0D}, new double[]{1.0D, 3.0D}).getWindUp());
+        assertEquals(60, BossMove.of("nothing", 3.0D).getWindUp());
     }
 
     @Test

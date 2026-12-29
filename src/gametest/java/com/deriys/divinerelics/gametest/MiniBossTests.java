@@ -8,11 +8,17 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
+import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
+import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
+import com.deriys.divinerelics.miniboss.dreki.Dreki;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSettings;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncientSettings;
 import com.deriys.divinerelics.miniboss.hateful.HatefulSettings;
+import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
+import com.deriys.divinerelics.miniboss.traveller.TravellerMoves;
 import com.deriys.divinerelics.miniboss.traveller.TravellerSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,12 +27,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBossEventPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,17 +42,21 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
@@ -531,6 +543,28 @@ public class MiniBossTests {
     }
 
     /**
+     * WHAT: Each kind has its own fight music, and an ending for its death.
+     * WHY: MB-18.
+     * HOW: The game must know both sounds of every kind by the name of the boss, and no two may be the same. What is heard when is checked by unit tests.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 60)
+    public static void miniBoss_hasItsOwnMusic(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Set<SoundEvent> sounds = new HashSet<>();
+        int x = -12;
+        for (EntityType<? extends MiniBoss> kind : kinds()) {
+            MiniBoss boss = still(arena, kind, x, 0);
+            for (String name : List.of("fight_music", "fight_ending")) {
+                SoundEvent sound = BossSounds.of(boss.getBossName(), name);
+                arena.expect(sound != null && ForgeRegistries.SOUND_EVENTS.containsValue(sound), boss.getBossName() + " has no " + name);
+                arena.expect(sounds.add(sound), boss.getBossName() + " shares its " + name);
+            }
+            x += 8;
+        }
+        arena.succeed();
+    }
+
+    /**
      * WHAT: One that is loaded again in the middle of its death shows no boss bar any more. A name tag changes the name on the bar at once.
      * WHY: MB-2, MB-9.
      * HOW: A player looks at the bar of a boss that gets a name. Then the boss is killed, saved and loaded again: no new bar may appear.
@@ -707,9 +741,192 @@ public class MiniBossTests {
     }
 
     /**
-     * WHAT: Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when the movement is over.
+     * WHAT: The attacks of a streak follow one another, and each of them reaches somebody who stands where the one before has thrown them.
+     * WHY: MB-16 and the streaks of the four.
+     * HOW: One streak after the other is begun against a husk that endures everything and does nothing by itself. The attacks have to come in the right order, each no later than 16 ticks after
+     * the one before has let the boss go, and the husk has to lose health to every one of them, except to the dash, which only brings the Hateful to her enemy.
+     */
+    static void streaks(GameTestHelper helper, EntityType<? extends MiniBoss> kind) {
+        Arena arena = Arena.of(helper);
+        MiniBoss model = kind.create(arena.level());
+        streak(arena, kind, model.getStreaks(), 0);
+    }
+
+    private static void streak(Arena arena, EntityType<? extends MiniBoss> kind, List<BossStreak> all, int number) {
+        if (number >= all.size()) {
+            arena.succeed();
+            return;
+        }
+        BossStreak streak = all.get(number);
+        BossMove first = streak.first();
+        MiniBoss boss = arena.spawn(kind, 0, 0, -8);
+        CompoundTag tag = boss.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        tag.putBoolean("Stormed", true); // or the Dreki would discharge at once with so little health
+        tag.putByte("Roars", (byte) 1); // and the Hateful roar
+        boss.load(tag);
+        boss.targetSelector.removeAllGoals();
+        boss.setHealth(boss.getMaxHealth() * (streak.below() < 1.0D ? 0.4F : 1.0F));
+        double gap = Math.min(6.5D, (first.getNearest() + first.getFarthest()) / 2.0D);
+        Husk husk = arena.dummy(0, 0, -8 + gap + (boss.getBbWidth() + 0.6D) / 2.0D, 100000);
+        boss.setYRot(0.0F);
+        boss.yBodyRot = 0.0F;
+        boss.yHeadRot = 0.0F;
+        boss.setTarget(husk);
+        List<BossMove> done = new ArrayList<>();
+        List<Float> health = new ArrayList<>();
+        int[] at = {0, 0};
+        boolean[] over = {false};
+        arena.everyTick(() -> {
+            if (over[0]) {
+                return;
+            }
+            husk.clearFire();
+            if (done.isEmpty()) {
+                boss.begin(streak, husk);
+            }
+            if (boss.getMoveStart() != at[0]) {
+                if (!done.isEmpty() && done.size() < streak.moves().size()) {
+                    int waited = arena.time() - at[1] - done.get(done.size() - 1).getFreeFrom();
+                    arena.expect(boss.getMove() == streak.moves().get(done.size()), "in the streak " + streak.moves() + " it did " + boss.getMove() + " after " + done);
+                    arena.expect(waited <= 16, "in the streak " + streak.moves() + " it waited " + waited + " ticks for " + boss.getMove());
+                }
+                at[0] = boss.getMoveStart();
+                at[1] = arena.time();
+                health.add(husk.getHealth());
+                done.add(boss.getMove());
+            }
+            arena.expect(done.size() >= streak.moves().size() || boss.getStreak().next() != null, "the streak " + streak.moves() + " broke off after " + done + ", " + Math.round(boss.distanceBetweenBodies(husk) * 10) / 10.0 + " blocks away");
+            if (done.size() > streak.moves().size() || done.size() == streak.moves().size() && boss.isFree()) {
+                health.add(husk.getHealth());
+                for (int i = 0; i < streak.moves().size(); i++) {
+                    arena.expect(health.get(i + 1) < health.get(i) || streak.moves().get(i) == HatefulMoves.DASH, streak.moves().get(i) + " did not reach whoever stood there in the streak " + streak.moves());
+                }
+                over[0] = true;
+                boss.discard();
+                husk.discard();
+                arena.find(Entity.class).stream().filter(left -> !(left instanceof Player)).forEach(Entity::discard);
+                arena.after(5, () -> streak(arena, kind, all, number + 1));
+            }
+        });
+    }
+
+    /**
+     * WHAT: A mini boss uses its streaks by itself. When its enemy gets away in the middle of one, or when it staggers, the rest of the streak does not come.
+     * WHY: MB-16, MB-17.
+     * HOW: A Traveller fights a husk until he begins a streak, and only that one may be that is meant for somebody healthy. Four others are in the middle of one that ends with the charge: the enemy
+     * of the first one is suddenly 25 blocks away, the second one is made to stagger, the enemy of the third one is held in place although the spin should have thrown them, and the enemy of the
+     * fourth one is gone and somebody else stands there. None of them may charge.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 3000)
+    public static void miniBossStreak_beginsAndBreaks(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss fights = arena.spawn(DREntityTypes.TRAVELLER.get(), 0, 0, 0);
+        introduced(fights);
+        fights.targetSelector.removeAllGoals();
+        Husk enemy = arena.dummy(0, 0, 2, 1000000);
+        fights.setTarget(enemy);
+        MiniBoss[] others = new MiniBoss[4];
+        Husk[] enemies = new Husk[4];
+        double[][] places = {{-14, -14}, {14, -14}, {-14, 6}, {14, 6}};
+        BossStreak streak = BossStreak.of(TravellerMoves.SPIN, TravellerMoves.CHARGE);
+        for (int i = 0; i < others.length; i++) {
+            others[i] = arena.spawn(DREntityTypes.TRAVELLER.get(), places[i][0], 0, places[i][1]);
+            introduced(others[i]);
+            others[i].targetSelector.removeAllGoals();
+            enemies[i] = arena.dummy(places[i][0], 0, places[i][1] + 2, 100000);
+            others[i].setTarget(enemies[i]);
+            int number = i;
+            arena.after(1, () -> others[number].begin(streak, enemies[number]));
+        }
+        arena.after(1 + TravellerMoves.SPIN.getHit(0) + 2, () -> {
+            enemies[0].setPos(arena.at(-14, 0, 17));
+            others[1].stagger();
+            enemies[3].discard();
+            others[3].setTarget(arena.dummy(14, 0, 10.7, 100000)); // near enough for the rest of the streak, but too near for a charge of his own accord
+        });
+        boolean[] charged = {false};
+        arena.everyTick(() -> {
+            if (arena.time() < 54) { // later he may charge again of his own accord
+                enemies[2].setPos(arena.at(-14, 0, 8));
+                for (MiniBoss other : others) {
+                    charged[0] |= other.getMove() == TravellerMoves.CHARGE;
+                }
+            }
+        });
+        arena.after(54, () -> {
+            arena.expect(!charged[0], "he charged although the streak was broken");
+            for (int i = 0; i < others.length; i++) {
+                arena.expect(others[i].getStreak().get() != streak, "streak " + i + " still goes on"); // by now he may have begun another one of his own accord
+                others[i].discard();
+                enemies[i].discard();
+            }
+            arena.when(() -> fights.getStreak().get() != null, arena::succeed);
+        });
+    }
+
+    /**
+     * WHAT: What is more important comes before the rest of a streak: the Hateful's roar, the Dreki's first storm and the Frost Ancient's answer to somebody who stays close. The streaks for a
+     * badly hurt boss are only for that one. After a streak it rests longer.
+     * WHY: MB-16, HA-10, HA-15, DK-10, DK-14, FA-13.
+     * HOW: The Hateful and the Dreki lose more than half of their health in the middle of the first attack of a streak: the next thing they do has to be the roar and the discharge. The Frost Ancient
+     * has had somebody close to him for two seconds when he begins his. A Traveller does a whole streak: at least 12 ticks have to pass between its end and his next attack.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 600)
+    public static void miniBossStreak_givesWay(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        record Case(MiniBoss boss, Husk enemy, String first, String then, int[] done) {
+        }
+        List<Case> cases = new ArrayList<>();
+        cases.add(new Case(arena.spawn(DREntityTypes.HATEFUL.get(), -14, 0, -14), arena.dummy(-14, 0, -12, 100000), "cleave", "roar", new int[1]));
+        cases.add(new Case(arena.spawn(DREntityTypes.DREKI.get(), 14, 0, -14), arena.dummy(14, 0, -11, 100000), "tail_sweep", "discharge", new int[1]));
+        cases.add(new Case(arena.spawn(DREntityTypes.FROST_ANCIENT.get(), -14, 0, 10), arena.dummy(-14, 0, 12, 100000), "arm_smash", "core_burst", new int[1]));
+        for (Case one : cases) {
+            introduced(one.boss);
+            one.boss.targetSelector.removeAllGoals();
+            BossStreak streak = one.boss.getStreaks().stream().filter(some -> some.first().getName().equals(one.first) && some.below() >= 1.0D).findFirst().orElseThrow();
+            BossStreak hurt = one.boss.getStreaks().stream().filter(some -> some.below() < 1.0D).findFirst().orElseThrow();
+            arena.expect(!one.boss.isFit(hurt), one.boss.getBossName() + " would do " + hurt.moves() + " with all of its health");
+            boolean ancient = one.then.equals("core_burst");
+            arena.after(ancient ? 1 : 2, () -> {
+                one.boss.setTarget(one.enemy);
+                one.boss.begin(streak, one.enemy);
+            });
+            arena.after(2 + streak.first().getHit(0), () -> one.boss.setHealth(one.boss.getMaxHealth() * (ancient ? 1.0F : 0.45F)));
+            Vec3 close = one.enemy.position();
+            arena.everyTick(() -> {
+                if (ancient && one.done[0] == 0) {
+                    one.enemy.setPos(close);
+                }
+                BossMove move = one.boss.getMove();
+                if (one.done[0] == 0 && arena.time() > 4 && move != null && move != streak.first()) {
+                    arena.expect(move.getName().equals(one.then), one.boss.getBossName() + " did " + move + " after the " + one.first + " instead of the " + one.then);
+                    one.done[0] = 1;
+                }
+            });
+        }
+        MiniBoss traveller = arena.spawn(DREntityTypes.TRAVELLER.get(), 14, 0, 6);
+        introduced(traveller);
+        traveller.targetSelector.removeAllGoals();
+        Husk enemy = arena.dummy(14, 0, 8, 100000);
+        traveller.setTarget(enemy);
+        arena.after(2, () -> traveller.begin(BossStreak.of(TravellerMoves.SPIN, TravellerMoves.CHARGE), enemy));
+        int[] ended = {-1, -1};
+        arena.everyTick(() -> {
+            if (traveller.getMove() == TravellerMoves.CHARGE) {
+                ended[0] = arena.time();
+            } else if (ended[0] >= 0 && ended[1] < 0 && traveller.getMove() != null) {
+                ended[1] = arena.time();
+                arena.expect(ended[1] - ended[0] >= 11, "after his streak he rested only " + (ended[1] - ended[0]) + " ticks");
+            }
+        });
+        arena.when(() -> ended[1] >= 0 && cases.stream().allMatch(one -> one.done[0] == 1), arena::succeed);
+    }
+
+    /**
+     * WHAT: Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved.
      * WHY: MB-8.
-     * HOW: A player strikes the last blow at each kind. Halfway through its death it must still be there, and a second after the end it must be gone.
+     * HOW: A player strikes the last blow at each kind. Right before the end of its death it must still be there, and a second after the end it must be gone.
      */
     @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
     public static void miniBossDeath_dropsSteelAndHacksilver(GameTestHelper helper) {
@@ -718,7 +935,9 @@ public class MiniBossTests {
         int x = -12;
         for (EntityType<? extends MiniBoss> kind : kinds()) {
             MiniBoss boss = still(arena, kind, x, -10);
-            int lasts = boss.findMove(BossMove.DEATH).getDuration();
+            int lasts = boss.getDeathTime();
+            boolean dissolvesLater = boss instanceof Dreki || boss instanceof FrostAncient;
+            arena.expect(lasts >= boss.findMove(BossMove.DEATH).getDuration() + (dissolvesLater ? 20 : 0), boss.getBossName() + " is gone after " + lasts + " ticks, before it can have dissolved");
             boss.hurt(DamageSource.playerAttack(player), 100000.0F);
             arena.expect(boss.isDeadOrDying(), boss.getBossName() + " survived");
             arena.after(lasts - 3, () -> arena.expect(!boss.isRemoved(), boss.getBossName() + " was gone before its death was over"));

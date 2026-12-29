@@ -3,6 +3,7 @@ package com.deriys.divinerelics.miniboss;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.thor.RedAttackDamage;
+import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,6 +24,8 @@ import java.util.function.Predicate;
 public final class BossBlow {
     /** So far above and below the feet of the boss a blow reaches, on top of its own height. */
     private static final double SPARE_HEIGHT = 0.8D;
+    /** Whoever is so high above the ground has jumped over what runs along it. */
+    private static final double JUMPS = 0.4D;
 
     private final MiniBoss boss;
     private final double damage;
@@ -32,6 +35,10 @@ public final class BossBlow {
     private double blockedPart = 0.5D;
     private OnShield onShield = OnShield.LOWERS;
     private boolean red;
+    private boolean round;
+    /** Whoever is so close is struck as well, up to so many degrees from straight ahead. */
+    private double close = -1.0D;
+    private double closeAside;
     private Consumer<LivingEntity> also = victim -> {
     };
     private Consumer<LivingEntity> whenParried = victim -> {
@@ -61,9 +68,28 @@ public final class BossBlow {
         return this;
     }
 
+    /** The weapon goes all the way round: {@code ahead} counts away from the boss and {@code right} along the circle, wherever somebody stands, as the weapon meets them. */
+    public BossBlow round() {
+        this.round = true;
+        return this;
+    }
+
     /** Goes through every shield, blocked or parried. Armour helps. */
     public BossBlow red() {
         this.red = true;
+        return this;
+    }
+
+    /**
+     * Whoever stands so close that nothing fits in between is struck as well, even if the weapon itself comes down farther ahead. Without this one would be safest right in front of the
+     * boss, where a small step aside changes the direction a lot.
+     *
+     * @param reach from body to body, in blocks
+     * @param aside up to so many degrees from straight ahead, on both sides
+     */
+    public BossBlow upClose(double reach, double aside) {
+        this.close = reach;
+        this.closeAside = aside;
         return this;
     }
 
@@ -105,24 +131,36 @@ public final class BossBlow {
      * @param to    and where it ends, larger than {@code from}
      */
     public List<LivingEntity> swing(double reach, double from, double to) {
-        return this.strike(this.around(this.boss.position(), reach + this.boss.getBbWidth() / 2.0D, victim -> {
-            Vec3 way = victim.position().subtract(this.boss.position());
-            // Whoever stands almost inside the boss has no direction, and a wide victim is reached a little earlier.
-            double half = Math.toDegrees(Math.atan2(victim.getBbWidth() / 2.0D, Math.max(0.3D, way.horizontalDistance())));
-            double angle = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - this.boss.getYRot());
-            return way.horizontalDistance() < 0.3D || angle + half >= from && angle - half <= to;
-        }), null);
+        return this.strike(this.around(this.boss.position(), reach + this.boss.getBbWidth() / 2.0D, victim -> this.isUpClose(victim) || this.isBetween(victim, from, to)), null);
+    }
+
+    /** Whether somebody stands between two directions, in degrees from straight ahead. */
+    private boolean isBetween(LivingEntity victim, double from, double to) {
+        Vec3 way = victim.position().subtract(this.boss.position());
+        // Whoever stands almost inside the boss has no direction, and a wide victim is reached a little earlier.
+        double half = Math.toDegrees(Math.atan2(victim.getBbWidth() / 2.0D, Math.max(0.3D, way.horizontalDistance())));
+        double angle = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - this.boss.getYRot());
+        return way.horizontalDistance() < 0.3D || angle + half >= from && angle - half <= to;
+    }
+
+    private boolean isUpClose(LivingEntity victim) {
+        return this.boss.distanceBetweenBodies(victim) <= this.close && this.isBetween(victim, -this.closeAside, this.closeAside);
     }
 
     /** A straight strip on the ground in front of the boss, from so many blocks ahead of its middle to so many. */
     public List<LivingEntity> strip(double from, double to, double halfWidth) {
+        return this.strip(from, to, -halfWidth, halfWidth);
+    }
+
+    /** The same beside its middle: from so many blocks to the boss's right to so many. Negative is its left. */
+    public List<LivingEntity> strip(double from, double to, double left, double right) {
         Vec3 forward = this.boss.forward();
         return this.strike(this.around(this.boss.position(), to + 1.0D, victim -> {
             Vec3 way = victim.position().subtract(this.boss.position());
             double along = way.x * forward.x + way.z * forward.z;
-            double aside = Math.abs(way.x * forward.z - way.z * forward.x);
+            double aside = way.z * forward.x - way.x * forward.z;
             double half = victim.getBbWidth() / 2.0D;
-            return along + half >= from && along - half <= to && aside - half <= halfWidth;
+            return this.isUpClose(victim) || along + half >= from && along - half <= to && aside + half >= left && aside - half <= right;
         }), null);
     }
 
@@ -134,6 +172,17 @@ public final class BossBlow {
     /** Only this one, if it can be struck at all. */
     public boolean one(LivingEntity victim) {
         return this.canStrike(victim) && !this.strike(List.of(victim), null).isEmpty();
+    }
+
+    /**
+     * Whether something that runs over the ground meets somebody's feet: whoever jumps over it or stands high above it is safe.
+     *
+     * @param from the height it comes from
+     */
+    public static boolean isOnTheGround(LivingEntity victim, double from) {
+        // It climbs one block and falls two, as one sees it do. Into a higher wall it runs at its own height.
+        double ground = GroundSurface.nearest(victim.level, victim.getX(), victim.getZ(), from, 1, 2);
+        return victim.getY() - (ground == GroundSurface.WALL ? from : ground) < JUMPS;
     }
 
     private List<LivingEntity> around(Vec3 middle, double radius, Predicate<LivingEntity> also) {
@@ -172,6 +221,10 @@ public final class BossBlow {
         if (middle != null) {
             Vec3 away = victim.position().subtract(middle).multiply(1.0D, 0.0D, 1.0D);
             return (away.lengthSqr() < 1.0E-4D ? forward : away.normalize()).scale(this.ahead);
+        }
+        if (this.round) {
+            Vec3 out = victim.position().subtract(this.boss.position()).multiply(1.0D, 0.0D, 1.0D);
+            forward = out.lengthSqr() < 1.0E-4D ? forward : out.normalize();
         }
         return new Vec3(forward.x * this.ahead - forward.z * this.right, 0.0D, forward.z * this.ahead + forward.x * this.right);
     }

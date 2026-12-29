@@ -457,7 +457,7 @@ public class DrekiTests {
     }
 
     /**
-     * WHAT: Throat and belly are soft: a blow there does a good third more than on its hide. While it lies staggered it is soft everywhere.
+     * WHAT: Throat and belly are soft: a blow there does more than twice as much as on its hide. While it lies staggered it is soft everywhere.
      * WHY: DK-1.
      * HOW: The same blow of 10 goes to its head, throat and belly, and to its head once more while it is staggered.
      */
@@ -470,7 +470,7 @@ public class DrekiTests {
             double hide = blow(dreki, attacker, Place.HEAD);
             double throat = blow(dreki, attacker, Place.THROAT);
             double belly = blow(dreki, attacker, Place.BELLY);
-            arena.expectNear(hide, 8.0D, 0.1D, "damage of a blow of 10 on its hide");
+            arena.expectNear(hide, 4.8D, 0.1D, "damage of a blow of 10 on its hide");
             arena.expectNear(throat, 12.3D, 0.1D, "damage of a blow of 10 into its throat");
             arena.expectNear(belly, throat, 0.01D, "damage of a blow into its belly");
             dreki.stagger();
@@ -617,7 +617,7 @@ public class DrekiTests {
     // ---------------------------------------------------------------- how it hunts
 
     /**
-     * WHAT: It runs when its enemy is far away and walks when it is near, turns no faster than 90 degrees a second, and stops where its jaws reach them.
+     * WHAT: It runs when its enemy is far away and walks when it is near, turns no faster than 130 degrees a second, and stops where its jaws reach them.
      * WHY: DK-11, MB-11.
      * HOW: Its enemy stands 24 blocks away, behind it. It may not attack, so that only its way counts.
      */
@@ -647,7 +647,7 @@ public class DrekiTests {
         arena.when(() -> dreki.getMove() != null, () -> {
             arena.expect(ran[0], "it did not run although its enemy was far away");
             arena.expectNear(fastest[0], 5.6D, 0.6D, "how fast it runs, in blocks a second");
-            arena.expect(fastest[1] <= 4.6D, "it turned by " + fastest[1] + " degrees in a tick");
+            arena.expect(fastest[1] <= 6.6D, "it turned by " + fastest[1] + " degrees in a tick");
             arena.succeed();
         });
     }
@@ -678,9 +678,9 @@ public class DrekiTests {
     }
 
     /**
-     * WHAT: After a few attacks it leaves its enemy alone for some seconds and circles round them, then it attacks again.
+     * WHAT: Now and then it leaves its enemy alone for a moment and circles round them, then it attacks again.
      * WHY: DK-11.
-     * HOW: It fights a husk that endures everything. After at most five attacks it must keep at least three blocks away for two seconds without attacking, and then go on.
+     * HOW: It fights a husk that endures everything. After at most ten attacks it must keep at least three blocks away for three quarters of a second without attacking, and then go on.
      */
     @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 1400)
     public static void drekiHunt_circlesNowAndThen(GameTestHelper helper) {
@@ -693,11 +693,50 @@ public class DrekiTests {
         int[] quiet = new int[1];
         boolean[] circled = new boolean[1];
         arena.everyTick(() -> {
-            boolean keepsAway = dreki.getMove() == null && dreki.distanceBetweenBodies(husk) > 3.0D && dreki.isRunning();
+            boolean keepsAway = dreki.isCircling() && dreki.getMove() == null && dreki.distanceBetweenBodies(husk) > 3.0D && dreki.isRunning();
             quiet[0] = keepsAway ? quiet[0] + 1 : 0;
-            circled[0] |= quiet[0] >= 40;
+            circled[0] |= quiet[0] >= 15;
         });
         arena.when(() -> circled[0] && dreki.getMove() != null, arena::succeed);
+    }
+
+    /**
+     * WHAT: It does not let its enemy alone: also whoever stays close to it and walks round it is attacked again and again.
+     * WHY: DK-11.
+     * HOW: A husk that endures everything stays about two blocks away from its body, where a sword reaches, and goes round it as fast as a player walks. In 40 seconds it has to begin at
+     * least 17 attacks, and may never let three seconds pass without one.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 900)
+    public static void dreki_attacksAgainAndAgain(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki dreki = arena.spawn(DREntityTypes.DREKI.get(), 0, 0, -6);
+        MiniBossTests.introduced(dreki);
+        dreki.targetSelector.removeAllGoals();
+        Husk husk = arena.dummy(0, 0, 0, 100000);
+        dreki.setTarget(husk);
+        int[] begun = {dreki.getMoveStart()};
+        int[] attacks = new int[1];
+        int[] pause = new int[2];
+        arena.everyTick(() -> {
+            if (!husk.isPassenger()) {
+                Vec3 out = husk.position().subtract(dreki.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+                double gap = dreki.distanceBetweenBodies(husk);
+                Vec3 way = new Vec3(-out.z, 0.0D, out.x).add(out.scale(gap > 2.5D ? -1.5D : gap < 1.5D ? 1.0D : 0.0D));
+                Vec3 next = arena.relative(husk.position().add(way.normalize().scale(0.216D)));
+                husk.setPos(arena.at(next.x, 0, next.z));
+            }
+            if (dreki.getMoveStart() != begun[0]) {
+                begun[0] = dreki.getMoveStart();
+                attacks[0] += dreki.getMoveTick() <= 1 ? 1 : 0; // when it gets up after a leap that missed, it goes on in the middle of the same attack
+            }
+            pause[0] = dreki.getMove() == null ? pause[0] + 1 : 0;
+            pause[1] = Math.max(pause[1], pause[0]);
+        });
+        arena.after(800, () -> {
+            arena.expect(attacks[0] >= 17, "in 40 seconds it attacked only " + attacks[0] + " times, with a pause of " + pause[1] + " ticks");
+            arena.expect(pause[1] <= 60, "it let its enemy alone for " + pause[1] + " ticks");
+            arena.succeed();
+        });
     }
 
     /**
@@ -906,5 +945,15 @@ public class DrekiTests {
                 arena.succeed();
             }));
         });
+    }
+
+    /**
+     * WHAT: Its streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown.
+     * WHY: DK-14, MB-16.
+     * HOW: See {@link MiniBossTests#streaks}.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 2400)
+    public static void dreki_doesItsStreaks(GameTestHelper helper) {
+        MiniBossTests.streaks(helper, DREntityTypes.DREKI.get());
     }
 }

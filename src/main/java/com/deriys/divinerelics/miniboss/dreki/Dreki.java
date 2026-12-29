@@ -5,6 +5,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
+import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.miniboss.dreki.DrekiBody.Place;
 import net.minecraft.core.particles.ParticleTypes;
@@ -64,12 +65,17 @@ public class Dreki extends MiniBoss {
     /** Where it gets up again after a leap in which it has caught nobody. */
     private static final int GETS_UP = BossMove.ticks(2.60D);
     /** So long it does not attack after that, so that its enemy has a moment. */
-    private static final int AFTER_MISSING = 30;
-    /** How often the side bite leads into the big bite. */
-    private static final float BITES_AGAIN = 0.65F;
+    private static final int AFTER_MISSING = 15;
     /** In front of it means up to so many degrees aside. */
-    private static final double BITES_ASIDE = 35.0D;
-    private static final double AIMS_ASIDE = 25.0D;
+    private static final double BITES_ASIDE = 55.0D;
+    private static final double AIMS_ASIDE = 35.0D;
+    /** It hardly takes a breath between two attacks, and charged even less: so many ticks at most. */
+    private static final int LONGEST_BREATH = 7;
+    private static final int LONGEST_CHARGED_BREATH = 4;
+    /** From this tick of its death to that one it dissolves. A moment later it is gone. */
+    public static final int DISSOLVES = 60;
+    public static final int DISSOLVED = 102;
+    private static final int GONE = DISSOLVED + 2;
     private static final double REACHES_UP = 2.3D;
     private static final double REACHES_DOWN = 0.7D;
     /** In the water it first gets down to so far above its enemy. */
@@ -145,7 +151,7 @@ public class Dreki extends MiniBoss {
 
     @Override
     protected boolean canBegin(BossMove move, LivingEntity target) {
-        if (this.tickCount < this.restsUntil || this.hunt.isCircling()) {
+        if (this.tickCount < this.restsUntil || this.isCircling()) {
             return false;
         }
         double aside = this.isAside(target);
@@ -172,6 +178,42 @@ public class Dreki extends MiniBoss {
     }
 
     @Override
+    public List<BossStreak> getStreaks() {
+        return DrekiMoves.STREAKS;
+    }
+
+    /** Its storm breaks loose before anything else. */
+    @Override
+    protected boolean keepsStreak() {
+        return this.stormed || !this.isCharged();
+    }
+
+    /** What it only does when it is hurt it does when it is charged. */
+    @Override
+    public boolean isFit(BossStreak streak) {
+        return streak.below() >= 1.0D || this.isCharged();
+    }
+
+    /** After somebody whom it has just thrown away it spits from close by as well. */
+    @Override
+    protected boolean canFollow(BossMove move, LivingEntity target) {
+        if (move == DrekiMoves.SPIT && this.getStreak().next() == move && this.getStreak().get().first() != move) {
+            return !this.isUnderWater() && this.isAside(target) < BITES_ASIDE && !this.isCircling();
+        }
+        return super.canFollow(move, target);
+    }
+
+    @Override
+    protected int breathe() {
+        return this.random.nextInt((this.isCharged() ? LONGEST_CHARGED_BREATH : LONGEST_BREATH) + 1);
+    }
+
+    @Override
+    protected int getRemains() {
+        return GONE - this.findMove(BossMove.DEATH).getDuration();
+    }
+
+    @Override
     protected double stride(BossMove move) {
         return this.leap.stride(this.getMoveTick(), this.getMoveTarget());
     }
@@ -181,11 +223,7 @@ public class Dreki extends MiniBoss {
         if (tick == 0 && move.getWeight() > 0) {
             this.hunt.attacks();
         }
-        LivingEntity target = this.getMoveTarget();
-        if (move == DrekiMoves.SNAP && tick == move.getDuration() - 1 && target != null && target.isAlive() && this.random.nextFloat() < BITES_AGAIN
-                && this.isAside(target) < BITES_ASIDE && this.distanceBetweenBodies(target) <= DrekiMoves.BITE.getFarthest()) {
-            this.begin(DrekiMoves.BITE, target);
-        } else if (move == DrekiMoves.GRAB && tick > move.getHit(0) && tick < move.getHit(4) && this.grip.victim() == null) {
+        if (move == DrekiMoves.GRAB && tick > move.getHit(0) && tick < move.getHit(4) && this.grip.victim() == null) {
             this.skipTo(GETS_UP); // whoever hung in its jaws is dead or gone
         }
     }
@@ -263,6 +301,11 @@ public class Dreki extends MiniBoss {
     protected boolean hunt(LivingEntity target) {
         this.hunt.tick(target);
         return true;
+    }
+
+    /** Whether it keeps away from its enemy for a moment and circles round them. */
+    public boolean isCircling() {
+        return this.hunt.isCircling();
     }
 
     public boolean isRunning() {

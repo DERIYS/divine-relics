@@ -9,8 +9,12 @@ import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.WeaponOwner;
 import com.deriys.divinerelics.miniboss.dreki.DrekiGrip;
+import com.deriys.divinerelics.sound.RelicSound;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +56,10 @@ public final class BifrostDodge {
 
     /** Moves {@code target} out of the way of an attack coming along {@code attackDirection}. They go on looking where they want. */
     public static void dodge(LivingEntity target, Entity attacker, Vec3 attackDirection) {
+        dodge(target, attacker, attackDirection, false);
+    }
+
+    private static void dodge(LivingEntity target, Entity attacker, Vec3 attackDirection, boolean isProjectile) {
         Level level = target.getLevel();
         Vec3 from = target.position();
         boolean isHeld = DrekiGrip.holds(target); // the blow misses them, but that does not get them out of its jaws
@@ -63,8 +71,19 @@ public final class BifrostDodge {
         if (!isHeld) {
             DodgeWay.putAt(target, to);
         }
+        sound(level, from, attacker, (isProjectile ? RelicSound.HEIMDALL_GAUNTLET_DODGE_ARROW : RelicSound.HEIMDALL_GAUNTLET_DODGE).get());
         if (!(attacker instanceof Player)) {
             level.playSound(null, new BlockPos(from), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, 1f, 1f);
+        }
+    }
+
+    /** Everybody near it hears it. A player whose attack it was hears it clearly from wherever they shot: at least three quarters of its loudness are left. */
+    private static void sound(Level level, Vec3 place, Entity attacker, SoundEvent sound) {
+        ServerPlayer shooter = attacker instanceof ServerPlayer player && player.level == level ? player : null;
+        level.playSound(shooter, new BlockPos(place), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        if (shooter != null) {
+            float volume = (float) Math.max(4.0D, shooter.getEyePosition().distanceTo(place) / 4.0D); // Minecraft lets it fade evenly over 16 blocks times this
+            shooter.connection.send(new ClientboundSoundPacket(sound, SoundSource.PLAYERS, place.x, place.y + 1.0D, place.z, volume, 1.0F, level.random.nextLong()));
         }
     }
 
@@ -92,7 +111,7 @@ public final class BifrostDodge {
             Vec3 motion = projectile.getDeltaMovement();
             // Out of the projectile's path; falling straight down, away from where it was shot from.
             Vec3 direction = motion.horizontalDistanceSqr() > 1.0E-6D ? motion : target.position().subtract(attacker.position());
-            dodge(target, attacker, direction);
+            dodge(target, attacker, direction, true);
             projectile.hasImpulse = true;
         }
         event.setCanceled(true);

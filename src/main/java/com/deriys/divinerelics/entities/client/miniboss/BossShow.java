@@ -4,13 +4,21 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
+import com.deriys.divinerelics.entities.client.sound.HeldSound;
+import com.deriys.divinerelics.entities.client.sound.LoopTrack;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -39,22 +47,34 @@ public abstract class BossShow<T extends MiniBoss> {
     /** For so many ticks the places of a weapon are remembered for its trail, and no more often than this. */
     private static final double REMEMBERED = 10.0D;
     private static final double APART = 0.25D;
+    /** After so many ticks in one place it stands there. */
+    private static final int STANDS = 8;
+    /** One step, in blocks, of a boss that is not drawn. */
+    private static final double UNSEEN_STEP = 1.3D;
     /** The sheet behind a blade is drawn in pieces of so many ticks. A fast one turns 100 degrees in a tick, so longer pieces would show corners. */
     private static final double PIECE = 0.08D;
 
     protected final T boss;
     private final Map<String, Point> points = new HashMap<>();
+    /** The bones of this model that lead to the watched places, from its root on. */
+    @Nullable
+    private GeoModel model;
+    private List<Limb> limbs = List.of();
     /** The move whose effects are being shown, and up to which of its ticks they have been. */
     private int shownMove = Integer.MIN_VALUE;
     private int shownTick;
+    private final LoopTrack loops = new LoopTrack();
+    /** For how many ticks it has not gone anywhere. */
+    private int still;
+    /** In which of its ticks it was drawn last, and how far it has gone since its last step that nobody could see. */
+    private int drawnAt = Integer.MIN_VALUE;
+    private double unseenWay;
 
     /** A place on the model, and where it was lately. */
     private static final class Point {
         private final String bone;
         private final Vec3 place;
         private final Deque<Seen> seen = new ArrayDeque<>();
-        private GeoModel model;
-        private List<GeoBone> bones = List.of();
 
         private Point(String bone, Vec3 place) {
             this.bone = bone;
@@ -86,6 +106,13 @@ public abstract class BossShow<T extends MiniBoss> {
                 before = seen;
             }
             return before == null ? null : before.place;
+        }
+    }
+
+    /** A bone with watched places on it or farther out. Most of them share the bones near the root, and each is only turned once in a picture. */
+    private record Limb(GeoBone bone, List<Point> points, List<Limb> limbs) {
+        private Limb(GeoBone bone) {
+            this(bone, new ArrayList<>(), new ArrayList<>());
         }
     }
 
@@ -124,6 +151,44 @@ public abstract class BossShow<T extends MiniBoss> {
     protected void always() {
     }
 
+    // ---------------------------------------------------------------- sounds
+
+    /** The loop that is heard of it now, or {@code null}. While it stands there, one hears it breathe. */
+    @Nullable
+    protected String loop() {
+        return this.boss.getMove() == null && this.boss.isAlive() && this.still >= STANDS ? "idle_loop" : null;
+    }
+
+    private void tickLoop() {
+        double x = this.boss.getX() - this.boss.xo;
+        double z = this.boss.getZ() - this.boss.zo;
+        double way = Math.sqrt(x * x + z * z);
+        this.still = way < 0.01D ? this.still + 1 : 0;
+        this.unseenWay = this.isDrawn() || this.boss.getMove() != null ? 0.0D : this.unseenWay + way;
+        if (this.unseenWay > UNSEEN_STEP) {
+            this.unseenWay = 0.0D;
+            Recordings.play(this.sound("step"), SoundSource.HOSTILE, this.boss.position(), 1.0D);
+        }
+        String loop = this.loop();
+        this.loops.play(loop == null ? null : this.sound(loop), event -> HeldSound.loop(event, SoundSource.HOSTILE, () -> !this.boss.isRemoved())
+                .at(() -> this.boss.position().add(0.0D, this.boss.getBbHeight() * 0.7D, 0.0D)));
+    }
+
+    @Nullable
+    private SoundEvent sound(String event) {
+        return BossSounds.of(this.boss.getBossName(), event);
+    }
+
+    /** Whether one knows where its feet are. Behind the player's back it is not drawn, and its steps are counted by the way it goes. */
+    protected final boolean isDrawn() {
+        return this.boss.tickCount - this.drawnAt <= 2 && this.drawnAt >= 0;
+    }
+
+    /** One of its feet comes down where one can see it. @return whether there is a recording of that */
+    protected final boolean stepSounds(Vec3 ground) {
+        return this.isDrawn() && Recordings.play(this.sound("step"), SoundSource.HOSTILE, ground, 1.0D);
+    }
+
     // ---------------------------------------------------------------- places
 
     /**
@@ -135,6 +200,7 @@ public abstract class BossShow<T extends MiniBoss> {
      */
     protected final void watch(String name, String bone, double x, double y, double z) {
         this.points.put(name, new Point(bone, new Vec3(x / 16.0D, y / 16.0D, z / 16.0D)));
+        this.model = null; // its bone is looked up with the next picture
     }
 
     /** Where a watched place was when the boss was drawn last, or its middle if it has not been drawn. */
@@ -149,27 +215,73 @@ public abstract class BossShow<T extends MiniBoss> {
         return new Vec3(place.x, this.boss.getY() + 0.02D, place.z);
     }
 
+    /** A glowing dash that flies, slows down and goes out. With fewer particles in the settings there are fewer of them. */
+    protected static void spark(Vec3 place, Vec3 speed, int color, double life, double gravity, double drag, double length, double width) {
+        if (Shapes.many(1.0D) > 0) {
+            RunicEffects.dash(place, speed, color, life, 0.0D, drag, gravity, length, width);
+        }
+    }
+
+    /**
+     * Glowing and dark flakes that come off a watched place, rise and go out, while the boss dissolves.
+     *
+     * @param wide  how far around the place they begin
+     * @param tone  the colour of the glowing ones
+     * @param shred the block that the dark ones look like
+     */
+    protected final void flakes(String name, int count, double wide, Shapes.Tone tone, ResourceLocation shred) {
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
+        for (int i = 0; i < Shapes.many(count); i++) {
+            Vec3 place = this.at(name).add(Shapes.any(wide)).add(0.0D, -0.15D, 0.0D);
+            if (Shapes.some() < 0.5D) {
+                Vec3 speed = new Vec3(0.025D * Shapes.both(), 0.02D + 0.04D * Shapes.some(), 0.025D * Shapes.both());
+                spark(place, speed, tone.color(1 + (Shapes.some() < 0.4D ? 1 : 0)), 12.0D + 12.0D * Shapes.some(), -0.0006D, 0.96D, 0.8D, 0.016D);
+            } else {
+                Vec3 speed = ahead.scale(0.018D * Shapes.both()).add(0.012D + 0.018D * Shapes.some(), 0.008D + 0.022D * Shapes.some(), 0.0D);
+                double size = 0.035D + 0.05D * Shapes.some();
+                double seed = Shapes.some();
+                RunicEffects.solid(16.0D + 16.0D * Shapes.some(), 0.0D, (canvas, age, over) -> // a dark shred that drifts away, turns and shrinks
+                        Shapes.lump(canvas, place.add(speed.scale(age * (1.0D - 0.35D * over))), size * (1.0D - over * over), age * 0.35D, seed, shred));
+            }
+        }
+    }
+
     /** Called when the boss has been drawn, so its bones are in the pose of this moment. */
     final void drawn(GeoModel model, float scale, float partialTick) {
-        double tick = this.boss.tickCount + partialTick;
-        Vec3 feet = this.boss.getPosition(partialTick);
-        for (Point point : this.points.values()) {
-            if (point.model != model) { // GeckoLib makes a new one when resources are reloaded
-                point.model = model;
-                point.bones = new ArrayList<>();
-                for (GeoBone bone = model.getBone(point.bone).orElse(null); bone != null; bone = bone.parent) {
-                    point.bones.add(0, bone);
-                }
+        this.drawnAt = this.boss.tickCount;
+        if (this.model != model) { // GeckoLib makes a new one when resources are reloaded
+            this.model = model;
+            this.limbs = new ArrayList<>();
+            for (Point point : this.points.values()) {
+                this.limb(model.getBone(point.bone).orElseGet(GeoBone::new)).points.add(point); // a model of somebody else may not have it
             }
-            PoseStack pose = new PoseStack();
-            pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, this.boss.yBodyRotO, this.boss.yBodyRot)));
-            pose.scale(scale, scale, scale);
-            for (GeoBone bone : point.bones) {
-                RenderUtils.prepMatrixForBone(pose, bone);
+        }
+        PoseStack pose = new PoseStack();
+        pose.mulPose(Vector3f.YP.rotationDegrees(180.0F - Mth.rotLerp(partialTick, this.boss.yBodyRotO, this.boss.yBodyRot)));
+        pose.scale(scale, scale, scale);
+        look(this.limbs, pose, this.boss.tickCount + partialTick, this.boss.getPosition(partialTick));
+    }
+
+    private Limb limb(GeoBone bone) {
+        List<Limb> beside = bone.parent == null ? this.limbs : this.limb(bone.parent).limbs;
+        return beside.stream().filter(limb -> limb.bone == bone).findFirst().orElseGet(() -> {
+            Limb limb = new Limb(bone);
+            beside.add(limb);
+            return limb;
+        });
+    }
+
+    private static void look(List<Limb> limbs, PoseStack pose, double tick, Vec3 feet) {
+        for (Limb limb : limbs) {
+            pose.pushPose();
+            RenderUtils.prepMatrixForBone(pose, limb.bone);
+            for (Point point : limb.points) {
+                Vector4f place = new Vector4f((float) point.place.x, (float) point.place.y, (float) point.place.z, 1.0F);
+                place.transform(pose.last().pose());
+                point.remember(new Seen(tick, feet.add(place.x(), place.y(), place.z())));
             }
-            Vector4f place = new Vector4f((float) point.place.x, (float) point.place.y, (float) point.place.z, 1.0F);
-            place.transform(pose.last().pose());
-            point.remember(new Seen(tick, feet.add(place.x(), place.y(), place.z())));
+            look(limb.limbs, pose, tick, feet);
+            pose.popPose();
         }
     }
 
@@ -214,6 +326,7 @@ public abstract class BossShow<T extends MiniBoss> {
 
     final void tick() {
         this.always();
+        this.tickLoop();
         BossMove move = this.boss.getMove();
         if (move == null) {
             return;
@@ -227,8 +340,12 @@ public abstract class BossShow<T extends MiniBoss> {
             }
         }
         // The clock of a client sometimes jumps by a tick; nothing may be left out or shown twice because of that.
-        while (this.shownTick < Math.min(tick, move.getDuration())) {
-            this.show(move, ++this.shownTick);
+        int last = move.getName().equals(BossMove.DEATH) ? this.boss.getDeathTime() : move.getDuration();
+        SoundEvent whole = this.sound(move.getName());
+        boolean isRecorded = whole != null && Recordings.has(whole);
+        while (this.shownTick < Math.min(tick, last)) {
+            this.shownTick++;
+            RunicEffects.quietly(isRecorded, () -> this.show(move, this.shownTick));
         }
     }
 }

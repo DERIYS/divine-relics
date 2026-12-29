@@ -70,6 +70,7 @@ public class DREntityTypes {
             ENTITY_TYPES.register("thrown_leviathan_axe",
                     () -> EntityType.Builder.of(ThrownLeviathanAxe::create, MobCategory.MISC)
                             .sized(0.5F, 0.5F)
+                            .clientTrackingRange(10) // in chunks: it flies up to 100 blocks far, and one hears it all the way
                             .build(new ResourceLocation(DivineRelics.MODID, "thrown_leviathan").toString()));
 
     // ---- the mini bosses

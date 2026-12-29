@@ -14,9 +14,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 
-public class ThorRenderer extends GeoEntityRenderer<ThorEntity> {
+public class ThorRenderer extends CreatureRenderer<ThorEntity> {
     // Asked for on every drawn frame, so created once instead of each time.
     private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/thor.png");
     private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/thor_glow.png");

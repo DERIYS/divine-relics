@@ -1,7 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
-import com.deriys.divinerelics.entities.client.FlightWind;
 import com.deriys.divinerelics.entities.client.Gradual;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
@@ -84,9 +83,6 @@ public final class HammerFlightView {
         boolean powered = flight != null && flight.isPowered();
         boolean ownEyes = player == mc.player && mc.options.getCameraType().isFirstPerson();
         if (flight != null && flight.age() <= 1 && powered) {
-            if (player == mc.player) {
-                mc.getSoundManager().play(new FlightWind(mc.player));
-            }
             this.body.startTo(flight.heading());
         }
         this.body.head(flight == null ? null : flight.heading());

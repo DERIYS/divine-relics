@@ -41,6 +41,8 @@ public final class RunicEffects {
     private static final List<Thing> LIGHT = new ArrayList<>();
     private static final List<Dash> DASHES = new ArrayList<>();
     private static final List<Later> LATER = new ArrayList<>();
+    /** Whether what is being shown right now belongs to a movement with a recording of its own. */
+    private static boolean quiet;
     /** Buffers of our own: the game's would be sent to the graphics card whenever something else follows. */
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediateWithBuffers(Map.of(FireRenderType.FIRE, new BufferBuilder(FireRenderType.FIRE.bufferSize()),
             FireRenderType.SOFT, new BufferBuilder(FireRenderType.SOFT.bufferSize()), FireRenderType.LIGHT, new BufferBuilder(FireRenderType.LIGHT.bufferSize())), new BufferBuilder(256));
@@ -80,6 +82,8 @@ public final class RunicEffects {
     private static final class Later {
         private int left;
         private final Runnable what;
+
+        private final boolean quiet = RunicEffects.quiet;
 
         private Later(int left, Runnable what) {
             this.left = left;
@@ -139,9 +143,24 @@ public final class RunicEffects {
         return world == null ? new float[24] : FireWheelEffects.heights(world, place, radius);
     }
 
+    /**
+     * Shows something of a movement, now and whatever comes later of it.
+     *
+     * @param quiet whether the movement has a recording of its own, from its beginning to its end: then its effects make no sounds
+     */
+    public static void quietly(boolean quiet, Runnable what) {
+        boolean before = RunicEffects.quiet;
+        RunicEffects.quiet = quiet;
+        try {
+            what.run();
+        } finally {
+            RunicEffects.quiet = before;
+        }
+    }
+
     public static void sound(Vec3 place, SoundEvent sound, double volume, double pitch) {
         ClientLevel world = level();
-        if (world != null) {
+        if (world != null && !quiet) {
             FireWheelEffects.sound(world, place, sound, (float) volume, (float) (pitch * (0.95D + 0.1D * BladesFire.random().nextDouble())));
         }
     }
@@ -172,7 +191,7 @@ public final class RunicEffects {
         if (!LATER.isEmpty()) {
             List<Later> due = new ArrayList<>();
             LATER.removeIf(later -> --later.left <= 0 && due.add(later));
-            due.forEach(later -> later.what.run()); // they may add new ones
+            due.forEach(later -> quietly(later.quiet, later.what)); // they may add new ones
         }
         double now = BladesFire.now() - 1.0D;
         SOLID.removeIf(thing -> thing.born + thing.life < now);

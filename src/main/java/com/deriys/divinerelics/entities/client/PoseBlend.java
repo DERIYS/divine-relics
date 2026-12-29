@@ -11,10 +11,12 @@ final class PoseBlend {
     /** Rotation x, y, z in radians, then position x, y, z in pixels. */
     static final int CHANNELS = 6;
     private static final int ROTATIONS = 3;
-    /** How fast the difference fades, per tick: about 90% of it is gone after 4 ticks. */
-    private static final double FADE = 0.95D;
-    /** The difference is too small to see after this many ticks. */
-    private static final double LENGTH = 10.0D;
+    /** After so many ticks about 90% of the difference is gone, unless somebody says otherwise. */
+    static final double USUAL = 4.0D;
+    /** How fast the difference fades, per tick, if it is to be gone after one. */
+    private static final double FADE = 3.8D;
+    /** The difference is too small to see after so many times as long. */
+    private static final double LENGTH = 2.5D;
     /** Fastest movement carried over, per tick: a strike must not fling a limb far past the new pose. */
     private static final double MAX_ROTATION_SPEED = 0.3D;
     private static final double MAX_POSITION_SPEED = 0.6D;
@@ -27,6 +29,8 @@ final class PoseBlend {
     private boolean known;
     /** Ticks since the new animation started, or a negative value while there is nothing to fade out. */
     private double age = -1.0D;
+    /** After so many ticks about 90% of the difference is gone. */
+    private double lasts = USUAL;
     /** Frames until the speed of the new animation itself is known: it only shows on its second frame. */
     private int framesUntilSpeedKnown;
 
@@ -46,6 +50,12 @@ final class PoseBlend {
 
     /** Starts fading from the current pose to an animation that is at {@code target} now. */
     void start(double[] target) {
+        this.start(target, USUAL);
+    }
+
+    /** @param lasts after so many ticks about 90% of the difference is gone */
+    void start(double[] target, double lasts) {
+        this.lasts = lasts;
         for (int i = 0; i < CHANNELS; i++) {
             double jump = this.value[i] - target[i];
             this.difference[i] = i < ROTATIONS ? wrap(jump) : jump;
@@ -65,7 +75,7 @@ final class PoseBlend {
         }
         if (this.age >= 0.0D) {
             this.age += ticks;
-            if (this.age > LENGTH) {
+            if (this.age > LENGTH * this.lasts) {
                 this.age = -1.0D;
             } else if (this.framesUntilSpeedKnown > 0 && ticks > 0.0D && --this.framesUntilSpeedKnown == 0) {
                 for (int i = 0; i < CHANNELS; i++) {
@@ -75,11 +85,12 @@ final class PoseBlend {
                 }
             }
         }
-        double fade = this.age >= 0.0D ? Math.exp(-FADE * this.age) : 0.0D;
+        double rate = FADE / this.lasts;
+        double fade = this.age >= 0.0D ? Math.exp(-rate * this.age) : 0.0D;
         for (int i = 0; i < CHANNELS; i++) {
             // A critically damped spring: the quickest way to settle without swinging back and forth.
             double left = fade == 0.0D ? 0.0D
-                    : (this.difference[i] + (this.differenceSpeed[i] + FADE * this.difference[i]) * this.age) * fade;
+                    : (this.difference[i] + (this.differenceSpeed[i] + rate * this.difference[i]) * this.age) * fade;
             double shown = target[i] + left;
             if (ticks > 1.0E-4D) {
                 double moved = shown - this.value[i];

@@ -4,6 +4,8 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import javax.annotation.Nullable;
+
 /**
  * One movement of the shield after the other. A new one begins where and as fast as the last one was, so nothing jumps, however quickly the shield is raised and lowered.
  * It only covers the way that is left: somebody who raises a shield again that has hardly gone down does not swing it up from below. What does not fit into that fades out.
@@ -20,6 +22,7 @@ final class ShieldMoves {
     private static final double DEGREES = 60.0D;
     private static final double MOMENT = 0.05D;
     private static final double LONG_AGO = 100.0D;
+    private static final double HALF_OPEN = 0.5D;
 
     /** The shield is down at first. */
     private ShieldMotion motion = ShieldMotion.LOWER;
@@ -73,6 +76,19 @@ final class ShieldMoves {
 
     void tick() {
         this.age++;
+    }
+
+    /**
+     * Whether one hears the shield fold from this tick on. If it had not even opened half way, there is nothing to be heard.
+     *
+     * @param next the movement that is about to begin, or {@code null} if the last one goes on: after a parry the shield folds by itself
+     */
+    boolean foldsAloud(@Nullable ShieldMotion next) {
+        if (next == ShieldMotion.LOWER) {
+            return this.values(0.0D)[ShieldPose.OPEN] >= HALF_OPEN;
+        }
+        double folds = ShieldMotion.PARRY.whenOpen(0.99D);
+        return next == null && this.motion == ShieldMotion.PARRY && this.age >= folds && this.age < folds + 1.0D;
     }
 
     /** Ticks since the movement began. */

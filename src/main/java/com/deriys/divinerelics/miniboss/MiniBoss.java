@@ -57,6 +57,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private static final float FAR_SOUND = 2.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
     private static final int LAST_WORD = 4;
+    /** Between these the pose of the last movement fades out, in ticks. */
+    private static final double SHORTEST_BLEND = 4.0D;
+    private static final double LONGEST_BLEND = 9.0D;
     /** The place of the current move in {@link #getMoves}, counted from 1. 0 is none. */
     private static final EntityDataAccessor<Byte> MOVE = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BYTE);
     /** Game time at which it began on the server: clients play its animation from there. */
@@ -71,6 +74,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private final TimedAttack progress = new TimedAttack();
     /** Server: the age at which each move may be chosen again. */
     private final int[] ready = new int[this.getMoves().size()];
+    private final StreakProgress streak = new StreakProgress();
     /** How often it has staggered because it lost so much health. */
     private int staggers;
     private boolean killedByAnother;
@@ -80,6 +84,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private int carriedTo;
     private int carriedMove = Integer.MIN_VALUE;
     private int trusts = -1;
+    /** Server: its health right before the last blow. */
+    private float healthBeforeBlow;
+    /** Client: the move whose animation was begun last, and when. */
+    @Nullable
+    private BossMove played;
+    private int playedSince;
     /** Client: what it shows besides the model. */
     @Nullable
     private Object show;
@@ -118,6 +128,26 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return true;
     }
 
+    /** Which of its attacks may follow one another, see {@link BossStreak}. */
+    public List<BossStreak> getStreaks() {
+        return List.of();
+    }
+
+    /** Whether it may begin this as a part of a streak, apart from distance. Its pause does not count then. */
+    protected boolean canFollow(BossMove move, LivingEntity target) {
+        return this.canBegin(move, target);
+    }
+
+    /** Whether it is hurt enough for a streak that it only does then. */
+    public boolean isFit(BossStreak streak) {
+        return this.getHealth() <= this.getMaxHealth() * streak.below();
+    }
+
+    /** Whether nothing more important has come up than the rest of its streak. */
+    protected boolean keepsStreak() {
+        return true;
+    }
+
     /**
      * Every tick between two moves: where it goes, if it does not simply walk up to its enemy.
      *
@@ -135,6 +165,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** How much of the way of a move it covers: less than 1 stops it in front of its enemy. */
     protected double stride(BossMove move) {
         return 1.0D;
+    }
+
+    /** For so many ticks it still lies there after its last movement, while it dissolves. */
+    protected int getRemains() {
+        return 0;
     }
 
     /** The animation it moves with. */
@@ -185,6 +220,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.progress.getTarget();
     }
 
+    /** How many ticks pass from the beginning of its death until it is gone. */
+    public final int getDeathTime() {
+        return this.findMove(BossMove.DEATH).getDuration() + this.getRemains();
+    }
+
     public final BossMove findMove(String name) {
         for (BossMove move : this.getMoves()) {
             if (move.getName().equals(name)) {
@@ -197,16 +237,34 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** Begins a move, whatever it was doing. It plays out by itself, also when its target is gone by then. */
     public final void begin(BossMove move, @Nullable LivingEntity target) {
         int place = this.getMoves().indexOf(move);
+        BossMove before = this.getMove();
+        if (before != null && (move.getName().equals(BossMove.STAGGER) || move.getName().equals(BossMove.DEATH))) {
+            BossSounds.silence(this, before);
+        }
+        this.streak.begins(move);
         this.entityData.set(MOVE, (byte) (place + 1));
         this.entityData.set(MOVE_START, (int) this.level.getGameTime());
         this.ready[place] = this.tickCount + move.getCooldown();
         this.progress.start(target);
         this.getNavigation().stop();
+        if (this.onGround) { // its last step is over, or it would slide on for a moment
+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.0D, 1.0D, 0.0D));
+        }
         this.updateControlFlags();
         SoundEvent sound = BossSounds.of(this.getBossName(), move.getName());
         if (sound != null) {
             this.playSound(sound, FAR_SOUND, 1.0F);
         }
+    }
+
+    /** Begins the first attack of a streak. The others follow by themselves, as long as they reach their enemy. */
+    public final void begin(BossStreak streak, LivingEntity target) {
+        this.streak.start(streak, target);
+        this.begin(streak.first(), target);
+    }
+
+    public final StreakProgress getStreak() {
+        return this.streak;
     }
 
     /** Goes on with the current move from another of its ticks, for example where it gets up again after it has missed. Whom it was aimed at is forgotten. */
@@ -254,6 +312,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         LivingEntity target = this.progress.getTarget();
         if (target != null && move.aimsAt(tick)) {
             this.turnTo(target.position(), move.getTurnSpeed());
+            this.hasImpulse |= move.isCarried(); // the clients carry it themselves, so they have to know at once which way it faces, and not only every third tick
         }
         if (move.isCarried()) {
             this.entityData.set(STRIDE, (float) this.stride(move));
@@ -349,6 +408,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             boolean turns = this.lerpSteps > 0;
             this.lerpTo(told.x, told.y, told.z, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 3, false);
         }
+        if (this.level.isClientSide && this.getMove() != null && this.getMove().isCarried()) {
+            this.lerpSteps = Math.min(this.lerpSteps, 1); // it turns at once as well, or it would go the way it faced before
+        }
         super.tick();
         if (this.level.isClientSide) {
             this.carryItself();
@@ -404,6 +466,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
             return false;
         }
+        this.healthBeforeBlow = this.getHealth();
         boolean hurt = super.hurt(source, amount);
         double[] staggersAt = this.getStaggers();
         if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
@@ -426,7 +489,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     protected void tickDeath() {
-        if (++this.dying >= this.findMove(BossMove.DEATH).getDuration() && !this.level.isClientSide && !this.isRemoved()) {
+        if (++this.dying >= this.getDeathTime() && !this.level.isClientSide && !this.isRemoved()) {
             this.remove(RemovalReason.KILLED);
         }
     }
@@ -438,7 +501,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     protected SoundEvent getHurtSound(@NotNull DamageSource source) {
-        return BossSounds.of(this.getBossName(), "hurt");
+        SoundEvent heavy = BossSounds.isHeavy(this.healthBeforeBlow - this.getHealth()) ? BossSounds.of(this.getBossName(), "hurt_heavy") : null;
+        return heavy == null ? BossSounds.of(this.getBossName(), "hurt") : heavy;
     }
 
     /** Its death is a move, with a sound that lasts as long. */
@@ -601,6 +665,15 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return "animation." + this.getBossName() + "." + name;
     }
 
+    /**
+     * How long the pose it was in fades out when a move begins. If that cuts off another one, its weapon may still be on its other side: then it has most of the time in which the new move only
+     * gathers strength, or the weapon would fly round at once.
+     */
+    private double blendTicks(BossMove move) {
+        boolean cutsOff = this.played != null && this.getMoveStart() - this.playedSince < this.played.getDuration();
+        return cutsOff ? Mth.clamp(move.getWindUp() * 0.6D, SHORTEST_BLEND, LONGEST_BLEND) : SHORTEST_BLEND;
+    }
+
     private <E extends IAnimatable> PlayState animate(AnimationEvent<E> event) {
         BossMove move = this.getMove();
         if (move != null) {
@@ -609,16 +682,22 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             if (elapsed < move.getDuration() || move.getName().equals(BossMove.DEATH)) {
                 if (event.getController() instanceof SyncedAnimationController<?> controller) {
                     controller.setRate(1.0D);
+                    if (this.played == null || this.playedSince != this.getMoveStart()) {
+                        controller.setBlendTicks(this.blendTicks(move));
+                        this.played = move;
+                        this.playedSince = this.getMoveStart();
+                    }
                     controller.playSynced(this.animation(move.getName()), this.getMoveStart(), Math.min(elapsed, move.getDuration() - 0.1D));
                 }
                 return PlayState.CONTINUE;
             }
         }
         String name = event.isMoving() ? this.getMovingAnimation() : this.getStandingAnimation();
-        event.getController().setAnimation(new AnimationBuilder().addAnimation(this.animation(name), ILoopType.EDefaultLoopTypes.LOOP));
         if (event.getController() instanceof SyncedAnimationController<?> controller) {
             controller.setRate(this.getAnimationRate());
+            controller.setBlendTicks(SHORTEST_BLEND);
         }
+        event.getController().setAnimation(new AnimationBuilder().addAnimation(this.animation(name), ILoopType.EDefaultLoopTypes.LOOP));
         return PlayState.CONTINUE;
     }
 

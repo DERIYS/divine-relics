@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.entities.client.sound.HeldSound;
 import com.mojang.blaze3d.audio.Channel;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -33,12 +34,17 @@ public final class StereoSounds {
     @SubscribeEvent
     public static void onSound(PlaySoundSourceEvent event) {
         SoundInstance sound = event.getSound();
-        if (isInTheWorld(sound.getLocation(), sound.getSource())) {
+        if (sound.isRelative() || !isInTheWorld(sound.getLocation(), sound.getSource())) {
+            return; // in the player's ears it has no place
+        }
+        if (sound instanceof HeldSound || DistantSounds.isMeant(sound)) {
+            follow(source(event.getChannel()));
+        } else {
             place(source(event.getChannel()), sound.getSource());
         }
     }
 
-    /** Whether it is one of the mod's sounds and comes from a place. The music, on discs and in the fight with Thor, is a "record" for Minecraft. */
+    /** Whether it is one of the mod's sounds and comes from a place. The music, on discs and in fights, is a "record" for Minecraft. */
     static boolean isInTheWorld(ResourceLocation sound, SoundSource kind) {
         return DivineRelics.MODID.equals(sound.getNamespace()) && kind != SoundSource.RECORDS;
     }
@@ -54,16 +60,27 @@ public final class StereoSounds {
             return; // at the player's own feet: their shield, their weapon
         }
         float reach = AL10.alGetSourcef(source, AL10.AL_MAX_DISTANCE);
-        // Minecraft sets the volume of a moving sound again and again, but the highest volume stays as it is set here.
         if (kind == SoundSource.HOSTILE && AL.getCapabilities().AL_SOFT_source_spatialize) {
-            AL10.alSourcef(source, AL10.AL_MAX_GAIN, IN_FRONT);
-            // Fades from IN_FRONT, right beside the listener, to nothing at the end of its reach.
-            AL10.alSourcef(source, AL10.AL_REFERENCE_DISTANCE, reach * (1.0F - 1.0F / IN_FRONT));
-            AL10.alSourcei(source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT, AL10.AL_TRUE);
+            fromItsSide(source, reach);
         } else {
             float distance = (float) Math.sqrt(aside + way[1] * way[1]);
             AL10.alSourcef(source, AL10.AL_MAX_GAIN, AL10.alGetSourcef(source, AL10.AL_GAIN) * Math.max(0.0F, 1.0F - distance / reach));
         }
+    }
+
+    /** The same for a sound that goes along with something: it may begin silently, or right in the player's hand, and be far away later. */
+    static void follow(int source) {
+        if (AL10.alGetBufferi(AL10.alGetSourcei(source, AL10.AL_BUFFER), AL10.AL_CHANNELS) == 2 && AL.getCapabilities().AL_SOFT_source_spatialize) {
+            fromItsSide(source, AL10.alGetSourcef(source, AL10.AL_MAX_DISTANCE));
+        }
+    }
+
+    /** Minecraft sets the volume and the place of a moving sound again and again, but not what is set here. */
+    private static void fromItsSide(int source, float reach) {
+        AL10.alSourcef(source, AL10.AL_MAX_GAIN, IN_FRONT);
+        // Fades from IN_FRONT, right beside the listener, to nothing at the end of its reach.
+        AL10.alSourcef(source, AL10.AL_REFERENCE_DISTANCE, reach * (1.0F - 1.0F / IN_FRONT));
+        AL10.alSourcei(source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT, AL10.AL_TRUE);
     }
 
     /** From the player's ears to the sound. */
@@ -75,7 +92,8 @@ public final class StereoSounds {
         return new float[]{place[0] - listener[0], place[1] - listener[1], place[2] - listener[2]};
     }
 
-    private static int source(Channel channel) {
+    /** The number that OpenAL knows a sound by. */
+    static int source(Channel channel) {
         try {
             if (source == null) {
                 source = ObfuscationReflectionHelper.findField(Channel.class, "f_83642_");

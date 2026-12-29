@@ -1,34 +1,26 @@
 package com.deriys.divinerelics.entities.client.miniboss.traveller;
 
 import com.deriys.divinerelics.entities.client.miniboss.MiniBossRenderer;
-import com.deriys.divinerelics.entities.client.render.StuckSpearLayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import com.deriys.divinerelics.miniboss.traveller.TravellerArmor;
+import com.deriys.divinerelics.miniboss.traveller.TravellerMoves;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
-import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
 
 /** Draws the Traveller without the pieces of armour that have broken off him, and lets him dissolve when he dies. */
 public class TravellerRenderer extends MiniBossRenderer<Traveller> {
-    private static final ResourceLocation EDGES = picture("traveller_glow");
-    private static final ResourceLocation RUNES = picture("traveller_glow_attack");
-    private static final RenderType WHOLE = Dissolve.whole(picture("traveller_dissolve"));
-    private static final RenderType GOING = Dissolve.edge(picture("traveller_dissolve"));
-    private static final RenderType GLOWING_EDGES = Dissolve.glow(EDGES);
-    private static final RenderType GLOWING_RUNES = Dissolve.glow(RUNES);
+    /** From these parts of the time on nothing of his chest is left that a spear could stick in, and nothing that could throw a shadow. */
+    private static final double CHEST_GONE = 0.5D;
+    private static final double BODY_GONE = 0.74D;
 
     public TravellerRenderer(EntityRendererProvider.Context context) {
         super(context, DREntityTypes.TRAVELLER.get(), "traveller", 0.7F, 0.7F, TravellerShow::new);
-        this.glows("traveller_glow", traveller -> Dissolve.part(traveller) > 0.0F ? 0.0D : TravellerGlow.edges(traveller));
-        this.glows("traveller_glow_attack", traveller -> Dissolve.part(traveller) > 0.0F ? 0.0D : TravellerGlow.runes(traveller));
+        this.glows("traveller_glow", TravellerGlow::edges);
+        this.glows("traveller_glow_attack", TravellerGlow::runes);
+        this.dissolves("traveller_dissolve", 0, TravellerMoves.DEATH.getDuration(), CHEST_GONE, BODY_GONE);
     }
 
     @Override
@@ -40,31 +32,6 @@ public class TravellerRenderer extends MiniBossRenderer<Traveller> {
                 model.getBone(name).ifPresent(bone -> bone.setHidden(gone, gone));
             }
         }
-        this.shadowStrength = Dissolve.shadow(traveller);
         super.render(traveller, yaw, partialTick, poseStack, buffers, packedLight);
-    }
-
-    @Override
-    protected void renderLayer(PoseStack poseStack, MultiBufferSource buffers, int packedLight, Traveller traveller, float limbSwing, float limbSwingAmount, float partialTick,
-                               float rotation, float headYaw, float headPitch, MultiBufferSource source, GeoLayerRenderer<Traveller> layer) {
-        if (!(layer instanceof StuckSpearLayer) || Dissolve.holdsSpears(traveller)) {
-            super.renderLayer(poseStack, buffers, packedLight, traveller, limbSwing, limbSwingAmount, partialTick, rotation, headYaw, headPitch, source, layer);
-        }
-    }
-
-    @Override
-    public void render(GeoModel model, Traveller traveller, float partialTick, RenderType type, PoseStack poseStack, @Nullable MultiBufferSource buffers,
-                       @Nullable VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-        float gone = Dissolve.part(traveller);
-        if (gone <= 0.0F || buffers == null) {
-            super.render(model, traveller, partialTick, type, poseStack, buffers, buffer, light, overlay, red, green, blue, alpha);
-            return;
-        }
-        // One after the other, each is drawn as soon as the next one asks for its buffer.
-        super.render(model, traveller, partialTick, WHOLE, poseStack, buffers, null, light, overlay, 1.0F, 1.0F, 1.0F, Math.min(1.0F, gone + Dissolve.EDGE));
-        super.render(model, traveller, partialTick, RenderType.entityDecal(this.getTextureLocation(traveller)), poseStack, buffers, null, light, overlay, red, green, blue, 1.0F);
-        super.render(model, traveller, partialTick, GLOWING_EDGES, poseStack, buffers, null, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, (float) TravellerGlow.edges(traveller));
-        super.render(model, traveller, partialTick, GLOWING_RUNES, poseStack, buffers, null, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, (float) TravellerGlow.runes(traveller));
-        super.render(model, traveller, partialTick, GOING, poseStack, buffers, null, light, overlay, 1.0F, 1.0F, 1.0F, gone);
     }
 }

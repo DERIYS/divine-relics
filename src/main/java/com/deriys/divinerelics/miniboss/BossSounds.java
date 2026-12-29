@@ -2,8 +2,13 @@ package com.deriys.divinerelics.miniboss;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.init.DRSounds;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,10 +16,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * One sound for every move of every mini boss, heard from the beginning of the move. The moves last as long as in the original games, so a recording of
- * one simply takes the place of its entry in {@code sounds.json}, called {@code <boss>_<move>}. Until then Minecraft's own sounds stand in for them.
+ * The music of every mini boss, and one sound for every move, heard from the beginning of the move. The moves last as long as in the original games. A recording of one is called
+ * {@code <boss>_<move>.ogg}; until it lies in the folder, Minecraft's own sounds stand in for it. Besides, there is what happens to the bosses, and to what they throw or send off: nobody
+ * knows beforehand when that lands. {@link com.deriys.divinerelics.sound.RelicSound} explains how those recordings are called.
  */
 public final class BossSounds {
+    /** Whoever loses so much health at once cries out louder. */
+    private static final float HEAVY = 15.0F;
     private static final Map<String, RegistryObject<SoundEvent>> SOUNDS = new HashMap<>();
 
     private BossSounds() {
@@ -22,10 +30,14 @@ public final class BossSounds {
 
     /** Together with the other sounds of the mod, when the game starts. */
     public static void register() {
-        register("hateful", "hurt", "slam", "flurry", "cleave", "spin", "wave", "roar", "dash", "stagger", "death", "intro");
-        register("traveller", "hurt", "intro", "sweep_attack", "slam_attack", "spin_attack", "charge_attack", "planted_attack", "stagger", "death");
-        register("frost_ancient", "hurt", "intro", "core_burst", "beam", "ice_missiles", "arm_smash", "stagger", "death");
-        register("dreki", "hurt", "lunge_bite", "tail_sweep", "snap", "grab", "discharge", "spit", "stagger", "death", "intro");
+        register("hateful", "fight_music", "fight_ending", "hurt", "slam", "flurry", "cleave", "spin", "wave", "roar", "dash", "stagger", "death", "intro");
+        register("traveller", "fight_music", "fight_ending", "hurt", "intro", "sweep_attack", "slam_attack", "spin_attack", "charge_attack", "planted_attack", "stagger", "death");
+        register("frost_ancient", "fight_music", "fight_ending", "hurt", "intro", "core_burst", "beam", "ice_missiles", "arm_smash", "stagger", "death");
+        register("dreki", "fight_music", "fight_ending", "hurt", "lunge_bite", "tail_sweep", "snap", "grab", "discharge", "spit", "stagger", "death", "intro");
+        register("hateful", "idle_loop", "step", "hurt_heavy", "flames_start", "flames_loop", "flames_pass", "flames_hit", "flames_end", "burns_loop");
+        register("traveller", "idle_loop", "step", "hurt_heavy");
+        register("frost_ancient", "idle_loop", "step", "hurt_stone", "core_loop", "missile_launch", "missile_loop", "missile_hit", "missile_wall", "missile_back", "missile_core");
+        register("dreki", "idle_loop", "step", "spark_launch", "spark_loop", "spark_pass", "spark_hit", "spark_ground", "net_loop", "net_sting", "net_end");
     }
 
     private static void register(String boss, String... moves) {
@@ -39,5 +51,23 @@ public final class BossSounds {
     public static SoundEvent of(String boss, String move) {
         RegistryObject<SoundEvent> sound = SOUNDS.get(boss + "_" + move);
         return sound == null ? null : sound.get();
+    }
+
+    /** What is heard at a place of something that a boss has thrown or sent off. */
+    public static void play(Level level, Vec3 place, String boss, String event, float volume) {
+        level.playSound(null, place.x, place.y, place.z, of(boss, event), SoundSource.HOSTILE, volume, 0.96F + 0.08F * level.random.nextFloat());
+    }
+
+    /** Whether somebody who has lost so much health at once is badly hurt. */
+    public static boolean isHeavy(float lost) {
+        return lost >= HEAVY;
+    }
+
+    /** A move is broken off: nothing of it may be heard any more. */
+    static void silence(MiniBoss boss, BossMove move) {
+        SoundEvent sound = of(boss.getBossName(), move.getName());
+        if (sound != null && boss.level instanceof ServerLevel level) {
+            level.getChunkSource().broadcast(boss, new ClientboundStopSoundPacket(sound.getLocation(), boss.getSoundSource()));
+        }
     }
 }

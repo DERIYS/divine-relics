@@ -6,12 +6,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 
 /**
- * Moves a body of eight blocks. It turns slowly, or its head would sweep aside faster than a player runs, and it only goes where it is heading: the farther it
+ * Moves a body of eight blocks. It turns slowly for its size, or its head and its tail would sweep over the ground, and it only goes where it is heading: the farther it
  * still has to turn, the slower it gets.
  */
 final class DrekiMoveControl extends MoveControl {
     /** Degrees a tick. */
-    static final float TURNS = 4.5F;
+    static final float TURNS = 6.5F;
     /** So many degrees off its way it still goes at full speed, and from there on it only turns. */
     private static final float STRAIGHT = 25.0F;
     private static final float ASIDE = 75.0F;

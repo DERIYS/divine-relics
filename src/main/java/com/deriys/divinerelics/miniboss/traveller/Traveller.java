@@ -5,6 +5,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
+import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -93,6 +94,17 @@ public class Traveller extends MiniBoss {
         return this.isBefore(target);
     }
 
+    @Override
+    public List<BossStreak> getStreaks() {
+        return TravellerMoves.STREAKS;
+    }
+
+    /** In the middle of a streak he turns to wherever the last blow has thrown them. A spin may begin one against everybody, everything else only against those he sees. */
+    @Override
+    protected boolean canFollow(BossMove move, LivingEntity target) {
+        return this.getStreak().next() != null || move == TravellerMoves.SPIN || this.isBefore(target);
+    }
+
     /** Whether somebody is in front of him, up to 70 degrees aside. */
     private boolean isBefore(LivingEntity other) {
         return this.ahead(other.position()) > 0.34D;
@@ -151,8 +163,8 @@ public class Traveller extends MiniBoss {
     protected void strike(BossMove move, int hit) {
         if (move == TravellerMoves.SWEEP) { // a good half circle, level, from his left to his right
             BossBlow.of(this, TravellerSettings.SWEEP_DAMAGE.get()).red().throwing(2.6D, 3.0D, 0.5D).swing(3.1D, -100.0D, 100.0D);
-        } else if (move == TravellerMoves.SPIN) { // all the way round, against the sweep
-            BossBlow.of(this, TravellerSettings.SPIN_DAMAGE.get()).throwing(1.6D, -2.0D, 0.3D).swing(3.2D, -180.0D, 180.0D);
+        } else if (move == TravellerMoves.SPIN) { // all the way round, against the sweep, and far enough away that he can charge after them
+            BossBlow.of(this, TravellerSettings.SPIN_DAMAGE.get()).round().throwing(3.0D, -2.0D, 0.35D).swing(3.2D, -180.0D, 180.0D);
         } else if (move == TravellerMoves.SLAM) {
             BossBlow.of(this, TravellerSettings.SLAM_DAMAGE.get()).onShield(OnShield.DISABLES, 0.5D).throwing(2.8D, 0.0D, 0.6D).whom(this::strikesFirst).strip(0.0D, 3.4D, 0.9D);
             BossBlow.of(this, TravellerSettings.SPLINTER_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).throwing(1.2D, 0.0D, 0.3D).whom(this::strikesFirst)

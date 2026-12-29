@@ -26,11 +26,13 @@ import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.Whirlwind;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
 import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -782,7 +784,8 @@ public class RunicAttacksTests {
 
     /** How many spears the player has heard exploding. */
     private static long bursts(TestPlayer player) {
-        return player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound() == DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get()).count();
+        List<SoundEvent> explosions = List.of(DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get(), RelicSound.DRAUPNIR_SPEAR_EXPLODE_ENEMY.get(), RelicSound.DRAUPNIR_SPEAR_EXPLODE_LAST.get());
+        return player.packets(ClientboundSoundPacket.class).stream().filter(packet -> explosions.contains(packet.getSound())).count();
     }
 
     private static int stuckIn(LivingEntity target) {
@@ -790,7 +793,7 @@ public class RunicAttacksTests {
     }
 
     /**
-     * WHAT: The Huldra Charge takes the player to the first enemy in the way. The spear goes right through and stays, and the player is free at once.
+     * WHAT: The Huldra Charge takes the player to the first enemy in the way. The spear stays in them, short from the first moment, and the player is free at once.
      * WHY: RU-5, RU-15, RU-17 (Decision).
      * HOW: A husk six blocks ahead. Afterwards the blow on the ground makes the spear explode.
      */
@@ -813,6 +816,7 @@ public class RunicAttacksTests {
             arena.expect(way[0] > 3 && way[0] < 5, "The player should stop right in front of the husk, but went " + about(way[0]) + " blocks");
             arena.expect(freeAt[0] >= 15 && freeAt[0] <= 20, "The player should be free as soon as the charge ends, but it was after " + freeAt[0] + " ticks");
             arena.expect(stuckIn(husk) == 1 && spearsOf(player.getMainHandItem()) == 1, "One spear should stick in the husk, but there are " + stuckIn(husk));
+            husk.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(stuck -> arena.expect(stuck.getSpears().get(0).form == StuckSpear.Form.FOLDED, "It should be short from the first moment"));
             arena.expect(((DraupnirSpear) player.getMainHandItem().getItem()).getThrownCount(player.getMainHandItem()) == 0, "It should not count as thrown");
             player.setShiftKeyDown(true);
             player.rightClick();

@@ -11,6 +11,8 @@ import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.Motosignir;
+import com.deriys.divinerelics.miniboss.BossSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorBlows;
 import com.deriys.divinerelics.thor.ThorFall;
 import com.deriys.divinerelics.thor.ThorMusic;
@@ -26,7 +28,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -122,6 +123,8 @@ public class ThorEntity extends Monster implements IAnimatable {
     private boolean hasTauntedReturningMjolnirHit;
 
     public int ambientSoundInterval = this.getAmbientSoundInterval();
+    /** Server: his health right before the last blow. */
+    private float healthBeforeBlow;
 
     public static final SoundEvent[] AMBIENT_SOUNDS = {
             DRSounds.THOR_AMBIENT_1.get(),
@@ -559,15 +562,16 @@ public class ThorEntity extends Monster implements IAnimatable {
             this.faceNearestPlayer();
         } else if (untilLanding == ThorFall.TICKS) {
             this.startAttack(ThorAttackState.ARRIVAL, null);
-            this.level.playSound(null, this.getOnPos(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 6.0F, 0.55F);
-            this.level.playSound(null, this.getOnPos(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.5F);
+            ThorSounds.arrives(this, RelicSound.THOR_INTRODUCTION, ThorSounds.FAR_SOUND);
+            ThorSounds.arrives(this, RelicSound.THOR_ARRIVAL_THUNDER, 6.0F);
+            ThorSounds.arrives(this, RelicSound.THOR_ARRIVAL_FALL, ThorSounds.FAR_SOUND);
         } else if (untilLanding == 0) {
             BlockPos impactPos = this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, this.blockPosition());
             LightningStrike.bolt(this.level, impactPos, this);
             LightningStrike.strike(this.level, this, impactPos, this, this.thorDamageSource, 10f, 2f, LANDING_REACH,
                     null, null, true);
-            this.level.playSound(null, this.getOnPos(), DRSounds.MJOLNIR_IMPACT.get(), SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.8F);
-            this.level.playSound(null, this.getOnPos(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, ThorSounds.FAR_SOUND, 0.6F);
+            ThorSounds.arrives(this, RelicSound.THOR_ARRIVAL_LANDING, ThorSounds.FAR_SOUND);
+            ThorSounds.arrives(this, RelicSound.THOR_ARRIVAL_BLAST, ThorSounds.FAR_SOUND);
             this.setSummoningComplete(true);
             this.setNoAi(false);
             this.updateControlFlags();
@@ -845,7 +849,13 @@ public class ThorEntity extends Monster implements IAnimatable {
         if (!this.isSummoningComplete()) {
             return false;
         }
+        this.healthBeforeBlow = this.getHealth();
         return super.hurt(p_21016_, p_21017_);
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return (BossSounds.isHeavy(this.healthBeforeBlow - this.getHealth()) ? RelicSound.THOR_HURT_HEAVY : RelicSound.THOR_HURT).get();
     }
 
     @Override

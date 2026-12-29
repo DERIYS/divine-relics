@@ -71,6 +71,11 @@ public final class ShieldParry {
         }
     }
 
+    /** The world is left: the last potion would keep all of it in the memory. */
+    public static void forget() {
+        breakingPotion = null;
+    }
+
     /** The Guardian Shield also stops the bad effects of a potion, such as poison, not only its damage. */
     public static void onEffectApplied(MobEffectEvent.Applicable event) {
         ThrownPotion potion = breakingPotion;

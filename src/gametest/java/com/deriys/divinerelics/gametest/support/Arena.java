@@ -22,6 +22,7 @@ import net.minecraft.world.level.entity.EntityTickList;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -61,6 +63,8 @@ public final class Arena {
     private final List<TestPlayer> players = new ArrayList<>();
     private final List<Entity> entities = new ArrayList<>();
     private final List<Task> tasks = new ArrayList<>();
+    /** So often it looks whether the world is awake, for at most about a second. */
+    private static final int LONGEST_WAKING = 5000;
     private final Set<Long> keeps = new HashSet<>();
     private final Map<LivingEntity, List<String>> wounds = new HashMap<>();
     private final Map<String, LivingEntity> watched = new HashMap<>();
@@ -81,6 +85,7 @@ public final class Arena {
     public static Arena of(GameTestHelper helper) {
         Arena arena = new Arena(helper);
         arena.loadSurroundings();
+        arena.wakeUp();
         ACTIVE.add(arena);
         // Runs after the whole world has been ticked, so tests always see the finished state of a tick. It has to happen inside
         // the game test's own tick: only then does Minecraft report the result and light the red or green beacon.
@@ -255,6 +260,17 @@ public final class Arena {
         }
     }
 
+    /**
+     * As long as a storm is on, and Thor brings one, the game lets lightning strike somewhere around every player and prefers creatures, with 5 damage. That would hurt somebody in any arena.
+     * Bolts that a test or the mod itself wants are not meant.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onNaturalLightning(EntityJoinLevelEvent event) {
+        if (event.getEntity().getClass() == LightningBolt.class && ACTIVE.stream().noneMatch(arena -> arena.entities.contains(event.getEntity()))) {
+            event.setCanceled(true);
+        }
+    }
+
     /** Notes from now on who hurts this creature. {@link #whoHurt} tells it by the same name, for the message when that was not as intended. */
     public void watch(String name, LivingEntity victim) {
         this.wounds.put(victim, new ArrayList<>());
@@ -303,6 +319,18 @@ public final class Arena {
                 for (int z = (place.getZ() >> 4) - 1; z <= (place.getZ() >> 4) + 1; z++) {
                     this.keepLoaded(x, z);
                 }
+            }
+        }
+    }
+
+    /**
+     * Loading alone is not enough: before the world there is awake, nothing that falls to the ground can be found. Most tests wait for that with their first tick, but some do everything at
+     * once.
+     */
+    private void wakeUp() {
+        for (int i = 0; i < LONGEST_WAKING && !this.isAwake(); i++) {
+            if (!this.level().getChunkSource().pollTask()) {
+                LockSupport.parkNanos(100_000L);
             }
         }
     }

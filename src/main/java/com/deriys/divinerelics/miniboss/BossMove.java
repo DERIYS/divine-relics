@@ -17,10 +17,14 @@ public final class BossMove {
     private boolean red;
     private double nearest;
     private double farthest = -1.0D;
+    /** From how far away it may follow in a streak, or -1 for half of the usual distance. */
+    private double nearestInStreak = -1.0D;
     private int weight = 1;
     private int cooldown;
     private int aimsUntil = -1;
     private float turnSpeed = 12.0F;
+    /** So many ticks before each of its blows it stops turning, or -1 if it only aims at the beginning. */
+    private int settles = -1;
     private int freeFrom;
     /** Ticks and blocks ahead of where it began, straight lines in between. */
     private double[][] way = {};
@@ -28,7 +32,7 @@ public final class BossMove {
     private BossMove(String name, double seconds) {
         this.name = name;
         this.duration = ticks(seconds);
-        this.freeFrom = this.duration;
+        this.freeFrom = this.duration - 1; // in its last tick the next one may begin, or it would stand there idly for a moment in between
     }
 
     /** @param name what the animation is called behind {@code animation.<boss>.} */
@@ -62,6 +66,12 @@ public final class BossMove {
         return this;
     }
 
+    /** In a streak it may begin from so near. Without this from half as near as usual. */
+    public BossMove inStreakFrom(double blocks) {
+        this.nearestInStreak = blocks;
+        return this;
+    }
+
     /** How often it is chosen compared with the others that would do. */
     public BossMove weight(int weight) {
         this.weight = weight;
@@ -77,6 +87,13 @@ public final class BossMove {
     /** Until when it turns towards its enemy, and how fast in degrees a tick. Otherwise until a quarter of a second before the first blow. */
     public BossMove aims(double untilSeconds, double degrees) {
         this.aimsUntil = ticks(untilSeconds);
+        this.turnSpeed = (float) degrees;
+        return this;
+    }
+
+    /** It goes on turning after its enemy, also between its blows, until so many seconds before each of them. After the last one it does not turn any more. */
+    public BossMove follows(double secondsBefore, double degrees) {
+        this.settles = ticks(secondsBefore);
         this.turnSpeed = (float) degrees;
         return this;
     }
@@ -113,6 +130,16 @@ public final class BossMove {
         return this.farthest;
     }
 
+    /** Whether its enemy is too near for it in the middle of a streak: the attack before has not thrown them away, and there is nobody to go after. */
+    public boolean isTooNearInStreak(double distance) {
+        return distance < (this.nearestInStreak < 0.0D ? this.nearest / 2.0D : this.nearestInStreak);
+    }
+
+    /** Whether it gets to its enemy in the middle of a streak. All of them reach a little farther than from where they are usually chosen. */
+    public boolean reachesInStreak(double distance) {
+        return !this.isTooNearInStreak(distance) && distance <= this.farthest + 0.7D;
+    }
+
     public int getWeight() {
         return this.farthest < 0.0D ? 0 : this.weight;
     }
@@ -131,6 +158,14 @@ public final class BossMove {
 
     /** Whether it still turns towards its enemy at this tick. */
     public boolean aimsAt(int tick) {
+        if (this.settles >= 0) {
+            for (int hit : this.hits) {
+                if (tick <= hit) {
+                    return tick < hit - this.settles;
+                }
+            }
+            return false;
+        }
         return tick < (this.aimsUntil >= 0 ? this.aimsUntil : this.hits.length == 0 ? 0 : this.hits[0] - 5);
     }
 
@@ -146,6 +181,12 @@ public final class BossMove {
             }
         }
         return -1;
+    }
+
+    /** For so many ticks it only gathers strength: nothing strikes, and it stays where it is. */
+    public int getWindUp() {
+        int still = this.isCarried() ? (int) (this.way[0][0] * 20.0D) : this.duration;
+        return this.hits.length == 0 ? still : Math.min(still, this.hits[0]);
     }
 
     /** The tick of a blow. */

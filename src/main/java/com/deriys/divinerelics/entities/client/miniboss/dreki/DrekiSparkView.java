@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.entities.client.miniboss.dreki;
 
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
+import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSpark;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
@@ -94,6 +96,8 @@ public final class DrekiSparkView {
             StormLight.net(place, 1.5D, 8.0D, () -> 0.9D); // only a flash: nothing of it stays
         }
         RunicEffects.shake(place, 0.4D);
-        RunicEffects.sound(place, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6D, 1.5D);
+        if (!Recordings.has(BossSounds.of("dreki", "spark_hit")) || !Recordings.has(BossSounds.of("dreki", "spark_ground"))) {
+            RunicEffects.sound(place, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6D, 1.5D);
+        }
     }
 }

@@ -12,7 +12,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 final class Sparks {
     static final double LIFE = 14.0D;
     private static final int COUNT = 9;
-    private static final double FLASH = 3.4D;
     private static final double DRAG = 0.88D;
 
     private record Ray(Vec3 way, double length) {
@@ -25,14 +24,19 @@ final class Sparks {
     }
 
     private final double size;
+    private final double flash;
     private final Ray[] rays;
     private final Spark[] sparks;
 
-    /** @param size compared with what others see */
-    Sparks(double size) {
+    /**
+     * @param size  compared with what others see
+     * @param flash how many ticks the light in the middle lasts
+     */
+    Sparks(double size, double flash) {
         RandomSource random = BladesFire.random();
         int count = (int) Math.ceil(COUNT * BladesFire.amount());
         this.size = size;
+        this.flash = flash;
         this.rays = new Ray[count];
         this.sparks = new Spark[count];
         for (int i = 0; i < count; i++) {
@@ -43,7 +47,7 @@ final class Sparks {
 
     /** @param age since the strike, in ticks */
     void draw(GoldBrush brush, Vec3 place, double age) {
-        double part = age / FLASH;
+        double part = age / this.flash;
         if (age < 0.0D) {
             return;
         }

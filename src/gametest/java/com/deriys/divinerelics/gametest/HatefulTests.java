@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Husk;
@@ -59,7 +60,7 @@ public class HatefulTests {
     }
 
     /**
-     * WHAT: The three blows of the flurry land when the axes do, 8 damage each, and set their victim on fire. The first two throw to her left. She follows two blocks.
+     * WHAT: The three blows of the flurry land when the axes do, 8 damage each, and set their victim on fire. The first two throw a little to her left. She follows up to two blocks.
      * WHY: HA-2, MB-3, MB-5.
      * HOW: A husk stands 1.9 blocks in front of her. Its health is looked at right before and after each blow, its place before the third one.
      */
@@ -80,7 +81,8 @@ public class HatefulTests {
         }
         arena.after(flurry.getHit(2) - 1, () -> arena.expect(arena.relative(husk.position()).x > 0.6D, "the first two blows threw to x " + arena.relative(husk.position()).x + " instead of to her left"));
         arena.after(flurry.getDuration() + 2, () -> {
-            arena.expectNear(arena.relative(hateful.position()).distanceTo(new Vec3(0, 0, -8)), 2.02D, 0.2D, "how far she stepped with the flurry");
+            double steps = arena.relative(hateful.position()).distanceTo(new Vec3(0, 0, -8));
+            arena.expect(steps > 0.6D && steps < 2.2D, "she stepped " + steps + " blocks with the flurry");
             arena.succeed();
         });
     }
@@ -128,7 +130,7 @@ public class HatefulTests {
     }
 
     /**
-     * WHAT: The first cleave throws to her right, both together do 24 damage, and she covers two blocks. A shield is pushed down by the first one.
+     * WHAT: The first cleave throws to her right, both together do 24 damage, and she covers up to two blocks. A shield is pushed down by the first one.
      * WHY: HA-4, MB-5.
      * HOW: A husk stands 2.6 blocks in front of one Hateful, a player with a raised shield in front of another.
      */
@@ -156,6 +158,155 @@ public class HatefulTests {
         arena.after(8 + cleave.getDuration() + 2, () -> {
             arena.expectNear(arena.relative(hateful.position()).z, -6.03D, 0.2D, "where the cleaves have carried her");
             arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Nobody is safe right in front of her or beside her: every blow of flurry, cleave and slam strikes whoever is that close, and she does not walk through them. Behind her back they
+     * do not reach.
+     * WHY: HA-14, HA-2, HA-4, HA-5.
+     * HOW: For each of the three attacks one husk stands half a block in front of a Hateful, one half a block beside her, and one behind her. The one in front is her enemy and is held in
+     * place, or it would be thrown out of the way. It has to feel all the blows of the attack, the one beside her at least one.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hateful_strikesWhoeverIsClose(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        String[] attacks = {"flurry", "cleave", "slam"};
+        double[] all = {24.0D, 24.0D, 18.0D};
+        double[] one = {8.0D, 12.0D, 18.0D};
+        for (int i = 0; i < attacks.length; i++) {
+            int number = i;
+            double x = -10 + 10 * i;
+            Hateful hateful = still(arena, x, 0);
+            Husk front = arena.dummy(x, 0, 1.1, 200);
+            Husk beside = arena.dummy(x + 1.1, 0, 0.1, 200);
+            Husk behind = arena.dummy(x, 0, -1.3, 200);
+            BossMove attack = hateful.findMove(attacks[i]);
+            arena.everyTick(() -> {
+                front.setPos(arena.at(x, 0, 1.1));
+                for (Husk husk : new Husk[]{front, beside, behind}) {
+                    husk.clearFire();
+                }
+            });
+            arena.after(1, () -> hateful.begin(attack, front));
+            arena.after(1 + attack.getDuration(), () -> {
+                arena.expectNear(lost(front), all[number], 1.5D, "health lost right in front of her to the " + attack);
+                arena.expect(lost(beside) >= one[number] - 0.5D, "right beside her the " + attack + " took only " + lost(beside) + " health");
+                arena.expectNear(lost(behind), 0.0D, 0.01D, "health lost behind her back to the " + attack);
+                arena.expect(arena.relative(hateful.position()).z < 0.9D, "she walked through her enemy to z " + arena.relative(hateful.position()).z);
+            });
+        }
+        arena.after(65, arena::succeed); // the longest of them lasts 60 ticks
+    }
+
+    /**
+     * WHAT: Walking round her does not help against flurry, cleave and slam: she turns after her enemy until right before each blow. Whoever runs escapes.
+     * WHY: HA-13.
+     * HOW: Three husks walk round a Hateful each, 1.9 blocks away and as fast as a player walks, whatever throws them. Each has to feel every blow of her attack. A fourth one runs straight
+     * away from the flurry as fast as a player sprints, and a fifth one sprints aside a quarter of a second before the slam, which no shield stops. These two may feel nothing.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hateful_turnsAfterWhoeverWalksAside(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        String[] attacks = {"flurry", "cleave", "slam"};
+        double[] all = {24.0D, 24.0D, 18.0D};
+        for (int i = 0; i < attacks.length; i++) {
+            int number = i;
+            double x = -10 + 10 * i;
+            Hateful hateful = still(arena, x, 0);
+            Husk walks = arena.dummy(x, 0, 1.9, 200);
+            BossMove attack = hateful.findMove(attacks[i]);
+            arena.everyTick(() -> { // 0.216 blocks a tick, on a circle round the place where she is now
+                Vec3 out = walks.position().subtract(hateful.position()).multiply(1.0D, 0.0D, 1.0D).normalize().yRot((float) (0.216D / 1.9D));
+                walks.setPos(hateful.position().add(out.scale(1.9D)));
+                walks.setDeltaMovement(Vec3.ZERO);
+                walks.clearFire();
+            });
+            arena.after(1, () -> hateful.begin(attack, walks));
+            arena.after(1 + attack.getDuration(), () -> arena.expect(lost(walks) >= all[number] - 0.5D, "whoever walked round her lost only " + lost(walks) + " to the " + attack + " instead of " + all[number]));
+        }
+        Hateful left = still(arena, 0, -12);
+        Husk runs = arena.dummy(0, 0, -10, 200);
+        arena.after(1, () -> left.begin(left.findMove("flurry"), runs));
+        for (int i = 3; i < 50; i++) {
+            arena.after(i, () -> runs.setPos(runs.position().add(0.0D, 0.0D, 0.28D)));
+        }
+        Hateful slams = still(arena, 12, -12);
+        Husk sprints = arena.dummy(12, 0, -9.7, 200);
+        BossMove slam = slams.findMove("slam");
+        arena.after(1, () -> slams.begin(slam, sprints));
+        for (int i = slam.getHit(0) - 5; i < slam.getHit(0) + 10; i++) {
+            arena.after(1 + i, () -> sprints.setPos(sprints.position().add(0.28D, 0.0D, 0.0D)));
+        }
+        arena.after(65, () -> { // the longest attack lasts 60 ticks
+            arena.expectNear(lost(sprints), 0.0D, 0.01D, "health lost by whoever sprinted aside right before the slam");
+            arena.expectNear(lost(runs), 0.0D, 0.01D, "health lost by whoever ran away from the flurry");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: While she turns after somebody in the middle of her lunges, she goes the same way on the screen of a player as on the server.
+     * WHY: HA-13, MB-13.
+     * HOW: A husk walks round her, 1.9 blocks away, while a player looks on. In every tick of flurry and cleave she may be no farther than half a block from where the server has her.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void hateful_turnsTheSameWayOnAScreen(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = still(arena, 0, 0);
+        Husk walks = arena.dummy(0, 0, 3.0, 100000);
+        TestPlayer viewer = arena.player("Viewer", 10, 0, 0);
+        arena.when(() -> ClientCopy.of(viewer, hateful) != null, () -> {
+            ClientCopy<Hateful> screen = ClientCopy.of(viewer, hateful);
+            double[] apart = {0.0D};
+            double[] turned = {0.0D};
+            float[] before = {hateful.getYRot()};
+            hateful.begin(hateful.findMove("cleave"), walks);
+            arena.after(60, () -> hateful.begin(hateful.findMove("flurry"), walks));
+            for (int i = 1; i < 125; i++) {
+                arena.after(i, () -> {
+                    Vec3 out = walks.position().subtract(hateful.position()).multiply(1.0D, 0.0D, 1.0D).normalize().yRot((float) (0.216D / 3.0D));
+                    walks.setPos(hateful.position().add(out.scale(3.0D)));
+                    walks.setDeltaMovement(Vec3.ZERO);
+                    screen.tick();
+                    apart[0] = Math.max(apart[0], screen.entity().position().distanceTo(hateful.position()));
+                    turned[0] += Mth.degreesDifferenceAbs(before[0], hateful.getYRot());
+                    before[0] = hateful.getYRot();
+                });
+            }
+            arena.after(126, () -> {
+                arena.expect(turned[0] > 90.0D, "she turned only by " + turned[0] + " degrees, so this tests nothing");
+                arena.expect(apart[0] < 0.5D, "on the screen she was " + apart[0] + " blocks from where the server had her");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Out of her dash she strikes at once.
+     * WHY: HA-12.
+     * HOW: Her enemy is 9 blocks away, and she may use nothing but her dash, the flurry and the cleave. As soon as the dash lets her, the next attack has to begin.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void hatefulDash_leadsIntoTheNextAttack(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = arena.spawn(DREntityTypes.HATEFUL.get(), 0, 0, -8);
+        CompoundTag tag = hateful.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        tag.putIntArray("Pauses", hateful.getMoves().stream().mapToInt(move -> List.of("dash", "flurry", "cleave").contains(move.getName()) ? 0 : 1000).toArray());
+        hateful.load(tag);
+        hateful.targetSelector.removeAllGoals();
+        Husk husk = arena.dummy(0, 0, 1, 1000);
+        hateful.setTarget(husk);
+        int[] dashedAt = {-1};
+        arena.everyTick(() -> {
+            if (dashedAt[0] < 0 && hateful.isDoing("dash")) {
+                dashedAt[0] = arena.time();
+            } else if (dashedAt[0] >= 0 && hateful.getMove() != null && !hateful.isDoing("dash")) {
+                int waited = arena.time() - dashedAt[0] - hateful.findMove("dash").getFreeFrom();
+                arena.expect(waited <= 3, "after her dash she waited " + waited + " ticks for the " + hateful.getMove());
+                arena.succeed();
+            }
         });
     }
 
@@ -647,5 +798,15 @@ public class HatefulTests {
                 arena.succeed();
             });
         });
+    }
+
+    /**
+     * WHAT: Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown.
+     * WHY: HA-15, MB-16.
+     * HOW: See {@link MiniBossTests#streaks}.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 2400)
+    public static void hateful_doesHerStreaks(GameTestHelper helper) {
+        MiniBossTests.streaks(helper, DREntityTypes.HATEFUL.get());
     }
 }

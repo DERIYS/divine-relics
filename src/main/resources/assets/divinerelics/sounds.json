@@ -2,43 +2,136 @@
     "motosignir_sound_wave": {
       "subtitle": "sounds.divinerelics.motosignir_sound_wave",
       "sounds": [
-        "divinerelics:motosignir_sound_wave"
+        "divinerelics:motosignir_sound_wave",
+        {
+          "name": "divinerelics:motosignir_sound_wave_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:motosignir_sound_wave_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:motosignir_sound_wave_3",
+          "weight": 1000000
+        }
       ]
     },
     "draupnir_spear_throwing": {
       "subtitle": "sounds.divinerelics.draupnir_spear_throwing",
       "sounds": [
-        "divinerelics:draupnir_spear_throwing"
+        "divinerelics:draupnir_spear_throwing",
+        {
+          "name": "divinerelics:draupnir_spear_throwing_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_throwing_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_throwing_3",
+          "weight": 1000000
+        }
       ]
     },
     "draupnir_spear_landing": {
       "subtitle": "sounds.divinerelics.draupnir_spear_landing",
       "sounds": [
-        "divinerelics:draupnir_spear_landing"
+        {
+          "name": "divinerelics:draupnir_spear_landing",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:draupnir_spear_landing_1",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_landing_2",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_landing_3",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
       ]
     },
     "draupnir_spear_hit": {
       "subtitle": "sounds.divinerelics.draupnir_spear_hit",
       "sounds": [
-        "divinerelics:draupnir_spear_hit"
+        "divinerelics:draupnir_spear_hit",
+        {
+          "name": "divinerelics:draupnir_spear_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_3",
+          "weight": 1000000
+        }
       ]
     },
     "draupnir_spear_explosion_hit": {
       "subtitle": "sounds.divinerelics.draupnir_spear_explosion_hit",
       "sounds": [
-        "divinerelics:draupnir_spear_explosion_hit"
+        "divinerelics:draupnir_spear_explosion_hit",
+        {
+          "name": "divinerelics:draupnir_spear_explosion_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explosion_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explosion_hit_3",
+          "weight": 1000000
+        }
       ]
     },
     "draupnir_spear_explosion": {
       "subtitle": "sounds.divinerelics.draupnir_spear_explosion",
       "sounds": [
-        "divinerelics:draupnir_spear_explosion"
+        "divinerelics:draupnir_spear_explosion",
+        {
+          "name": "divinerelics:draupnir_spear_explosion_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explosion_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explosion_3",
+          "weight": 1000000
+        }
       ]
     },
     "mjolnir_ground_impact": {
       "subtitle": "sounds.divinerelics.mjolnir_ground_impact",
       "sounds": [
-        "divinerelics:mjolnir_ground_impact"
+        "divinerelics:mjolnir_ground_impact",
+        {
+          "name": "divinerelics:mjolnir_ground_impact_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_ground_impact_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_ground_impact_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
       ]
     },
     "mjolnir_pierce": {
@@ -56,25 +149,76 @@
     "mjolnir_throw": {
       "subtitle": "sounds.divinerelics.mjolnir_throw",
       "sounds": [
-        "divinerelics:mjolnir_throw"
+        "divinerelics:mjolnir_throw",
+        {
+          "name": "divinerelics:mjolnir_throw_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_throw_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_throw_3",
+          "weight": 1000000
+        }
       ]
     },
     "mjolnir_thunder": {
       "subtitle": "sounds.divinerelics.mjolnir_thunder",
       "sounds": [
-        "divinerelics:mjolnir_thunder"
+        "divinerelics:mjolnir_thunder",
+        {
+          "name": "divinerelics:mjolnir_thunder_1",
+          "weight": 1000000,
+          "attenuation_distance": 50
+        },
+        {
+          "name": "divinerelics:mjolnir_thunder_2",
+          "weight": 1000000,
+          "attenuation_distance": 50
+        },
+        {
+          "name": "divinerelics:mjolnir_thunder_3",
+          "weight": 1000000,
+          "attenuation_distance": 50
+        }
       ]
     },
     "guardian_shield_open": {
       "subtitle": "sounds.divinerelics.guardian_shield_open",
       "sounds": [
-        "divinerelics:guardian_shield_open"
+        "divinerelics:guardian_shield_open",
+        {
+          "name": "divinerelics:guardian_shield_open_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_open_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_open_3",
+          "weight": 1000000
+        }
       ]
     },
     "guardian_shield_parry": {
       "subtitle": "sounds.divinerelics.guardian_shield_parry",
       "sounds": [
-        "divinerelics:guardian_shield_parry"
+        "divinerelics:guardian_shield_parry",
+        {
+          "name": "divinerelics:guardian_shield_parry_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_parry_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_parry_3",
+          "weight": 1000000
+        }
       ]
     },
     "leviathan_ground_impact": {
@@ -82,7 +226,23 @@
       "sounds": [
         {
           "name": "divinerelics:leviathan_ground_impact",
-          "volume": 0.35
+          "volume": 0.35,
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:leviathan_ground_impact_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_ground_impact_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_ground_impact_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
         }
       ]
     },
@@ -105,7 +265,18 @@
     "leviathan_catch": {
       "subtitle": "sounds.divinerelics.leviathan_catch",
       "sounds": [
-        "divinerelics:leviathan_catch"
+        {
+          "name": "divinerelics:leviathan_catch_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_catch_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_catch_3",
+          "weight": 1000000
+        }
       ]
     },
     "leviathan_throw": {
@@ -114,6 +285,18 @@
         {
           "name": "divinerelics:leviathan_throw",
           "volume": 0.45
+        },
+        {
+          "name": "divinerelics:leviathan_throw_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_throw_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_throw_3",
+          "weight": 1000000
         }
       ]
     },
@@ -154,10 +337,10 @@
       ]
     },
     "hel_walker_attack_3": {
-    "subtitle": "sounds.divinerelics.hel_walker_attack_1",
-    "sounds": [
-      "divinerelics:hel_walker_attack_3"
-    ]
+      "subtitle": "sounds.divinerelics.hel_walker_attack_1",
+      "sounds": [
+        "divinerelics:hel_walker_attack_3"
+      ]
     },
     "hel_walker_ambient_1": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
@@ -238,14 +421,15 @@
       "subtitle": "sounds.divinerelics.thor_fight_music",
       "sounds": [
         {
-          "name": "divinerelics:thor_fight_music_loop"
+          "name": "divinerelics:thor_fight_music_loop",
+          "stream": true
         }
       ]
     },
     "thor_melee_attack": {
       "subtitle": "sounds.divinerelics.thor_melee_attack",
       "sounds": [
-          "divinerelics:thor_melee_attack"
+        "divinerelics:thor_melee_attack"
       ]
     },
     "thor_leg_attack": {
@@ -353,7 +537,10 @@
     "harmony": {
       "subtitle": "sounds.divinerelics.harmony",
       "sounds": [
-        "divinerelics:harmony"
+        {
+          "name": "divinerelics:harmony",
+          "stream": true
+        }
       ]
     },
     "hateful_slam": {
@@ -362,6 +549,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_slam",
+          "weight": 1000000
         }
       ]
     },
@@ -371,6 +562,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_flurry",
+          "weight": 1000000
         }
       ]
     },
@@ -380,6 +575,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_cleave",
+          "weight": 1000000
         }
       ]
     },
@@ -389,6 +588,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_spin",
+          "weight": 1000000
         }
       ]
     },
@@ -398,6 +601,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_wave",
+          "weight": 1000000
         }
       ]
     },
@@ -407,6 +614,10 @@
         {
           "name": "minecraft:entity.ravager.roar",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_roar",
+          "weight": 1000000
         }
       ]
     },
@@ -416,6 +627,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_dash",
+          "weight": 1000000
         }
       ]
     },
@@ -425,6 +640,10 @@
         {
           "name": "minecraft:entity.ravager.stunned",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_stagger",
+          "weight": 1000000
         }
       ]
     },
@@ -434,6 +653,10 @@
         {
           "name": "minecraft:entity.ravager.death",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_death",
+          "weight": 1000000
         }
       ]
     },
@@ -443,6 +666,10 @@
         {
           "name": "minecraft:entity.ravager.roar",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_intro",
+          "weight": 1000000
         }
       ]
     },
@@ -452,7 +679,45 @@
         {
           "name": "minecraft:entity.wither_skeleton.hurt",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_hurt_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_5",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_6",
+          "weight": 1000000
         }
+      ]
+    },
+    "hateful_fight_music": {
+      "subtitle": "sounds.divinerelics.hateful_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "hateful_fight_ending": {
+      "sounds": [
+        "divinerelics:hateful_fight_ending"
       ]
     },
     "traveller_intro": {
@@ -461,6 +726,10 @@
         {
           "name": "minecraft:entity.ravager.roar",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_intro",
+          "weight": 1000000
         }
       ]
     },
@@ -470,6 +739,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_sweep_attack",
+          "weight": 1000000
         }
       ]
     },
@@ -479,6 +752,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_slam_attack",
+          "weight": 1000000
         }
       ]
     },
@@ -488,6 +765,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_spin_attack",
+          "weight": 1000000
         }
       ]
     },
@@ -497,6 +778,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_charge_attack",
+          "weight": 1000000
         }
       ]
     },
@@ -506,6 +791,10 @@
         {
           "name": "minecraft:entity.player.attack.sweep",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_planted_attack",
+          "weight": 1000000
         }
       ]
     },
@@ -515,6 +804,10 @@
         {
           "name": "minecraft:entity.ravager.stunned",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_stagger",
+          "weight": 1000000
         }
       ]
     },
@@ -524,6 +817,10 @@
         {
           "name": "minecraft:entity.ravager.death",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_death",
+          "weight": 1000000
         }
       ]
     },
@@ -533,7 +830,45 @@
         {
           "name": "minecraft:entity.wither_skeleton.hurt",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_hurt_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_5",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_6",
+          "weight": 1000000
         }
+      ]
+    },
+    "traveller_fight_music": {
+      "subtitle": "sounds.divinerelics.traveller_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:traveller_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "traveller_fight_ending": {
+      "sounds": [
+        "divinerelics:traveller_fight_ending"
       ]
     },
     "frost_ancient_intro": {
@@ -542,6 +877,10 @@
         {
           "name": "minecraft:entity.ravager.roar",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_intro",
+          "weight": 1000000
         }
       ]
     },
@@ -551,6 +890,10 @@
         {
           "name": "minecraft:entity.evoker.prepare_attack",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_core_burst",
+          "weight": 1000000
         }
       ]
     },
@@ -560,6 +903,10 @@
         {
           "name": "minecraft:entity.warden.sonic_charge",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_beam",
+          "weight": 1000000
         }
       ]
     },
@@ -569,6 +916,10 @@
         {
           "name": "minecraft:entity.illusioner.prepare_blindness",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_ice_missiles",
+          "weight": 1000000
         }
       ]
     },
@@ -578,6 +929,10 @@
         {
           "name": "minecraft:entity.ravager.attack",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_arm_smash",
+          "weight": 1000000
         }
       ]
     },
@@ -587,6 +942,10 @@
         {
           "name": "minecraft:entity.ravager.stunned",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_stagger",
+          "weight": 1000000
         }
       ]
     },
@@ -596,6 +955,10 @@
         {
           "name": "minecraft:entity.ravager.death",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_death",
+          "weight": 1000000
         }
       ]
     },
@@ -605,7 +968,45 @@
         {
           "name": "minecraft:entity.wither_skeleton.hurt",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_5",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_6",
+          "weight": 1000000
         }
+      ]
+    },
+    "frost_ancient_fight_music": {
+      "subtitle": "sounds.divinerelics.frost_ancient_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "frost_ancient_fight_ending": {
+      "sounds": [
+        "divinerelics:frost_ancient_fight_ending"
       ]
     },
     "dreki_lunge_bite": {
@@ -614,6 +1015,10 @@
         {
           "name": "minecraft:entity.ravager.attack",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_lunge_bite",
+          "weight": 1000000
         }
       ]
     },
@@ -623,6 +1028,10 @@
         {
           "name": "minecraft:entity.ender_dragon.flap",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_tail_sweep",
+          "weight": 1000000
         }
       ]
     },
@@ -632,6 +1041,10 @@
         {
           "name": "minecraft:entity.ravager.attack",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_snap",
+          "weight": 1000000
         }
       ]
     },
@@ -641,6 +1054,10 @@
         {
           "name": "minecraft:entity.ravager.roar",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_grab",
+          "weight": 1000000
         }
       ]
     },
@@ -650,6 +1067,10 @@
         {
           "name": "minecraft:entity.ender_dragon.growl",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_discharge",
+          "weight": 1000000
         }
       ]
     },
@@ -659,6 +1080,10 @@
         {
           "name": "minecraft:entity.ender_dragon.shoot",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_spit",
+          "weight": 1000000
         }
       ]
     },
@@ -668,6 +1093,10 @@
         {
           "name": "minecraft:entity.ravager.stunned",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_stagger",
+          "weight": 1000000
         }
       ]
     },
@@ -677,6 +1106,10 @@
         {
           "name": "minecraft:entity.ravager.death",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_death",
+          "weight": 1000000
         }
       ]
     },
@@ -686,6 +1119,10 @@
         {
           "name": "minecraft:entity.warden.emerge",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_intro",
+          "weight": 1000000
         }
       ]
     },
@@ -695,13 +1132,2355 @@
         {
           "name": "minecraft:entity.wither_skeleton.hurt",
           "type": "event"
+        },
+        {
+          "name": "divinerelics:dreki_hurt_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_hurt_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_hurt_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_hurt_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_hurt_5",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_hurt_6",
+          "weight": 1000000
         }
+      ]
+    },
+    "dreki_fight_music": {
+      "subtitle": "sounds.divinerelics.dreki_fight_music",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_fight_music",
+          "stream": true
+        }
+      ]
+    },
+    "dreki_fight_ending": {
+      "sounds": [
+        "divinerelics:dreki_fight_ending"
       ]
     },
     "scape_theme": {
       "subtitle": "sounds.divinerelics.scape_theme",
       "sounds": [
-        "divinerelics:scape_theme"
+        {
+          "name": "divinerelics:scape_theme",
+          "stream": true
+        }
+      ]
+    },
+    "mjolnir_ready_start": {
+      "subtitle": "sounds.divinerelics.mjolnir_ready_start",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_ready_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_ready_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_ready_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_ready_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_ready_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_ready_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_call": {
+      "subtitle": "sounds.divinerelics.mjolnir_call",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_call_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_call_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_call_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_catch": {
+      "subtitle": "sounds.divinerelics.mjolnir_catch",
+      "sounds": [
+        {
+          "name": "minecraft:item.armor.equip_iron",
+          "type": "event",
+          "pitch": 0.8
+        },
+        {
+          "name": "divinerelics:mjolnir_catch_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_catch_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_catch_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_melee": {
+      "subtitle": "sounds.divinerelics.mjolnir_melee",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_melee_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_melee_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_melee_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_fly_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_fly_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_fly_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_pass": {
+      "subtitle": "sounds.divinerelics.mjolnir_pass",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_pass_1",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:mjolnir_pass_2",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:mjolnir_pass_3",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        }
+      ]
+    },
+    "mjolnir_hit_wall": {
+      "subtitle": "sounds.divinerelics.mjolnir_hit_wall",
+      "sounds": [
+        "divinerelics:mjolnir_ground_impact",
+        {
+          "name": "divinerelics:mjolnir_hit_wall_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_hit_wall_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_hit_wall_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_hit_ceiling": {
+      "subtitle": "sounds.divinerelics.mjolnir_hit_ceiling",
+      "sounds": [
+        "divinerelics:mjolnir_ground_impact",
+        {
+          "name": "divinerelics:mjolnir_hit_ceiling_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_hit_ceiling_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_hit_ceiling_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_bolts": {
+      "subtitle": "sounds.divinerelics.mjolnir_bolts",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_bolts_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_bolts_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_bolts_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_break": {
+      "subtitle": "sounds.divinerelics.mjolnir_break",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_break_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_break_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_break_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_tumble_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_tumble_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_tumble_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_top": {
+      "subtitle": "sounds.divinerelics.mjolnir_top",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_top_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_top_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_top_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_fall_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_fall_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_fall_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_land": {
+      "subtitle": "sounds.divinerelics.mjolnir_land",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_ground_impact",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:mjolnir_land_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_land_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_land_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_loose": {
+      "subtitle": "sounds.divinerelics.mjolnir_loose",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_loose_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_loose_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_loose_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_back_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_back_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_back_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_back_end": {
+      "subtitle": "sounds.divinerelics.mjolnir_back_end",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_back_end_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_back_end_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:mjolnir_back_end_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "mjolnir_pull_start": {
+      "subtitle": "sounds.divinerelics.mjolnir_pull_start",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_return",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:mjolnir_pull_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_pull_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_pull_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_pull_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_pull_loop",
+      "sounds": [
+        {
+          "name": "minecraft:item.elytra.flying",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mjolnir_pull_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_pull_break": {
+      "subtitle": "sounds.divinerelics.mjolnir_pull_break",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_pull_break_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_pull_break_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_pull_break_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_edge": {
+      "subtitle": "sounds.divinerelics.mjolnir_edge",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_edge_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_edge_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_edge_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_sail_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_sail_loop",
+      "sounds": [
+        {
+          "name": "minecraft:item.elytra.flying",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mjolnir_sail_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_dive_start": {
+      "subtitle": "sounds.divinerelics.mjolnir_dive_start",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_dive_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_dive_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_dive_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_dive_loop": {
+      "subtitle": "sounds.divinerelics.mjolnir_dive_loop",
+      "sounds": [
+        {
+          "name": "minecraft:item.elytra.flying",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mjolnir_dive_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_dive_hit": {
+      "subtitle": "sounds.divinerelics.mjolnir_dive_hit",
+      "sounds": [
+        "divinerelics:mjolnir_ground_impact",
+        {
+          "name": "divinerelics:mjolnir_dive_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_dive_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_dive_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mjolnir_land_soft": {
+      "subtitle": "sounds.divinerelics.mjolnir_land_soft",
+      "sounds": [
+        "divinerelics:mjolnir_ground_impact",
+        {
+          "name": "divinerelics:mjolnir_land_soft_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_land_soft_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mjolnir_land_soft_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "leviathan_ready_start": {
+      "subtitle": "sounds.divinerelics.leviathan_ready_start",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ready_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_ready_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_ready_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "leviathan_ready_loop": {
+      "subtitle": "sounds.divinerelics.leviathan_ready_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ready_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "leviathan_call": {
+      "subtitle": "sounds.divinerelics.leviathan_call",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_call_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_call_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_call_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "leviathan_fly_loop": {
+      "subtitle": "sounds.divinerelics.leviathan_fly_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_fly_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_hit_enemy": {
+      "subtitle": "sounds.divinerelics.leviathan_hit_enemy",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35
+        },
+        {
+          "name": "divinerelics:leviathan_hit_enemy_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_enemy_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_enemy_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_off": {
+      "subtitle": "sounds.divinerelics.leviathan_off",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_off_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_off_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_off_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_freeze": {
+      "subtitle": "sounds.divinerelics.leviathan_freeze",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_freeze_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_freeze_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_freeze_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_tumble_loop": {
+      "subtitle": "sounds.divinerelics.leviathan_tumble_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_tumble_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_hit_wall": {
+      "subtitle": "sounds.divinerelics.leviathan_hit_wall",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35,
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:leviathan_hit_wall_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_wall_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_wall_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_hit_ceiling": {
+      "subtitle": "sounds.divinerelics.leviathan_hit_ceiling",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35,
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:leviathan_hit_ceiling_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_ceiling_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_ceiling_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_hit_wood": {
+      "subtitle": "sounds.divinerelics.leviathan_hit_wood",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35,
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:leviathan_hit_wood_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_wood_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_wood_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_loose": {
+      "subtitle": "sounds.divinerelics.leviathan_loose",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_loose_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_loose_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_loose_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_back_loop": {
+      "subtitle": "sounds.divinerelics.leviathan_back_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_back_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_break": {
+      "subtitle": "sounds.divinerelics.leviathan_break",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_break_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_break_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_break_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_hit_back": {
+      "subtitle": "sounds.divinerelics.leviathan_hit_back",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35
+        },
+        {
+          "name": "divinerelics:leviathan_hit_back_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_back_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_hit_back_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_back_end": {
+      "subtitle": "sounds.divinerelics.leviathan_back_end",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_back_end_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_back_end_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_back_end_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "draupnir_spear_stab": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_stab",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_stab_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_stab_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_stab_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draupnir_spear_ready_start": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_ready_start",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_ready_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_ready_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_ready_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draupnir_spear_ready_loop": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_ready_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_ready_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draupnir_spear_regen": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_regen",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_regen_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_regen_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_regen_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draupnir_spear_fly_loop": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_fly_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_fly_loop",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
+      ]
+    },
+    "draupnir_spear_hit_enemy": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_hit_enemy",
+      "sounds": [
+        "divinerelics:draupnir_spear_landing",
+        {
+          "name": "divinerelics:draupnir_spear_hit_enemy_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_enemy_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_enemy_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draupnir_spear_hit_wall": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_hit_wall",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_landing",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_wall_1",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_wall_2",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_wall_3",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
+      ]
+    },
+    "draupnir_spear_hit_ceiling": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_hit_ceiling",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_landing",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_ceiling_1",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_ceiling_2",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_ceiling_3",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
+      ]
+    },
+    "draupnir_spear_hit_wood": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_hit_wood",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_landing",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_wood_1",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_wood_2",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_hit_wood_3",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
+      ]
+    },
+    "draupnir_spear_planted": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_planted",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_landing",
+          "type": "event"
+        }
+      ]
+    },
+    "draupnir_spear_short": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_short",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_short_1",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_short_2",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        },
+        {
+          "name": "divinerelics:draupnir_spear_short_3",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
+      ]
+    },
+    "draupnir_spear_hum_loop": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_hum_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:draupnir_spear_hum_loop",
+          "weight": 1000000,
+          "attenuation_distance": 24
+        }
+      ]
+    },
+    "draupnir_spear_explode_enemy": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_explode_enemy",
+      "sounds": [
+        "divinerelics:draupnir_spear_explosion",
+        {
+          "name": "divinerelics:draupnir_spear_explode_enemy_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explode_enemy_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explode_enemy_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draupnir_spear_explode_last": {
+      "subtitle": "sounds.divinerelics.draupnir_spear_explode_last",
+      "sounds": [
+        "divinerelics:draupnir_spear_explosion",
+        {
+          "name": "divinerelics:draupnir_spear_explode_last_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explode_last_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draupnir_spear_explode_last_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "guardian_shield_close": {
+      "subtitle": "sounds.divinerelics.guardian_shield_close",
+      "sounds": [
+        {
+          "name": "divinerelics:guardian_shield_close_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_close_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_close_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "guardian_shield_block": {
+      "subtitle": "sounds.divinerelics.guardian_shield_block",
+      "sounds": [
+        {
+          "name": "divinerelics:guardian_shield_block_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_block_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_block_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "guardian_shield_knocked_down": {
+      "subtitle": "sounds.divinerelics.guardian_shield_knocked_down",
+      "sounds": [
+        {
+          "name": "divinerelics:guardian_shield_knocked_down_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_knocked_down_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_knocked_down_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "guardian_shield_fall_loop": {
+      "subtitle": "sounds.divinerelics.guardian_shield_fall_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:guardian_shield_fall_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "guardian_shield_land": {
+      "subtitle": "sounds.divinerelics.guardian_shield_land",
+      "sounds": [
+        {
+          "name": "divinerelics:guardian_shield_land_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_land_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:guardian_shield_land_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "heimdall_gauntlet_switch_on": {
+      "subtitle": "sounds.divinerelics.heimdall_gauntlet_switch_on",
+      "sounds": [
+        {
+          "name": "divinerelics:heimdall_gauntlet_switch_on_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_switch_on_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_switch_on_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "heimdall_gauntlet_loop": {
+      "subtitle": "sounds.divinerelics.heimdall_gauntlet_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:heimdall_gauntlet_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "heimdall_gauntlet_dodge": {
+      "subtitle": "sounds.divinerelics.heimdall_gauntlet_dodge",
+      "sounds": [
+        {
+          "name": "divinerelics:heimdall_gauntlet_dodge_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_dodge_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_dodge_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "heimdall_gauntlet_dodge_arrow": {
+      "subtitle": "sounds.divinerelics.heimdall_gauntlet_dodge_arrow",
+      "sounds": [
+        {
+          "name": "divinerelics:heimdall_gauntlet_dodge_arrow_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_dodge_arrow_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_dodge_arrow_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "heimdall_gauntlet_ends": {
+      "subtitle": "sounds.divinerelics.heimdall_gauntlet_ends",
+      "sounds": [
+        {
+          "name": "divinerelics:heimdall_gauntlet_ends_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_ends_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_ends_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "heimdall_gauntlet_ready": {
+      "subtitle": "sounds.divinerelics.heimdall_gauntlet_ready",
+      "sounds": [
+        {
+          "name": "divinerelics:heimdall_gauntlet_ready_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_ready_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:heimdall_gauntlet_ready_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "motosignir_ready": {
+      "subtitle": "sounds.divinerelics.motosignir_ready",
+      "sounds": [
+        {
+          "name": "divinerelics:motosignir_ready_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:motosignir_ready_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:motosignir_ready_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_cut": {
+      "subtitle": "sounds.divinerelics.blades_cut",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_cut_last": {
+      "subtitle": "sounds.divinerelics.blades_cut_last",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_last_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_last_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_last_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_cut_hit": {
+      "subtitle": "sounds.divinerelics.blades_cut_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_throw": {
+      "subtitle": "sounds.divinerelics.blades_hook_throw",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_throw_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_throw_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_throw_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_hit": {
+      "subtitle": "sounds.divinerelics.blades_hook_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_pull": {
+      "subtitle": "sounds.divinerelics.blades_hook_pull",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_pull_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_pull_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_pull_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_swing": {
+      "subtitle": "sounds.divinerelics.blades_hook_swing",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_swing_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_swing_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_swing_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_back": {
+      "subtitle": "sounds.divinerelics.blades_hook_back",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_back_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_back_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_back_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_miss": {
+      "subtitle": "sounds.divinerelics.blades_hook_miss",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_miss",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_cut": {
+      "subtitle": "sounds.divinerelics.blades_hook_cut",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_cut_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_cut_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_cut_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_charged": {
+      "subtitle": "sounds.divinerelics.blades_charged",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_charged_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_charged_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_charged_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_cooled": {
+      "subtitle": "sounds.divinerelics.blades_cooled",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cooled_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cooled_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cooled_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_start": {
+      "subtitle": "sounds.divinerelics.blades_wheel_start",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_loop": {
+      "subtitle": "sounds.divinerelics.blades_wheel_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_spin": {
+      "subtitle": "sounds.divinerelics.blades_wheel_spin",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_spin_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_spin_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_spin_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_blow": {
+      "subtitle": "sounds.divinerelics.blades_wheel_blow",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_blow_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_blow_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_blow_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_ground": {
+      "subtitle": "sounds.divinerelics.blades_wheel_ground",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_ground_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_ground_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_ground_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_explode": {
+      "subtitle": "sounds.divinerelics.blades_wheel_explode",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_explode_1",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:blades_wheel_explode_2",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:blades_wheel_explode_3",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        }
+      ]
+    },
+    "blades_wheel_small": {
+      "subtitle": "sounds.divinerelics.blades_wheel_small",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_small_1",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:blades_wheel_small_2",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:blades_wheel_small_3",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        }
+      ]
+    },
+    "blades_wheel_last": {
+      "subtitle": "sounds.divinerelics.blades_wheel_last",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_last_1",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:blades_wheel_last_2",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        },
+        {
+          "name": "divinerelics:blades_wheel_last_3",
+          "weight": 1000000,
+          "attenuation_distance": 48
+        }
+      ]
+    },
+    "thor_introduction": {
+      "subtitle": "sounds.divinerelics.thor_introduction",
+      "sounds": [
+        {
+          "name": "divinerelics:thor_introduction",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_arrival_thunder": {
+      "subtitle": "sounds.divinerelics.thor_arrival_thunder",
+      "sounds": [
+        {
+          "name": "minecraft:entity.lightning_bolt.thunder",
+          "type": "event",
+          "pitch": 0.55
+        },
+        {
+          "name": "divinerelics:thor_arrival_thunder",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_arrival_fall": {
+      "subtitle": "sounds.divinerelics.thor_arrival_fall",
+      "sounds": [
+        {
+          "name": "minecraft:item.trident.riptide_3",
+          "type": "event",
+          "pitch": 0.5
+        },
+        {
+          "name": "divinerelics:thor_arrival_fall",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_arrival_landing": {
+      "subtitle": "sounds.divinerelics.thor_arrival_landing",
+      "sounds": [
+        {
+          "name": "divinerelics:mjolnir_ground_impact",
+          "pitch": 0.8
+        },
+        {
+          "name": "divinerelics:thor_arrival_landing",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_arrival_blast": {
+      "subtitle": "sounds.divinerelics.thor_arrival_blast",
+      "sounds": [
+        {
+          "name": "minecraft:entity.generic.explode",
+          "type": "event",
+          "pitch": 0.6
+        },
+        {
+          "name": "divinerelics:thor_arrival_blast",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_hurt": {
+      "subtitle": "sounds.divinerelics.thor_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.hostile.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:thor_hurt_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_5",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_6",
+          "weight": 1000000
+        }
+      ]
+    },
+    "thor_hurt_heavy": {
+      "subtitle": "sounds.divinerelics.thor_hurt_heavy",
+      "sounds": [
+        {
+          "name": "minecraft:entity.hostile.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:thor_hurt_heavy_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_heavy_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_heavy_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:thor_hurt_heavy_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_wrath_of_the_frost_ancient": {
+      "subtitle": "sounds.divinerelics.runic_wrath_of_the_frost_ancient",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_wrath_of_the_frost_ancient",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_strike_of_the_utgard": {
+      "subtitle": "sounds.divinerelics.runic_strike_of_the_utgard",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_strike_of_the_utgard",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_ivaldis_anvil": {
+      "subtitle": "sounds.divinerelics.runic_ivaldis_anvil",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_ivaldis_anvil",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_breath_of_thamur": {
+      "subtitle": "sounds.divinerelics.runic_breath_of_thamur",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_breath_of_thamur",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_huldra_charge": {
+      "subtitle": "sounds.divinerelics.runic_huldra_charge",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_huldra_charge",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_thrust_of_a_thousand_soldiers": {
+      "subtitle": "sounds.divinerelics.runic_thrust_of_a_thousand_soldiers",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_thrust_of_a_thousand_soldiers",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_artillery_of_the_ancients": {
+      "subtitle": "sounds.divinerelics.runic_artillery_of_the_ancients",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_artillery_of_the_ancients",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_finger_of_ruin": {
+      "subtitle": "sounds.divinerelics.runic_finger_of_ruin",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_finger_of_ruin",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_cyclone_of_chaos": {
+      "subtitle": "sounds.divinerelics.runic_cyclone_of_chaos",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_cyclone_of_chaos",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_helios_flare": {
+      "subtitle": "sounds.divinerelics.runic_helios_flare",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_helios_flare",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_nemean_crush": {
+      "subtitle": "sounds.divinerelics.runic_nemean_crush",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_nemean_crush",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_meteoric_slam": {
+      "subtitle": "sounds.divinerelics.runic_meteoric_slam",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_meteoric_slam",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_thunders_drum": {
+      "subtitle": "sounds.divinerelics.runic_thunders_drum",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_thunders_drum",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_rift_of_thrudheim": {
+      "subtitle": "sounds.divinerelics.runic_rift_of_thrudheim",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_rift_of_thrudheim",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_hunt_of_mjolnir": {
+      "subtitle": "sounds.divinerelics.runic_hunt_of_mjolnir",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_hunt_of_mjolnir",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_fallen_star": {
+      "subtitle": "sounds.divinerelics.runic_fallen_star",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_fallen_star",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_thunderclap": {
+      "subtitle": "sounds.divinerelics.runic_thunderclap",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_thunderclap",
+          "weight": 1000000
+        }
+      ]
+    },
+    "runic_eye_of_the_storm": {
+      "subtitle": "sounds.divinerelics.runic_eye_of_the_storm",
+      "sounds": [
+        {
+          "name": "divinerelics:runic_eye_of_the_storm",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_idle_loop": {
+      "subtitle": "sounds.divinerelics.hateful_idle_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_idle_loop",
+          "weight": 1000000,
+          "attenuation_distance": 24
+        }
+      ]
+    },
+    "hateful_step": {
+      "subtitle": "sounds.divinerelics.hateful_step",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_step_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_step_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_step_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_hurt_heavy": {
+      "subtitle": "sounds.divinerelics.hateful_hurt_heavy",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither_skeleton.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hateful_hurt_heavy_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_heavy_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_heavy_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_hurt_heavy_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_flames_start": {
+      "subtitle": "sounds.divinerelics.hateful_flames_start",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_flames_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_flames_loop": {
+      "subtitle": "sounds.divinerelics.hateful_flames_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_flames_loop",
+          "weight": 1000000,
+          "attenuation_distance": 40
+        }
+      ]
+    },
+    "hateful_flames_pass": {
+      "subtitle": "sounds.divinerelics.hateful_flames_pass",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_flames_pass_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_pass_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_pass_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_flames_hit": {
+      "subtitle": "sounds.divinerelics.hateful_flames_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_flames_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_flames_end": {
+      "subtitle": "sounds.divinerelics.hateful_flames_end",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_flames_end_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_end_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hateful_flames_end_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hateful_burns_loop": {
+      "subtitle": "sounds.divinerelics.hateful_burns_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:hateful_burns_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "traveller_idle_loop": {
+      "subtitle": "sounds.divinerelics.traveller_idle_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:traveller_idle_loop",
+          "weight": 1000000,
+          "attenuation_distance": 24
+        }
+      ]
+    },
+    "traveller_step": {
+      "subtitle": "sounds.divinerelics.traveller_step",
+      "sounds": [
+        {
+          "name": "divinerelics:traveller_step_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_step_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_step_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "traveller_hurt_heavy": {
+      "subtitle": "sounds.divinerelics.traveller_hurt_heavy",
+      "sounds": [
+        {
+          "name": "minecraft:entity.wither_skeleton.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:traveller_hurt_heavy_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_heavy_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_heavy_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:traveller_hurt_heavy_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_idle_loop": {
+      "subtitle": "sounds.divinerelics.frost_ancient_idle_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_idle_loop",
+          "weight": 1000000,
+          "attenuation_distance": 24
+        }
+      ]
+    },
+    "frost_ancient_step": {
+      "subtitle": "sounds.divinerelics.frost_ancient_step",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_step_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_step_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_step_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_hurt_stone": {
+      "subtitle": "sounds.divinerelics.frost_ancient_hurt_stone",
+      "sounds": [
+        {
+          "name": "minecraft:block.deepslate.break",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_stone_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_stone_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_stone_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_stone_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_stone_5",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_hurt_stone_6",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_core_loop": {
+      "subtitle": "sounds.divinerelics.frost_ancient_core_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_core_loop",
+          "weight": 1000000,
+          "attenuation_distance": 32
+        }
+      ]
+    },
+    "frost_ancient_missile_launch": {
+      "subtitle": "sounds.divinerelics.frost_ancient_missile_launch",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_missile_launch_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_launch_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_launch_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_missile_loop": {
+      "subtitle": "sounds.divinerelics.frost_ancient_missile_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_missile_loop",
+          "weight": 1000000,
+          "attenuation_distance": 40
+        }
+      ]
+    },
+    "frost_ancient_missile_hit": {
+      "subtitle": "sounds.divinerelics.frost_ancient_missile_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_missile_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_missile_wall": {
+      "subtitle": "sounds.divinerelics.frost_ancient_missile_wall",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_missile_wall_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_wall_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_wall_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_missile_back": {
+      "subtitle": "sounds.divinerelics.frost_ancient_missile_back",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.hit",
+          "type": "event",
+          "pitch": 0.8
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_back_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_back_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_back_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "frost_ancient_missile_core": {
+      "subtitle": "sounds.divinerelics.frost_ancient_missile_core",
+      "sounds": [
+        {
+          "name": "divinerelics:frost_ancient_missile_core_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_core_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:frost_ancient_missile_core_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_idle_loop": {
+      "subtitle": "sounds.divinerelics.dreki_idle_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_idle_loop",
+          "weight": 1000000,
+          "attenuation_distance": 24
+        }
+      ]
+    },
+    "dreki_step": {
+      "subtitle": "sounds.divinerelics.dreki_step",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_step_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_step_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_step_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_spark_launch": {
+      "subtitle": "sounds.divinerelics.dreki_spark_launch",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_spark_launch_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_launch_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_launch_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_spark_loop": {
+      "subtitle": "sounds.divinerelics.dreki_spark_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_spark_loop",
+          "weight": 1000000,
+          "attenuation_distance": 40
+        }
+      ]
+    },
+    "dreki_spark_pass": {
+      "subtitle": "sounds.divinerelics.dreki_spark_pass",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_spark_pass_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_pass_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_pass_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_spark_hit": {
+      "subtitle": "sounds.divinerelics.dreki_spark_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_spark_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_spark_ground": {
+      "subtitle": "sounds.divinerelics.dreki_spark_ground",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_spark_ground_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_ground_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_spark_ground_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_net_loop": {
+      "subtitle": "sounds.divinerelics.dreki_net_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_net_loop",
+          "weight": 1000000,
+          "attenuation_distance": 24
+        }
+      ]
+    },
+    "dreki_net_sting": {
+      "subtitle": "sounds.divinerelics.dreki_net_sting",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_net_sting_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_net_sting_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_net_sting_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "dreki_net_end": {
+      "subtitle": "sounds.divinerelics.dreki_net_end",
+      "sounds": [
+        {
+          "name": "divinerelics:dreki_net_end_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_net_end_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:dreki_net_end_3",
+          "weight": 1000000
+        }
       ]
     }
   }

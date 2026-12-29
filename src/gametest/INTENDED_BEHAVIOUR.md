@@ -37,7 +37,7 @@ All numbers are for the default settings.
 - **MJ-19** The hammer only carries whoever holds it: switching to another item during the flight ends a dive at once and makes the landing as deadly as every fall. *(Decision)*
 - **MJ-20** Once it has come to rest, the hammer lies quietly on every player's screen; it does not jump up and down. *(Decision)*
 - **MJ-21** Wherever the hammer hits, it never ends up inside of blocks, and it falls down when the block it stands on is gone. *(Decision)*
-- **MJ-22** Called back, the hammer breaks loose slowly, gets faster and faster, swings out to the side of its owner's main hand and comes from there right into the hand that called it. The curve breaks no more blocks than a straight way would, and it goes through enemies that stand between owner and hammer. Without room in the inventory it drops to its owner's feet. *(Decision: as in God of War)*
+- **MJ-22** Called back, the hammer first stays as it is for a fifth of a second, while one hears the snap of the call; in the middle of a throw or a bounce it simply goes on for so long. Then it breaks loose slowly, gets faster and faster, swings out to the side of its owner's main hand and comes from there right into the hand that called it. The curve breaks no more blocks than a straight way would, and it goes through enemies that stand between owner and hammer. Without room in the inventory it drops to its owner's feet. *(Decision: as in God of War)*
 - **MJ-23** Where the hammer hits, glowing lightning and smoke burst away from the surface, once per blow. *(Decision)*
 - **MJ-24** The lightning of the relics and of Thor's hammer sets whoever it strikes on fire for eight seconds, players as well, but never the ground. *(Decision)*
 - **MJ-25** The random bolts around the impact of a thrown hammer (MJ-11) come down up to 12.5 blocks away, on top of the ground there. They hurt like every other bolt of the hammer. *(Decision)*
@@ -59,10 +59,10 @@ All numbers are for the default settings.
 - **LA-8** Never lost: death, disconnect, portal, far away (over 100 blocks it returns by itself). *(Changes, Decision)*
 - **LA-9** The return speed setting changes how fast it returns. *(Setting)*
 - **LA-10** Freezing makes enemies slower and, once frozen through, hurts them, like powder snow. *(Guide: "rendering them immobile for longer"; Minecraft)*
-- **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22). *(Decision: as in God of War)*
+- **LA-11** Called back, the axe flies in the same way as the hammer (MJ-22), but sets off at once, without waiting for a snap. *(Decision: as in God of War)*
 - **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
 - **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
-- **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. The recordings, and all sounds of the hammer, stay as they are. *(Decision)*
+- **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. These recordings, and all sounds of the hammer, stay as they are; how far those of SO-5 are heard says SO-11. *(Decision)*
 
 ## Blades of Chaos (BC)
 
@@ -120,7 +120,7 @@ All numbers are for the default settings.
 - **RU-12** *Ivaldi's Anvil*: the ice and both shockwaves begin where the axe hits the ground, right in front of the player. The first wave freezes everybody around in the air, the second one, when the axe is pulled out, throws them away. *(Decision)*
 - **RU-13** Its spikes of ice stay for about 8 seconds. Whoever steps on one makes it explode: a heart of damage and 3 more seconds frozen solid, but never more than 5. *(Decision, Setting)*
 - **RU-14** *Breath of Thamur*: a blizzard around the player for four seconds, and a last gust that throws everybody back. *(Decision)*
-- **RU-15** *Huldra Charge*: the player shoots ahead and stops right in front of the first enemy in the way. The spear goes right through them and stays there. *(Decision)*
+- **RU-15** *Huldra Charge*: the player shoots ahead and stops right in front of the first enemy in the way. The spear stays in them and is short from the first moment, like one that was stabbed in. *(Decision)*
 - **RU-16** *Thrust of a Thousand Soldiers*: eight quick stabs, every second one leaves a spear, and one great thrust. These spears are short from the first moment, because they were stabbed in and not thrown. *(Decision)*
 - **RU-17** Spears that runic attacks leave behind explode with the blow on the ground like thrown ones, but do not count for how many can be thrown. At most eight of them stay. If the creature they are in dies, they stay in its body and can still explode there; when the body vanishes, they stand in the ground in its place. *(Decision, Setting)*
 - **RU-18** *Artillery of the Ancients*: the area locks on the enemy in front of the player, up to 12 blocks away, and follows them until the first spear falls. From then on it stays where it is. Eight spears stay standing. *(Decision)*
@@ -182,6 +182,7 @@ All numbers are for the default settings.
 - **MO-8** The fork is struck a quarter of a second after the click. Its wave starts there and then, and races out to the edge of the radius in less than half a second. Everybody is hurt and stunned at the moment it reaches them, the closest first. Damage and push are measured from there too, whatever the user does meanwhile. If the user dies before the strike, there is none. *(Decision)*
 - **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. *(Decision)*
 - **MO-10** After the strike the fork goes straight back to where it is held, without a pose in between. Its runes burn while it is ready, go out while it rings, and fill up again until it can be used once more. *(Decision)*
+- **MO-11** Through one's own eyes the strike is a hard blow: both arms swing towards each other and only get faster until the fork lands on the other forearm. There the fork stops dead for a moment, the other arm is knocked away, and the view jolts a little (as much as the game's setting for distortion effects allows). Then the fork bounces off, and about 0.6 seconds after the click it is back where it is held. *(Decision)*
 
 ## Yggdrasil Branch (YB)
 
@@ -191,6 +192,7 @@ All numbers are for the default settings.
 - **YB-4** The bond survives death, returning from the End and reconnecting. *(Changes: "Fixed after-death player capability issue"; Minecraft: what you own stays)*
 - **YB-5** Only the owner's relics spare the ally, not those of other players. *(Guide: "your divine relics")*
 - **YB-6** The owner's weapons and their lightning do not set allies on fire. A fire that is left burning on the ground burns everybody, allies as well. *(Decision)*
+- **YB-7** The branch is held upright like a torch, in both hands and both views, and bends away from its owner. A light wind moves its leaves, which stay on their twigs, and the small mushrooms on it shine by themselves, also in the dark. Neither repeats visibly. *(Decision)*
 
 ## Thor (TH)
 
@@ -220,11 +222,11 @@ All numbers are for the default settings.
 - **TH-24** His lightning attack is for enemies as far away as for the hammer throw and the shockwave, never for somebody close to him. In it four red circles appear one after the other, each in the way of his enemy, and with each of his four blows lightning strikes one. If the enemy does not move, it lies right at their feet. The circles always lie on top of what covers the ground, also of snow. The strikes come exactly when they are heard in the sound of the attack. Whoever stands in it is hurt and cannot move for 1.5 seconds; a shield does not help. A strike on somebody who still cannot move does a third of the damage. *(Decision, Setting)*
 - **TH-25** Mjölnir hangs on his belt and is in his hand only when he fights with it. While it is flying he uses no attack that needs it. *(Decision)*
 - **TH-26** When he has caught his hammer after a throw and the enemy is still that far away, he mostly sends a shockwave next. *(Decision)*
-- **TH-27** Hammer throw, shockwave and lightning each begin with one sound that has the launch or the strikes in it, at the moment at which they happen; it always plays at the same speed. They are heard as far away as he uses these attacks. *(Decision)*
+- **TH-27** Hammer throw, shockwave and lightning each begin with one sound that has the launch or the strikes in it, at the moment at which they happen; it always plays at the same speed. All of his attacks keep at least 60 percent of their loudness as far as they reach, and always within 16 blocks. Only beyond that they get quieter. *(Decision)*
 - **TH-28** He is left-handed: Mjölnir comes back in a curve on his left side, right into his left hand. *(Decision)*
 - **TH-29** When he dies in the middle of an attack, nothing of it happens any more: no blow, no effect, no sound, and his red circles vanish. *(Decision)*
 - **TH-30** His fight begins like this: one and a half seconds before his bar is full he shoots down out of the sky, Mjölnir raised, coming towards the nearest player. He strikes the ground exactly when the bar is full, stays down on one knee for a moment and gets up. Only then does he walk and attack; he can be hurt from the landing on. *(Decision)*
-- **TH-31** What he says in the fight is heard up to 48 blocks away, his death up to 64. *(Decision)*
+- **TH-31** What he says in the fight keeps at least 60 percent of its loudness within 50 blocks, the farthest he attacks from. His death is heard up to 64 blocks away. *(Decision)*
 
 ## Mini bosses (MB)
 
@@ -234,10 +236,10 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-2** It introduces itself first. Until that is over it cannot be hurt, pushed or stunned and does not attack, and its boss bar fills. Then the bar shows its health, and the name of a name tag. *(Decision)*
 - **MB-3** Then it attacks players on sight, one move after the other. Every move plays out to its end, and its blows land when they do in its animation. *(Decision)*
 - **MB-4** A move lasts exactly as long as its animation, which has the times of the original games, so that their sounds fit. *(Decision)*
-- **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. *(Decision)*
+- **MB-5** A sideways blow throws its victim along the way of the weapon, a straight one straight ahead, and only a burst away from its middle. A blow all the way round throws everybody outwards and along the weapon, as it meets them where they stand. *(Decision)*
 - **MB-6** Red attacks go through every shield, blocked or parried. A red ring announces them, like Thor's. All others are stopped by a shield. *(Decision)*
 - **MB-7** No blow reaches through a wall or farther than one sees it. *(Decision)*
-- **MB-8** Killed by a player it drops 2 to 4 Svartalfheim Steel Ingots, 4 to 8 Hacksilver Ingots, sometimes Asgardian Steel, and experience. It dies with a movement of its own and is gone when that is over. *(Decision)*
+- **MB-8** Killed by a player it drops 2 to 4 Svartalfheim Steel Ingots, 4 to 8 Hacksilver Ingots, sometimes Asgardian Steel, and experience. It dies with a movement of its own. The Hateful crumbles in hers and the Traveller dissolves in his; the Frost Ancient and the Dreki fall first and then dissolve in about two seconds. Then it is gone. *(Decision)*
 - **MB-9** It never goes away by itself. When its part of the world is loaded again it has kept its wounds and does not introduce itself again. *(Decision)*
 - **MB-10** Health, armor, knockback resistance, sight, experience and the damage of every attack are settings. *(Decision)*
 - **MB-11** It walks as fast as its feet do in the animation, so they do not slide over the ground. Two of them do not stand in one another. *(Decision)*
@@ -245,32 +247,40 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-13** A leap or a charge looks the same on every screen: the body is where its animation and its blow are, and it ends where the server has it. *(Decision)*
 - **MB-14** Mini bosses can hurt one another and then fight it out, like other monsters. Whoever was killed by another one leaves neither things nor experience behind, even if a player had struck them before. *(Decision)*
 - **MB-15** Each has its own colour, for its boss bar and its name: the Hateful red, the Traveller green, the Frost Ancient blue, the Dreki yellow. *(Decision)*
+- **MB-16** Streaks: some attacks fit together, because one prepares the next, and then they follow one another without a breath. How often it does that when it could is a setting, half of the time. After a streak it rests a little longer: that is the moment to strike back. *(Decision)*
+- **MB-17** The next attack of a streak only comes if it gets to its enemy within less than a second. Whoever gets away in time breaks the streak, and so does whoever makes the boss stagger. If a blow has not thrown its enemy away, the attack that would go after them does not come either. *(Decision)*
+- **MB-18** Each kind has its own fight music. It begins with the introduction, is announced like a music disc, and goes on, over and over again, for whoever sees the boss bar. When the boss dies it breaks off and its ending is played. For whoever gets away from the boss it fades out. *(Decision)*
+- **MB-19** Only the music of one mini boss is on at a time. Whoever was there first keeps it; after its death and its ending the next one follows. Minecraft's own background music keeps quiet meanwhile. *(Decision)*
 
 ## The Hateful (HA)
 
-- **HA-1** She has 200 health and 6 armor. *(Setting)*
-- **HA-2** Axe flurry: three blows, 8 damage each, that set their victim on fire for 2 seconds. The first two throw to her left, the third straight back. She steps two blocks after her enemy and turns towards them between the blows. A shield stops each blow. *(Decision)*
+- **HA-1** She is called "The Hateful" and has 200 health and 16 armor. *(Setting, Decision)*
+- **HA-2** Axe flurry: three blows, 8 damage each, that set their victim on fire for 2 seconds. The first two throw a little to her left, so little that the next one still strikes, the third straight back. She steps up to two blocks after her enemy, but not through them. A shield stops each blow. *(Decision)*
 - **HA-3** A blow of the flurry that is parried with the Guardian Shield breaks off the rest: she staggers and does nothing until that is over. *(Decision)*
-- **HA-4** Two great cleaves, 12 damage each. She covers two blocks with them. The first throws to her right, the second ahead and a little to her left. A shield stops them but is pushed down and has to be raised again. *(Decision)*
+- **HA-4** Two great cleaves, 12 damage each. She covers up to two blocks with them, but does not go through her enemy. The first throws a little to her right, so little that the second still strikes, the second ahead and a little to her left. A shield stops them but is pushed down and has to be raised again. *(Decision)*
 - **HA-5** Slam, red: 18 damage right in front of her, and a line of fire runs away from there, 9 blocks in less than half a second: 14 damage and 4 seconds on fire. Nobody is struck by both. Afterwards she stays bent over, and that is the best moment to strike her. *(Decision)*
 - **HA-6** Behind the line the ground burns on for 2 seconds. Whoever steps in is burnt, as in any fire: a potion of fire resistance helps. *(Decision)*
 - **HA-7** Her fire follows the ground up and down, one block at a time. It goes out at walls, cliffs and water, reaches nobody behind a wall, sets no block on fire, and does not touch whoever has stepped aside. *(Decision)*
-- **HA-8** Fire spin, red: both axes go all the way round her but count as one blow. 13 damage, throws ahead and to her right. *(Decision)*
+- **HA-8** Fire spin, red: both axes go all the way round her but count as one blow. 13 damage, throws outwards and along her axes, in front of her to her right. *(Decision)*
 - **HA-9** Fan of flames, from a distance: three tongues of fire run 8 blocks away from her, 24 degrees apart, 10 damage and 2 seconds on fire. It strikes everybody only once, a shield stops it, and far enough away one can stand between the tongues. Unlike the slam it leaves nothing behind that hurts. *(Decision)*
 - **HA-10** Roar, red: as soon as she has only 60 percent of her health left, and again at 30 percent, it is the next thing she does. If both are due at once, she attacks once in between. It always ends in a burst: 16 damage within 4 blocks, throws away from her. *(Decision)*
 - **HA-11** After her first roar she burns everywhere, and after each of the two the pauses between her attacks are shorter. The attacks keep their length. Both are kept when her part of the world is loaded again. *(Decision)*
-- **HA-12** Dash: from 4.5 blocks on she rushes at an enemy she is facing, up to 8 blocks, also up a step, without turning on the way, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. *(Decision)*
+- **HA-12** Dash: from 4.5 blocks on she rushes at an enemy she is facing, up to 8 blocks, also up a step, without turning on the way, and stops in front of them. Whoever stands in the way is pushed aside, 5 damage. Her next attack follows at once. *(Decision)*
+- **HA-13** Until right before each blow she turns after her enemy, also between two blows of one attack: to walk aside is not enough. Whoever runs away from her or sprints aside in the last moment escapes, and after the last blow she does not turn any more. *(Decision)*
+- **HA-14** Nobody is safe right in front of her: flurry and cleave strike whoever is less than a block away, also beside her, and the slam whoever is about half a block away. Only behind her back they do not. *(Decision)*
+- **HA-15** Her streaks: the fan of flames, the dash behind it, the cleaves; the dash and the cleaves; the cleaves and the fire spin; the flurry, and the fan after whom it has thrown back. Below 60 percent of her health also the cleaves, the fire spin and the slam. When a roar is due, that comes first. *(Decision)*
 
 ## The Traveller (TR)
 
-- **TR-1** He has 260 health and 20 armor, and nothing pushes him back. Against blows from behind his armor counts only 8. *(Setting)*
-- **TR-2** Wide sweep, red: a level half circle from his left to his right that throws to his right. 16 damage. Right behind him one is safe. *(Decision)*
-- **TR-3** Spin: once all the way round, throws to his left. 12 damage. He only does it when somebody who fights him stands beside or behind him, so nobody is safe there for long. *(Decision)*
-- **TR-4** Leaping slam: leaps up to 3.2 blocks, so that the sword comes down on his enemy, splits the ground there and throws straight back. 18 damage, and 8 by the splinters to those the sword misses within 2 blocks of its point. A shield stops it but cannot be used for a while. Below half his health up to three follow each other, as long as his enemy stays within reach. After the last one there are two seconds in which one can strike back. *(Setting, Decision)*
-- **TR-5** Charge, red: against somebody 5 to 12 blocks away. He runs 9.5 blocks in a straight line in less than a second, strikes everybody on his way once and carries them along. 20 damage. A step aside is enough. A wall stops him, and he breaks nothing. Afterwards he lies in the lunge for more than a second with his back to them. *(Decision)*
-- **TR-6** Planted sword, red: he drives it into the ground, and three thin rings creep out up to 4 blocks. The first hurts (5 damage), all of them push a little. One and a half seconds later he throws his weight on the sword, and a burst runs out to 7 blocks: 20 damage, thrown away from the sword. Each strikes when it arrives. Whoever jumps over it is not struck, and neither is anybody who stands high above it. *(Decision)*
+- **TR-1** He has 260 health and 24 armor, and nothing pushes him back. Against blows from behind his armor counts only 12. *(Setting)*
+- **TR-2** Wide sweep, red: a level half circle from his left to his right that throws to his right. 19.2 damage. Right behind him one is safe. *(Decision)*
+- **TR-3** Spin: once all the way round, throws outwards and along his blade, in front of him to his left. 14.4 damage. By itself he only does it when somebody who fights him stands beside or behind him, so nobody is safe there for long. *(Decision)*
+- **TR-4** Leaping slam: leaps up to 3.2 blocks, so that the sword comes down on his enemy, splits the ground there and throws straight back. 21.6 damage, and 9.6 by the splinters to those the sword misses within 2 blocks of its point. A shield stops it but cannot be used for a while. Below half his health up to three follow each other, as long as his enemy stays within reach. After the last one there are two seconds in which one can strike back. *(Setting, Decision)*
+- **TR-5** Charge, red: against somebody 5 to 12 blocks away, and after a spin against whom that has thrown. He runs 9.5 blocks in a straight line in less than a second, strikes everybody on his way once and carries them along. 24 damage. A step aside is enough from 5 blocks on; after a spin he comes from 3.5 blocks on, and then one has to run aside. A wall stops him, and he breaks nothing. Afterwards he lies in the lunge for more than a second with his back to them. *(Decision)*
+- **TR-6** Planted sword, red: he drives it into the ground, and three thin rings creep out up to 4 blocks. The first hurts (6 damage), all of them push a little. One and a half seconds later he throws his weight on the sword, and a burst runs out to 7 blocks: 24 damage, thrown away from the sword. Each strikes when it arrives. Whoever jumps over it is not struck, and neither is anybody who stands high above it. *(Decision)*
 - **TR-7** As long as his sword is in the ground, for more than two seconds, nothing moves him, but he takes twice the damage. *(Decision)*
-- **TR-8** At two thirds and at one third of his health a part of his armor breaks off: first the plates of his left arm, then the front of the breastplate and the plume. He staggers each time, and his armor sinks to 12 and to 6. Everybody sees what he has lost, also after his part of the world was loaded again. *(Setting, Decision)*
+- **TR-8** At two thirds and at one third of his health a part of his armor breaks off: first the plates of his left arm, then the front of the breastplate and the plume. He staggers each time, and his armor sinks to 18 and to 12. Everybody sees what he has lost, also after his part of the world was loaded again. *(Setting, Decision)*
+- **TR-9** His streaks: the spin throws somebody away, and he charges after them; the same after the burst out of the planted sword; the sweep, and the leaping slam after whom it has thrown, below half his health with more slams behind it. *(Decision)*
 
 ## The Frost Ancient (FA)
 
@@ -282,26 +292,28 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **FA-6** Beam: goes where his chest points, from his right to his left, up to 16 blocks far or to the first block in its way. It follows its enemy more slowly than one walks. 5 damage every tenth of a second in it, three times at most. The third time one is frozen solid for a second. A shield holds it but is pushed back. *(Setting, Decision)*
 - **FA-7** Ice missiles: two lumps of ice, each aimed at where its enemy is when it leaves him, so one can step aside. Everybody close to where one bursts takes 11 damage and is slow for two seconds; both count. A shield stops them. *(Setting, Decision)*
 - **FA-8** A lump of ice that is struck by a weapon or an arrow, also by a player's swing at the moment it arrives, flies back at the one who threw it and hurts his core by 20, open or not. *(Setting, Decision)*
-- **FA-9** Arm smash: 18 damage in a strip 3 blocks long in front of him. A shield stops it but is forced down. Eight tenths of a second later cold bursts out between his arms: 10 damage within 3.2 blocks, throws 5 blocks away, and no shield stops it; a red ring tells it. *(Setting, Decision)*
+- **FA-9** Arm smash: 18 damage to whoever the arm comes down on or beside, on his left side and in front of him. A shield stops it but is forced down. From his fist a shock runs 4.5 blocks through the ground and does 11 to those whom the arm has missed; a shield stops it as well, and one can jump over it. Eight tenths of a second later cold bursts out between his arms: 10 damage within 3.2 blocks, throws 5 blocks away, and no shield stops it; a red ring tells it. *(Setting, Decision)*
 - **FA-10** His cold leaves ice on the ground for a few seconds. Whoever stands on it gets slow. It melts by itself and changes no block. *(Decision)*
 - **FA-11** Cold does not slow him down himself. *(Decision)*
 - **FA-12** Whoever he has frozen solid can neither walk nor strike, but it is no death sentence: he begins no attack against them before the ice has broken, and every attack takes more than half a second until it lands. *(Decision)*
+- **FA-13** His streaks: the arm smash, and ice missiles after whom it has thrown; the beam, and ice missiles after whom it has pushed away. Below half his health the smash, the beam and the ice missiles. Whoever stays close gets the core burst before any of them. *(Decision)*
 
 ## The Dreki (DK)
 
-- **DK-1** It has 240 health and 10 armor. Its throat and its belly are soft, with only 2 armor and a quarter more damage: one gets at them from the front and low, or when it rears up. While it lies staggered it is soft everywhere. A blow into soft flesh sounds and looks different from one on its hide. *(Setting, Decision)*
+- **DK-1** It has 240 health and 18 armor. Its throat and its belly are soft, with only 2 armor and a quarter more damage: one gets at them from the front and low, or when it rears up. While it lies staggered it is soft everywhere. A blow into soft flesh sounds and looks different from one on its hide. *(Setting, Decision)*
 - **DK-2** It is more than eight blocks long, and one can hit it where one sees it: at its snout as well as at the end of its tail. *(Decision)*
-- **DK-3** Side bite: its head whips across to its right and throws that way. 7 damage. A shield holds it. It often leads straight into the big bite. *(Decision)*
-- **DK-4** Big bite: throws straight back. 15 damage. A shield stops it but is forced down; whoever parries it staggers the Dreki. Afterwards it lies there with its chin on the ground for more than a second. *(Decision)*
+- **DK-3** Side bite: its head whips across to its right and throws that way. 7 damage. A shield holds it. *(Decision)*
+- **DK-4** Big bite: throws straight back. 15 damage. A shield stops it but is forced down; whoever parries it staggers the Dreki. Afterwards it lies there with its chin on the ground for almost a second. *(Decision)*
 - **DK-5** Tail blow: a whole turn of its body. The tail strikes everybody when it gets to them, on its left, in front and on its right, and throws them along its way. 12 damage. Whoever is in the air above it is not hit, and right behind it one is safe until it has turned round. When it is charged it does 3 more and paralyses for a moment. *(Decision)*
 - **DK-6** Leap and grab, red: it leaps up to 10 blocks, to where its enemy stood when it took off, never through a wall. It seizes them (3 damage), slams them into the ground (14), shakes them twice (3 each) and flings them away, ahead and to its right. Whoever has stepped aside is not caught, and it does not attack again for a moment. Creatures that are too large are only bitten. *(Decision)*
 - **DK-7** A hit into its throat frees whoever hangs in its jaws, and staggers it. For the one who hangs there every blow counts. *(Decision)*
 - **DK-8** Nobody stays stuck in its jaws: not when it dies or vanishes, and not when the player leaves the game. Sneaking does not get one out. *(Decision)*
 - **DK-9** Ball of lightning, red: it flies to where its enemy stood and bursts, 9 damage within 1.5 blocks. From a charged Dreki it leaves a net of lightning on the ground, 2.5 blocks around for 3 seconds: 2 damage every half second. *(Decision)*
 - **DK-10** From half of its health on it is charged with lightning, which one sees, and shows that at once with a discharge. Discharge, red, only when charged: 20 damage within 4.5 blocks all round, throws away from it. Three smaller flashes follow at once and cost whoever only comes near then 4. If it is in the water, everybody in the water within 9 blocks is struck as well. *(Decision)*
-- **DK-11** It runs when its enemy is far away, 5.6 blocks a second, and walks when it is near. On open ground it goes straight. It turns no faster than 90 degrees a second. After three to five attacks it leaves its enemy alone for some seconds and circles round them. If somebody stays right behind it, it runs off as well. At whoever stands too high for its jaws, where no way leads, it spits, from some distance if there is room. *(Decision)*
+- **DK-11** It runs after its enemy, 5.6 blocks a second, and walks only the last blocks. On open ground it goes straight. While it goes it turns no faster than 130 degrees a second, and while it bites 160. It hardly takes a breath between two attacks, and charged even less, also against somebody who stays close and walks round it. Only after seven to ten attacks it leaves its enemy alone for one or two seconds and circles round them. If somebody stays right behind it, it runs off as well. At whoever stands too high for its jaws, where no way leads, it spits, from some distance if there is room. *(Decision)*
 - **DK-12** It swims as fast as it runs, and dives after its enemy. *(Decision)*
 - **DK-13** Before it breaks out of the ground, only the furrow of its crest gives away where it is: it has no shadow then and cannot be aimed at. *(Decision)*
+- **DK-14** Its streaks, which wait when its first storm is due: the side bite and the big bite; the tail, and the leap after whom it has thrown; the ball of lightning, and the leap right behind it. Charged also the side bite, the tail and the ball of lightning after whom that has thrown. *(Decision)*
 
 ## Draugr and Hel Walkers (DR, HW)
 
@@ -367,7 +379,26 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 
 - **SO-1** Whatever sounds at a place in the world gets quieter with the distance, until it cannot be heard any more, no matter whether it was recorded in stereo. What sounds at the player's own place, like their shield, is as loud as the recording. *(Decision; Minecraft)*
 - **SO-2** What Draugr, Hel Walkers and Thor do is heard from the side on which they are. Only whoever his hammer has just hit hears his mockery right at their ear. *(Decision; Minecraft)*
-- **SO-3** Thor's fight music does not fade like that, neither in the fight nor on its music disc. *(Decision)*
+- **SO-3** Fight music, Thor's and that of the mini bosses, does not fade like that, neither in the fight nor on a music disc. *(Decision)*
+- **SO-4** Music that lasts for minutes, in fights and on discs, is read bit by bit while it plays. It does not fill the memory. *(Decision)*
+- **SO-5** Whatever happens to the relics, the runic attacks, the mini bosses and Thor has a sound of its own, for which a recording only has to be put into the folder `sounds`, called like the event: `_loop.ogg` at the end for something that lasts, `_1.ogg` to `_3.ogg` for something of which there are several, one of which is enough. From then on only the recordings are heard. Until then the sound that was there before stands in, or nothing is heard. *(Decision)*
+- **SO-6** What lasts as long as the game wants is a loop: a weapon that is held ready, flies, tumbles, falls or comes back, a player who flies with the hammer, falls behind the shield or is protected by the Bifrost, the spears before they explode, what the mini bosses throw, their breath and the open core of the Frost Ancient. Loops fade in and out within a fifth of a second, and of one thing only one is heard at a time. On its way back a weapon gets louder and a little higher. What rushes past a player without hitting them is heard too. *(Decision)*
+- **SO-7** One hears what a thrown weapon hits: ground, wall, ceiling, for axe and spear also wood, or somebody; and whatever else happens to it on its way, at the moment it happens. The recordings of its hits reach as far as that of its flight, and what sounds on its way goes along with it. The same goes for what the mini bosses throw. *(Decision)*
+- **SO-8** A move of a mini boss, a runic attack and Thor's arrival can have one recording from the beginning to the end. Then their effects make no sounds of their own. When a move or a runic attack is broken off, its sound ends too, but not when the next one follows it. *(Decision)*
+- **SO-9** Thor, the Hateful and the Traveller cry out louder when they lose at least 15 health at once. *(Decision)*
+- **SO-10** Where lightning is in a recording already (Thor's lightning attack, the bolts around Mjölnir, Thor's landing), one still hears its thunder, but only 40 percent as loud, so that it does not drown the recording. All other lightning thunders as usual. *(Decision)*
+- **SO-11** Mjölnir and the Leviathan Axe are heard over the whole way they fly, up to 100 blocks, and one hears how far away they are: recordings of their own fade as in nature, to half after 24 blocks and a seventh after 100, and get duller. *(Decision)*
+- **SO-12** A parry with the Guardian Shield is played 2.5 times as loud as it was recorded, and what Thor says and the end of a dive with Mjölnir 1.5 times, or one would miss them in the noise of the fight. *(Decision)*
+- **SO-13** Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly: at least three quarters of its loudness are left, from however far away they shot. *(Decision)*
+- **SO-14** Recordings of the Blades of Chaos are heard at the moment one sees what they belong to: the blade coming before every cut, each cut into a body, how the hook flies, sticks, pulls and comes back, how the second blade swings and cuts, and the wheel once a turn. All of its explosions are heard up to 48 blocks away, also the small ones that run on away from the player. *(Decision)*
+- **SO-15** One hears the Guardian Shield fold if it was open at least half way, also after a parry, when it folds by itself. If it was hardly open, one does not. *(Decision)*
+
+## Running smoothly (RS)
+
+- **RS-1** Draugr, Hel Walkers, the Huldra Brothers, Thor and the mini bosses look and move exactly as their models and animations say, however quickly they are drawn. *(Decision)*
+- **RS-2** How long an animation is does not matter: for every bone only the key of the moment is looked at, not all of those before it. *(Decision)*
+- **RS-3** What is over leaves nothing behind in the memory: no picture of ice that has melted, and no world that the player has left. *(Decision)*
+- **RS-4** The movements of the runic attacks are ready before the first fight. Nobody's picture stands still because one is seen for the first time. *(Decision)*
 
 ## Showroom (SH)
 

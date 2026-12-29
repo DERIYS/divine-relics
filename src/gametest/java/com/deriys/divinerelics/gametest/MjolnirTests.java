@@ -11,6 +11,7 @@ import com.deriys.divinerelics.gametest.support.HammerPull;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.gametest.support.WayBack;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.init.DRParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -917,6 +919,83 @@ public class MjolnirTests {
                 arena.succeed();
             });
         }));
+    }
+
+    /**
+     * WHAT: Its owner hears the call at once, and the hammer sets off a fifth of a second later. Calling again in between changes nothing, and the sound
+     * is not played a second time.
+     * WHY: MJ-22 (Decision: the snap has to be heard before the hammer moves).
+     * HOW: The hammer is thrown against a wall and called twice, two ticks apart. The owner must have heard it after the first tick. Until three ticks after the call the
+     * hammer must not have moved, and three ticks later it must be on its way. In the end the owner must have heard this hammer's sound exactly once.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
+    public static void mjolnir_setsOffAfterTheSnap(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("owner", 0, 0, -8);
+        backstop(arena, 0);
+        throwAt(arena, owner, arena.at(0, 1.6, 17), () -> onceItLies(arena, owner, () -> {
+            ThrownMjolnir hammer = hammerOf(arena, owner);
+            Vec3 place = hammer.position();
+            owner.rightClickWithEmptyHand();
+            arena.after(1, () -> arena.expect(callsHeard(owner, place) == 1, "The owner should hear the call at once"));
+            arena.after(2, owner::rightClickWithEmptyHand);
+            for (int tick = 1; tick <= 3; tick++) {
+                int now = tick;
+                arena.after(tick, () -> arena.expect(!hammer.isReturning() && hammer.position().distanceTo(place) < 0.01D, now + " ticks after the call the hammer should still lie where it was"));
+            }
+            arena.after(6, () -> arena.expect(hammer.isReturning() && hammer.position().distanceTo(place) > 0.01D, "Six ticks after the call the hammer should be on its way"));
+            arena.after(50, () -> {
+                arena.expect(hammersOf(owner) == 1, "The hammer should be back");
+                arena.expect(callsHeard(owner, place) == 1, "The call should be heard once, not " + callsHeard(owner, place) + " times");
+                arena.succeed();
+            });
+        }));
+    }
+
+    /**
+     * WHAT: Whoever runs into the hammer right after the call, before it has set off, still gets it into the hand that called it. And a call is not forgotten when the game
+     * is saved and loaded in that moment.
+     * WHY: MJ-22, MJ-15 (Decision, Guide).
+     * HOW: Two players use the sixth slot, all others are empty. Both call their hammer, which lies at a wall. One stands on it a tick later; the hammer of the other one is
+     * saved and loaded then, as if the server had been restarted. Both must have it in the sixth slot, without another call.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
+    public static void mjolnir_keepsTheCallUntilItSetsOff(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer eager = arena.player("eager", -8, 0, -8);
+        TestPlayer patient = arena.player("patient", 8, 0, -8);
+        int[] back = {0};
+        for (TestPlayer owner : List.of(eager, patient)) {
+            int x = owner == eager ? -8 : 8;
+            owner.getInventory().selected = 5;
+            backstop(arena, x);
+            throwAt(arena, owner, arena.at(x, 1.6, 17), () -> onceItLies(arena, owner, () -> {
+                owner.rightClickWithEmptyHand();
+                arena.after(1, () -> {
+                    ThrownMjolnir hammer = hammerOf(arena, owner);
+                    arena.expect(hammer.isCalled() && !hammer.isReturning(), "Set-up: the hammer should be called, but not on its way yet");
+                    if (owner == eager) {
+                        owner.setPos(hammer.position());
+                        hammer.playerTouch(owner);
+                    } else {
+                        saveAndLoad(arena, hammer);
+                    }
+                });
+                arena.after(60, () -> {
+                    arena.expect(owner.getInventory().getItem(5).is(DRItems.MJOLNIR.get()) && hammersOf(owner) == 1, "The hammer should be in the hand of the "
+                            + owner.getGameProfile().getName() + ", but it holds " + owner.getMainHandItem());
+                    if (++back[0] == 2) {
+                        arena.succeed();
+                    }
+                });
+            }));
+        }
+    }
+
+    /** How often the owner has heard this hammer being called: from where it lay. The hammers of the other arenas are loud enough to be heard here as well. */
+    private static long callsHeard(TestPlayer owner, Vec3 hammer) {
+        return owner.packets(ClientboundSoundPacket.class).stream()
+                .filter(packet -> packet.getSound() == DRSounds.MJOLNIR_RETURN.get() && new Vec3(packet.getX(), packet.getY(), packet.getZ()).distanceTo(hammer) < 5.0D).count();
     }
 
     /**

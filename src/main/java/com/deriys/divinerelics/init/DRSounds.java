@@ -2,6 +2,7 @@ package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.miniboss.BossSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -104,7 +105,7 @@ public class DRSounds {
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_THROWING =
             registerSoundEvent("draupnir_spear_throwing");
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_LANDING =
-            registerSoundEvent("draupnir_spear_landing");
+            registerSoundEvent("draupnir_spear_landing", 32);
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_HIT =
             registerSoundEvent("draupnir_spear_hit");
     public static final RegistryObject<SoundEvent> DRAUPNIR_SPEAR_EXPLOSION_HIT =
@@ -115,13 +116,13 @@ public class DRSounds {
     public static final RegistryObject<SoundEvent> MJOLNIR_THROWING =
             registerSoundEvent("mjolnir_throw");
     public static final RegistryObject<SoundEvent> MJOLNIR_IMPACT =
-            registerSoundEvent("mjolnir_ground_impact");
+            registerSoundEvent("mjolnir_ground_impact", 250);
     public static final RegistryObject<SoundEvent> MJOLNIR_RETURN =
             registerSoundEvent("mjolnir_return");
     public static final RegistryObject<SoundEvent> MJOLNIR_PIERCE =
             registerSoundEvent("mjolnir_pierce");
     public static final RegistryObject<SoundEvent> MJOLNIR_THUNDER =
-            registerSoundEvent("mjolnir_thunder");
+            registerSoundEvent("mjolnir_thunder", 250);
 
     public static final RegistryObject<SoundEvent> GUARDIAN_SHIELD_OPEN =
             registerSoundEvent("guardian_shield_open");
@@ -129,7 +130,7 @@ public class DRSounds {
             registerSoundEvent("guardian_shield_parry");
 
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_IMPACT =
-            registerSoundEvent("leviathan_ground_impact");
+            registerSoundEvent("leviathan_ground_impact", 250);
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_PIERCE =
             registerSoundEvent("leviathan_pierce");
     public static final RegistryObject<SoundEvent> LEVIATHAN_AXE_RETURN =
@@ -150,8 +151,14 @@ public class DRSounds {
         return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name)));
     }
 
+    /** @param reach how many blocks away players are told about it, whatever its volume is */
+    public static RegistryObject<SoundEvent> registerSoundEvent(String name, int reach) {
+        return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name), reach));
+    }
+
     public static void register(IEventBus eventBus) {
         BossSounds.register();
+        RelicSound.register();
         SOUND_EVENTS.register(eventBus);
     }
 }

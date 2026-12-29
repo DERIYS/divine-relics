@@ -7,13 +7,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Where it goes between two attacks. It runs when its enemy is far away and walks when it is near, stops as soon as it can bite, and after a few attacks it
- * runs off and circles round its enemy for a while before it comes back from another side.
+ * Where it goes between two attacks. It runs after its enemy and walks only the last blocks, stops as soon as it can bite, and now and then it runs off
+ * and circles round its enemy for a moment before it comes back from another side.
  */
 final class DrekiHunt {
-    /** From so far on it runs, until it is so near, in blocks between the two bodies. */
-    private static final double FAR = 6.0D;
-    private static final double NEAR = 3.0D;
+    /** From so far on it runs, until it is so near, in blocks between the two bodies. Walking it is much slower than a player who walks, so it would never catch up with them. */
+    private static final double FAR = 3.0D;
+    private static final double NEAR = 2.0D;
     /** From there its jaws are right in front of its enemy. */
     private static final double BITES = 1.9D;
     /** It turns on the spot when its enemy is farther aside, in degrees. */
@@ -24,12 +24,12 @@ final class DrekiHunt {
     private static final double CIRCLE = 7.0D;
     /** So far along the circle it looks for its way, in radians. */
     private static final double ARC = 0.9D;
-    private static final int LONGEST_CIRCLE = 70;
-    private static final int SHORTEST_CIRCLE = 45;
+    private static final int LONGEST_CIRCLE = 40;
+    private static final int SHORTEST_CIRCLE = 25;
     /** When its enemy stays behind it for so long it does not go on turning round, but runs off and comes back. */
-    private static final int PATIENCE = 30;
-    private static final int MOST_ATTACKS = 5;
-    private static final int FEWEST_ATTACKS = 3;
+    private static final int PATIENCE = 22;
+    private static final int MOST_ATTACKS = 10;
+    private static final int FEWEST_ATTACKS = 7;
 
     /** What is so near around its enemy is not in its way, because it stops before. */
     private static final double LAST_STEPS = 1.8D;
@@ -74,7 +74,7 @@ final class DrekiHunt {
     /** Every tick without a move. */
     void tick(LivingEntity target) {
         this.behind = this.dreki.isBehind(target) ? this.behind + 1 : 0;
-        if (this.attacksUntilCircle <= 0 || this.behind > PATIENCE) {
+        if (this.attacksUntilCircle <= 0 && this.dreki.getStreak().next() == null || this.behind > PATIENCE) {
             this.behind = 0;
             this.attacksUntilCircle = Mth.nextInt(this.dreki.getRandom(), FEWEST_ATTACKS, MOST_ATTACKS);
             this.circles = Mth.nextInt(this.dreki.getRandom(), SHORTEST_CIRCLE, LONGEST_CIRCLE);

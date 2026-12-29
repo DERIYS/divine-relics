@@ -141,6 +141,13 @@ public enum RunicAttack {
         return RunicSettings.cooldown(this);
     }
 
+    /** Works out all the movements beforehand, so that nobody's picture stands still when an attack is seen for the first time. May be called from any thread. */
+    public static void prepare() {
+        for (RunicAttack attack : values()) {
+            attack.motion();
+        }
+    }
+
     /** What it looks like. Worked out the first time somebody asks. */
     public synchronized Motion motion() {
         if (this.motion == null) {

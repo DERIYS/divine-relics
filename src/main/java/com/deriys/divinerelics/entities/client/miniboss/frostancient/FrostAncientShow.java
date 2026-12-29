@@ -46,8 +46,13 @@ class FrostAncientShow extends BossShow<FrostAncient> {
     /** A foot is on the ground when it is so low, and in the air when it is so high. */
     private static final double DOWN = 0.05D;
     private static final double LIFTED = 0.12D;
+    /** So many lumps of earth jump up where the shock of his arm runs through the ground. */
+    private static final int SHOCK_LUMPS = 9;
     /** The ice on his left shoulder has slipped when it is so far from its place. */
     private static final double SLIPPED = 0.055D;
+    /** In these ticks after he is stunned one hears his core beat: every second beat falls on a swell of its light, see {@link FrostGlow}. */
+    private static final double BEATS_FROM = 5.5D;
+    private static final double BEATS_UNTIL = 120.0D;
 
     private final FrostGlow glow;
     private final boolean[] lifted = new boolean[2];
@@ -149,6 +154,13 @@ class FrostAncientShow extends BossShow<FrostAncient> {
         }
     }
 
+    /** While he is stunned, his open core beats. */
+    @Override
+    protected String loop() {
+        double tick = this.boss.getMoveTick(0.0F);
+        return this.boss.isDoing(BossMove.STAGGER) ? tick >= BEATS_FROM && tick < BEATS_UNTIL ? "core_loop" : null : super.loop();
+    }
+
     /** A blow met stone: nothing but a few splinters and dust, on the side of whoever is closest. */
     private void chips() {
         Player player = this.boss.level.getNearestPlayer(this.boss, 32.0D);
@@ -169,8 +181,10 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             puffs(ground, 6, 0.12D);
             lumps(ground, 3, 0.13D, 0.14D, 0.07D, 0.5D, earthAt(ground));
             RunicEffects.shake(ground, 0.16D);
-            RunicEffects.sound(ground, SoundEvents.RAVAGER_STEP, 0.7D, 0.5D);
-            RunicEffects.sound(ground, SoundEvents.DEEPSLATE_STEP, 0.8D, 0.5D);
+            if (!this.stepSounds(ground)) {
+                RunicEffects.sound(ground, SoundEvents.RAVAGER_STEP, 0.7D, 0.5D);
+                RunicEffects.sound(ground, SoundEvents.DEEPSLATE_STEP, 0.8D, 0.5D);
+            }
         }
     }
 
@@ -227,6 +241,12 @@ class FrostAncientShow extends BossShow<FrostAncient> {
             Vec3 ground = this.below("left_fist");
             slam(ground, 1.25D);
             lumps(ground, 6, 0.22D, 0.3D, 0.12D, 0.6D, SLATE);
+            ring(ground, 0.4D, FrostAncient.SHOCK_RADIUS, 6.0D, 0.3D); // the shock runs through the ground, as far as it hurts
+            for (int i = 0; i < SHOCK_LUMPS; i++) {
+                Vec3 there = ground.add(around((i + some() * 0.6D) / SHOCK_LUMPS * Mth.TWO_PI).scale(FrostAncient.SHOCK_RADIUS * (0.4D + 0.55D * some())));
+                lumps(there, 1, 0.16D, 0.24D, 0.06D, 0.3D, earthAt(there));
+                puffs(there, 1, 0.11D);
+            }
         } else if (at(tick, 0.72D)) {
             thud(this.below("right_fist"), 0.7D);
         } else if (at(tick, 0.95D)) {
@@ -473,6 +493,11 @@ class FrostAncientShow extends BossShow<FrostAncient> {
                 puffs(ground, 4, 0.13D);
                 lumps(ground, 2, 0.14D, 0.12D, 0.08D, 0.5D, SNOW);
                 RunicEffects.sound(ground, SoundEvents.DEEPSLATE_HIT, 0.8D, 0.5D);
+            }
+        }
+        if (between(tick, 2.5D, 4.6D)) { // his stones dissolve
+            for (int i = 0; i < 3; i++) {
+                this.flakes(STONES.get(random().nextInt(STONES.size())) + "_stone", 1, 0.4D, Tone.FROST, Canvas.ICE);
             }
         }
         if (between(tick, 1.4D, 3.0D) && tick % 2 == 0 && some() < 0.35D) {

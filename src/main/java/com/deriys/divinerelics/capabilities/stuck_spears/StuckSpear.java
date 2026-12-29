@@ -21,9 +21,7 @@ public class StuckSpear {
         /** It was thrown: it comes at its full length and becomes short when it hits. */
         FOLDS,
         /** It was stabbed in: it is short from the first moment, or it would look as if it had been thrown. */
-        FOLDED,
-        /** It went right through and keeps its full length. */
-        WHOLE
+        FOLDED
     }
 
     /** Scale the spear model is drawn at: the same as in the air, so a spear gets shorter when it hits, but not smaller. */
@@ -36,8 +34,6 @@ public class StuckSpear {
     public static final float MIN_VISIBLE_LENGTH = 0.45F;
     /** Deepest the tip may go: never further than leaves {@link #MIN_VISIBLE_LENGTH} sticking out. */
     public static final float MAX_DEPTH = LENGTH - MIN_VISIBLE_LENGTH;
-    /** How much of a spear that goes right through somebody comes out behind them. */
-    public static final float OUT_AT_THE_BACK = 0.85F;
     /** Where particles come out of a stuck spear: its back end, as with spears landed in blocks. */
     public static final float PARTICLE_DISTANCE_FROM_TIP = LENGTH;
 
@@ -69,10 +65,6 @@ public class StuckSpear {
         this.depth = depth;
         this.roll = roll;
         this.form = form;
-    }
-
-    public boolean isWhole() {
-        return this.form == Form.WHOLE;
     }
 
     /**

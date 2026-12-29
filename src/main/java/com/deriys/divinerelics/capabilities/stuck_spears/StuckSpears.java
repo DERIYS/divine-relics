@@ -41,7 +41,6 @@ public class StuckSpears {
                 compound.putFloat("dirZ", stuckSpear.dirZ);
                 compound.putFloat("depth", stuckSpear.depth);
                 compound.putFloat("roll", stuckSpear.roll);
-                compound.putBoolean("whole", stuckSpear.isWhole()); // the others have long been short when somebody loads them
                 listTag.add(compound);
             }
             nbt.put("stuck_spears", listTag);
@@ -61,9 +60,9 @@ public class StuckSpears {
                         compound.getFloat("dirX"),
                         compound.getFloat("dirY"),
                         compound.getFloat("dirZ"),
-                        compound.getFloat("depth"),
+                        Math.min(compound.getFloat("depth"), StuckSpear.MAX_DEPTH), // some went right through once
                         compound.getFloat("roll"),
-                        compound.getBoolean("whole") ? StuckSpear.Form.WHOLE : StuckSpear.Form.FOLDED
+                        StuckSpear.Form.FOLDED // it has long been short when somebody loads it
                 ) : legacySpear(compound));
             }
         }

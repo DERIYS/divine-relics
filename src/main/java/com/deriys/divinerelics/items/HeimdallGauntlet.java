@@ -3,10 +3,12 @@ package com.deriys.divinerelics.items;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.client.gauntlet.GauntletClient;
 import com.deriys.divinerelics.init.DREffects;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffect;
@@ -65,6 +67,7 @@ public class HeimdallGauntlet extends Item {
             for (MobEffect effect : EFFECTS) {
                 player.addEffect(new MobEffectInstance(effect, EFFECTS_DURATION, 0, false, false, true)); // without potion bubbles, but with its picture in the corner
             }
+            level.playSound(null, player, RelicSound.HEIMDALL_GAUNTLET_SWITCH_ON.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             int cooldown = DivineRelicsCommonConfig.HEIMDALL_GAUNTLET_COOLDOWN.get();
             if (interactionHand == InteractionHand.MAIN_HAND) {
                 player.getCooldowns().addCooldown(this, cooldown);

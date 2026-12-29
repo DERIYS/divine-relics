@@ -3,7 +3,6 @@ package com.deriys.divinerelics.miniboss.traveller;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
-import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,8 +24,6 @@ public final class PlantedSword {
     /** The first one hurts, all three push. */
     public static final List<Ring> CREEPING = List.of(new Ring(22, 0.3D, 4.0D, 26, 1.0D), new Ring(28, 0.3D, 3.6D, 22, 1.0D), new Ring(36, 0.3D, 3.6D, 22, 1.0D));
     public static final Ring BURST = new Ring(50, 0.5D, 7.0D, 11, 1.8D);
-    /** Whoever has their feet so far above the ground is jumping over a ring. */
-    private static final double JUMPS = 0.4D;
     /** How far a creeping ring pushes and how high it lifts, in blocks. */
     private static final double PUSH = 0.7D;
     private static final double LIFT = 0.1D;
@@ -113,8 +110,6 @@ public final class PlantedSword {
         if (!ring.passes(tick, distance - half, distance + half)) {
             return false;
         }
-        // It climbs one block and falls two, as one sees it do. Into a higher wall it runs at its own height.
-        double ground = GroundSurface.nearest(victim.level, victim.getX(), victim.getZ(), sword.y, 1, 2);
-        return victim.getY() - (ground == GroundSurface.WALL ? sword.y : ground) < JUMPS;
+        return BossBlow.isOnTheGround(victim, sword.y);
     }
 }
