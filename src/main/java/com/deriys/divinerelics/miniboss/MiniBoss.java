@@ -167,6 +167,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return false;
     }
 
+    /** Whether neither a parry nor a runic attack brings it down in the middle of this. */
+    protected boolean isUnstoppable(BossMove move) {
+        return move.isUnstoppable();
+    }
+
     /** How many ticks it takes a breath between two moves. */
     protected int breathe() {
         return 6 + this.random.nextInt(15);
@@ -248,7 +253,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public final void begin(BossMove move, @Nullable LivingEntity target) {
         int place = this.getMoves().indexOf(move);
         BossMove before = this.getMove();
-        if (before != null && (move.getName().equals(BossMove.STAGGER) || move.getName().equals(BossMove.DEATH))) {
+        // Whatever could be followed by the next one plays out, also under the next one.
+        if (before != null && (move.getName().equals(BossMove.STAGGER) || move.getName().equals(BossMove.DEATH) || this.progress.getTick() < before.getFreeFrom())) {
             BossSounds.silence(this, before);
         }
         this.streak.begins(move);
@@ -408,7 +414,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** Before and after everything it does in a tick, but never while a blow of its own is under way. */
     private void fallIfPushed() {
         int ticks = this.balance.takePush();
-        if (ticks <= 0 || !this.isAlive() || !this.isIntroduced()) {
+        BossMove move = this.getMove();
+        if (ticks <= 0 || !this.isAlive() || !this.isIntroduced() || move != null && this.isUnstoppable(move)) {
             return;
         }
         BossMove stagger = this.findMove(BossMove.STAGGER);

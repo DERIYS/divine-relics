@@ -1066,6 +1066,44 @@ public class MiniBossTests {
     }
 
     /**
+     * WHAT: When a boss is so badly hurt that it changes, nothing stops that: no parry and no runic attack brings it down in the middle of it. Afterwards they do again.
+     * WHY: MB-22.
+     * HOW: The Hateful roars, and the Dreki lets its first storm loose. Both are parried and struck by a runic attack in the middle of it, and have to go on. As soon as they do something else a parry
+     * brings them down.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBossChange_cannotBeStopped(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] done = new int[1];
+        for (String change : List.of("roar", "discharge")) {
+            boolean roars = change.equals("roar");
+            MiniBoss boss = roars ? still(arena, DREntityTypes.HATEFUL.get(), -8, 0) : still(arena, DREntityTypes.DREKI.get(), 8, 0);
+            String name = boss.getBossName();
+            BossMove move = boss.findMove(change);
+            boss.begin(move, null);
+            arena.after(3, () -> {
+                boss.whenParried();
+                boss.whenStruckByRunes(new Object());
+            });
+            arena.after(move.getHit(0) + 2, boss::whenParried); // also when its blow has fallen already
+            for (int tick = 4; tick < move.getFreeFrom(); tick++) {
+                arena.after(tick, () -> arena.expect(boss.getMove() == move, name + " was stopped in the middle of its " + change + ", it does " + boss.getMove()));
+            }
+            arena.after(move.getDuration() + 2, () -> {
+                arena.expect(!boss.isDoing(BossMove.STAGGER), name + " fell after its " + change + " because of a parry in the middle of it");
+                boss.begin(boss.findMove(roars ? "cleave" : "snap"), null);
+                boss.whenParried();
+            });
+            arena.after(move.getDuration() + 5, () -> {
+                arena.expect(boss.isDoing(BossMove.STAGGER), "a parry after its " + change + " does not bring " + name + " down any more");
+                if (++done[0] == 2) {
+                    arena.succeed();
+                }
+            });
+        }
+    }
+
+    /**
      * WHAT: Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved.
      * WHY: MB-8.
      * HOW: A player strikes the last blow at each kind. Right before the end of its death it must still be there, and a second after the end it must be gone.

@@ -29,6 +29,7 @@ public final class BossMove {
     /** So many ticks before each of its blows it stops turning, or -1 if it only aims at the beginning. */
     private int settles = -1;
     private int freeFrom;
+    private boolean unstoppable;
     /** Between these two ticks of a stagger it lies there, and it looks the same at both. */
     @Nullable
     private int[] lies;
@@ -115,6 +116,12 @@ public final class BossMove {
         return this;
     }
 
+    /** No parry and no runic attack brings it down in the middle of this, because it becomes another one with it. */
+    public BossMove unstoppable() {
+        this.unstoppable = true;
+        return this;
+    }
+
     /** Between these two seconds of a stagger it lies there, and it looks the same at both: so it can stay down for longer, or get up sooner. */
     public BossMove lies(double from, double to) {
         this.lies = new int[]{ticks(from), ticks(to)};
@@ -168,6 +175,10 @@ public final class BossMove {
 
     public boolean isRed() {
         return this.red;
+    }
+
+    public boolean isUnstoppable() {
+        return this.unstoppable;
     }
 
     public double getNearest() {
