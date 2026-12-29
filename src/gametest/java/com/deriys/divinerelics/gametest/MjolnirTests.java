@@ -952,6 +952,46 @@ public class MjolnirTests {
         }));
     }
 
+    /**
+     * WHAT: Whoever runs into the hammer right after the call, before it has set off, still gets it into the hand that called it. And a call is not forgotten when the game
+     * is saved and loaded in that moment.
+     * WHY: MJ-22, MJ-15 (Decision, Guide).
+     * HOW: Two players use the sixth slot, all others are empty. Both call their hammer, which lies at a wall. One stands on it a tick later; the hammer of the other one is
+     * saved and loaded then, as if the server had been restarted. Both must have it in the sixth slot, without another call.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnir", timeoutTicks = 200)
+    public static void mjolnir_keepsTheCallUntilItSetsOff(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer eager = arena.player("eager", -8, 0, -8);
+        TestPlayer patient = arena.player("patient", 8, 0, -8);
+        int[] back = {0};
+        for (TestPlayer owner : List.of(eager, patient)) {
+            int x = owner == eager ? -8 : 8;
+            owner.getInventory().selected = 5;
+            backstop(arena, x);
+            throwAt(arena, owner, arena.at(x, 1.6, 17), () -> onceItLies(arena, owner, () -> {
+                owner.rightClickWithEmptyHand();
+                arena.after(1, () -> {
+                    ThrownMjolnir hammer = hammerOf(arena, owner);
+                    arena.expect(hammer.isCalled() && !hammer.isReturning(), "Set-up: the hammer should be called, but not on its way yet");
+                    if (owner == eager) {
+                        owner.setPos(hammer.position());
+                        hammer.playerTouch(owner);
+                    } else {
+                        saveAndLoad(arena, hammer);
+                    }
+                });
+                arena.after(60, () -> {
+                    arena.expect(owner.getInventory().getItem(5).is(DRItems.MJOLNIR.get()) && hammersOf(owner) == 1, "The hammer should be in the hand of the "
+                            + owner.getGameProfile().getName() + ", but it holds " + owner.getMainHandItem());
+                    if (++back[0] == 2) {
+                        arena.succeed();
+                    }
+                });
+            }));
+        }
+    }
+
     /** How often the owner has heard this hammer being called: from where it lay. The hammers of the other arenas are loud enough to be heard here as well. */
     private static long callsHeard(TestPlayer owner, Vec3 hammer) {
         return owner.packets(ClientboundSoundPacket.class).stream()

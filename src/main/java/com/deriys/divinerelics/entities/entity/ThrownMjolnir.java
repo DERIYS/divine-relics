@@ -316,6 +316,20 @@ public class ThrownMjolnir extends ReturningWeapon {
         return this.isReturning() || this.ticksUntilItSetsOff > 0;
     }
 
+    /** Nothing is left of a call: the next one is heard again. */
+    private void forgetCall() {
+        this.ticksUntilItSetsOff = 0;
+        this.heard = false;
+    }
+
+    /** Whoever has called it gets it into the hand, not into some pocket because they have run into it before it set off. */
+    @Override
+    public void playerTouch(Player player) {
+        if (!this.isCalled()) {
+            super.playerTouch(player);
+        }
+    }
+
     /** Not while it pulls its owner along. */
     @Override
     protected boolean staysOut() {
@@ -349,14 +363,14 @@ public class ThrownMjolnir extends ReturningWeapon {
     @Override
     protected void drop() {
         super.drop();
+        this.forgetCall();
         this.hit = true; // it only falls down, it does not strike
     }
 
     @Override
     protected void relax() {
         super.relax();
-        this.ticksUntilItSetsOff = 0;
-        this.heard = false;
+        this.forgetCall();
         this.hit = true; // so that it won't spawn lightnings
     }
 
@@ -583,7 +597,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("thisHit", this.hit);
-        tag.putBoolean("Returning", this.isReturning());
+        tag.putBoolean("Returning", this.isCalled()); // a call is not forgotten, even if it has not set off yet
         tag.putBoolean("ThrownByThor", this.thrownByThor);
     }
 
