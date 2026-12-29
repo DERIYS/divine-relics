@@ -230,6 +230,55 @@ class BladesRulesTest {
         assertEquals(40, play.fight.hookWait());
     }
 
+    /** SO-14: while a finished cut waits for the next click, the time already goes on a little. */
+    @Test
+    void everyCutIsHeardHoweverLateItsClickComes() {
+        for (int late = 0; late <= 4; late++) {
+            Play play = new Play();
+            play.press(CLICK);
+            int heard = 0;
+            int sounds = 0;
+            int waited = 0;
+            for (int i = 0; i < 150 && play.fight.act() != null; i++) {
+                BladesFight.Act act = play.fight.act();
+                int cut = act.cut();
+                boolean waits = !act.isGoingBack() && cut < Timing.CUTS && act.time() >= Timing.cutEnd(cut);
+                play.press(waits && waited++ == late ? CLICK : NOTHING);
+                waited = act.cut() == cut ? waited : 0;
+                if (act.cut() > heard && Timing.cutIsHeard(act.cut(), act.time(), Timing.WHOOSH_COMES)) {
+                    heard = act.cut();
+                    sounds++;
+                }
+            }
+            assertEquals(Timing.CUTS, heard, "Set-up: all five cuts should follow, clicked " + late + " ticks late");
+            assertEquals(Timing.CUTS, sounds, "sounds of five cuts, each clicked " + late + " ticks late");
+        }
+    }
+
+    /** SO-14, for targets that are close, as well as for those that are far away. */
+    @Test
+    void theSoundsOfTheHookComeOneAfterTheOther() {
+        for (boolean fly : new boolean[]{false, true}) {
+            for (double far = 2.0D; far <= 14.0D; far++) {
+                double[] moments = {4.0D, Timing.hookCuts(fly, far), Timing.jerks(fly, far), Timing.secondCuts(fly, far) - 2.0D, Timing.secondCuts(fly, far)};
+                for (int i = 1; i < moments.length; i++) {
+                    assertTrue(moments[i] > moments[i - 1], "sound " + i + " for a target " + far + " blocks away comes at " + moments[i] + ", the one before it at " + moments[i - 1]);
+                }
+            }
+        }
+    }
+
+    /** SO-14 */
+    @Test
+    void theBladeOfTheWheelWhizzesPastOnceATurn() {
+        int heard = 0;
+        for (int tick = 1; tick <= Timing.LONGEST_SPIN; tick++) {
+            heard += Timing.whizzesPast(tick - 1, tick) ? 1 : 0;
+        }
+        assertEquals(-Timing.spun(Timing.LONGEST_SPIN) / 360.0D, heard, 1.0D);
+        assertFalse(Timing.whizzesPast(0.0D, 5.0D), "the blade has only just begun to turn");
+    }
+
     @Test
     void heavyTargetsPullThePlayer() {
         Play play = new Play();

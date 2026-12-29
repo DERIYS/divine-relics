@@ -2390,6 +2390,23 @@
         }
       ]
     },
+    "blades_cut_hit": {
+      "subtitle": "sounds.divinerelics.blades_cut_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_hit_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_hit_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_hit_3",
+          "weight": 1000000
+        }
+      ]
+    },
     "blades_hook_throw": {
       "subtitle": "sounds.divinerelics.blades_hook_throw",
       "sounds": [
@@ -2424,6 +2441,40 @@
         }
       ]
     },
+    "blades_hook_pull": {
+      "subtitle": "sounds.divinerelics.blades_hook_pull",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_pull_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_pull_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_pull_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_swing": {
+      "subtitle": "sounds.divinerelics.blades_hook_swing",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_swing_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_swing_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_hook_swing_3",
+          "weight": 1000000
+        }
+      ]
+    },
     "blades_hook_back": {
       "subtitle": "sounds.divinerelics.blades_hook_back",
       "sounds": [
@@ -2437,6 +2488,15 @@
         },
         {
           "name": "divinerelics:blades_hook_back_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_hook_miss": {
+      "subtitle": "sounds.divinerelics.blades_hook_miss",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_hook_miss",
           "weight": 1000000
         }
       ]
@@ -2492,6 +2552,32 @@
         }
       ]
     },
+    "blades_wheel_start": {
+      "subtitle": "sounds.divinerelics.blades_wheel_start",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_start_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_start_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_start_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_loop": {
+      "subtitle": "sounds.divinerelics.blades_wheel_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_loop",
+          "weight": 1000000
+        }
+      ]
+    },
     "blades_wheel_spin": {
       "subtitle": "sounds.divinerelics.blades_wheel_spin",
       "sounds": [
@@ -2505,6 +2591,23 @@
         },
         {
           "name": "divinerelics:blades_wheel_spin_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_blow": {
+      "subtitle": "sounds.divinerelics.blades_wheel_blow",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_blow_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_blow_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_blow_3",
           "weight": 1000000
         }
       ]
@@ -2556,6 +2659,23 @@
         },
         {
           "name": "divinerelics:blades_wheel_small_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_wheel_last": {
+      "subtitle": "sounds.divinerelics.blades_wheel_last",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_wheel_last_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_last_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_wheel_last_3",
           "weight": 1000000
         }
       ]

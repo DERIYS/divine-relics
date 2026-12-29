@@ -68,13 +68,14 @@ public final class FireWheelEffects {
         });
         for (int i = 1; i < places.size(); i++) {
             Vec3 place = places.get(i).add(BladesFire.both() * 0.12D, 0.0D, BladesFire.both() * 0.12D); // or they would look like a row of copies
+            RelicSound burst = i == places.size() - 1 && Recordings.has(RelicSound.BLADES_WHEEL_LAST.get()) ? RelicSound.BLADES_WHEEL_LAST : RelicSound.BLADES_WHEEL_SMALL;
             after(level, Timing.FUSE + size.delay(i), () -> {
                 BladesFire.Group group = explode(level, owner, place, size.narrow() * (0.92D + 0.2D * BladesFire.random().nextDouble()), 0.62D, direction);
                 BurntGround burnt = new BurntGround(level, charged ? BurntGround.Size.SMALL_CHARGED : BurntGround.Size.SMALL, place, BladesFire.now());
                 group.burnt.add(burnt);
                 group.lasts(burnt.end());
                 CameraShake.start(place, 0.35F);
-                if (!Recordings.play(RelicSound.BLADES_WHEEL_SMALL.get(), SoundSource.PLAYERS, place, 1.0D)) {
+                if (!Recordings.play(burst.get(), SoundSource.PLAYERS, place, 1.0D)) {
                     sound(level, place, SoundEvents.GENERIC_EXPLODE, 0.5F, 1.15F + 0.3F * BladesFire.random().nextFloat());
                 }
             });

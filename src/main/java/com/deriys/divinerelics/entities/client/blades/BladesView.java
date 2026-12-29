@@ -13,6 +13,8 @@ import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
+import com.deriys.divinerelics.entities.client.sound.HeldSound;
+import com.deriys.divinerelics.entities.client.sound.LoopTrack;
 import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.deriys.divinerelics.sound.RelicSound;
@@ -101,6 +103,7 @@ final class BladesView {
     private float oldAway;
     private int lastBlow = -100;
     private boolean wasCharged;
+    private final LoopTrack wheelFire = new LoopTrack();
     /** Where the target was when the chain began to pull it. */
     @Nullable
     private Vec3 pulledFrom;
@@ -112,6 +115,10 @@ final class BladesView {
     private float lastCharge;
     private final List<Deque<BurningPath.Mark>> marks = List.of(new ArrayDeque<>(), new ArrayDeque<>());
     private final Set<Long> cutInto = new HashSet<>();
+    /** The last cut of this streak that has made its sound. */
+    private int heardCut;
+    /** The hook finds nobody, and the recording of that is on. */
+    private boolean missIsHeard;
 
     // ---------------------------------------------------------------- once per tick
 
@@ -143,9 +150,14 @@ final class BladesView {
         switch (action.type()) {
             case CUTS, WHEEL -> {
                 this.cutInto.clear();
+                this.heardCut = 0;
                 this.lastBlow = this.age;
             }
-            case CUT, PULL, FLY, MISS, STRIKE -> this.lastBlow = this.age;
+            case PULL, FLY -> {
+                this.missIsHeard = false;
+                this.lastBlow = this.age;
+            }
+            case CUT, MISS, STRIKE -> this.lastBlow = this.age;
             default -> {
             }
         }
@@ -184,6 +196,8 @@ final class BladesView {
         if (this.act != null) {
             this.strike(player, this.act, target);
         }
+        this.wheelFire.play(this.wheelBurns() ? RelicSound.BLADES_WHEEL_LOOP.get() : null, event -> HeldSound.loop(event, SoundSource.PLAYERS, () -> !player.isRemoved() && this.wheelBurns())
+                .at(() -> player.position().add(0.0D, 1.0D, 0.0D)).loud(() -> Math.min(1.0D, this.time / 20.0D)));
         this.burn(player);
         if (this.fight.isCharged() && !this.wasCharged) {
             if (!recorded(player, RelicSound.BLADES_CHARGED)) {
@@ -352,27 +366,54 @@ final class BladesView {
             case PULL, FLY, MISS -> this.hook(player, act, target);
             case GUEST -> {
             }
-            case WHEEL -> {
-                if (act.letGo() == 0 ? act.time() > 2.0D && (int) act.time() % 6 == 3 : act.isStriking() && act.passed(Timing.strikes(act.letGo()) - 2.0D)) {
-                    if (recorded(player, RelicSound.BLADES_WHEEL_SPIN)) {
-                        return;
-                    }
-                    this.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, act.letGo() == 0 ? 0.55F + 0.008F * (float) act.time() : 0.6F);
-                    this.sound(player, SoundEvents.FIRECHARGE_USE, 0.22F, 0.8F);
-                }
+            case WHEEL -> this.wheel(player, act);
+        }
+    }
+
+    private void wheel(Player player, BladesFight.Act act) {
+        if (act.passed(1.0D)) {
+            recorded(player, RelicSound.BLADES_WHEEL_START);
+        }
+        if (act.letGo() == 0) {
+            if (Timing.whizzesPast(act.before(), act.time()) && !recorded(player, RelicSound.BLADES_WHEEL_SPIN)) {
+                this.whoosh(player, 0.55F + 0.008F * (float) act.time());
+            }
+        } else if (act.isStriking()) {
+            int strikes = Timing.strikes(act.letGo());
+            if (act.passed(Math.max(act.letGo() + 1.0D, strikes - 5.0D))) {
+                recorded(player, RelicSound.BLADES_WHEEL_BLOW);
+            }
+            if (act.passed(strikes - 2.0D) && !Recordings.has(RelicSound.BLADES_WHEEL_BLOW.get())) {
+                this.whoosh(player, 0.6F);
             }
         }
+    }
+
+    private void whoosh(Player player, float pitch) {
+        this.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, pitch);
+        this.sound(player, SoundEvents.FIRECHARGE_USE, 0.22F, 0.8F);
+    }
+
+    /** The blade of the wheel burns until it strikes the ground, the faster it turns the louder. */
+    private boolean wheelBurns() {
+        return this.act != null && this.act.kind == BladesFight.Kind.WHEEL && (this.act.letGo() == 0 || this.act.isStriking() && this.act.time() < Timing.strikes(this.act.letGo()));
     }
 
     private void cut(Player player, BladesFight.Act act) {
         for (int cut = 1; cut <= act.cut(); cut++) {
             boolean last = cut == Timing.CUTS;
-            if (act.passed(Timing.cutMiddle(cut) - 1.0D) && !recorded(player, last ? RelicSound.BLADES_CUT_LAST : RelicSound.BLADES_CUT)) {
+            RelicSound sound = last ? RelicSound.BLADES_CUT_LAST : RelicSound.BLADES_CUT;
+            boolean isDue = cut > this.heardCut && Timing.cutIsHeard(cut, act.time(), Recordings.has(sound.get()) ? Timing.WHOOSH_COMES : 1.0D);
+            if (isDue) {
+                this.heardCut = cut;
+            }
+            if (isDue && !recorded(player, sound)) {
                 this.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, last ? 1.0F : 0.7F, last ? 0.65F : 0.85F + 0.07F * cut);
                 this.sound(player, SoundEvents.FIRECHARGE_USE, last ? 0.35F : 0.18F, last ? 0.9F : 1.3F);
             }
         }
         BladesTargets.cuts(player, act, (cut, target) -> {
+            boolean isFirst = this.cutInto.stream().noneMatch(before -> (before & 7) == cut);
             if (!this.cutInto.add((long) target.getId() << 3 | cut)) {
                 return;
             }
@@ -383,6 +424,9 @@ final class BladesView {
             Vec3 way = player.position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
             Vec3 place = middle.add(way.scale(target.getBbWidth() * 0.5D));
             double aside = last ? 0.0D : cut == 1 || cut == 3 ? 1.0D : -1.0D; // the first and the third one go to the left
+            if (isFirst) {
+                Recordings.play(RelicSound.BLADES_CUT_HIT.get(), SoundSource.PLAYERS, place, 1.0D);
+            }
             BladesFire.sparks(place, this.turned(player, new Vec3(this.side(player, aside), cut == 3 || cut == 4 ? 0.6D : -0.2D, 0.5D), player.getYRot()).scale(0.9D), last ? 16 : 10);
             if (last) {
                 BladesFire.burst(place.lerp(middle, 0.5D), 0.65D);
@@ -392,13 +436,30 @@ final class BladesView {
 
     private void hook(Player player, BladesFight.Act act, @Nullable LivingEntity target) {
         boolean fly = act.kind == BladesFight.Kind.FLY;
-        if (act.passed(5.0D) && !recorded(player, RelicSound.BLADES_HOOK_THROW)) {
+        boolean misses = act.kind == BladesFight.Kind.MISS;
+        if (misses && act.passed(1.0D)) {
+            this.missIsHeard = recorded(player, RelicSound.BLADES_HOOK_MISS); // always takes equally long, so it is one recording
+        }
+        if (misses && this.missIsHeard) {
+            return; // but if the server only says later that it is a miss, the parts are heard
+        }
+        if (act.passed(Recordings.has(RelicSound.BLADES_HOOK_THROW.get()) ? 4.0D : 5.0D) && !recorded(player, RelicSound.BLADES_HOOK_THROW)) {
             this.sound(player, SoundEvents.TRIDENT_THROW, 0.7F, 0.8F);
             this.sound(player, SoundEvents.CHAIN_PLACE, 0.9F, 0.8F);
         }
-        if (act.passed(act.kind == BladesFight.Kind.MISS ? 14.0D : Math.max(Timing.mayLetGo(fly, act.far()) + 1.0D, act.letGo())) && !recorded(player, RelicSound.BLADES_HOOK_BACK)) {
-            this.sound(player, SoundEvents.CHAIN_HIT, 0.9F, 0.7F);
-            this.sound(player, SoundEvents.CHAIN_BREAK, 0.6F, 0.75F);
+        boolean brokenOff = act.letGo() > 0;
+        if (!misses && !brokenOff) {
+            if (act.passed(Timing.jerks(fly, act.far())) && !recorded(player, RelicSound.BLADES_HOOK_PULL)) {
+                this.chain(player);
+            }
+            if (act.passed(Timing.secondCuts(fly, act.far()) - 2.0D)) {
+                recorded(player, RelicSound.BLADES_HOOK_SWING);
+            }
+            if (act.passed(Timing.secondCuts(fly, act.far()))) {
+                recorded(player, RelicSound.BLADES_HOOK_BACK);
+            }
+        } else if (act.passed(misses ? 14.0D : Math.max(Timing.mayLetGo(fly, act.far()) + 1.0D, act.letGo())) && !recorded(player, RelicSound.BLADES_HOOK_BACK)) {
+            this.chain(player);
         }
         if (target == null) {
             return;
@@ -415,6 +476,11 @@ final class BladesView {
         if (act.letGo() == 0 && act.passed(Timing.secondCuts(fly, act.far()))) {
             this.secondCut(player, act, target);
         }
+    }
+
+    private void chain(Player player) {
+        this.sound(player, SoundEvents.CHAIN_HIT, 0.9F, 0.7F);
+        this.sound(player, SoundEvents.CHAIN_BREAK, 0.6F, 0.75F);
     }
 
     private void secondCut(Player player, BladesFight.Act act, LivingEntity target) {

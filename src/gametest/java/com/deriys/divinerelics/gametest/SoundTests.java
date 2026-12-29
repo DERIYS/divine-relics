@@ -7,6 +7,7 @@ import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
@@ -19,6 +20,7 @@ import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncientMoves;
 import com.deriys.divinerelics.miniboss.hateful.Hateful;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
+import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -30,9 +32,12 @@ import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -295,6 +300,51 @@ public class SoundTests {
             });
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: Players are told about the hammer and the axe over the whole way they fly.
+     * WHY: SO-11. A client only plays the sounds of a weapon that it knows of.
+     * HOW: Compares how far away players get to know about them with how far they fly.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 20)
+    public static void sounds_ofHammerAndAxeLastOverTheirWholeWay(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (EntityType<?> weapon : List.of(DREntityTypes.THROWN_MJOLNIR.get(), DREntityTypes.THROWN_LEVIATHAN.get())) {
+            arena.expect(16 * weapon.clientTrackingRange() >= ReturningWeapon.FARTHEST, weapon + " is only known within " + 16 * weapon.clientTrackingRange() + " blocks");
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly, once. Others hear it as well.
+     * WHY: SO-13.
+     * HOW: One wearer is struck by a player beside them, one is shot at by a player 28 blocks away, farther than Minecraft lets a sound be heard. Another player stands
+     * beside each wearer. How much is left of the loudness follows from the volume and from the distance.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 40)
+    public static void sounds_ofADodgeReachTheAttackerClearly(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (boolean shoots : new boolean[]{false, true}) {
+            double x = shoots ? 8 : -8;
+            TestPlayer wearer = arena.player(shoots ? "ShotAt" : "Struck", x, 0, -14);
+            TestPlayer attacker = arena.player(shoots ? "Shooter" : "Fighter", x, 0, shoots ? 14 : -12);
+            TestPlayer other = arena.player(shoots ? "Bystander1" : "Bystander2", x + 2, 0, -14);
+            wearer.addEffect(new MobEffectInstance(DREffects.BIFROST_PROTECTION.get(), 200));
+            arena.after(2, () -> wearer.hurt(shoots ? DamageSource.arrow(new Arrow(arena.level(), attacker), attacker) : DamageSource.playerAttack(attacker), 5.0F));
+            arena.after(4, () -> {
+                arena.expect(wearer.getHealth() == wearer.getMaxHealth(), "Set-up: the wearer should slip aside");
+                for (TestPlayer listener : List.of(attacker, other)) {
+                    List<ClientboundSoundPacket> heard = listener.packets(ClientboundSoundPacket.class).stream()
+                            .filter(packet -> packet.getSound().getLocation().getPath().startsWith("heimdall_gauntlet_dodge") && Math.abs(packet.getX() - wearer.getX()) < 6.0D).toList();
+                    arena.expect(heard.size() == 1, listener.getName().getString() + " should hear the dodge once, but heard it " + heard.size() + " times");
+                    ClientboundSoundPacket sound = heard.get(0);
+                    double left = 1.0D - new Vec3(sound.getX(), sound.getY(), sound.getZ()).distanceTo(attacker.getEyePosition()) / (16.0D * sound.getVolume());
+                    arena.expect(listener == other || left >= 0.74D, "The attacker should hear at least 75 percent, but hears " + Math.round(100.0D * left));
+                }
+            });
+        }
+        arena.after(6, arena::succeed);
     }
 
     /**

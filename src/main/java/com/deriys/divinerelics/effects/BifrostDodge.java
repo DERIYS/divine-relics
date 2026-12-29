@@ -12,6 +12,9 @@ import com.deriys.divinerelics.miniboss.dreki.DrekiGrip;
 import com.deriys.divinerelics.sound.RelicSound;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -68,9 +71,19 @@ public final class BifrostDodge {
         if (!isHeld) {
             DodgeWay.putAt(target, to);
         }
-        level.playSound(null, new BlockPos(from), (isProjectile ? RelicSound.HEIMDALL_GAUNTLET_DODGE_ARROW : RelicSound.HEIMDALL_GAUNTLET_DODGE).get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        sound(level, from, attacker, (isProjectile ? RelicSound.HEIMDALL_GAUNTLET_DODGE_ARROW : RelicSound.HEIMDALL_GAUNTLET_DODGE).get());
         if (!(attacker instanceof Player)) {
             level.playSound(null, new BlockPos(from), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, 1f, 1f);
+        }
+    }
+
+    /** Everybody near it hears it. A player whose attack it was hears it clearly from wherever they shot: at least three quarters of its loudness are left. */
+    private static void sound(Level level, Vec3 place, Entity attacker, SoundEvent sound) {
+        ServerPlayer shooter = attacker instanceof ServerPlayer player && player.level == level ? player : null;
+        level.playSound(shooter, new BlockPos(place), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        if (shooter != null) {
+            float volume = (float) Math.max(4.0D, shooter.getEyePosition().distanceTo(place) / 4.0D); // Minecraft lets it fade evenly over 16 blocks times this
+            shooter.connection.send(new ClientboundSoundPacket(sound, SoundSource.PLAYERS, place.x, place.y + 1.0D, place.z, volume, 1.0F, level.random.nextLong()));
         }
     }
 
