@@ -6,6 +6,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.RunicActionC2SPacket;
 import com.deriys.divinerelics.core.networking.packets.RunicChoiceC2SPacket;
 import com.deriys.divinerelics.effects.Zapped;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.entities.client.sound.Recordings;
@@ -295,7 +296,7 @@ public final class RunicClient {
             return;
         }
         float partialTick = event.getPartialTick();
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         ItemStack other = view.share(partialTick) > 0.5D ? ItemStack.EMPTY : player.getOffhandItem(); // that hand has something else to do
         PoseStack feet = SpearClient.draw(event, player, other, view.share(partialTick), (model, hold) -> view.pose(model, hold, player, partialTick, slim));
         if (feet != null) {

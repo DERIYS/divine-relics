@@ -32,8 +32,7 @@ public record WeaponGrip(Vec3 place, Vec3 way, Vec3 edge, double size) {
 
     public Turn turn() {
         Vec3 across = this.edge.subtract(this.way.scale(this.edge.dot(this.way))).normalize().scale(-1.0D);
-        Vec3 front = across.cross(this.way);
-        return new Turn(across.x, this.way.x, front.x, across.y, this.way.y, front.y, across.z, this.way.z, front.z);
+        return Turn.ofAxes(across, this.way, across.cross(this.way));
     }
 
     public static BakedModel model(ItemStack stack, Player player) {
@@ -60,6 +59,17 @@ public record WeaponGrip(Vec3 place, Vec3 way, Vec3 edge, double size) {
         Vec3 way = seen(hand, new Vec3(0.0D, 1.0D, 0.0D), 0.0F);
         Vec3 edge = seen(hand, new Vec3(1.0D, 0.0D, 0.0D), 0.0F);
         return new WeaponGrip(place, way.normalize(), edge.normalize(), way.length());
+    }
+
+    /**
+     * Where the game itself would hold a weapon in the player's own view.
+     *
+     * @param lowered how far down it is right now, in blocks
+     */
+    public static WeaponGrip inOwnView(BakedModel model, double lowered, boolean leftHanded, Vec3 grip) {
+        PoseStack hand = new PoseStack();
+        hand.translate(leftHanded ? -0.56D : 0.56D, -0.52D - lowered, -0.72D);
+        return ofGame(hand, model.getTransforms().getTransform(leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND), leftHanded, grip);
     }
 
     private static Vec3 seen(PoseStack poseStack, Vec3 v, float place) {

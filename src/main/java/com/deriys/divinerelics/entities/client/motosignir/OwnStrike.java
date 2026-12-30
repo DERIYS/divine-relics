@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.motosignir;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.motosignir.SoundWave;
 import net.minecraft.util.Mth;
@@ -71,7 +72,7 @@ final class OwnStrike {
     }
 
     private static WeaponGrip mirrored(WeaponGrip grip) {
-        return WeaponGrip.of(ForkPose.mirrored(grip.place(), true), grip.turn().mirrored(), grip.size());
+        return WeaponGrip.of(PlayerPose.mirrored(grip.place(), true), grip.turn().mirrored(), grip.size());
     }
 
     private static WeaponGrip swinging(WeaponGrip rest, double ticks) {

@@ -62,10 +62,7 @@ record Joint(Vec3 place, Vec3 x, Vec3 y, Vec3 z) {
     }
 
     Turn turn() {
-        Vec3 a = this.x.normalize();
-        Vec3 b = this.y.normalize();
-        Vec3 c = this.z.normalize();
-        return new Turn(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z);
+        return Turn.ofAxes(this.x.normalize(), this.y.normalize(), this.z.normalize());
     }
 
     Joint towards(Joint other, double share) {

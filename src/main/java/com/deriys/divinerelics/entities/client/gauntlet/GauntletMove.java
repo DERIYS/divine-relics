@@ -37,25 +37,15 @@ final class GauntletMove {
     private GauntletMove() {
     }
 
-    /** One table for each number behind the tick. */
     private static float[][] tables(double[][] keys) {
-        float[][] tables = new float[keys[0].length - 1][];
-        for (int i = 0; i < tables.length; i++) {
-            tables[i] = Curves.track(keys, (int) LENGTH * Curves.STEPS + 1, i + 1, 0.42D);
-        }
-        return tables;
-    }
-
-    private static Vec3 at(float[][] tables, double tick) {
-        return new Vec3(Curves.at(tables[0], tick), Curves.at(tables[1], tick), Curves.at(tables[2], tick));
+        return Curves.tracks(keys, (int) LENGTH * Curves.STEPS + 1, 0.42D);
     }
 
     /** An arm that points somewhere, with the back of its hand towards {@code back}. */
     private static Turn arm(Vec3 pointing, Vec3 back) {
         Vec3 y = pointing.normalize().scale(-1.0D);
         Vec3 x = back.subtract(y.scale(back.dot(y))).normalize().scale(-1.0D);
-        Vec3 z = x.cross(y);
-        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+        return Turn.ofAxes(x, y, x.cross(y));
     }
 
     // ---------------------------------------------------------------- switching on
@@ -76,7 +66,7 @@ final class GauntletMove {
     }
 
     static Turn arm(double tick) {
-        return arm(Turn.direction(Curves.at(ARM[0], tick), Curves.at(ARM[1], tick)), at(BACK, tick));
+        return arm(Turn.direction(Curves.at(ARM[0], tick), Curves.at(ARM[1], tick)), Curves.at(BACK, tick));
     }
 
     static Turn otherArm(double tick) {
@@ -85,11 +75,11 @@ final class GauntletMove {
 
     /** The same through the own eyes: where the fist is, and how the arm is turned. */
     static Vec3 ownFist(double tick) {
-        return at(OWN_FIST, tick);
+        return Curves.at(OWN_FIST, tick);
     }
 
     static Turn ownArm(double tick) {
-        return arm(at(OWN_ARM, tick), at(OWN_BACK, tick));
+        return arm(Curves.at(OWN_ARM, tick), Curves.at(OWN_BACK, tick));
     }
 
     // ---------------------------------------------------------------- a dodge

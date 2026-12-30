@@ -215,7 +215,7 @@ class ForkPoseTest {
     void leftHandIsAMirror() {
         for (double ticks = 0.0D; ticks <= ForkMove.LENGTH; ticks++) {
             WeaponGrip right = moment(Doing.STANDS, HumanoidArm.RIGHT, ticks).fork;
-            WeaponGrip mirrored = WeaponGrip.of(ForkPose.mirrored(right.place(), true), right.turn().mirrored(), 1.0D);
+            WeaponGrip mirrored = WeaponGrip.of(PlayerPose.mirrored(right.place(), true), right.turn().mirrored(), 1.0D);
             assertEquals(0.0D, difference(mirrored, moment(Doing.STANDS, HumanoidArm.LEFT, ticks).fork), 0.01D, "at " + ticks);
         }
     }

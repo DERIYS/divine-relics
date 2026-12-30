@@ -159,10 +159,9 @@ public final class BladeModel {
      */
     static void blade(PoseStack poseStack, MultiBufferSource buffers, Vec3 grip, Vec3 tip, Vec3 edge, FireColors.Glow glow, int light) {
         sortParts();
-        Vec3 face = edge.cross(tip);
         poseStack.pushPose();
         poseStack.translate(grip.x, grip.y, grip.z);
-        PlayerPose.turn(poseStack, new Turn(edge.x, tip.x, face.x, edge.y, tip.y, face.y, edge.z, tip.z, face.z));
+        PlayerPose.turn(poseStack, Turn.ofAxes(edge, tip, edge.cross(tip)));
         poseStack.scale(SIZE, SIZE, SIZE);
         poseStack.translate(-GRIP_X, -GRIP_Y, -0.5D);
         Place place = Place.of(poseStack.last());

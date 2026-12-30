@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.spear;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -42,7 +43,7 @@ final class SpearStrike {
 
     /** Where the lower end of the spear hits the ground, as high as the player's feet. The arm points to where the head looks, while the body may lag behind it. */
     static Vec3 landing(Player player) {
-        return StuckSpear.bodyToWorld(SpearPose.mirrored(SPOT, player.getMainArm() == HumanoidArm.LEFT), player.position(), player.getYHeadRot());
+        return StuckSpear.bodyToWorld(PlayerPose.mirrored(SPOT, player.getMainArm() == HumanoidArm.LEFT), player.position(), player.getYHeadRot());
     }
 
     boolean isOver() {

@@ -174,10 +174,6 @@ public final class GauntletClient {
         return (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.LEFT);
     }
 
-    private static boolean isSlim(AbstractClientPlayer player) {
-        return "slim".equals(player.getModelName());
-    }
-
     /** Before the {@link com.deriys.divinerelics.entities.client.render.HammerFlightView}, which relies on the player being drawn once it has been asked. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void beforePlayer(RenderPlayerEvent.Pre event) {
@@ -199,7 +195,7 @@ public final class GauntletClient {
         }
         PosedPlayer.drawHolding(event, player, model -> {
             if (draws >= 0.0D) {
-                GauntletPose.switchOn(model, isLeft(player, wearer.hand()) ? HumanoidArm.LEFT : HumanoidArm.RIGHT, isSlim(player), draws);
+                GauntletPose.switchOn(model, isLeft(player, wearer.hand()) ? HumanoidArm.LEFT : HumanoidArm.RIGHT, PlayerPose.isSlim(player), draws);
             }
             if (slips < GauntletMove.SLIPS) {
                 GauntletPose.slip(model, slips, Turn.y(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot)).apply(dodge.to().subtract(dodge.from())));
@@ -302,7 +298,7 @@ public final class GauntletClient {
                 }
             }
             InteractionHand hand = Wearer.wornOn(player);
-            new WearerLight(view, brush, wearer, view.isThrough(player), hand != null, hand != null && isLeft(player, hand), isSlim(player), player.isOnGround()).draw();
+            new WearerLight(view, brush, wearer, view.isThrough(player), hand != null, hand != null && isLeft(player, hand), PlayerPose.isSlim(player), player.isOnGround()).draw();
         }
         BUFFERS.endBatch(UnshadedRenderType.LIGHTNING);
         BUFFERS.endBatch(FireRenderType.LIGHT);
@@ -357,9 +353,9 @@ public final class GauntletClient {
         OwnGauntlet arm;
         if (draws < 0.0D || draws >= GauntletMove.LENGTH) {
             lowered = event.getEquipProgress();
-            arm = OwnGauntlet.usual(event.getSwingProgress(), event.getEquipProgress(), left, isSlim(player));
+            arm = OwnGauntlet.usual(event.getSwingProgress(), event.getEquipProgress(), left, PlayerPose.isSlim(player));
         } else { // the game lowers whatever has just been used
-            arm = OwnGauntlet.usual(event.getSwingProgress(), lowered * (float) (1.0D - GauntletMove.share(Math.min(draws, 1.5D))), left, isSlim(player)).switchedOn(draws);
+            arm = OwnGauntlet.usual(event.getSwingProgress(), lowered * (float) (1.0D - GauntletMove.share(Math.min(draws, 1.5D))), left, PlayerPose.isSlim(player)).switchedOn(draws);
             poseStack.translate(0.0D, isHeld ? 0.0D : -SINKS * event.getEquipProgress(), 0.0D);
         }
         arm.draw(poseStack, event.getMultiBufferSource(), player, event.getItemStack(), event.getPackedLight());

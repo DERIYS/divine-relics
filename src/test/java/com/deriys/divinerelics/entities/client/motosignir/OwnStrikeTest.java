@@ -161,7 +161,7 @@ class OwnStrikeTest {
     void leftHandIsAMirror() {
         for (double ticks = 0.0D; ticks <= OwnStrike.LENGTH; ticks += 0.5D) {
             WeaponGrip right = fork(ticks);
-            assertEquals(0.0D, difference(WeaponGrip.of(ForkPose.mirrored(right.place(), true), right.turn().mirrored(), 1.0D), fork(HumanoidArm.LEFT, ticks)), 0.01D, "at " + ticks);
+            assertEquals(0.0D, difference(WeaponGrip.of(PlayerPose.mirrored(right.place(), true), right.turn().mirrored(), 1.0D), fork(HumanoidArm.LEFT, ticks)), 0.01D, "at " + ticks);
         }
     }
 

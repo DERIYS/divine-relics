@@ -224,7 +224,7 @@ final class RunicView {
     // ---------------------------------------------------------------- the pose
 
     private Vec3 mirrored(Player player, Vec3 v) {
-        return player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v;
+        return PlayerPose.mirrored(v, player.getMainArm() == HumanoidArm.LEFT);
     }
 
     private double tick(float partialTick) {
@@ -283,7 +283,7 @@ final class RunicView {
         for (boolean right : new boolean[]{true, false}) {
             boolean rightArm = right != leftHanded;
             ModelPart arm = rightArm ? model.rightArm : model.leftArm;
-            Vec3 middle = new Vec3((rightArm ? -1.0D : 1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
+            Vec3 middle = PlayerPose.shoulder(!rightArm, slim);
             Vec3 shoulder = body.shoulder(right);
             Vec3 pointing = right ? weapon.arm : motion.leftArm(tick, shoulder, weapon);
             Turn turn = PlayerPose.arm(this.mirrored(player, pointing), PlayerPose.AHEAD);
@@ -350,7 +350,7 @@ final class RunicView {
     /** One's own arms and the weapon in them. */
     void drawOwn(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, int light) {
         boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         double tick = this.tick(partialTick);
         double part = this.share(partialTick);
         Vec3 below = new Vec3(0.0D, -0.9D * (1.0D - part), 0.0D);
@@ -369,9 +369,7 @@ final class RunicView {
             Weapon weapon = Weapon.of(this.act.attack());
             Motion.OwnHand hand = this.own(true, tick, partialTick);
             WeaponGrip ours = new WeaponGrip(this.inView(player, hand.grip()), this.inView(player, hand.blade()), this.inView(player, hand.edge()), weapon.size);
-            PoseStack game = new PoseStack();
-            game.translate(leftHanded ? -0.56D : 0.56D, -0.52D, -0.72D);
-            WeaponGrip held = WeaponGrip.ofGame(game, model.getTransforms().getTransform(leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND), leftHanded, weapon.grip);
+            WeaponGrip held = WeaponGrip.inOwnView(model, 0.0D, leftHanded, weapon.grip);
             SpearClient.inOwnView(player, held, partialTick).towards(ours, part).draw(poseStack, buffers, stack, model, weapon.grip, light);
             this.drawOwnPath(poseStack, buffers, player, tick, weapon);
         }

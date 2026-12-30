@@ -23,29 +23,21 @@ final class ForkMove {
     private static final double[] SPEED = speeds();
 
     /** The chest turns to the side of the other arm, and leans forward. */
-    private static final float[][] CHEST = {table(1, new double[][]{{0.0D, 0.0D}, {3.2D, -13.0D}, {5.0D, 9.0D}, {7.0D, 8.1D}, {32.0D, 0.0D}})[0],
-            table(1, new double[][]{{0.0D, 0.0D}, {3.2D, -3.0D}, {5.0D, 7.0D}, {7.0D, 6.3D}, {32.0D, 0.0D}})[0]};
+    private static final float[] CHEST_TURNS = table(new double[][]{{0.0D, 0.0D}, {3.2D, -13.0D}, {5.0D, 9.0D}, {7.0D, 8.1D}, {32.0D, 0.0D}})[0];
+    private static final float[] CHEST_LEANS = table(new double[][]{{0.0D, 0.0D}, {3.2D, -3.0D}, {5.0D, 7.0D}, {7.0D, 6.3D}, {32.0D, 0.0D}})[0];
     /** Where both arms point: to the left and up. The other one only for some time. */
-    private static final float[][] ARM = table(2, new double[][]{{0.0D, 0.0D, -72.0D}, {3.3D, -34.0D, -2.0D}, {5.0D, -3.0D, -15.0D}, {7.0D, -2.7D, -20.7D}, {32.0D, 0.0D, -72.0D}});
-    private static final float[][] OTHER_ARM = table(2, new double[][]{{0.0D, 0.0D, -90.0D}, {3.2D, -14.0D, -10.0D}, {5.0D, -15.0D, -13.0D}, {6.4D, -13.0D, -24.0D}, {11.0D, -8.0D, -66.0D}, {16.0D, 0.0D, -90.0D}, {32.0D, 0.0D, -90.0D}});
-    private static final float[][] OTHER_ARM_COUNTS = table(1, new double[][]{{0.0D, 0.0D}, {2.6D, 1.0D}, {9.0D, 1.0D}, {16.0D, 0.0D}, {32.0D, 0.0D}});
+    private static final float[][] ARM = table(new double[][]{{0.0D, 0.0D, -72.0D}, {3.3D, -34.0D, -2.0D}, {5.0D, -3.0D, -15.0D}, {7.0D, -2.7D, -20.7D}, {32.0D, 0.0D, -72.0D}});
+    private static final float[][] OTHER_ARM = table(new double[][]{{0.0D, 0.0D, -90.0D}, {3.2D, -14.0D, -10.0D}, {5.0D, -15.0D, -13.0D}, {6.4D, -13.0D, -24.0D}, {11.0D, -8.0D, -66.0D}, {16.0D, 0.0D, -90.0D}, {32.0D, 0.0D, -90.0D}});
+    private static final float[][] OTHER_ARM_COUNTS = table(new double[][]{{0.0D, 0.0D}, {2.6D, 1.0D}, {9.0D, 1.0D}, {16.0D, 0.0D}, {32.0D, 0.0D}});
     /** Where the prongs point, and the direction from one prong to the other. */
-    private static final float[][] WAY = table(3, new double[][]{{0.0D, 0.0D, 0.309D, 0.951D}, {3.3D, 0.34D, 0.92D, 0.1D}, {5.0D, 0.985D, -0.05D, 0.16D}, {7.0D, 0.8865D, -0.0141D, 0.2391D}, {32.0D, 0.0D, 0.309D, 0.951D}});
-    private static final float[][] EDGE = table(3, new double[][]{{0.0D, 0.0D, 0.951D, -0.309D}, {3.3D, -0.94D, 0.34D, 0.0D}, {5.0D, 0.05D, 1.0D, 0.0D}, {7.0D, 0.045D, 0.9951D, -0.0309D}, {32.0D, 0.0D, 0.951D, -0.309D}});
+    private static final float[][] WAY = table(new double[][]{{0.0D, 0.0D, 0.309D, 0.951D}, {3.3D, 0.34D, 0.92D, 0.1D}, {5.0D, 0.985D, -0.05D, 0.16D}, {7.0D, 0.8865D, -0.0141D, 0.2391D}, {32.0D, 0.0D, 0.309D, 0.951D}});
+    private static final float[][] EDGE = table(new double[][]{{0.0D, 0.0D, 0.951D, -0.309D}, {3.3D, -0.94D, 0.34D, 0.0D}, {5.0D, 0.05D, 1.0D, 0.0D}, {7.0D, 0.045D, 0.9951D, -0.0309D}, {32.0D, 0.0D, 0.951D, -0.309D}});
 
     private ForkMove() {
     }
 
-    private static float[][] table(int columns, double[][] keys) {
-        float[][] table = new float[columns][];
-        for (int i = 0; i < columns; i++) {
-            table[i] = Curves.track(keys, (int) Math.ceil(LENGTH / Curves.STEP) + 1, i + 1, BLUR);
-        }
-        return table;
-    }
-
-    private static Vec3 at(float[][] table, double moment) {
-        return new Vec3(Curves.at(table[0], moment), Curves.at(table[1], moment), Curves.at(table[2], moment));
+    private static float[][] table(double[][] keys) {
+        return Curves.tracks(keys, (int) Math.ceil(LENGTH / Curves.STEP) + 1, BLUR);
     }
 
     /** How fast the pace is at each of its keys, so that a curve through them never runs backwards. */
@@ -91,11 +83,11 @@ final class ForkMove {
     }
 
     static double chestTurns(double moment) {
-        return Curves.at(CHEST[0], moment);
+        return Curves.at(CHEST_TURNS, moment);
     }
 
     static double chestLeans(double moment) {
-        return Curves.at(CHEST[1], moment);
+        return Curves.at(CHEST_LEANS, moment);
     }
 
     static Vec3 arm(double moment) {
@@ -112,14 +104,13 @@ final class ForkMove {
     }
 
     static Turn fork(double moment) {
-        return frame(at(WAY, moment), at(EDGE, moment));
+        return frame(Curves.at(WAY, moment), Curves.at(EDGE, moment));
     }
 
     /** Turned so that the prongs point there, and one of them lies in the direction of the edge as well as possible. */
     static Turn frame(Vec3 way, Vec3 edge) {
         Vec3 y = way.normalize();
         Vec3 x = edge.subtract(y.scale(edge.dot(y))).normalize();
-        Vec3 z = x.cross(y);
-        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+        return Turn.ofAxes(x, y, x.cross(y));
     }
 }

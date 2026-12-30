@@ -78,12 +78,11 @@ final class ShieldInFront {
                 aside = aside.lerp(new Vec3(0.0D, 0.0D, side), fall);
             }
             Vec3 x = aside.subtract(along.scale(aside.dot(along))).normalize();
-            Vec3 z = x.cross(along);
-            return new Arm(hand, new Turn(x.x, along.x, z.x, x.y, along.y, z.y, x.z, along.z, z.z));
+            return new Arm(hand, Turn.ofAxes(x, along, x.cross(along)));
         }
 
         void draw(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, boolean right, int light) {
-            boolean slim = "slim".equals(player.getModelName());
+            boolean slim = PlayerPose.isSlim(player);
             poseStack.pushPose();
             poseStack.translate(this.hand.x, this.hand.y, this.hand.z);
             PlayerPose.turn(poseStack, this.turn);

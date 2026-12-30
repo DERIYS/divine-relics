@@ -28,6 +28,11 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         return new Turn(cos, -sin, 0, sin, cos, 0, 0, 0, 1);
     }
 
+    /** What was the left side becomes {@code x}, up becomes {@code y} and ahead becomes {@code z}. The three have to be at right angles to one another. */
+    public static Turn ofAxes(Vec3 x, Vec3 y, Vec3 z) {
+        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+    }
+
     /** The direction that goes so far to the left and up. */
     public static Vec3 direction(double yaw, double pitch) {
         double flat = Math.cos(pitch * Mth.DEG_TO_RAD);
@@ -86,8 +91,7 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         }
         x = x.normalize();
         y = y.subtract(x.scale(x.dot(y))).normalize();
-        Vec3 z = x.cross(y);
-        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+        return ofAxes(x, y, x.cross(y));
     }
 
     /** The same at an even rate. {@link #towards} is simpler, but slow at the beginning and the end of a wide turn. Not for exactly half a turn, which could go either way. */

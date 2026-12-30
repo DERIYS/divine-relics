@@ -141,7 +141,7 @@ public final class MotosignirClient {
 
     /** Sparks where everybody else sees the prongs meet the arm. */
     private static void spark(Player player, Strike strike) {
-        Vec3 struck = Lying.of(player, 1.0F).place(ForkPose.mirrored(STRUCK, arm(player, strike.hand) == HumanoidArm.LEFT));
+        Vec3 struck = Lying.of(player, 1.0F).place(PlayerPose.mirrored(STRUCK, arm(player, strike.hand) == HumanoidArm.LEFT));
         Vec3 place = player.position().add(Turn.y(-player.yBodyRot).apply(struck)).subtract(0.0D, player.isCrouching() ? LOWER_WHILE_SNEAKING : 0.0D, 0.0D);
         if (RunicEffects.isNear(place)) {
             Sparks sparks = new Sparks(1.0D, FLASH);
@@ -173,10 +173,6 @@ public final class MotosignirClient {
         return hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
     }
 
-    private static boolean isSlim(AbstractClientPlayer player) {
-        return "slim".equals(player.getModelName());
-    }
-
     // ---------------------------------------------------------------- how everybody else sees it
 
     /** Whether the strike has this player's body right now, so that the spear in their other hand may not pose it. */
@@ -206,7 +202,7 @@ public final class MotosignirClient {
         WeaponGrip[] spear = {null};
         // On top of what the spear in the other hand does meanwhile.
         PoseStack feet = SpearClient.draw(event, player, isInMainHand ? player.getOffhandItem() : ItemStack.EMPTY, 0.0D, (model, hold) -> {
-            grip[0] = new ForkPose(arm, isSlim(player), inHand).add(model, strike.age(partialTick));
+            grip[0] = new ForkPose(arm, PlayerPose.isSlim(player), inHand).add(model, strike.age(partialTick));
             main[0] = WeaponGrip.handOf(model, player.getMainArm());
             spear[0] = hold == SpearHold.AS_THE_GAME ? null : hold.of(WeaponGrip.ofGame(WeaponGrip.handOf(model, player.getMainArm()), inMainHand, leftHanded, SpearHold.GRIP));
         });
@@ -270,12 +266,10 @@ public final class MotosignirClient {
         if (OwnStrike.isInSight(fist)) {
             Vec3 arm = fist.subtract(PlayerPose.ownShoulder(false, fist.y)).normalize();
             Vec3 shoulder = fist.subtract(arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
-            PlayerPose.drawOwnArm(poseStack, buffers, player, inView(shoulder, leftHanded), inView(arm, leftHanded), leftHanded, isSlim(player), ItemStack.EMPTY, light);
+            PlayerPose.drawOwnArm(poseStack, buffers, player, inView(shoulder, leftHanded), inView(arm, leftHanded), leftHanded, PlayerPose.isSlim(player), ItemStack.EMPTY, light);
         }
         BakedModel model = WeaponGrip.model(fork, player);
-        PoseStack hand = new PoseStack();
-        hand.translate(leftHanded ? -0.56D : 0.56D, -0.52D - LOWERED * lowered * (1.0D - Curves.smooth(ticks / 2.0D)), -0.72D);
-        WeaponGrip rest = WeaponGrip.ofGame(hand, model.getTransforms().getTransform(leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND), leftHanded, ForkPose.GRIP);
+        WeaponGrip rest = WeaponGrip.inOwnView(model, LOWERED * lowered * (1.0D - Curves.smooth(ticks / 2.0D)), leftHanded, ForkPose.GRIP);
         OwnStrike.fork(rest, ticks, leftHanded).draw(poseStack, buffers, fork, model, ForkPose.GRIP, light);
         double since = ticks - SoundWave.STRIKES;
         if (since >= 0.0D && since < Sparks.LIFE && !strike.waitsForAnswer()) {
@@ -283,7 +277,7 @@ public final class MotosignirClient {
                 source.endBatch(); // the light belongs in front of the fork
             }
             GoldBrush brush = new GoldBrush(buffers, poseStack.last().pose(), Vec3.ZERO, new Vec3(-1.0D, 0.0D, 0.0D), new Vec3(0.0D, 1.0D, 0.0D), false);
-            ownSparks.draw(brush, ForkPose.mirrored(OwnStrike.SPARKS, leftHanded), since);
+            ownSparks.draw(brush, PlayerPose.mirrored(OwnStrike.SPARKS, leftHanded), since);
         }
     }
 

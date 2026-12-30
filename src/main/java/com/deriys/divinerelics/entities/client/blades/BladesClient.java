@@ -8,6 +8,7 @@ import com.deriys.divinerelics.blades.BladesFlight;
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.BladesActionC2SPacket;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -240,7 +241,7 @@ public final class BladesClient {
         }
         BladesView view = viewOf(player);
         float partialTick = event.getPartialTick();
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         boolean bothHands = BladesOfChaos.isReadyIn(player);
         boolean withShield = BladesOfChaos.isWithShield(player);
         // The blades are drawn by the view, and the second one is where the other item would be. Only the Guardian Shield lies on the forearm.

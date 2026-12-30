@@ -151,16 +151,21 @@ public final class PlayerPose {
         poseStack.mulPose(Vector3f.XP.rotationDegrees(180.0F));
         poseStack.translate((rightArm ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) / 16.0D, 0.0D, 0.0D);
         drawArm(poseStack, buffers, player, rightArm, slim, 3, light);
-        if (!shield.isEmpty()) { // exactly where everybody else sees it on the arm
-            float side = rightArm ? 1.0F : -1.0F;
-            poseStack.translate(slim ? 0.5D * side / 16.0D : 0.0D, 0.0D, 0.0D);
-            poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
-            poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-            poseStack.translate(side / 16.0D, 0.125D, -0.625D);
-            Minecraft.getInstance().getItemRenderer().renderStatic(player, shield, rightArm ? TransformType.THIRD_PERSON_RIGHT_HAND : TransformType.THIRD_PERSON_LEFT_HAND, !rightArm, poseStack, buffers, player.level, light,
-                    OverlayTexture.NO_OVERLAY, player.getId());
+        if (!shield.isEmpty()) {
+            drawOnArm(poseStack, buffers, player, shield, rightArm, slim, light);
         }
         poseStack.popPose();
+    }
+
+    /** What the player holds in that hand, exactly where everybody else sees it on the arm. */
+    public static void drawOnArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, ItemStack stack, boolean rightArm, boolean slim, int light) {
+        double side = rightArm ? 1.0D : -1.0D;
+        poseStack.translate(slim ? 0.5D * side / 16.0D : 0.0D, 0.0D, 0.0D);
+        poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
+        poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+        poseStack.translate(side / 16.0D, 0.125D, -0.625D);
+        Minecraft.getInstance().getItemRenderer().renderStatic(player, stack, rightArm ? TransformType.THIRD_PERSON_RIGHT_HAND : TransformType.THIRD_PERSON_LEFT_HAND, !rightArm, poseStack, buffers, player.level, light,
+                OverlayTexture.NO_OVERLAY, player.getId());
     }
 
     /**
@@ -221,6 +226,21 @@ public final class PlayerPose {
         double raised = Curves.smooth((handHeight + 0.08D) / 0.42D);
         double side = right ? 1.0D : -1.0D;
         return new Vec3(side * Mth.lerp(raised, 0.74D, 1.45D), Mth.lerp(raised, -1.12D, -0.2D), Mth.lerp(raised, -0.02D, 0.02D));
+    }
+
+    /** Whether the player has the narrow arms. */
+    public static boolean isSlim(AbstractClientPlayer player) {
+        return "slim".equals(player.getModelName());
+    }
+
+    /** The middle of an arm at the shoulder is a little beside the joint of the model, and that is what an arm turns around. */
+    public static Vec3 shoulder(boolean leftArm, boolean slim) {
+        return new Vec3((leftArm ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
+    }
+
+    /** The same place or direction for somebody who does everything with the other hand. */
+    public static Vec3 mirrored(Vec3 v, boolean leftHanded) {
+        return leftHanded ? new Vec3(-v.x, v.y, v.z) : v;
     }
 
     /** Turns everything that is drawn from now on. */

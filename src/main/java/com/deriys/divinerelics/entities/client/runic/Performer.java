@@ -3,6 +3,7 @@ package com.deriys.divinerelics.entities.client.runic;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.Wielder;
@@ -43,7 +44,7 @@ record Performer(Player player, RunicAct act, RunicView view) {
     }
 
     private Vec3 mirrored(Vec3 v) {
-        return this.player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v;
+        return PlayerPose.mirrored(v, this.player.getMainArm() == HumanoidArm.LEFT);
     }
 
     /** From the player's point of view into the world, on the body as it is drawn. */

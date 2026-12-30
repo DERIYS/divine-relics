@@ -486,7 +486,7 @@ final class BladesView {
     }
 
     private Vec3 mirrored(Player player, Vec3 v) {
-        return player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v;
+        return PlayerPose.mirrored(v, player.getMainArm() == HumanoidArm.LEFT);
     }
 
     /** From the player's point of view into the world. */
@@ -616,7 +616,7 @@ final class BladesView {
         for (boolean right : new boolean[]{true, false}) {
             boolean rightArm = right != leftHanded;
             ModelPart arm = rightArm ? model.rightArm : model.leftArm;
-            Vec3 middle = new Vec3((rightArm ? -1.0D : 1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
+            Vec3 middle = PlayerPose.shoulder(!rightArm, slim);
             Vec3 shoulder = this.mirrored(player, PlayerPose.place(arm).add(middle));
             if (body != null) {
                 shoulder = shoulder.lerp(body.shoulder(right), part);
@@ -657,8 +657,7 @@ final class BladesView {
         }
 
         private static Turn turn(Vec3 blade, Vec3 edge) {
-            Vec3 face = edge.cross(blade);
-            return new Turn(edge.x, blade.x, face.x, edge.y, blade.y, face.y, edge.z, blade.z, face.z);
+            return Turn.ofAxes(edge, blade, edge.cross(blade));
         }
     }
 
@@ -783,7 +782,7 @@ final class BladesView {
 
     /** The arms, and the blades as long as they are in the hands. A blade on its chain belongs into the world, see {@link #drawOwnInWorld}. */
     void drawOwn(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, int light) {
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         double tick = this.tick(partialTick);
         FireColors.Glow glow = this.glow(tick, partialTick);
         boolean shield = BladesOfChaos.isWithShield(player);
