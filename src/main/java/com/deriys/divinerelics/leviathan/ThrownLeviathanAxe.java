@@ -43,14 +43,14 @@ import javax.annotation.Nullable;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThrownLeviathanAxe extends ReturningWeapon {
-    /** Was a fixed 3 in {@link #tick}, so changing "Thrown Leviathan Returning Speed" in the config had no effect. */
     private static final double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_LEVIATHAN_RETURNING_SPEED.get();
+    private static final int COOLDOWN = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_COOLDOWN.get();
     /** How far ahead a client looks for somebody in the way of the axe, in ticks. */
     private static final int LOOK_AHEAD = 3;
     /** Degrees per tick on the way out, and when it falls down after a hit without anything to bounce to. */
     private static final float THROWN_SPIN = -75.0F;
     private static final float FALLING_SPIN = -30.0F;
-    public boolean isOnGround = false;
+    public boolean isOnGround;
     /** How far it has turned in the air, now and one tick ago, in degrees. */
     private float spin;
     private float spinO;
@@ -58,7 +58,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     /** The block its head was stuck in when it was called back, if there was one. */
     @Nullable
     private BlockPos headIn;
-    public final int COOLDOWN = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_COOLDOWN.get();
 
     public ThrownLeviathanAxe(EntityType<? extends ThrownLeviathanAxe> entityType, Level level) {
         super(entityType, level, new ItemStack(DRItems.LEVIATHAN_AXE.get()));
@@ -68,6 +67,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         super(DREntityTypes.THROWN_LEVIATHAN.get(), level, owner, stack);
     }
 
+    @Override
     public void tick() {
         boolean flyingBack = this.isFlyingBack();
         if (flyingBack) {
@@ -96,7 +96,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             }
         }
 
-        if (this.hasReachedOwner()) {
+        if (this.arriveWhenThere()) {
             return;
         }
 
@@ -328,12 +328,13 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         return new Vec3(ahead * Mth.sin(yaw), 0.72D * Mth.sin(turn) + 0.2D * Mth.cos(turn), ahead * Mth.cos(yaw));
     }
 
+    @Override
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity entity = hitResult.getEntity();
-        Entity whole = BladesTargets.whole(entity);
+        LivingEntity victim = BladesTargets.whole(entity) instanceof LivingEntity living ? living : null;
         double damage = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get();
-        if (whole instanceof LivingEntity hitEntity) {
-            damage += EnchantmentHelper.getDamageBonus(this.weapon, hitEntity.getMobType());
+        if (victim != null) {
+            damage += EnchantmentHelper.getDamageBonus(this.weapon, victim.getMobType());
         }
 
         Entity owner = this.getOwner();
@@ -345,32 +346,35 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         SoundEvent soundEvent = bounceOff ? RelicSound.LEVIATHAN_HIT_ENEMY.get() : RelicSound.LEVIATHAN_HIT_BACK.get();
         if (entity.hurt(this.getDamageSource(), (float) damage)) {
             if (owner instanceof Player player) {
-                player.getCooldowns().addCooldown(this.weapon.getItem(), this.COOLDOWN);
+                player.getCooldowns().addCooldown(this.weapon.getItem(), COOLDOWN);
             }
-            if (whole instanceof LivingEntity livingEntity && livingEntity.isAlive() && !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
-                livingEntity.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
+            if (victim != null && victim.isAlive() && !victim.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
+                victim.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
                 this.playSound(RelicSound.LEVIATHAN_FREEZE.get(), 1.0F, 1.0F);
             }
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }
-            if (whole instanceof LivingEntity livingEntityHit) {
-                if (owner instanceof LivingEntity) {
-                    EnchantmentHelper.doPostHurtEffects(livingEntityHit, owner);
-                    EnchantmentHelper.doPostDamageEffects((LivingEntity)owner, livingEntityHit);
+            if (victim != null) {
+                if (owner instanceof LivingEntity thrower) {
+                    EnchantmentHelper.doPostHurtEffects(victim, owner);
+                    EnchantmentHelper.doPostDamageEffects(thrower, victim);
                 }
-
-                this.doPostHurtEffects(livingEntityHit);
+                this.doPostHurtEffects(victim);
             }
         }
         if (bounceOff) {
-            this.setPos(whereItHits(entity, this.position(), movement));
-            this.setDeltaMovement(movement.scale(0.001D)); // still enough to know in which direction it was thrown
-            if (!this.level.isClientSide) {
-                this.bounce.begin(AxeBounce.choose(this, new WeaponPose(this.position(), this.getYRot(), 0.0F, AxeBounce.EDGE_FIRST, 0.0F), this.random), movement, 0.0D);
-            }
+            this.bounceOff(entity, movement);
         }
         this.playSound(soundEvent, 1.0F, RAND.nextFloat() * 0.15F + 0.925F);
+    }
+
+    private void bounceOff(Entity target, Vec3 movement) {
+        this.setPos(whereItHits(target, this.position(), movement));
+        this.setDeltaMovement(movement.scale(0.001D)); // still enough to know in which direction it was thrown
+        if (!this.level.isClientSide) {
+            this.bounce.begin(AxeBounce.choose(this, new WeaponPose(this.position(), this.getYRot(), 0.0F, AxeBounce.EDGE_FIRST, 0.0F), this.random), movement, 0.0D);
+        }
     }
 
     @Override
@@ -385,6 +389,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         this.setSoundEvent(DRSounds.LEVIATHAN_AXE_IMPACT.get());
     }
 
+    @Override
     protected SoundEvent getDefaultHitGroundSoundEvent() {
         return DRSounds.LEVIATHAN_AXE_IMPACT.get();
     }

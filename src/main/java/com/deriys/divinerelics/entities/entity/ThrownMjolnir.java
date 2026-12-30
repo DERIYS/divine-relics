@@ -138,7 +138,7 @@ public class ThrownMjolnir extends ReturningWeapon {
             this.setPos(this.atTheBlock);
         }
 
-        if (this.hasReachedOwner()) {
+        if (this.arriveWhenThere()) {
             return;
         }
 

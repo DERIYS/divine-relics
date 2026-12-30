@@ -170,28 +170,34 @@ public final class ReturnFlight {
                 continue; // never to his right, he smashes whatever is in the way
             }
             Vec3 bow = side.scale(SWINGS[i][0] * width).add(0.0D, SWINGS[i][1] * width, 0.0D);
-            LongOpenHashSet blocks = new LongOpenHashSet();
-            Set<AABB> missed = new HashSet<>(enemies);
-            Vec3 from = start;
-            for (int step = 1; step <= steps; step++) {
-                Vec3 to = ReturnPath.point(start, hand, bow, (double) step / steps);
-                Vec3 segmentStart = from;
-                BlockGetter.traverseBlocks(from, to, null, (context, pos) -> {
-                    if (!blocks.contains(pos.asLong()) && level.isLoaded(pos) && level.getBlockState(pos).getCollisionShape(level, pos).clip(segmentStart, to, pos) != null) {
-                        blocks.add(pos.asLong());
-                    }
-                    return null;
-                }, context -> null);
-                missed.removeIf(enemy -> touches(enemy, segmentStart, to));
-                from = to;
-            }
-            double cost = blocks.size() + missed.size() * MISSED_ENEMY + i * 0.05D;
+            double cost = this.cost(start, hand, bow, enemies, steps) + i * 0.05D;
             if (cost < least) {
                 least = cost;
                 best = bow;
             }
         }
         return best;
+    }
+
+    /** What speaks against a swing: the blocks it breaks, and even more the enemies it misses. */
+    private double cost(Vec3 start, Vec3 hand, Vec3 bow, List<AABB> enemies, int steps) {
+        Level level = this.weapon.level;
+        LongOpenHashSet blocks = new LongOpenHashSet();
+        Set<AABB> missed = new HashSet<>(enemies);
+        Vec3 from = start;
+        for (int step = 1; step <= steps; step++) {
+            Vec3 to = ReturnPath.point(start, hand, bow, (double) step / steps);
+            Vec3 segmentStart = from;
+            BlockGetter.traverseBlocks(from, to, null, (context, pos) -> {
+                if (!blocks.contains(pos.asLong()) && level.isLoaded(pos) && level.getBlockState(pos).getCollisionShape(level, pos).clip(segmentStart, to, pos) != null) {
+                    blocks.add(pos.asLong());
+                }
+                return null;
+            }, context -> null);
+            missed.removeIf(enemy -> touches(enemy, segmentStart, to));
+            from = to;
+        }
+        return blocks.size() + missed.size() * MISSED_ENEMY;
     }
 
     /** Across the way of the weapon, on the side of the owner's main hand. */

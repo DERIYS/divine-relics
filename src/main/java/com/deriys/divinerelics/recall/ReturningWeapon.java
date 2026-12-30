@@ -217,8 +217,8 @@ public abstract class ReturningWeapon extends AbstractArrow {
         this.playSound(this.returningSound(), this.returningVolume(), 1.0F);
     }
 
-    /** After the movement of a tick. Returns whether the weapon has reached its owner; then it is gone, or falls to their feet. */
-    protected boolean hasReachedOwner() {
+    /** After the movement of a tick: if it has reached its owner, it is in their hand now or falls to their feet. @return whether it has */
+    protected boolean arriveWhenThere() {
         if (!this.level.isClientSide && this.flight.hasArrived() && this.getOwner() instanceof Player owner) {
             this.arrive(owner);
             return true;
