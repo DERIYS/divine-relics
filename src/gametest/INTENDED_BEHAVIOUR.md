@@ -69,7 +69,7 @@ All numbers are for the default settings.
 - **LA-18** After 200 ticks (10 seconds) the ice falls off by itself, without more damage. The axe drops to the ground there, sticks in it and can be called. It is the same when the creature dies in the ice, or when the owner dies, leaves the game or goes to another world. *(Decision, Setting)*
 - **LA-19** A frozen creature can be hurt as usual. That does not break the ice. *(Decision)*
 - **LA-20** Whoever is too large and heavy for the ice (bosses, golems, ravagers), and whoever blocks or dodges the axe, is not frozen: the axe bounces off, as LA-13 says. *(Decision)*
-- **LA-21** It bounces off other players too and deals them the same damage, but their legs freeze to the ground for 70 ticks (3.5 seconds): they can neither walk nor jump and nothing pushes them, but they look around, strike, defend themselves and use items. For 100 ticks (5 seconds) after that their legs cannot be frozen again. Teammates are left alone. *(Decision, Setting)*
+- **LA-21** It bounces off other players too and deals them the same damage, but their legs freeze to the ground for 70 ticks (3.5 seconds): they can neither walk nor jump and nothing pushes them, but they look around, strike, defend themselves and use items. Only runic attacks have to wait, because many of them carry their owner away. Whoever gets away all the same, with a hammer or an ender pearl, has torn themselves loose. For 100 ticks (5 seconds) after that their legs cannot be frozen again. Teammates are left alone. *(Decision, Setting)*
 
 ## Blades of Chaos (BC)
 

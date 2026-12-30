@@ -5,6 +5,7 @@ import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.FrostGround;
+import com.deriys.divinerelics.leviathan.IcedLegs;
 import com.deriys.divinerelics.leviathan.Stance;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.runic.IceSheet;
@@ -46,12 +47,15 @@ final class FrozenLegs {
     private final int lasts;
     private final double born = BladesFire.now();
     private final float turned;
+    private final Vec3 place;
     @Nullable
     private IceAround ice;
     @Nullable
     private FrostGround ground;
     private Vec3 feet;
     private boolean over;
+    /** When that was, in ticks since the cold came. */
+    private double overAfter;
     @Nullable
     private Stance last;
 
@@ -61,6 +65,7 @@ final class FrozenLegs {
         this.lasts = lasts;
         this.feet = player.position();
         this.turned = player.yBodyRot;
+        this.place = this.feet;
         Vec3 chest = this.feet.add(0.0D, 1.1D, 0.0D);
         for (int i = 0; i < many(26.0D); i++) {
             Vec3 out = around(some() * Mth.TWO_PI);
@@ -86,9 +91,11 @@ final class FrozenLegs {
         return !this.over && this.player == somebody;
     }
 
-    /** They can do everything but walk, jump and crouch. */
+    /** They can do everything but walk, jump and crouch, and no blow or explosion moves them. This comes right before they move. */
     void hold(Input input) {
         Zapped.ZappedKeys.letGo(input);
+        Vec3 movement = this.player.getDeltaMovement();
+        this.player.setDeltaMovement(0.0D, Math.min(0.0D, movement.y), 0.0D);
     }
 
     // ---------------------------------------------------------------- every tick
@@ -97,9 +104,12 @@ final class FrozenLegs {
     boolean tick(ClientLevel level) {
         double age = BladesFire.now() - this.born;
         if (this.over) {
-            return this.ice != null && this.ice.tickPieces(age - this.lasts, SIZE);
+            return this.ice != null && this.ice.tickPieces(age - this.overAfter, SIZE);
         }
-        if (age >= this.lasts || this.player.isRemoved() || !this.player.isAlive()) {
+        if (!this.player.isRemoved()) {
+            this.feet = this.player.position();
+        }
+        if (age >= this.lasts || this.player.isRemoved() || !this.player.isAlive() || this.place.subtract(this.feet).horizontalDistance() > IcedLegs.TEARS) {
             this.tearLoose(level);
             return true;
         }
@@ -127,10 +137,7 @@ final class FrozenLegs {
         this.player.yBodyRot = this.turned;
         this.player.yBodyRotO = this.turned;
         this.player.animationSpeed = Math.min(this.player.animationSpeed, (float) Math.max(0.0D, 1.0D - (BladesFire.now() - this.born) / STANDS_AFTER));
-        if (this.player.isLocalPlayer()) {
-            Vec3 movement = this.player.getDeltaMovement();
-            this.player.setDeltaMovement(0.0D, Math.min(0.0D, movement.y), 0.0D);
-        } else {
+        if (!this.player.isLocalPlayer()) {
             this.player.yHeadRot = this.headTurned(this.player.yHeadRot);
             this.player.yHeadRotO = this.headTurned(this.player.yHeadRotO);
         }
@@ -147,6 +154,7 @@ final class FrozenLegs {
             this.ground.melt(40.0D);
         }
         if (this.ice != null) {
+            this.overAfter = BladesFire.now() - this.born;
             this.ice.breakUp(this.last, FlyingIce.Force.LEGS, false, new Vec3(0.0D, 0.0D, 1.0D), SIZE, level);
             iceBurst(this.feet.add(0.0D, 0.3D, 0.0D), 1.1D, 5);
             sparkBall(this.feet.add(0.0D, 0.35D, 0.0D), 0.8D, 12, Tone.FROST, new Vec3(0.0D, 0.4D, 0.0D), 6.0D);
@@ -177,7 +185,7 @@ final class FrozenLegs {
         frame.brush().lit(light, 0.0D);
         double age = this.age(frame.partialTick());
         if (this.over) {
-            this.ice.drawPieces(frame.brush(), stance, age - this.lasts + 1.0D);
+            this.ice.drawPieces(frame.brush(), stance, age - this.overAfter + 1.0D);
             return;
         }
         // Nobody sees their own legs, so there is nothing inside of the ice around them either.

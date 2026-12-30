@@ -5,12 +5,14 @@ import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.event.DRGameEvents;
 import com.deriys.divinerelics.items.ShieldParry;
+import com.deriys.divinerelics.leviathan.IceGrip;
 import com.deriys.divinerelics.miniboss.dreki.Dreki;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,10 +25,12 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** RS-3: whoever leaves a world does not take it along. A single field that still knows somebody in it keeps all of its blocks in the memory. */
 class LeftWorldTest {
@@ -61,6 +65,17 @@ class LeftWorldTest {
         assertEquals(2, shields.size());
         DRGameEvents.onServerStopped(Mockito.mock(ServerStoppedEvent.class));
         forgotten(shields);
+    }
+
+    /** Whoever is in the ice of a thrown axe is known by the axe, and the axe by its world. */
+    @Test
+    void nobodyStaysInTheIce() throws Exception {
+        Field seen = IceGrip.class.getDeclaredField("SEEN");
+        seen.setAccessible(true);
+        @SuppressWarnings("unchecked") Map<Object, Object> all = (Map<Object, Object>) seen.get(null);
+        all.put(Mockito.mock(LivingEntity.class), null);
+        IceGrip.onUnload(leaves());
+        assertTrue(all.isEmpty());
     }
 
     /** GeckoLib's formulas may ask the creature that was drawn last for its health, for example, and only a creature that is known can be asked. */

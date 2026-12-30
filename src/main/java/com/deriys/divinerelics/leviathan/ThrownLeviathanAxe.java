@@ -198,7 +198,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         if (this.level.isClientSide) {
             this.ice.forget();
         } else {
-            this.ice.fallOff();
+            this.ice.letGo();
         }
     }
 

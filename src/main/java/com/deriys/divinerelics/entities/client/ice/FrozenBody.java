@@ -105,6 +105,9 @@ final class FrozenBody {
             return this.ice != null && this.ice.tickPieces(BladesFire.now() - this.endedAt, this.size);
         }
         double age = this.grip.age(1.0F);
+        if (!this.creature.isRemoved()) {
+            this.feet = this.creature.position(); // it is looked for there, also when it was out of sight before
+        }
         if (this.grip.end() != null) {
             this.finish(this.grip.end(), level);
             return true;

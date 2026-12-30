@@ -160,6 +160,16 @@ class IceCastTest {
         }
     }
 
+    /** In case somebody is larger than anybody should be: then there is only ice around a part of them. */
+    @Test
+    void nobodyIsTooLarge() {
+        for (Vec3 far : List.of(new Vec3(0, 0, 14), new Vec3(0, 0, -14), new Vec3(14, 0, 0), new Vec3(0, 14, 0))) {
+            AABB beam = new AABB(-0.1, 0.4, -0.1, 0.1, 0.6, 0.1).expandTowards(far);
+            IceCast ice = new IceCast(skin(List.of(new AABB(-0.4, 0, -0.4, 0.4, 0.85, 0.4), beam)), new Vec3(0, 0.4, -0.4), BLOW, IceShape.around(0.85, 0.85, false, 5));
+            assertFalse(ice.faces.isEmpty());
+        }
+    }
+
     /** One ray against the front of the body, one between the legs of somebody who stands wider. */
     @Test
     void theAxeSticksInTheSkin() {

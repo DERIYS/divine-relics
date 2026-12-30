@@ -31,7 +31,7 @@ record AxeCharge(double glow, double frost, double held, int whose) {
     /** @param seed the number of the entity, if nobody holds the axe */
     static AxeCharge of(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity holder, int seed) {
         if (holder != null) {
-            return holder.isUsingItem() && holder.getUseItem() == stack ? held(holder.getTicksUsingItem() + Minecraft.getInstance().getFrameTime(), LeviathanAxe.CHARGED_AFTER, holder.getId()) : NONE;
+            return holder.isUsingItem() && holder.getUseItem() == stack ? held(holder.getTicksUsingItem() + Minecraft.getInstance().getPartialTick(), LeviathanAxe.CHARGED_AFTER, holder.getId()) : NONE;
         }
         return level != null && level.getEntity(seed) instanceof ThrownLeviathanAxe axe && axe.isCharged() ? new AxeCharge(AxeFrost.glow(axe), 1.0D, -1.0D, seed) : NONE;
     }

@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
 import com.deriys.divinerelics.leviathan.Stance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.logging.LogUtils;
 import com.mojang.math.Matrix4f;
 import net.minecraft.Util;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.random;
 /** The ice around somebody from the first frost on the skin until the last piece has melted, no matter what holds it and what breaks it. It is told what time it is, and draws. */
 @OnlyIn(Dist.CLIENT)
 final class IceAround {
+    private static final Logger LOGGER = LogUtils.getLogger();
     /** How much of the body the ice in front of it hides: the denser one of the versions the user has seen. */
     private static final double COVER = 0.58D;
     private static final double SPIKES_COVER = COVER + 0.34D;
@@ -42,7 +45,7 @@ final class IceAround {
 
     /** How long the ice needs until all of it is there. */
     private final double grows;
-    private CompletableFuture<IceCast> making;
+    private final CompletableFuture<IceCast> making;
     @Nullable
     private IceCast cast;
     /** When the cast was ready: with a slow computer the ice comes later, but it never skips its growing. */
@@ -52,13 +55,16 @@ final class IceAround {
 
     IceAround(List<Skin> skin, Vec3 wound, Vec3 blow, IceShape shape, double grows) {
         this.grows = grows;
-        this.making = CompletableFuture.supplyAsync(() -> new IceCast(skin, wound, blow, shape), Util.backgroundExecutor());
+        this.making = CompletableFuture.supplyAsync(() -> new IceCast(skin, wound, blow, shape), Util.backgroundExecutor()).exceptionally(problem -> {
+            LOGGER.error("No ice could be made around somebody", problem);
+            return null; // then they are frozen without it
+        });
     }
 
     /** @param age ticks since the cold came @return {@code null} while it is still being made */
     @Nullable
     IceCast cast(double age) {
-        if (this.cast == null && this.making.isDone()) {
+        if (this.cast == null && this.making.isDone() && this.making.join() != null) {
             this.cast = this.making.join();
             this.readyAt = age;
         }

@@ -22,6 +22,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,6 +45,8 @@ public final class FrozenViews {
     /** Buffers of our own: the game's would be sent to the graphics card whenever something else follows. */
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediateWithBuffers(Map.of(IceRenderType.DEPTH, new BufferBuilder(IceRenderType.DEPTH.bufferSize()), IceRenderType.COLOR,
             new BufferBuilder(IceRenderType.COLOR.bufferSize()), FireRenderType.SOFT, new BufferBuilder(4096), FireRenderType.LIGHT, new BufferBuilder(4096)), new BufferBuilder(256));
+    /** Whether the bodies in the ice are being drawn right now, for which their own renderers are needed after all. */
+    private static boolean drawing;
     @Nullable
     private static ClientLevel level;
 
@@ -79,7 +82,8 @@ public final class FrozenViews {
         return BODIES.stream().anyMatch(body -> body.hides(somebody));
     }
 
-    private static boolean holdsLegs(Player player) {
+    /** Whether the ice holds the legs of this player, as far as this game knows. */
+    public static boolean holdsLegs(Player player) {
         return LEGS.stream().anyMatch(legs -> legs.holds(player));
     }
 
@@ -132,6 +136,14 @@ public final class FrozenViews {
         }
     }
 
+    /** Leashed creatures are drawn even without a size, as long as one sees who holds the leash. */
+    @SubscribeEvent
+    public static void onRenderCreature(RenderLivingEvent.Pre<?, ?> event) {
+        if (!drawing && LEFT_OUT.containsKey(event.getEntity())) {
+            event.setCanceled(true);
+        }
+    }
+
     /** Right before the creatures: first the bodies, then the ice around them, through which one sees them. */
     private static void draw(RenderLevelStageEvent event) {
         IceRenderType.paint();
@@ -144,10 +156,12 @@ public final class FrozenViews {
         MultiBufferSource.BufferSource game = Minecraft.getInstance().renderBuffers().bufferSource();
         IceBrush brush = new IceBrush(VertexMultiConsumer.create(BUFFERS.getBuffer(IceRenderType.DEPTH), BUFFERS.getBuffer(IceRenderType.COLOR)), view.pose, view.eye);
         IceFrame frame = new IceFrame(view, level, event.getPartialTick(), game, BUFFERS, brush, new Canvas(view, level, BUFFERS, event.getPartialTick(), false));
+        drawing = true;
         List<FrozenBody> seen = BODIES.stream().filter(body -> event.getFrustum().isVisible(body.box())).toList();
         for (FrozenBody body : seen) {
             body.drawBody(frame);
         }
+        drawing = false;
         game.endBatch();
         for (FrozenBody body : seen) {
             body.drawIce(frame);

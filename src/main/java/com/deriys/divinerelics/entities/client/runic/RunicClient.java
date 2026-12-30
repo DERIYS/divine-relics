@@ -9,6 +9,7 @@ import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
+import com.deriys.divinerelics.entities.client.ice.FrozenViews;
 import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
 import com.deriys.divinerelics.init.DRKeyBindings;
@@ -246,9 +247,11 @@ public final class RunicClient {
         Minecraft mc = Minecraft.getInstance();
         ItemStack weapon = player.getMainHandItem();
         BladesFight blades = BladesOfChaos.isHeldBy(player) ? BladesClient.fightOf(player) : null;
-        boolean ready = RunicServer.canUse(player) && !isFrozen(player) && mc.screen == null && (blades == null || blades.isReadyForRunes(0));
+        boolean ready = RunicServer.canUse(player) && !isFrozen(player) && !FrozenViews.holdsLegs(player) && mc.screen == null && (blades == null || blades.isReadyForRunes(0));
         control.tick(new RunicControl.Buttons(lightNow, heavyNow, mc.options.keyAttack.isDown()), Runes.in(weapon, false), Runes.in(weapon, true), ready, player.getYRot());
-        RunicMovement.moveOwn(player, view.fight.act());
+        if (!FrozenViews.holdsLegs(player)) {
+            RunicMovement.moveOwn(player, view.fight.act());
+        }
     }
 
     /** The attacks take part of the player's own movement away, but only until their work is done. */

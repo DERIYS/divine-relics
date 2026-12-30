@@ -116,9 +116,9 @@ public final class AxeFrost {
         if (!axe.isCharged() || !(axe.frost() instanceof AxeFrost frost)) {
             return axe.isCharged() ? 1.0D : 0.0D;
         }
-        double now = BladesFire.now(Minecraft.getInstance().getFrameTime());
+        double now = BladesFire.now(Minecraft.getInstance().getPartialTick());
         if (axe.ice().isHolding()) {
-            return 0.85D + 1.4D * Curves.smooth(Math.max(0.0D, axe.ice().sinceCall(Minecraft.getInstance().getFrameTime())) / IceGrip.BREAKS_AFTER);
+            return 0.85D + 1.4D * Curves.smooth(Math.max(0.0D, axe.ice().sinceCall(Minecraft.getInstance().getPartialTick())) / IceGrip.BREAKS_AFTER);
         }
         if (!Double.isNaN(frost.freeAt)) {
             return Math.max(0.0D, 1.6D * (1.0D - (now - frost.freeAt) / 14.0D));

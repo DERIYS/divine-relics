@@ -19,22 +19,26 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Players whose legs a charged throw has frozen to the ground (LA-21), on the server: they stand where they are, but can do everything else. Players are moved by their own game,
+ * Players whose legs a charged throw has frozen to the ground (LA-21), on the server: they stand where they are, but can do everything else for which one does not need them. Players are moved by their own game,
  * so that has to hold them as well, see {@link com.deriys.divinerelics.entities.client.ice.FrozenLegs}.
  */
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID)
 public final class IcedLegs {
     private static final UUID STANDS_STILL = UUID.fromString("7d1c3c52-3f0a-4a4f-9c1b-6f7b2f0f9a31");
+    /** Whoever gets so many blocks away all the same, with a hammer or an ender pearl for example, has torn themselves loose. */
+    public static final double TEARS = 1.5D;
     private static final Map<UUID, IcedLegs> ALL = new HashMap<>();
 
     /** The player as this one: after dying it is a new one. */
     private final int id;
     private final int until;
+    private final Vec3 place;
     private boolean holds = true;
 
     private IcedLegs(Player player, int until) {
         this.id = player.getId();
         this.until = until;
+        this.place = player.position();
     }
 
     private static int now(Player player) {
@@ -83,7 +87,7 @@ public final class IcedLegs {
         if (legs == null || !legs.holds) {
             return;
         }
-        if (now(event.player) >= legs.until || !event.player.isAlive() || legs.id != event.player.getId()) {
+        if (now(event.player) >= legs.until || !event.player.isAlive() || legs.id != event.player.getId() || legs.place.subtract(event.player.position()).horizontalDistance() > TEARS) {
             legs.holds = false;
             change(event.player, Attributes.MOVEMENT_SPEED, 0.0D, AttributeModifier.Operation.ADDITION);
             change(event.player, Attributes.KNOCKBACK_RESISTANCE, 0.0D, AttributeModifier.Operation.ADDITION);

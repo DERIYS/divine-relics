@@ -1,6 +1,6 @@
 # All arena tests
 
-697 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+698 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -8,7 +8,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 |---|---|---|
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 61 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
-| [Leviathan Axe: the charged throw](java/com/deriys/divinerelics/gametest/FreezingThrowTests.java) | 16 |  |
+| [Leviathan Axe: the charged throw](java/com/deriys/divinerelics/gametest/FreezingThrowTests.java) | 17 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
@@ -148,13 +148,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `freezingThrow_isChargedAfterTwoSeconds` | Held ready for two seconds the axe is charged. Let go a moment earlier, it is thrown as before and freezes nobody solid. | LA-15 |
 | ✔ | `freezingThrow_frozenCreaturesDoNothing` | The charged axe deals 18 damage and stays in the creature, which does nothing at all any more: it neither walks nor shoots, and nothing pushes it. | LA-16 |
 | ✔ | `freezingThrow_leavesHalfAHeart` | Whoever is too weak for the blow keeps half a heart, so that they can be frozen. | LA-16 |
-| ✔ | `freezingThrow_whatFliesDropsToTheGround` | What flies drops like a stone, and takes no harm from the fall. | LA-16 |
+| ✔ | `freezingThrow_whatFliesDropsToTheGround` | What flies drops like a stone, and takes no harm from the fall. Not even a vex, which usually goes through walls, falls through the ground. | LA-16 |
+| ✔ | `freezingThrow_creepersDoNotExplodeInTheIce` | A creeper that has already begun to hiss does not explode in the ice. | LA-16 |
 | ✔ | `freezingThrow_iceFloats` | In water the ice floats up to the surface and stays there. | LA-16 |
 | ✔ | `freezingThrow_callingBreaksTheIce` | Called back, the axe breaks the ice open: 28 damage in one blow, and the creature is free. The axe comes back into the hand. | LA-17 |
 | ✔ | `freezingThrow_theWeakGoToPieces` | Whoever dies of the breaking ice is gone at once, in as many pieces as the ice, and leaves behind what they usually do. | LA-17 |
 | ✔ | `freezingThrow_comingBackByItselfBreaksTheIce` | When the axe comes back by itself because its owner is too far away, that breaks the ice as well. | LA-17 LA-8 |
 | ✔ | `freezingThrow_theIceFallsOffAfterTenSeconds` | If nobody calls the axe, the ice falls off after 200 ticks without more damage. The axe drops to the ground beside the creature and can be called. | LA-18 |
-| ✔ | `freezingThrow_theIceNeedsItsOwner` | When the owner dies or leaves the game, the ice falls off without more damage, and the axe drops and waits. | LA-18 LA-8 |
+| ✔ | `freezingThrow_theIceNeedsItsOwner` | When the owner dies, leaves the game or goes to another world, the ice falls off without more damage, and the axe drops and waits. | LA-18 LA-8 |
 | ✔ | `freezingThrow_blowsDoNotBreakTheIce` | Others can kill a creature in the ice; their blows do not break it. When it dies it goes to pieces, and the axe drops to the ground and waits. | LA-18 LA-19 |
 | ✔ | `freezingThrow_theHeavyAreNotFrozen` | Whoever is too large and heavy is hurt but not frozen, and the axe bounces off. The same for whoever blocks it. | LA-20 |
 | ✔ | `freezingThrow_freezesTheLegsOfPlayers` | Other players are hurt as usual, and their legs freeze to the ground for 70 ticks: they neither walk nor jump, and nothing pushes them, but they can strike. Then they are free, and for 100 ticks their legs cannot be frozen again. | LA-21 |

@@ -49,7 +49,10 @@ final class IceDrift {
             this.speed = ((this.frozen.isOnGround() ? 0.0D : this.speed) - GRAVITY) * 0.98D;
         }
         double slide = this.slides * (Math.exp(-(this.age - 1) / 1.7D) - Math.exp(-this.age / 1.7D));
+        boolean ghost = this.frozen.noPhysics;
+        this.frozen.noPhysics = false; // in the ice a vex does not go through walls either
         this.frozen.move(MoverType.SELF, new Vec3(this.away.x * slide, this.speed, this.away.z * slide));
+        this.frozen.noPhysics = ghost;
         this.frozen.resetFallDistance(); // the ice takes the fall
         this.frozen.setDeltaMovement(Vec3.ZERO);
         this.frozen.hasImpulse = false;

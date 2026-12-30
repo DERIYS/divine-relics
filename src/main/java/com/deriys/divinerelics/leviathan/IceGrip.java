@@ -16,10 +16,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -123,6 +125,9 @@ public final class IceGrip {
         victim.stopRiding();
         victim.ejectPassengers();
         victim.clearFire();
+        if (victim instanceof Creeper creeper) {
+            creeper.setSwellDir(-1); // its fuse burns before everything that the ice stops
+        }
         victim.setSharedFlagOnFire(false); // usually its next tick would tell the players
         HELD.put(victim, this);
         Frozen.encase(victim, longest() + BREAKS_AFTER);
@@ -232,11 +237,16 @@ public final class IceGrip {
     }
 
     /** The ice falls off by itself, and the axe with it. */
-    void fallOff() {
+    private void fallOff() {
+        this.letGo();
+        this.axe.dropOut();
+    }
+
+    /** The axe leaves the world, or is put away with this part of it: the creature is free. Nothing may look at the world here, that would load it again. */
+    void letGo() {
         if (this.isHolding()) {
             this.release();
             this.finish(End.MELTS);
-            this.axe.dropOut();
         }
     }
 
@@ -280,6 +290,14 @@ public final class IceGrip {
         HELD.clear();
     }
 
+    /** Whoever leaves a world leaves everybody in the ice behind, or all of it would stay in the memory. */
+    @SubscribeEvent
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            SEEN.clear();
+        }
+    }
+
     // ---------------------------------------------------------------- the clients
 
     void onSyncedDataChanged() {
@@ -300,6 +318,10 @@ public final class IceGrip {
     /** A client follows what the server has said. */
     private void follow() {
         CompoundTag tag = this.axe.getEntityData().get(this.synced);
+        if (this.isHolding() && this.victim.isRemoved()) { // out of sight, while the axe is not: when it comes back it is another one
+            this.forget();
+            this.victim = null;
+        }
         if (this.victim == null) {
             if (this.end == null && tag.contains("Who") && this.axe.level.getEntity(tag.getInt("Who")) instanceof LivingEntity found) {
                 this.join(found, tag);
@@ -324,7 +346,7 @@ public final class IceGrip {
         this.flew = tag.getBoolean("Flew");
         this.drift = new IceDrift(found, Stance.ahead(this.yaw));
         int elapsed = (int) (this.axe.level.getGameTime() - tag.getLong("Since"));
-        if (elapsed > LATE && this.axe.tickCount <= 1) {
+        if (elapsed > LATE && (this.axe.tickCount <= 1 || elapsed > NEWS)) {
             this.age = elapsed;
         } else {
             // Usually the news is faster than the axe on this screen. It first flies the rest of the way.

@@ -9,21 +9,25 @@ import com.deriys.divinerelics.leviathan.IceGrip;
 import com.deriys.divinerelics.leviathan.IcedLegs;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.runic.Frozen;
+import com.deriys.divinerelics.runic.RunicServer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -124,27 +128,53 @@ public class FreezingThrowTests {
     }
 
     /**
-     * WHAT: What flies drops like a stone, and takes no harm from the fall.
+     * WHAT: What flies drops like a stone, and takes no harm from the fall. Not even a vex, which usually goes through walls, falls through the ground.
      * WHY: LA-16 (Decision).
-     * HOW: A blaze, six blocks above the ground, is hit.
+     * HOW: A blaze and a vex, six blocks above the ground, are hit.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void freezingThrow_whatFliesDropsToTheGround(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        TestPlayer owner = arena.player("kratos", 0, 0, -6);
-        Blaze blaze = arena.passive(EntityType.BLAZE, 0, 6, 4);
-        blaze.setNoGravity(true);
-        blaze.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
-        blaze.setHealth(100);
-        throwAt(arena, owner, blaze, CHARGED, axe -> arena.when(() -> Frozen.isFrozen(blaze), () -> {
-            float health = blaze.getHealth();
-            arena.after(30, () -> {
-                arena.expect(arena.relative(blaze.position()).y < 0.05, "The blaze should lie on the ground, but is at " + arena.relative(blaze.position()));
-                arena.expect(blaze.getHealth() == health, "The fall should not hurt it, but it lost " + (health - blaze.getHealth()));
-                arena.expect(Frozen.isFrozen(blaze), "The ice should not break in the fall");
+        int[] fallen = {0};
+        for (int x : new int[]{-5, 5}) {
+            TestPlayer owner = arena.player("kratos", x, 0, -6);
+            EntityType<? extends Mob> type = x < 0 ? EntityType.BLAZE : EntityType.VEX;
+            Mob flies = arena.passive(type, x, 6, 4);
+            flies.setNoGravity(true);
+            flies.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            flies.setHealth(100);
+            throwAt(arena, owner, flies, CHARGED, axe -> arena.when(() -> Frozen.isFrozen(flies), () -> {
+                float health = flies.getHealth();
+                arena.after(30, () -> {
+                    String who = flies.getType().toShortString();
+                    double height = arena.relative(flies.position()).y;
+                    arena.expect(height > -0.05 && height < 0.05, "The " + who + " should lie on the ground, but is at " + arena.relative(flies.position()));
+                    arena.expect(flies.getHealth() == health, "The fall should not hurt the " + who + ", but it lost " + (health - flies.getHealth()));
+                    arena.expect(Frozen.isFrozen(flies), "The ice should not break in the fall");
+                    fallen[0]++;
+                });
+            }));
+        }
+        arena.when(() -> fallen[0] == 2, arena::succeed);
+    }
+
+    /**
+     * WHAT: A creeper that has already begun to hiss does not explode in the ice.
+     * WHY: LA-16 (Decision).
+     * HOW: It is hit a moment after its fuse has begun to burn. The test waits for twice the time that the fuse needs.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 200)
+    public static void freezingThrow_creepersDoNotExplodeInTheIce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("kratos", 0, 0, -4);
+        Creeper creeper = arena.passive(EntityType.CREEPER, 0, 0, 4);
+        throwAt(arena, owner, creeper, CHARGED, axe -> {
+            creeper.setSwellDir(1);
+            arena.when(() -> Frozen.isFrozen(creeper), () -> arena.after(60, () -> {
+                arena.expect(creeper.isAlive() && Frozen.isFrozen(creeper), "The creeper should still be in the ice");
                 arena.succeed();
-            });
-        }));
+            }));
+        });
     }
 
     /**
@@ -284,34 +314,45 @@ public class FreezingThrowTests {
     }
 
     /**
-     * WHAT: When the owner dies or leaves the game, the ice falls off without more damage, and the axe drops and waits.
+     * WHAT: When the owner dies, leaves the game or goes to another world, the ice falls off without more damage, and the axe drops and waits.
      * WHY: LA-18, LA-8 (Decision).
-     * HOW: Two players freeze a husk each. One dies, the other one leaves. Afterwards the one who has died and the one who comes back call their axes.
+     * HOW: Three players freeze a husk each. One dies, one leaves, one goes to the Nether. Two seconds later all of them come back and call their axes.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
     public static void freezingThrow_theIceNeedsItsOwner(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        TestPlayer dies = arena.player("dies", -6, 0, -4);
-        TestPlayer leaves = arena.player("leaves", 6, 0, -4);
-        Husk left = arena.dummy(-6, 0, 4, 100);
-        Husk right = arena.dummy(6, 0, 4, 100);
-        throwAt(arena, dies, left, CHARGED, axe -> { });
-        throwAt(arena, leaves, right, CHARGED, axe -> { });
-        arena.when(() -> Frozen.isFrozen(left) && Frozen.isFrozen(right), () -> arena.after(10, () -> {
-            float health = left.getHealth();
+        TestPlayer dies = arena.player("dies", -8, 0, -4);
+        TestPlayer leaves = arena.player("leaves", 0, 0, -4);
+        TestPlayer travels = arena.player("travels", 8, 0, -4);
+        List<TestPlayer> owners = List.of(dies, leaves, travels);
+        List<Husk> husks = List.of(arena.dummy(-8, 0, 4, 100), arena.dummy(0, 0, 4, 100), arena.dummy(8, 0, 4, 100));
+        for (int i = 0; i < owners.size(); i++) {
+            throwAt(arena, owners.get(i), husks.get(i), CHARGED, axe -> { });
+        }
+        arena.when(() -> husks.stream().allMatch(Frozen::isFrozen), () -> arena.after(10, () -> {
+            List<Float> health = husks.stream().map(LivingEntity::getHealth).toList();
+            ServerLevel nether = arena.level().getServer().getLevel(Level.NETHER);
             dies.hurt(DamageSource.OUT_OF_WORLD, 1000);
-            TestPlayer back = leaves.reconnect();
-            arena.after(3, () -> arena.expect(!Frozen.isFrozen(left), "Without its owner the axe should not keep anybody in the ice"));
-            arena.after(60, () -> {
-                arena.expect(left.getHealth() == health && right.getHealth() == health, "That should not hurt them");
-                TestPlayer reborn = dies.respawn(arena.at(-6, 0, -4));
-                arena.after(5, () -> {
-                    reborn.rightClickWithEmptyHand();
-                    back.rightClickWithEmptyHand();
-                });
-                arena.after(70, () -> {
-                    arena.expect(reborn.getInventory().countItem(axe()) == 1, "Whoever died should get their axe back");
-                    arena.expect(back.getInventory().countItem(axe()) == 1, "Whoever left and came back should get their axe back");
+            leaves.leave();
+            travels.setNoGravity(true);
+            travels.travelTo(nether, new Vec3(travels.getX(), 200, travels.getZ() - 1000)); // in the empty space above its roof
+            arena.after(5, () -> {
+                for (Husk husk : husks) {
+                    arena.expect(!Frozen.isFrozen(husk), "Without its owner the axe should not keep anybody in the ice, but husk number " + (husks.indexOf(husk) + 1) + " is still frozen");
+                }
+            });
+            arena.after(40, () -> {
+                arena.expect(husks.stream().map(LivingEntity::getHealth).toList().equals(health), "That should not hurt them");
+                TestPlayer reborn = dies.respawn(arena.at(-8, 0, -4));
+                TestPlayer back = leaves.rejoin();
+                travels.setNoGravity(false);
+                travels.travelTo(arena.level(), arena.at(8, 0, -4));
+                List<TestPlayer> again = List.of(reborn, back, travels);
+                arena.after(5, () -> again.forEach(TestPlayer::rightClickWithEmptyHand));
+                arena.after(80, () -> {
+                    for (TestPlayer owner : again) {
+                        arena.expect(owner.getInventory().countItem(axe()) == 1, owner.getGameProfile().getName() + " should have their axe back");
+                    }
                     arena.succeed();
                 });
             });
@@ -386,7 +427,7 @@ public class FreezingThrowTests {
     /**
      * WHAT: Other players are hurt as usual, and their legs freeze to the ground for 70 ticks: they neither walk nor jump, and nothing pushes them, but they can strike. Then they are free, and for 100 ticks their legs cannot be frozen again.
      * WHY: LA-21 (Decision, Setting).
-     * HOW: The victim holds the key to walk all the time. Two more charged axes hit them: one right after they are free, one much later.
+     * HOW: The victim holds the key to walk all the time. Two more charged axes hit them: one right after they are free, one much later. In the end they are carried five blocks away.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
     public static void freezingThrow_freezesTheLegsOfPlayers(GameTestHelper helper) {
@@ -407,6 +448,7 @@ public class FreezingThrowTests {
                     victim.knockback(2, 0, 1);
                     victim.leftClick(near);
                     arena.expect(near.getHealth() < 100, "They should be able to strike");
+                    arena.expect(!RunicServer.canUse(victim), "They should not be able to begin a runic attack, many of which carry them away");
                 });
                 arena.after(60, () -> arena.expect(victim.position().distanceTo(place) < 0.3, "They should stay where they are, but moved " + victim.position().subtract(place)));
                 arena.when(() -> !IcedLegs.hold(victim), () -> {
@@ -420,7 +462,11 @@ public class FreezingThrowTests {
                         hitWithChargedAxe(arena, owner, victim);
                         arena.after(5, () -> {
                             arena.expect(IcedLegs.hold(victim), "Later their legs can be frozen again");
-                            arena.succeed();
+                            victim.standAt(victim.position().add(5, 0, 0)); // as with an ender pearl
+                            arena.after(2, () -> {
+                                arena.expect(!IcedLegs.hold(victim) && victim.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0, "Whoever is carried away should be free");
+                                arena.succeed();
+                            });
                         });
                     });
                 });
@@ -460,6 +506,7 @@ public class FreezingThrowTests {
             CompoundTag saved = new CompoundTag();
             axe.save(saved);
             axe.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            arena.expect(axe.bounce().path() == null, "An axe that is put away must not look for the ground any more: that would load its part of the world again in the middle of being put away, and crash the server");
             arena.after(2, () -> {
                 arena.expect(!Frozen.isFrozen(husk), "Without the axe the husk should be free");
                 arena.add(EntityType.loadEntityRecursive(saved, arena.level(), loaded -> loaded));

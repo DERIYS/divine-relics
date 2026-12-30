@@ -78,6 +78,7 @@ final class CircleLight {
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             IN_THE_WORLD.clear();
+            IN_FRONT.clear(); // with a crossbow in the left hand nobody asks for that one
             drawsWorld = true;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             drawsWorld = false;

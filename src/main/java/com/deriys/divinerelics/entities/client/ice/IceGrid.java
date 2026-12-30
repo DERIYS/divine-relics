@@ -39,6 +39,8 @@ final class IceGrid {
     final Vec3 high;
     private final int[] from = new int[3];
     private final int[] count = new int[3];
+    /** So many blocks along every side stay empty, so that everything has neighbours. */
+    private final int margin;
 
     IceGrid(List<Skin> skin, IceShape shape, Random random) {
         this.size = shape.grid();
@@ -57,10 +59,10 @@ final class IceGrid {
         this.low = new Vec3(least[0], least[1], least[2]);
         this.high = new Vec3(most[0], most[1], most[2]);
         int reach = Mth.ceil(shape.thick() + shape.lumps() + shape.feet() + FILLS) + 1;
-        int margin = reach + Mth.ceil(FILLS) + 5;
+        this.margin = reach + Mth.ceil(FILLS) + 5;
         for (int axis = 0; axis < 3; axis++) {
-            this.from[axis] = Mth.floor(least[axis] / this.size) - margin;
-            this.count[axis] = Math.min(LARGEST, Mth.ceil(most[axis] / this.size) + margin - this.from[axis]);
+            this.from[axis] = Mth.floor(least[axis] / this.size) - this.margin;
+            this.count[axis] = Math.min(LARGEST, Mth.ceil(most[axis] / this.size) + this.margin - this.from[axis]);
         }
         int blocks = this.count[0] * this.count[1] * this.count[2];
         int row = this.count[0];
@@ -140,11 +142,22 @@ final class IceGrid {
         for (int i = 0; i <= rows; i++) {
             for (int j = 0; j <= columns; j++) {
                 int block = this.blockAt(a.add(along.scale((double) i / rows)).add(across.scale((double) j / columns)).add(deeper));
-                if (block >= 0) {
+                if (block >= 0 && this.hasRoom(block)) {
                     this.body[block] = true;
                 }
             }
         }
+    }
+
+    /** Not in somebody so large that the grid has been cut off. */
+    private boolean hasRoom(int block) {
+        for (int axis = 0; axis < 3; axis++) {
+            int part = this.part(block, axis);
+            if (part < this.margin - 1 || part > this.count[axis] - this.margin) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whatever cannot be reached from outside belongs to the body as well. */

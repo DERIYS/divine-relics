@@ -362,8 +362,13 @@ public final class TestPlayer extends ServerPlayer {
 
     /** Leaves the server and joins again with the saved player data; use the returned player. */
     public TestPlayer reconnect() {
-        CompoundTag saved = new CompoundTag();
         this.leave();
+        return this.rejoin();
+    }
+
+    /** Joins again after having left. Use the returned player. */
+    public TestPlayer rejoin() {
+        CompoundTag saved = new CompoundTag();
         this.saveWithoutId(saved);
         TestPlayer again = new TestPlayer(this.arena, this.getLevel(), this.getGameProfile());
         again.mailbox = new Mailbox();

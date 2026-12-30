@@ -48,6 +48,8 @@ final class CapturedBody {
     private static final int NUMBERS = 12;
     /** A picture has a name in the description of how something is drawn, and nowhere else that one could ask. */
     private static final Pattern PICTURE = Pattern.compile("texture\\[Optional\\[([^\\]]+)\\]");
+    /** How far something they hold or wear may stick out of the box in which they stand, in blocks. */
+    private static final double BELONGS = 2.0D;
     /** Pixels fainter than that are not drawn. */
     private static final int FAINTEST = 26;
 
@@ -124,6 +126,19 @@ final class CapturedBody {
         public void unsetDefaultColor() {
         }
 
+        /** Whatever reaches farther than this is no part of the body: the beam of a guardian, for example. */
+        private void keepOnly(AABB near) {
+            int kept = 0;
+            for (int i = 0; i + 3 < this.count; i += 4) {
+                if (near.contains(this.place(i)) && near.contains(this.place(i + 1)) && near.contains(this.place(i + 2)) && near.contains(this.place(i + 3))) {
+                    System.arraycopy(this.numbers, i * NUMBERS, this.numbers, kept * NUMBERS, 4 * NUMBERS);
+                    System.arraycopy(this.lights, i * 2, this.lights, kept * 2, 8);
+                    kept += 4;
+                }
+            }
+            this.count = kept;
+        }
+
         private Vec3 place(int corner) {
             return new Vec3(this.numbers[corner * NUMBERS], this.numbers[corner * NUMBERS + 1], this.numbers[corner * NUMBERS + 2]);
         }
@@ -157,6 +172,8 @@ final class CapturedBody {
             poseStack.translate(offset.x, offset.y, offset.z);
             renderer.render(creature, creature.getYRot(), 1.0F, poseStack, type -> isBody(type) ? layers.computeIfAbsent(type, key -> new Corners()) : nowhere, ORDINARY_LIGHT);
         });
+        AABB near = creature.getBoundingBox().move(creature.position().reverse()).inflate(BELONGS + creature.getBbWidth());
+        layers.values().forEach(corners -> corners.keepOnly(near));
         layers.values().removeIf(corners -> corners.count < 4);
         return new CapturedBody(layers);
     }
