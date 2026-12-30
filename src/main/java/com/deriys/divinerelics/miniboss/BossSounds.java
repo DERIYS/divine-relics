@@ -68,7 +68,7 @@ public final class BossSounds {
     }
 
     /** Whoever hears it now does not hear it any more. */
-    static void silence(MiniBoss boss, String recording) {
+    public static void silence(MiniBoss boss, String recording) {
         SoundEvent sound = of(boss.getBossName(), recording);
         if (sound != null && boss.level instanceof ServerLevel level) {
             level.getChunkSource().broadcast(boss, new ClientboundStopSoundPacket(sound.getLocation(), boss.getSoundSource()));

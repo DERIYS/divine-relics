@@ -26,6 +26,11 @@ public record BossStats(ForgeConfigSpec.DoubleValue health, ForgeConfigSpec.Doub
         return builder.comment(comment).defineInRange(name, value, 0.0D, 1000.0D);
     }
 
+    /** A part of the whole, from 0 to 1. */
+    public static ForgeConfigSpec.DoubleValue part(ForgeConfigSpec.Builder builder, String name, String comment, double value) {
+        return builder.comment(comment).defineInRange(name, value, 0.0D, 1.0D);
+    }
+
     /** @param blocksPerSecond how fast its feet walk in the animation, or they would slide */
     public AttributeSupplier.Builder attributes(double blocksPerSecond) {
         return Monster.createMonsterAttributes()

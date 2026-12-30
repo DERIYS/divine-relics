@@ -200,14 +200,9 @@ public class Traveller extends MiniBoss {
     }
 
     @Override
-    public boolean hurt(@NotNull DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        double[] breaksAt = this.getStaggers();
-        int broken = this.getBroken();
-        if (hurt && this.isAlive() && broken < breaksAt.length && this.getHealth() <= this.getMaxHealth() * breaksAt[broken]) {
-            this.entityData.set(BROKEN, (byte) (broken + 1)); // together with the stagger that this blow has begun
-        }
-        return hurt;
+    protected void whenWeakened() {
+        super.whenWeakened();
+        this.entityData.set(BROKEN, (byte) (this.getBroken() + 1));
     }
 
     @Override

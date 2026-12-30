@@ -14,7 +14,6 @@ import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossSweep;
-import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -146,11 +145,6 @@ public class Hrolf extends GreatBoss {
         return BossColor.PURPLE;
     }
 
-    /** The current tick of what he does, on the server and on a client. */
-    private int tickOfMove() {
-        return this.level.isClientSide ? (int) this.getMoveTick(0.0F) : this.getMoveTick();
-    }
-
     /** Where somebody will be in so many ticks if they walk on. */
     Vec3 soonAt(LivingEntity enemy, double ticks) {
         return this.expect(enemy, ticks);
@@ -268,7 +262,7 @@ public class Hrolf extends GreatBoss {
     @Override
     public boolean isOutOfReach() {
         BossMove move = this.getMove();
-        int tick = this.tickOfMove();
+        int tick = (int) this.tickOfMove();
         return move != null && (HrolfMoves.isSmoke(move, tick) || HrolfMoves.isSmokeFall(move) && tick < HrolfMoves.GONE && this.comesAsSmoke());
     }
 
@@ -404,7 +398,7 @@ public class Hrolf extends GreatBoss {
         } else if (move == HrolfMoves.STORM) {
             this.lightning(this.getMark());
         } else if (move == HrolfMoves.BIFROST) {
-            this.burst(this.below(), HrolfMoves.BIFROST_RADIUS, HrolfSettings.BIFROST_DAMAGE.get(), Hrolf::fading, blow -> blow.throwing(4.6D, 0.0D, 0.5D));
+            this.burst(this.groundAt(this.position(), 8), HrolfMoves.BIFROST_RADIUS, HrolfSettings.BIFROST_DAMAGE.get(), Hrolf::fading, blow -> blow.throwing(4.6D, 0.0D, 0.5D));
         } else if (move == HrolfMoves.WRATH) {
             this.setPhase(LATE);
             this.burst(this.position(), HrolfMoves.WRATH_RADIUS, HrolfSettings.WRATH_DAMAGE.get(), far -> 1.0D, blow -> blow.throwing(4.4D, 0.0D, 0.45D));
@@ -420,12 +414,6 @@ public class Hrolf extends GreatBoss {
     private Vec3 whereMacesFall(BossMove move) {
         Vec3 before = this.place(move.getFlights().get(0).stop(), 0.0D, 0.0D);
         return before.subtract(this.getMark()).horizontalDistance() > 1.0D ? before : this.getMark();
-    }
-
-    /** The ground he hangs over. */
-    private Vec3 below() {
-        double ground = GroundSurface.nearest(this.level, this.getX(), this.getZ(), this.getY(), 1, 8);
-        return new Vec3(this.getX(), Double.isInfinite(ground) ? this.getY() : ground, this.getZ());
     }
 
     /**

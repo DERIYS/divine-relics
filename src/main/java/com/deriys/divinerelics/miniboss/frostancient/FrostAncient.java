@@ -102,8 +102,8 @@ public class FrostAncient extends MiniBoss {
     }
 
     @Override
-    protected int getRemains() {
-        return GONE - this.findMove(BossMove.DEATH).getDuration();
+    public int getDeathTime() {
+        return GONE;
     }
 
     IcyGround getIcyGround() {

@@ -3,8 +3,6 @@ package com.deriys.divinerelics.boss;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.MiniBoss;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 
@@ -109,8 +107,8 @@ public final class BossVoice {
 
     /** Its attack is broken off, and the shout sticks in its throat. */
     void breakOff() {
-        if (this.now != null && this.boss.level instanceof ServerLevel level) { // also when it should be over: somebody's own recording may last longer
-            level.getChunkSource().broadcast(this.boss, new ClientboundStopSoundPacket(this.sound(this.now).getLocation(), this.boss.getSoundSource()));
+        if (this.now != null) { // also when it should be over: somebody's own recording may last longer
+            BossSounds.silence(this.boss, this.now.event());
         }
         this.now = null;
     }

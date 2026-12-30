@@ -187,11 +187,6 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return 1.0D;
     }
 
-    /** For so many ticks it still lies there after its last movement, while it dissolves. */
-    protected int getRemains() {
-        return 0;
-    }
-
     /** The animation it moves with. */
     protected String getMovingAnimation() {
         return "walk";
@@ -234,15 +229,20 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.progress.getTick();
     }
 
+    /** The tick of the current move, on whichever side this is. */
+    protected final double tickOfMove() {
+        return this.level.isClientSide ? this.getMoveTick(0.0F) : this.getMoveTick();
+    }
+
     /** Server: whom the current move was aimed at. */
     @Nullable
     protected final LivingEntity getMoveTarget() {
         return this.progress.getTarget();
     }
 
-    /** How many ticks pass from the beginning of its death until it is gone. */
-    public final int getDeathTime() {
-        return this.findMove(BossMove.DEATH).getDuration() + this.getRemains();
+    /** How many ticks pass from the beginning of its death until it is gone. Some still lie there after their last movement, while they dissolve. */
+    public int getDeathTime() {
+        return this.findMove(BossMove.DEATH).getDuration();
     }
 
     public final BossMove findMove(String name) {

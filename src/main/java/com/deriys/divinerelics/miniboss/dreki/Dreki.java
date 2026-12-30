@@ -219,8 +219,8 @@ public class Dreki extends MiniBoss {
     }
 
     @Override
-    protected int getRemains() {
-        return GONE - this.findMove(BossMove.DEATH).getDuration();
+    public int getDeathTime() {
+        return GONE;
     }
 
     @Override
@@ -479,7 +479,7 @@ public class Dreki extends MiniBoss {
 
     /** Below the ground, before it breaks out: whoever could aim at it would know where it is. */
     public boolean isHidden() {
-        return !this.isIntroduced() && (!this.isDoing(BossMove.INTRO) || (this.level.isClientSide ? this.getMoveTick(0.0F) : this.getMoveTick()) < BREAKS_OUT);
+        return !this.isIntroduced() && (!this.isDoing(BossMove.INTRO) || this.tickOfMove() < BREAKS_OUT);
     }
 
     @Override
