@@ -10,6 +10,7 @@ import com.deriys.divinerelics.gametest.support.OwnGame.Line;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRItems;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
@@ -30,6 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
 /**
  * Mjölnir's pull as it is in multiplayer: the player's own game moves them, at the end of a line that may be slow and may stutter, and the server has to believe it. In
@@ -54,7 +57,7 @@ public class MjolnirPullTests {
 
     /** Where the player stands and where the hammer lies: how far to the north or south, and how high. Whatever is in between is built once both are there. */
     private enum Ground {
-        LEVEL(-14, 0, 15, 0), CLIFF(-9, 9, 10, 0), PIT(-8, 9, -5, 0), STEPS(-14, 8, 14, 0), HILL(-14, 0, 15, 0), WALL(-14, 0, 14, 9);
+        LEVEL(-14, 0, 15, 0), FAR(-18.5, 0, 15.5, 0), CLIFF(-9, 9, 10, 0), PIT(-8, 9, -5, 0), STEPS(-14, 8, 14, 0), HILL(-14, 0, 15, 0), WALL(-14, 0, 14, 9);
 
         private final double z;
         private final double y;
@@ -70,7 +73,7 @@ public class MjolnirPullTests {
 
         private void build(Arena arena, int x) {
             switch (this) {
-                case LEVEL -> { }
+                case LEVEL, FAR -> { }
                 case CLIFF, PIT -> fill(arena, x, -19, -8, 9, Blocks.DIRT);
                 case STEPS -> {
                     for (int z = -19; z < 9; z++) {
@@ -199,6 +202,71 @@ public class MjolnirPullTests {
         arena.when(() -> landed[0] == 3, arena::succeed);
     }
 
+    /**
+     * WHAT: The second throw in the air and the pull after it only take longer by what the connection needs, however slow it is.
+     * WHY: MJ-28, MJ-32 (Decision).
+     * HOW: Three players are pulled up into the sky, throw the hammer once more before they land, and are pulled again, over a usual, a slow and a stuttering connection. The second pull may only take as long as over a
+     * perfect line, and what the connection needs on top. (Half a second of delay used to
+     * make 127 ticks out of 30: most of the time the players crept along behind the hammer.)
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnirPull", timeoutTicks = 500)
+    public static void mjolnirPull_secondPullOverASlowLine(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Line[] lines = {USUAL, SLOW, STUTTERING};
+        int[] caught = {0};
+        for (int i = 0; i < 3; i++) {
+            Line line = lines[i];
+            throwUp(arena, -12 + 12 * i, owner -> click(arena, owner, line, false, first -> arena.when(() -> kindOf(first.game.body()) == HammerFlight.Kind.SAIL, () -> {
+                first.game.look(0, -80);
+                first.game.holdRightClickFor(20, () -> arena.when(() -> hammerOf(arena, owner) != null, () -> arena.after(6, () -> click(arena, first.game, owner, line, false, second -> {
+                    arena.expect(!owner.isOnGround(), "Set-up: the second throw should be in the air" + second);
+                    arena.when(() -> hammersOf(owner) == 1, () -> {
+                        int took = arena.time() - second.start;
+                        arena.expect(took < 45 + 2 * delay(line), "The second pull should not take much longer than the connection does, but took " + took + " ticks" + second);
+                        arena.expect(owner.getMainHandItem().is(DRItems.MJOLNIR.get()), "The hammer should be in the hand" + second);
+                        arena.expect(second.game.setBacks() == 0, "The server should believe where the player is, but has put them back " + second.game.setBacks() + " times" + second);
+                        caught[0]++;
+                    });
+                }))));
+            })));
+        }
+        arena.when(() -> caught[0] == 3, arena::succeed);
+    }
+
+    /**
+     * WHAT: A hammer that flies away so far that the player's own game does not show it any more pulls them just as well.
+     * WHY: MJ-28, MJ-32 (Decision).
+     * HOW: From the top of a pillar three players throw the hammer straight ahead and wait until their own games have lost sight of it. Then they are pulled, over a perfect, a usual and a slow connection. They must be there
+     * as fast as the connection allows. (They used to fly to where it was at the click, and wait there in the air.)
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnirPullFar", timeoutTicks = 900)
+    public static void mjolnirPull_followsAHammerOutOfSight(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Line[] lines = {Line.NONE, USUAL, SLOW};
+        int[] caught = {0};
+        for (int i = 0; i < 3; i++) {
+            Line line = lines[i];
+            int x = -12 + 12 * i;
+            arena.setBlock(x, 89, -14, Blocks.STONE);
+            TestPlayer owner = arena.player("owner" + x, x, 0, -14);
+            owner.moveTo(arena.at(x, 90, -14));
+            owner.hold(DRItems.MJOLNIR.get());
+            owner.look(0, -2);
+            Vec3 start = owner.position();
+            arena.loadWay(start, start.add(0, 0, 220));
+            arena.when(() -> IntStream.rangeClosed(0, 25).allMatch(step -> arena.level().isPositionEntityTicking(new BlockPos(start.add(0, 0, 8 * step)))), () -> owner.holdRightClickFor(FULL_CHARGE, () -> {
+                OwnGame game = OwnGame.start(arena, owner, line);
+                arena.when(() -> !game.seesHammer(), () -> click(arena, game, owner, line, false, pull -> arena.when(() -> hammersOf(owner) == 1 || arena.time() - pull.start > 150, () -> {
+                    int took = arena.time() - pull.start;
+                    arena.expect(took < 45 + 2 * delay(line), "The player should follow the hammer although they do not see it, but " + (took > 150 ? "never got there" : "needed " + took + " ticks") + pull);
+                    arena.expect(owner.getMainHandItem().is(DRItems.MJOLNIR.get()) && arena.relative(owner.position()).y > 60, "The hammer should be caught in the air, but the player is at " + arena.relative(owner.position()) + pull);
+                    caught[0]++;
+                })));
+            }));
+        }
+        arena.when(() -> caught[0] == 3, arena::succeed);
+    }
+
     private static void arrivesOver(GameTestHelper helper, Ground ground, boolean keepsSneaking, Line... lines) {
         Arena arena = Arena.of(helper);
         int[] arrived = {0};
@@ -206,6 +274,33 @@ public class MjolnirPullTests {
             pull(arena, -12 + 12 * i, ground, lines[i], keepsSneaking, pull -> pull.arrives(() -> arrived[0]++));
         }
         arena.when(() -> arrived[0] == lines.length, arena::succeed);
+    }
+
+    /**
+     * WHAT: The same is true for a hammer that lies there, out of sight, and the ground around it stays whole.
+     * WHY: MJ-28, MJ-30, MJ-32 (Decision).
+     * HOW: The hammer lies 34 blocks away, two more than the test server tells anybody of. Three players are pulled there, over a perfect, a usual and a slow connection. They must arrive as fast as the connection allows, and
+     * no block next to the hammer may be missing.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mjolnirPull", timeoutTicks = 300)
+    public static void mjolnirPull_findsAHammerThatLiesOutOfSight(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Line[] lines = {Line.NONE, USUAL, SLOW};
+        int[] arrived = {0};
+        for (int i = 0; i < 3; i++) {
+            Line line = lines[i];
+            ready(arena, -12 + 12 * i, Ground.FAR, owner -> {
+                BlockPos hammer = hammerOf(arena, owner).blockPosition();
+                Supplier<Long> ground = () -> BlockPos.betweenClosedStream(hammer.offset(-1, -1, -3), hammer.offset(1, -1, 1)).filter(pos -> !arena.level().getBlockState(pos).isAir()).count();
+                long whole = ground.get();
+                OwnGame game = OwnGame.start(arena, owner, line);
+                arena.when(() -> !game.seesHammer(), () -> click(arena, game, owner, line, false, pull -> pull.arrives(() -> {
+                    arena.expect(ground.get() == whole, "The ground around the hammer should stay whole, but " + (whole - ground.get()) + " blocks are gone" + pull);
+                    arrived[0]++;
+                })));
+            });
+        }
+        arena.when(() -> arrived[0] == 3, arena::succeed);
     }
 
     // ================================================================ letting go
@@ -504,7 +599,10 @@ public class MjolnirPullTests {
     }
 
     private static void click(Arena arena, TestPlayer owner, Line line, boolean keepsSneaking, Consumer<Pull> afterClick) {
-        OwnGame game = OwnGame.start(arena, owner, line);
+        click(arena, OwnGame.start(arena, owner, line), owner, line, keepsSneaking, afterClick);
+    }
+
+    private static void click(Arena arena, OwnGame game, TestPlayer owner, Line line, boolean keepsSneaking, Consumer<Pull> afterClick) {
         game.holdSneakKey(true);
         arena.after(2, () -> {
             game.rightClickWithEmptyHand();
@@ -565,7 +663,7 @@ public class MjolnirPullTests {
     }
 
     private static ThrownMjolnir hammerOf(Arena arena, TestPlayer owner) {
-        return arena.level().getEntitiesOfClass(ThrownMjolnir.class, arena.bounds().inflate(0, 60, 0)).stream().filter(hammer -> hammer.getOwner() == owner).findFirst().orElse(null);
+        return arena.level().getEntitiesOfClass(ThrownMjolnir.class, arena.bounds().inflate(0, 150, 250)).stream().filter(hammer -> hammer.getOwner() == owner).findFirst().orElse(null);
     }
 
     private static String round(double value) {

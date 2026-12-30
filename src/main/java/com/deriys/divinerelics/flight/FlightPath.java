@@ -20,6 +20,9 @@ public final class FlightPath {
     private static final double TOWING_DRAG = 0.92D;
     private static final double TOWING_MIN_SPEED = 0.8D;
 
+    /** So much of its speed the air leaves to a flying hammer in every tick, as to every arrow. */
+    static final double HAMMER_DRAG = 0.99D;
+
     private static final double DIVE_SPEED = 3.2D;
     /** For this many ticks the diver hangs in the air and swings the hammer over their head. Then they get faster by this much in every tick. */
     private static final int DIVE_SWING_TICKS = 3;

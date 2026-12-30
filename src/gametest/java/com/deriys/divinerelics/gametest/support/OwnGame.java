@@ -6,14 +6,17 @@ import com.deriys.divinerelics.core.networking.packets.HammerPullC2SPacket;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.flight.PullSteps;
+import com.deriys.divinerelics.init.DREntityTypes;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket.RelativeArgument;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -102,10 +105,33 @@ public final class OwnGame {
                 player.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(place.getId())); // the test has put the player there, and the server still waits
             }
         }
-        arena.find(ThrownMjolnir.class).stream().filter(thrown -> thrown.getOwner() == player).findFirst().ifPresent(thrown -> {
-            this.hammer = ClientCopy.of(this.read, thrown.getId(), this.world);
-            this.world.add(this.hammer.entity());
-        });
+        int shown = -1;
+        for (Packet<?> packet : this.read) {
+            if (this.showsHammer(packet)) {
+                shown = ((ClientboundAddEntityPacket) packet).getId();
+            } else if (packet instanceof ClientboundRemoveEntitiesPacket gone && gone.getEntityIds().contains(shown)) {
+                shown = -1; // it may only be too far away
+            }
+        }
+        if (shown < 0) {
+            return;
+        }
+        if (arena.level().getEntity(shown) instanceof ThrownMjolnir thrown && thrown.isStuck()) {
+            // As if they had just come to see it: this game has not watched it land, and the test may have put it somewhere else.
+            this.read.add(thrown.getAddEntityPacket());
+            this.read.add(new ClientboundSetEntityDataPacket(shown, thrown.getEntityData(), true));
+        }
+        this.see(shown);
+    }
+
+    /** Whether the server tells of a hammer of this player. */
+    private boolean showsHammer(Packet<?> packet) {
+        return packet instanceof ClientboundAddEntityPacket added && added.getType() == DREntityTypes.THROWN_MJOLNIR.get() && added.getData() == this.body.getId();
+    }
+
+    private void see(int hammer) {
+        this.hammer = ClientCopy.of(this.read, hammer, this.world);
+        this.world.add(this.hammer.entity());
     }
 
     // ---------------------------------------------------------------- what the person does, and sees
@@ -118,6 +144,27 @@ public final class OwnGame {
     public void rightClickWithEmptyHand() {
         CallMjolnirC2SPacket call = new CallMjolnirC2SPacket(HammerFlight.holdsSneakKey(this.body));
         this.send(() -> this.player.sendToServer(call));
+    }
+
+    /** Looks in this direction, see {@link TestPlayer#look}. */
+    public void look(float yaw, float pitch) {
+        this.player.look(yaw, pitch); // the server knows at once
+        this.body.setYRot(yaw);
+        this.body.setXRot(pitch);
+    }
+
+    /** Charges what is in the hand for so many ticks and lets go. */
+    public void holdRightClickFor(int ticks, Runnable afterRelease) {
+        this.send(this.player::rightClick);
+        this.arena.after(ticks, () -> {
+            this.send(this.player::release);
+            afterRelease.run();
+        });
+    }
+
+    /** Whether this game shows the player's thrown hammer. It does not hear of one that is too far away. */
+    public boolean seesHammer() {
+        return this.hammer != null;
     }
 
     /** The player as this game shows them. */
@@ -186,6 +233,8 @@ public final class OwnGame {
             this.setBack(place);
         } else if (packet instanceof ClientboundSetEntityMotionPacket motion && motion.getId() == this.body.getId()) {
             this.body.lerpMotion(motion.getXa() / 8000.0D, motion.getYa() / 8000.0D, motion.getZa() / 8000.0D);
+        } else if (this.showsHammer(packet)) {
+            this.see(((ClientboundAddEntityPacket) packet).getId());
         } else if (packet instanceof ClientboundBlockUpdatePacket update) {
             this.world.know(update.getPos(), update.getBlockState());
         } else if (packet instanceof ClientboundSectionBlocksUpdatePacket update) {
@@ -198,7 +247,7 @@ public final class OwnGame {
             flight.toBytes(data);
             if (data.readVarInt() == this.body.getId()) {
                 HammerFlight.hear(this.body, HammerFlight.Kind.values()[data.readByte()], data.readVarInt(), new Vec3(data.readFloat(), data.readFloat(), data.readFloat()), data.readVarInt(),
-                        new Vec3(data.readDouble(), data.readDouble(), data.readDouble()));
+                        new Vec3(data.readDouble(), data.readDouble(), data.readDouble()), new Vec3(data.readDouble(), data.readDouble(), data.readDouble()));
             }
         }
     }

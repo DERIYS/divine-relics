@@ -190,7 +190,7 @@ public final class HammerFlight {
             return true;
         }
         int earlier = now != null ? now.pulls : isResting(player) ? 1 : 0;
-        startPull(player, nearest.position().subtract(player.position()).normalize(), nearest.getId(), nearest.position()).pulls = earlier + 1;
+        startPull(player, nearest.position().subtract(player.position()).normalize(), nearest).pulls = earlier + 1;
         play(player, RelicSound.MJOLNIR_PULL_START, 1.0F);
         return true;
     }
@@ -226,16 +226,17 @@ public final class HammerFlight {
         }
     }
 
-    private static HammerFlight startPull(ServerPlayer player, Vec3 heading, int hammerId, Vec3 hammerPlace) {
-        HammerFlight flight = new HammerFlight(Kind.PULL, LONGEST_PULL, heading, hammerId);
+    private static HammerFlight startPull(ServerPlayer player, Vec3 heading, ThrownMjolnir hammer) {
+        HammerFlight flight = new HammerFlight(Kind.PULL, LONGEST_PULL, heading, hammer.getId());
         HammerFlight before = ON_SERVER.put(player, flight);
         flight.pulls = before == null ? 0 : before.pulls;
-        DRMessages.sendToTrackingEntityAndSelf(new HammerFlightS2CPacket(player.getId(), Kind.PULL, LONGEST_PULL, heading, hammerId, hammerPlace), player);
+        Vec3 motion = hammer.bounce().isFlying() ? Vec3.ZERO : hammer.getDeltaMovement(); // it comes down close to where it is
+        DRMessages.sendToTrackingEntityAndSelf(new HammerFlightS2CPacket(player.getId(), Kind.PULL, LONGEST_PULL, heading, hammer.getId(), hammer.position(), motion), player);
         return flight;
     }
 
     /** On the clients: a player begins to fly, or a pull is over. */
-    public static void hear(Player player, Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {
+    public static void hear(Player player, Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace, Vec3 hammerMotion) {
         if (kind == Kind.SAIL) {
             HammerFlight flight = of(player);
             if (flight != null && flight.kind == Kind.PULL) {
@@ -250,6 +251,7 @@ public final class HammerFlight {
         }
         HammerFlight flight = new HammerFlight(kind, duration, heading, hammerId);
         flight.hammerPlace = hammerPlace;
+        flight.hammerMotion = hammerMotion;
         flights(player).put(player, flight);
         ThrownMjolnir hammer = flight.hammer(player);
         if (hammer != null && hammer.isStuck()) {
@@ -528,7 +530,7 @@ public final class HammerFlight {
         }
         if (unseen) {
             Vec3 motion = FlightPath.towing(this.hammerMotion);
-            this.goOn(player, new HammerSpot(this.hammerPlace.add(motion), motion, this.hammerStuck, false));
+            this.goOn(player, new HammerSpot(this.hammerPlace.add(motion), motion.scale(FlightPath.HAMMER_DRAG), this.hammerStuck, false));
         } else {
             this.goOn(player, this.delay.isSlow() ? this.delay.seen().get(0) : HammerSpot.of(hammer));
         }
@@ -570,7 +572,7 @@ public final class HammerFlight {
     }
 
     private void tellEndOfPull(ServerPlayer player) {
-        DRMessages.sendToTrackingEntityAndSelf(new HammerFlightS2CPacket(player.getId(), Kind.SAIL, this.hammerStuck ? 1 : 0, this.heading, this.hammerId, this.hammerPlace), player);
+        DRMessages.sendToTrackingEntityAndSelf(new HammerFlightS2CPacket(player.getId(), Kind.SAIL, this.hammerStuck ? 1 : 0, this.heading, this.hammerId, this.hammerPlace, Vec3.ZERO), player);
     }
 
     /** The player grabs a hammer that sticks in a wall or in the ground, and jumps: up to the edge above it, if there is one close by. */

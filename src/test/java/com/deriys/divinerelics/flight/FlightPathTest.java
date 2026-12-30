@@ -29,7 +29,7 @@ class FlightPathTest {
         for (int tick = 1; tick <= 60; tick++) {
             hammerMotion = FlightPath.towing(hammerMotion);
             hammer = hammer.add(hammerMotion);
-            hammerMotion = hammerMotion.scale(0.99D);
+            hammerMotion = hammerMotion.scale(FlightPath.HAMMER_DRAG);
             movement = FlightPath.pull(movement, hammer.subtract(rider), hammerMotion);
             rider = rider.add(movement);
             fastest = Math.max(fastest, movement.length());

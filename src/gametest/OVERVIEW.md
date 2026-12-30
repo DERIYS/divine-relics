@@ -1,13 +1,13 @@
 # All arena tests
 
-718 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+721 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
 | Area | Tests | Known mismatches |
 |---|---|---|
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 61 |  |
-| [Mjölnir: the pull in multiplayer](java/com/deriys/divinerelics/gametest/MjolnirPullTests.java) | 14 |  |
+| [Mjölnir: the pull in multiplayer](java/com/deriys/divinerelics/gametest/MjolnirPullTests.java) | 17 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Leviathan Axe: the charged throw](java/com/deriys/divinerelics/gametest/FreezingThrowTests.java) | 17 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
@@ -117,6 +117,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mjolnirPull_breaksThroughWithoutAHitch` | With a good connection nobody is put back in front of a hill or a wall either. | MJ-30 MJ-32 |
 | ✔ | `mjolnirPull_cobwebsDoNotHoldAnybody` | Cobwebs and powder snow in the way do not hold anybody: they are smashed like other blocks. | MJ-30 MJ-32 |
 | ✔ | `mjolnirPull_catchesTheFlyingHammerOverASlowLine` | A hammer that still flies is caught in the air as well, however slow the connection is, and with it in the hand one lands unhurt. | MJ-28 MJ-6 MJ-32 |
+| ✔ | `mjolnirPull_secondPullOverASlowLine` | The second throw in the air and the pull after it only take longer by what the connection needs, however slow it is. | MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_followsAHammerOutOfSight` | A hammer that flies away so far that the player's own game does not show it any more pulls them just as well. | MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_findsAHammerThatLiesOutOfSight` | The same is true for a hammer that lies there, out of sight, and the ground around it stays whole. | MJ-28 MJ-30 MJ-32 |
 | ✔ | `mjolnirPull_letsGoOfWhoeverItCannotBring` | Whatever holds a player up, nobody hangs in the pull: after two seconds it is over for everybody who sees them, and the hammer comes to them instead. | MJ-32 |
 | ✔ | `mjolnirPull_othersHearWhenItEnds` | If something else ends the pull, everybody who sees the player hears of that at once. | MJ-32 |
 | ✔ | `mjolnirPull_isNotOverBeforeThePlayerSeesIt` | Over a slow line the flight is not over before the player has seen it end: the hammer in the hand still protects them when they land, and only then it has to rest. | MJ-6 MJ-28 MJ-32 |

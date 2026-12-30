@@ -23,7 +23,7 @@ public class DRMessages {
      * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield, 2.3: the strike of the Motosignir,
      * 2.4: dodges with Heimdall's Gauntlet, 2.5: no spears any more that go right through somebody, 2.6: a broken guard,
      * 2.7: the thrown Leviathan Axe says whom it has frozen, and without two packets that nobody sent,
-     * 2.8: the player's own game tells of every step of a flight with Mjölnir). */
+     * 2.8: the player's own game tells of every step of a flight with Mjölnir, and hears how the hammer flies on). */
     private static final String PROTOCOL_VERSION = "2.8";
     private static SimpleChannel INSTANCE;
 
