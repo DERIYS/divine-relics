@@ -54,15 +54,15 @@ public final class CycloneOfChaos extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        if (x < BEGINS || x > ENDS) {
+    public void tick(int time) {
+        if (time < BEGINS || time > ENDS) {
             return;
         }
         Vec3 feet = this.feet();
-        double before = angle(x - 2.4D);
-        double now = angle(x - 1.2D);
+        double before = angle(time - 2.4D);
+        double now = angle(time - 1.2D);
         for (LivingEntity target : this.wielder.around(feet, FAR + 0.95D, 2.2D)) {
-            if (x < this.lastHit.getOrDefault(target.getId(), 0) || this.hits.getOrDefault(target.getId(), 0) >= RunicSettings.CYCLONE_MOST.get()) {
+            if (time < this.lastHit.getOrDefault(target.getId(), 0) || this.hits.getOrDefault(target.getId(), 0) >= RunicSettings.CYCLONE_MOST.get()) {
                 continue;
             }
             Vec3 away = Wielder.away(feet, target, this.ahead());
@@ -74,7 +74,7 @@ public final class CycloneOfChaos extends Strike {
                     Vec3 along = Wielder.left(away).scale(side);
                     if (this.wielder.hit(target, RunicSettings.CYCLONE_TURN.get(), Wielder.Element.FIRE, away.scale(0.4D).add(along.scale(0.16D)).add(0.0D, 0.18D, 0.0D))) {
                         this.hits.merge(target.getId(), 1, Integer::sum);
-                        this.lastHit.put(target.getId(), x + BETWEEN_TWO);
+                        this.lastHit.put(target.getId(), time + BETWEEN_TWO);
                         target.setSecondsOnFire(2);
                         this.wielder.tell(RunicEvent.Kind.CYCLONE_HITS, target, along, 0);
                     }
@@ -82,7 +82,7 @@ public final class CycloneOfChaos extends Strike {
                 }
             }
         }
-        if (x == LAST_TURN) {
+        if (time == LAST_TURN) {
             Wave.start(this.wielder, feet, this.ahead(), FIRE, (target, away) -> {
                 if (this.wielder.hit(target, RunicSettings.CYCLONE_LAST.get(), Wielder.Element.FIRE, away.scale(0.5D).add(0.0D, 0.26D, 0.0D))) {
                     target.setSecondsOnFire(3);

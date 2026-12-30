@@ -98,8 +98,8 @@ public final class RiftOfThrudheim extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        if (x == RIPS) {
+    public void tick(int time) {
+        if (time == RIPS) {
             Front front = new Front(place(this.player, this.act.yaw()), this.ahead());
             Set<Integer> struck = new HashSet<>();
             this.wielder.tell(RunicEvent.Kind.RIFT_RUNS, front.place(), front.way(), 0);

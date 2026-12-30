@@ -4,7 +4,7 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.init.DREntityTypes;
-import com.deriys.divinerelics.items.Motosignir;
+import com.deriys.divinerelics.util.AreaDamage;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -62,7 +62,7 @@ public final class LightningStrike {
         boolean calibratedThorAttack = owner instanceof ThorEntity && thorAttack != null;
         List<LivingEntity> entitiesInArea =
                 calibratedThorAttack ? level.getEntitiesOfClass(LivingEntity.class, hammer.getBoundingBox().inflate(strikeRadius))
-                        : Motosignir.getEntitiesInArea(level, hammer.getX(), hammer.getY(), hammer.getZ(), strikeRadius);
+                        : AreaDamage.getEntitiesInArea(level, hammer.getX(), hammer.getY(), hammer.getZ(), strikeRadius);
 
         int targetsInArea = 0;
         List<LivingEntity> struckNow = new ArrayList<>();
@@ -78,7 +78,7 @@ public final class LightningStrike {
             }
         }
 
-        Motosignir.hurtAndKnockbackEntities(struckNow, owner, hammer, damageSource, damage, force, strikeRadius, thorAttack);
+        AreaDamage.hurtAndKnockbackEntities(struckNow, owner, hammer, damageSource, damage, force, strikeRadius, thorAttack);
         for (LivingEntity entity : struckNow) {
             bolt(level, entity.getOnPos(), owner, calibratedThorAttack, groundLightning);
         }
@@ -115,16 +115,13 @@ public final class LightningStrike {
         return new BlockPos(blockPos.getX() + (RAND.nextFloat() * 2 - 1) * radius, blockPos.getY(), blockPos.getZ() + (RAND.nextFloat() * 2 - 1) * radius);
     }
 
-    public static BlockPos placeAround(BlockPos blockPos, int x, int z, int origin) {
-        return new BlockPos(blockPos.getX() + genRandSign(origin, x), blockPos.getY(), blockPos.getZ() + genRandSign(origin, z));
+    /** Somewhere at the same height that is so far away along x and also along z. */
+    public static BlockPos placeAround(BlockPos blockPos, int nearest, int farthest) {
+        return new BlockPos(blockPos.getX() + farAway(nearest, farthest), blockPos.getY(), blockPos.getZ() + farAway(nearest, farthest));
     }
 
-    private static int genRandSign(int origin, int bound) {
-        if (RAND.nextBoolean()) {
-            return RAND.nextInt(origin, bound);
-        } else {
-            return -RAND.nextInt(origin, bound);
-        }
+    private static int farAway(int nearest, int farthest) {
+        return RAND.nextBoolean() ? RAND.nextInt(nearest, farthest) : -RAND.nextInt(nearest, farthest);
     }
 
     /**

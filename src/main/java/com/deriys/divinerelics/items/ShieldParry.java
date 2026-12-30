@@ -3,6 +3,7 @@ package com.deriys.divinerelics.items;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.util.AreaDamage;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
@@ -15,7 +16,6 @@ import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
 
-import java.util.List;
 import javax.annotation.Nullable;
 
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
@@ -71,7 +71,7 @@ public final class ShieldParry {
         try {
             boolean holds = boss != null && boss.goesOnAfterParry(); // hurt, but neither pushed nor stunned: its next blow is on the way already
             Vec3 moved = attacker.getDeltaMovement();
-            Motosignir.hurtAndKnockbackEntities(List.of(attacker), player, holds ? NO_EFFECTS : Motosignir.STUN_EFFECTS, damage, holds ? 0.0D : Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
+            AreaDamage.hurtAndKnockback(attacker, player, player.position(), player.getMainHandItem(), holds ? NO_EFFECTS : Motosignir.STUN_EFFECTS, damage, holds ? 0.0D : Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
             if (holds) {
                 attacker.setDeltaMovement(moved); // Minecraft itself pushes whoever is hurt
             } else if (boss != null) {

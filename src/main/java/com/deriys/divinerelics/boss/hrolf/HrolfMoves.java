@@ -68,13 +68,14 @@ public final class HrolfMoves {
     static final double ONLY_LATE = 0.0D;
     /** He gives way, and whoever runs after him is just where the sword needs them. */
     static final BossStreak AWAY_AND_BACK = BossStreak.of(LEAP_BACK, SWORD_LEAP);
-    /**
-     * The punch throws somebody just out of his reach, and the maul comes round where they get up. Whoever has got up with the shield raised after the falling blow learns what the yellow ring
-     * means. Whoever has waited too long in the pool cannot run from the clap any more. The fire holds a shield up, and the maces go through it. The circles of the storm make one run in one
-     * direction, and he falls out of the smoke there.
-     */
-    static final List<BossStreak> STREAKS = List.of(BossStreak.of(LEAP_FIST, MAUL_SPIN), BossStreak.of(SMOKE_FALL, LEAP_FIST), AWAY_AND_BACK, BossStreak.of(POISON_SLAM, MACE_CLAP),
-            BossStreak.of(FIRE_ORBS, SMOKE_FROM_AFAR), BossStreak.of(STORM, SMOKE_FROM_AFAR).below(ONLY_LATE), BossStreak.of(LEAP_FIST, SMOKE_FROM_AFAR, MAUL_SPIN).below(ONLY_LATE));
+    static final List<BossStreak> STREAKS = List.of(
+            BossStreak.of(LEAP_FIST, MAUL_SPIN), // the punch throws somebody just out of his reach, and the maul comes round where they get up
+            BossStreak.of(SMOKE_FALL, LEAP_FIST), // whoever has got up with the shield raised learns what the yellow ring means
+            AWAY_AND_BACK,
+            BossStreak.of(POISON_SLAM, MACE_CLAP), // whoever has waited too long in the pool cannot run from the clap any more
+            BossStreak.of(FIRE_ORBS, SMOKE_FROM_AFAR), // the fire holds a shield up, and the maces go through it
+            BossStreak.of(STORM, SMOKE_FROM_AFAR).below(ONLY_LATE), // the circles make one run in one direction, and he falls out of the smoke there
+            BossStreak.of(LEAP_FIST, SMOKE_FROM_AFAR, MAUL_SPIN).below(ONLY_LATE));
 
     private HrolfMoves() {
     }

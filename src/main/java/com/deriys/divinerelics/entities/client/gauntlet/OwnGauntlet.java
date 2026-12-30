@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.gauntlet;
 
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
@@ -10,7 +11,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -84,13 +84,7 @@ record OwnGauntlet(Vec3 fist, Turn turn, boolean left, boolean slim) {
                 draw(this.left ? model.leftSleeve : model.rightSleeve, poseStack, buffers, RenderType.entityTranslucent(player.getSkinTextureLocation()), light);
             }
         }
-        double side = this.left ? -1.0D : 1.0D;
-        poseStack.translate(this.slim ? side * 0.5D / 16.0D : 0.0D, 0.0D, 0.0D); // and now where everybody else sees it on the arm, too
-        poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
-        poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-        poseStack.translate(side / 16.0D, 0.125D, -0.625D);
-        Minecraft.getInstance().getItemRenderer().renderStatic(player, gauntlet, this.left ? TransformType.THIRD_PERSON_LEFT_HAND : TransformType.THIRD_PERSON_RIGHT_HAND, this.left, poseStack, buffers, player.level, light,
-                OverlayTexture.NO_OVERLAY, player.getId());
+        OwnArm.drawHeld(poseStack, buffers, player, gauntlet, !this.left, light);
         poseStack.popPose();
     }
 

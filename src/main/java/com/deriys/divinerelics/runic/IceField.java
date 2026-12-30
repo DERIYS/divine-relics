@@ -94,7 +94,7 @@ public final class IceField {
     }
 
     private static boolean isOpen(Level level, Vec3 middle, Vec3 place) {
-        return level.clip(new ClipContext(middle.add(0.0D, 0.8D, 0.0D), place.add(0.0D, 0.8D, 0.0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null)).getType() == HitResult.Type.MISS;
+        return level.clip(new ClipContext(middle.add(0.0D, Wielder.LOOKS_FROM, 0.0D), place.add(0.0D, Wielder.LOOKS_FROM, 0.0D), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null)).getType() == HitResult.Type.MISS;
     }
 
     private static double both(RandomSource random) {

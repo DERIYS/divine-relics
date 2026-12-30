@@ -25,8 +25,8 @@ public class HrolfRenderer extends MiniBossRenderer<Hrolf> {
     private static final float SCALE = (float) Hrolf.SCALE;
     private static final ResourceLocation LATE = picture("hrolf_late");
     /** The ticks of his death at which the first pixels go and the last ones are gone. */
-    private static final int DISSOLVES_FROM = 85;
-    private static final int DISSOLVES_UNTIL = 130;
+    static final int DISSOLVES_FROM = 85;
+    static final int DISSOLVES_UNTIL = 130;
     /** From these parts of that time on nothing of his chest is left that a spear could stick in, and nothing that could throw a shadow. */
     private static final double CHEST_GONE = 0.6D;
     private static final double BODY_GONE = 0.9D;
@@ -59,8 +59,8 @@ public class HrolfRenderer extends MiniBossRenderer<Hrolf> {
         show(model, HrolfLooks.ONLY_EARLY, !isLate); // all of his kind share the bones, so it is said each time
         show(model, HrolfLooks.ONLY_LATE, isLate);
         super.render(hrolf, yaw, partialTick, poseStack, buffers, packedLight);
-        if (hrolf.getShow() instanceof HrolfShow show && show.takesImage(partialTick)) {
-            show.imageTaken(this.takeImage(hrolf, model, partialTick), hrolf.getPosition(partialTick));
+        if (hrolf.getShow() instanceof HrolfShow show && show.images.takeNext(partialTick)) {
+            show.images.show(this.takeImage(hrolf, model, partialTick), hrolf.getPosition(partialTick));
         }
     }
 

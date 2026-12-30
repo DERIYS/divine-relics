@@ -131,6 +131,6 @@ public final class ShieldReactions {
     public static void disableBlocking(Player player, Item shield, Vec3 weapon) {
         player.getCooldowns().addCooldown(shield, SHIELD_DISABLE_TICKS);
         breakGuard(player, weapon);
-        player.level.broadcastEntityEvent(player, (byte) 30);
+        player.level.broadcastEntityEvent(player, (byte) 30); // the sound of a broken shield
     }
 }

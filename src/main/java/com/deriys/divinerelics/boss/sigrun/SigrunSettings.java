@@ -62,7 +62,7 @@ public final class SigrunSettings {
         GUARD_DAMAGE = BossStats.number(builder, "Sigrun Shield Of Wings Damage", "Damage when her closed wings burst open.", 18.0D);
         GUARD_AFTER = builder.comment("After so many blows in a row she closes her wings before her").defineInRange("Sigrun Shield Of Wings After Blows", 3, 1, 100);
         FURY_DAMAGE = BossStats.number(builder, "Sigrun Fury Damage", "Damage of the burst with which her second phase begins. No shield stops it.", 32.0D);
-        FURY_BELOW = builder.comment("When only this part of her health is left, her second phase begins.").defineInRange("Sigrun Fury Below", 0.5D, 0.0D, 1.0D);
+        FURY_BELOW = BossStats.part(builder, "Sigrun Fury Below", "When only this part of her health is left, her second phase begins.", 0.5D);
         FURY_PAUSE = builder.comment("How long her pauses between two attacks are from then on, compared with before.").defineInRange("Sigrun Fury Pause", 0.5D, 0.0D, 10.0D);
     }
 }

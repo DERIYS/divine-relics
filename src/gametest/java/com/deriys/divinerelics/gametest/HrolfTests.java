@@ -23,7 +23,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -39,6 +38,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+
+import static com.deriys.divinerelics.gametest.GreatBossTests.middles;
+import static com.deriys.divinerelics.gametest.support.TestPlayer.lost;
 
 /** King Hrolf's attacks, his smoke and his wrath. His grave is in {@link HrolfGraveTests}, and what he shares with Sigrun in {@link GreatBossTests}. */
 @GameTestHolder("divinerelics")
@@ -69,19 +71,11 @@ public class HrolfTests {
         return husk;
     }
 
-    private static double lost(LivingEntity victim) {
-        return victim.getMaxHealth() - victim.getHealth();
-    }
-
     private static TestPlayer strong(Arena arena, String name, double x, double z) {
         TestPlayer player = arena.player(name, x, 0, z);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0D);
         player.setHealth(1000.0F);
         return player;
-    }
-
-    private static double middles(LivingEntity a, LivingEntity b) {
-        return a.position().subtract(b.position()).horizontalDistance();
     }
 
     // ---------------------------------------------------------------- smoke

@@ -53,8 +53,6 @@ public final class Motion {
 
     /** One side of the movement. */
     private static final class Side {
-        /** 1 for the left one, which is at +x. */
-        private final double sign;
         private final Attack.Side keys;
         private final float[] armYaw;
         private final float[] armPitch;
@@ -71,8 +69,7 @@ public final class Motion {
         @Nullable
         private Own own;
 
-        private Side(Attack.Side keys, boolean isRight, int entries) {
-            this.sign = isRight ? -1.0D : 1.0D;
+        private Side(Attack.Side keys, int entries) {
             this.keys = keys;
             this.armYaw = Curves.flow(keys.arm, entries, 1, 0.62D, 2);
             this.armPitch = Curves.flow(keys.arm, entries, 2, 0.62D, 2);
@@ -131,8 +128,8 @@ public final class Motion {
             feet.follow(0.0D, this.ahead[i], 0.0D, this.stance[i], STEP);
             this.drop[i] = (float) this.dropAt(i * STEP, feet.sink());
         }
-        this.right = new Side(attack.right, true, n);
-        this.left = new Side(attack.left, false, n);
+        this.right = new Side(attack.right, n);
+        this.left = new Side(attack.left, n);
         this.turnEdges(this.right);
         this.turnEdges(this.left);
     }
@@ -222,7 +219,7 @@ public final class Motion {
             int before = Math.max(0, i - 1);
             int after = Math.min(n - 1, i + 1);
             if (reference == null) {
-                reference = Math.abs(blade.y) < 0.9D ? UP : new Vec3(1.0D, 0.0D, 0.0D);
+                reference = Turn.notAlong(blade);
             }
             reference = across(reference, blade).normalize();
             zero[i] = reference;
@@ -541,7 +538,7 @@ public final class Motion {
                 int entry = (int) place;
                 Vec3 facing = side.edge[entry].lerp(side.edge[entry + 1], place - entry);
                 Vec3 between = across(old == null ? facing : old.edge.lerp(facing, share), this.blade);
-                this.edge = between.lengthSqr() < 1.0E-6D ? across(Math.abs(this.blade.y) < 0.9D ? UP : new Vec3(1.0D, 0.0D, 0.0D), this.blade).normalize() : between.normalize();
+                this.edge = between.lengthSqr() < 1.0E-6D ? across(Turn.notAlong(this.blade), this.blade).normalize() : between.normalize();
                 this.speed = Curves.at(side.speed, tick);
                 this.cutting = Curves.at(side.cutting, tick);
             }

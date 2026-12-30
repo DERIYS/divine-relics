@@ -91,7 +91,6 @@ public final class FireColors {
      * @param waveHeight how strong it still is
      */
     record Glow(double heat, double seconds, double flow, double wave, double waveHeight) {
-        static final Glow RESTING = new Glow(0.0D, 0.0D, 0.0D, -9.0D, 0.0D);
     }
 
     // ---------------------------------------------------------------- noise

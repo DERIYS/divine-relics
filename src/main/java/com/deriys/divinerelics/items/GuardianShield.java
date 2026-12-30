@@ -31,8 +31,8 @@ public class GuardianShield extends ShieldItem {
     /** Whoever looks down more steeply than this (almost 60 degrees) falls onto the raised shield. */
     private static final double STEEPEST_LOOK_THAT_HURTS = -0.85D;
 
-    public GuardianShield(Properties p_41383_) {
-        super(p_41383_);
+    public GuardianShield(Properties properties) {
+        super(properties);
         DispenserBlock.registerBehavior(this, ArmorItem.DISPENSE_ITEM_BEHAVIOR);
     }
 
@@ -53,24 +53,24 @@ public class GuardianShield extends ShieldItem {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack p_43105_) {
+    public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.BLOCK;
     }
 
     @Override
-    public int getUseDuration(ItemStack p_43107_) {
+    public int getUseDuration(ItemStack stack) {
         return 72000;
     }
 
-    public InteractionResultHolder<ItemStack> use(Level p_43099_, Player player, InteractionHand p_43101_) {
-        ItemStack itemstack = player.getItemInHand(p_43101_);
-        player.startUsingItem(p_43101_);
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack itemstack = player.getItemInHand(hand);
+        player.startUsingItem(hand);
         return InteractionResultHolder.consume(itemstack);
     }
 
     @Override
-    public boolean isValidRepairItem(ItemStack p_43091_, ItemStack p_43092_) {
-        return p_43092_.is(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
+    public boolean isValidRepairItem(ItemStack shield, ItemStack repairedWith) {
+        return repairedWith.is(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
     }
 
     /** Whether the player raised the Guardian Shield recently enough that an attack hitting it now is parried. */

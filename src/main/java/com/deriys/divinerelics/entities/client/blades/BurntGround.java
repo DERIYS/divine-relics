@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.blades;
 
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.util.Mth;
@@ -74,7 +75,7 @@ final class BurntGround {
         this.patches = GroundPatches.around(level, this.middle, this.size.tile.width() / 32.0D, this.size.radius * 1.25D);
     }
 
-    void render(BladesFire.View view, VertexConsumer buffer) {
+    void render(CameraView view, VertexConsumer buffer) {
         double age = view.now - this.born;
         if (age <= 0.0D || age >= this.life) {
             return;
@@ -92,7 +93,7 @@ final class BurntGround {
         }
     }
 
-    private void quad(BladesFire.View view, VertexConsumer buffer, GroundPatches.Patch patch, float shift, double lift, int color, float alpha, int light) {
+    private void quad(CameraView view, VertexConsumer buffer, GroundPatches.Patch patch, float shift, double lift, int color, float alpha, int light) {
         double y = patch.height() + lift;
         for (int corner = 0; corner < 4; corner++) {
             double x = corner < 2 ? patch.fromX() : patch.toX();

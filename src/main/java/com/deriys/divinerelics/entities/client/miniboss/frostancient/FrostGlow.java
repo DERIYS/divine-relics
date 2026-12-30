@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.miniboss.frostancient;
 
 import com.deriys.divinerelics.blades.Curves;
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,7 @@ import java.util.Map;
 /** How brightly his core shines: it swells before he strikes and nearly goes out when he is spent. */
 @OnlyIn(Dist.CLIENT)
 final class FrostGlow {
-    /** For every move: pairs of seconds and brightness, straight lines between them. 0 is out, 1 is normal, more is a flash. */
+    /** For every move: pairs of seconds and brightness, straight lines between them. 0 is out, 1 is as bright as it gets. More than that is a flash: it comes at once, without any passage from what was before. */
     private static final Map<String, double[][]> MOVES = Map.of(
             "intro", new double[][]{{0.0D, 0.1D}, {0.03D, 1.1D}, {0.3D, 0.45D}, {0.8D, 0.0D}, {1.6D, 0.0D}, {1.75D, 0.35D}, {2.0D, 0.5D}, {2.8D, 0.45D}, {2.9D, 1.5D}, {3.1D, 1.3D}, {3.55D, 1.15D}, {4.3D, 0.8D}, {5.1D, 0.88D}},
             "core_burst", new double[][]{{0.0D, 0.88D}, {0.12D, 0.5D}, {0.41D, 1.0D}, {0.74D, 1.0D}, {0.81D, 1.5D}, {0.95D, 0.9D}, {1.12D, 0.12D}, {1.45D, 0.15D}, {1.8D, 0.4D}},
@@ -42,15 +43,6 @@ final class FrostGlow {
         this.ancient = ancient;
     }
 
-    static double at(double[][] keys, double seconds) {
-        for (int i = 1; i < keys.length; i++) {
-            if (seconds < keys[i][0]) {
-                return Mth.lerp(Math.max(0.0D, (seconds - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])), keys[i - 1][1], keys[i][1]);
-            }
-        }
-        return keys[keys.length - 1][1];
-    }
-
     /** Now, in the middle of a tick. */
     double now() {
         float partialTick = Minecraft.getInstance().getFrameTime();
@@ -66,7 +58,7 @@ final class FrostGlow {
         if (!moves) {
             this.shown = Mth.lerp(Curves.smooth((clock - this.since) / RECOVERS), this.before, REST + SWELLS * Math.sin(clock / BREATH * Mth.TWO_PI));
         } else {
-            double own = at(MOVES.get(move.getName()), Math.max(0.0D, this.ancient.getMoveTick(partialTick)) / 20.0D);
+            double own = BossGlow.at(MOVES.get(move.getName()), Math.max(0.0D, this.ancient.getMoveTick(partialTick)) / 20.0D);
             boolean flashes = own > 1.0D || BossMove.INTRO.equals(move.getName());
             this.shown = flashes ? own : Mth.lerp(Mth.clamp((clock - this.since) / JOINS, 0.0D, 1.0D), this.before, own);
         }

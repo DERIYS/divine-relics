@@ -29,18 +29,18 @@ public final class BreathOfThamur extends Strike {
     private final Map<Integer, Integer> cold = new HashMap<>();
 
     @Override
-    public void tick(int x) {
-        if (x == BEGINS) {
+    public void tick(int time) {
+        if (time == BEGINS) {
             ICE.lay(this.wielder, this.feet(), this.ahead());
         }
-        if (x >= BEGINS && x < LETS_GO) {
+        if (time >= BEGINS && time < LETS_GO) {
             for (LivingEntity target : this.wielder.around(this.feet(), REACH, 5.0D)) {
                 Vec3 away = Wielder.away(this.feet(), target, this.ahead());
                 Vec3 around = new Vec3(-away.z, 0.0D, away.x);
                 if (!Frozen.isFrozen(target) && !isHeavy(target)) {
                     Wielder.push(target, around.scale(SWIRL));
                 }
-                if ((x - BEGINS) % PULSE == PULSE / 2 && this.wielder.hit(target, RunicSettings.BREATH_STORM.get(), Wielder.Element.FROST, Vec3.ZERO)) {
+                if ((time - BEGINS) % PULSE == PULSE / 2 && this.wielder.hit(target, RunicSettings.BREATH_STORM.get(), Wielder.Element.FROST, Vec3.ZERO)) {
                     Frozen.slow(target, 40);
                     if (this.cold.merge(target.getId(), 1, Integer::sum) == COLD_ENOUGH) {
                         this.wielder.freeze(target, FREEZES);
@@ -48,7 +48,7 @@ public final class BreathOfThamur extends Strike {
                     this.wielder.tell(RunicEvent.Kind.STORM_HITS, target, around, 0);
                 }
             }
-        } else if (x == LETS_GO) {
+        } else if (time == LETS_GO) {
             Wave.start(this.wielder, this.feet(), this.ahead(), GUST, (target, away) -> {
                 if (this.wielder.hit(target, RunicSettings.BREATH_GUST.get(), Wielder.Element.FROST, away.scale(0.6D).add(0.0D, 0.32D, 0.0D))) {
                     Frozen.slow(target, 60);

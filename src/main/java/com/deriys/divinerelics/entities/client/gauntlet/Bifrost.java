@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.gauntlet;
 
 import com.deriys.divinerelics.blades.Curves;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import net.minecraft.util.Mth;
 
 /** The light of the Bifrost: blue and violet, with cyan and rose only at its edges, like light in glass. */
@@ -32,14 +33,9 @@ public final class Bifrost {
         return color;
     }
 
-    /** Between 0 and 1, always the same for the same seed and number. */
-    static double some(double seed, double number) {
-        return Mth.frac(Math.sin(seed * 127.1D + number * 311.7D + 0.5D) * 43758.5453D);
-    }
-
     /** Between 0 and 1, without a beat that one would notice: about one hill or dip per unit of time. */
     static double drifting(double time) {
         double step = Math.floor(time);
-        return Mth.lerp(Curves.smooth(time - step), some(step, 3.0D), some(step + 1.0D, 3.0D));
+        return Mth.lerp(Curves.smooth(time - step), Shapes.chance(step, 3.0D), Shapes.chance(step + 1.0D, 3.0D));
     }
 }

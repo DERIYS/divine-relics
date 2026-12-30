@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.bit;
-import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.dust;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.flash;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.glint;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.hit;
@@ -35,6 +34,7 @@ import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.wall
 import static com.deriys.divinerelics.entities.client.runic.Shapes.UP;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.around;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
+import static com.deriys.divinerelics.entities.client.runic.Shapes.dust;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
 /** What one sees of King Hrolf Kraki besides the body: when which of his effects happens, as in the demo that the user has approved. All moments are seconds of his movements. */
@@ -47,8 +47,11 @@ class HrolfShow extends HrolfStage {
     private static final List<Part> DISSOLVES = List.of(new Part(0.0D, 0.30D, "right_antler", "left_antler", "right_toe", "left_toe"), new Part(0.12D, 0.5D, "right_hem", "left_hem", "right_fist", "right_knee", "left_knee"),
             new Part(0.25D, 0.62D, "right_scales", "left_scales", "left_fist", "top"), new Part(0.45D, 0.85D, "middle", "spine", "shoulder"), new Part(0.6D, 0.97D, "chest", "heart"), new Part(0.3D, 0.6D, "hilt"),
             new Part(0.55D, 0.9D, "blade"));
-    private static final double DISSOLVES_FROM = 4.25D;
-    private static final double DISSOLVES_UNTIL = 6.50D;
+    private static final double DISSOLVES_FROM = HrolfRenderer.DISSOLVES_FROM / 20.0D;
+    private static final double DISSOLVES_UNTIL = HrolfRenderer.DISSOLVES_UNTIL / 20.0D;
+    /** When he throws one ball of fire and then the other. */
+    private static final double THROWS = 1.32D;
+    private static final double THROWS_AGAIN = 1.74D;
 
     /** Parts of him that dissolve at the same time. */
     private record Part(double from, double to, String... places) {
@@ -106,7 +109,7 @@ class HrolfShow extends HrolfStage {
             KingPool.warns(place, mark.radius(), mark.blow() - mark.locked(), KingPool.BLOOD, 0.22D, false, this.asLongAsItLasts());
             KingShapes.seal(this.boss::getMark, 2.6D, mark.blow() - mark.locked(), 26.0D, 0.8D, this.asLongAsItLasts());
         }
-        if (this.at(1.46D)) {
+        if (this.isNow(1.46D)) {
             dust(this.ground(), 1.3D);
         }
         this.conjured(1.44D, "right_mace", "left_mace");
@@ -116,10 +119,10 @@ class HrolfShow extends HrolfStage {
                 glint(this.at("spine"), 1, 0.8D, 0.02D);
             }
         }
-        if (this.at(1.56D)) {
-            this.images(4, 0.34D, 7.0D, 0.75D);
+        if (this.isNow(1.56D)) {
+            this.images.leave(4, 0.34D, 7.0D, 0.75D);
         }
-        if (this.at(1.875D)) {
+        if (this.isNow(1.875D)) {
             this.sweep("right_mace", 0.125D, 5.2D, 0.055D, true);
             this.sweep("left_mace", 0.125D, 5.2D, 0.055D, true);
         }
@@ -140,23 +143,23 @@ class HrolfShow extends HrolfStage {
     private void leapFist() {
         this.gone(0.08D, "blade", "hilt");
         this.kindles(0.36D, 1.17D, KingLight.KING, 0.35D, 0.95D, "right_fist");
-        if (this.at(0.45D)) {
+        if (this.isNow(0.45D)) {
             this.rays("right_fist", 0.63D, 2.3D, 10, KingLight.KING);
         }
         if (this.during(0.55D, 1.05D) && some() < 0.6D) {
             glint(this.ground().add(1.6D * both(), 0.1D, 1.6D * both()), 1, 0.1D, 0.10D);
         }
-        if (this.at(1.07D)) {
+        if (this.isNow(1.07D)) {
             Vec3 ground = this.ground();
             dust(ground, 1.5D);
             wall(ground, 0.3D, 1.9D, 0.5D, 8.0D);
             GroundCracks.open(ground, 1.2D, 6, GroundCracks.NO_GLOW);
-            this.images(5, 0.23D, 8.0D, 0.75D);
+            this.images.leave(5, 0.23D, 8.0D, 0.75D);
         }
-        if (this.at(1.10D)) {
+        if (this.isNow(1.10D)) {
             this.sweep("fist", 0.30D, 5.0D, 0.09D, true);
         }
-        if (this.at(1.32D)) {
+        if (this.isNow(1.32D)) {
             Vec3 fist = this.at("right_fist");
             Vec3 ahead = this.ahead();
             hit(fist, 1.3D, KingLight.KING);
@@ -167,39 +170,29 @@ class HrolfShow extends HrolfStage {
             this.burns(this.below(fist), 1.2D, 8);
             RunicEffects.shake(fist, 0.6D);
         }
-        if (this.at(1.36D)) {
+        if (this.isNow(1.36D)) {
             dust(this.under("left_toe"), 1.1D);
         }
         this.conjured(2.24D, "blade");
     }
 
     private void swordLeap() {
-        if (this.at(0.40D)) { // light runs up along the blade
-            Supplier<Boolean> alive = this.asLongAsItLasts();
-            KingShapes.light(20.0D, 0.0D, (brush, age, part) -> {
-                if (alive.get()) {
-                    Vec3 hilt = this.at("hilt");
-                    Vec3 tip = this.at("tip");
-                    double runs = Curves.smooth(part * 1.25D);
-                    brush.line(new Vec3[]{hilt, hilt.lerp(tip, 0.5D * runs), hilt.lerp(tip, runs)}, 0.05D + 0.03D * part, at -> (0.4D + 0.6D * part) * (part > 0.92D ? (1.0D - part) / 0.08D : 1.0D), KingLight.KING, 0.8D);
-                    brush.haze(hilt.lerp(tip, runs), 0.30D + 0.15D * part, 0.8D * (1.0D - part * 0.4D), KingLight.KING);
-                    brush.field(this.below(hilt), 2.4D, 0.4D * part, KingLight.KING);
-                }
-            });
+        if (this.isNow(0.40D)) {
+            this.lightRunsUpTheBlade();
         }
         if (this.during(0.45D, 0.92D) && some() < 0.5D + 0.4D * this.part(0.45D, 0.92D)) {
             glint(this.at("hilt").lerp(this.at("tip"), some() * this.part(0.45D, 0.92D)), 1, 0.10D, 0.05D);
         }
-        if (this.at(0.93D)) {
+        if (this.isNow(0.93D)) {
             Vec3 ground = this.ground();
             dust(ground, 1.4D);
             wall(ground, 0.3D, 1.8D, 0.45D, 8.0D);
-            this.images(5, 0.38D, 8.0D, 0.75D);
+            this.images.leave(5, 0.38D, 8.0D, 0.75D);
         }
-        if (this.at(1.25D)) {
+        if (this.isNow(1.25D)) {
             this.sweep("sword", 0.55D, 5.5D, 0.055D, false);
         }
-        if (this.at(1.41D)) {
+        if (this.isNow(1.41D)) {
             Vec3 blade = this.between("blade", "tip");
             Vec3 ahead = this.ahead();
             hit(blade, 1.1D, KingLight.KING);
@@ -214,11 +207,11 @@ class HrolfShow extends HrolfStage {
                 bit(this.under("tip").add(0.0D, 0.04D, 0.0D), new Vec3(0.12D * both(), 0.12D + 0.14D * some(), 0.12D * both()), 9.0D, 0.88D, 0.012D, 1.4D, 0.026D, i == 0 ? KingLight.KING : KingLight.FIRE);
             }
         }
-        if (this.at(2.10D)) {
+        if (this.isNow(2.10D)) {
             dust(this.under("right_toe"), 0.9D);
             this.sweep("sword", 0.62D, 6.5D, 0.055D, false);
         }
-        if (this.at(2.28D)) {
+        if (this.isNow(2.28D)) {
             Vec3 blade = this.at("blade").lerp(this.at("tip"), 0.4D);
             Vec3 ahead = this.ahead();
             hit(blade, 1.2D, KingLight.KING);
@@ -230,15 +223,30 @@ class HrolfShow extends HrolfStage {
         }
     }
 
+    /** Light runs from the hilt of his sword to its tip. */
+    private void lightRunsUpTheBlade() {
+        Supplier<Boolean> alive = this.asLongAsItLasts();
+        KingShapes.light(20.0D, 0.0D, (brush, age, part) -> {
+            if (alive.get()) {
+                Vec3 hilt = this.at("hilt");
+                Vec3 tip = this.at("tip");
+                double runs = Curves.smooth(part * 1.25D);
+                brush.line(new Vec3[]{hilt, hilt.lerp(tip, 0.5D * runs), hilt.lerp(tip, runs)}, 0.05D + 0.03D * part, at -> (0.4D + 0.6D * part) * (part > 0.92D ? (1.0D - part) / 0.08D : 1.0D), KingLight.KING, 0.8D);
+                brush.haze(hilt.lerp(tip, runs), 0.30D + 0.15D * part, 0.8D * (1.0D - part * 0.4D), KingLight.KING);
+                brush.field(this.below(hilt), 2.4D, 0.4D * part, KingLight.KING);
+            }
+        });
+    }
+
     private void leapBack() {
-        if (this.at(0.21D)) {
+        if (this.isNow(0.21D)) {
             Vec3 ground = this.ground();
             dust(ground, 1.3D);
             wall(ground, 0.3D, 2.0D, 0.5D, 8.0D);
             smoke(ground.add(0.0D, 0.4D, 0.0D), 8, Cloud.of(0.7D, 0.24D));
-            this.images(4, 0.42D, 8.0D, 0.6D);
+            this.images.leave(4, 0.42D, 8.0D, 0.6D);
         }
-        if (this.at(0.70D)) {
+        if (this.isNow(0.70D)) {
             Vec3 ground = this.ground();
             dust(ground, 1.4D);
             wall(ground, 0.3D, 2.2D, 0.35D, 8.0D, KingLight.KING, 0.7D, 0.0D);
@@ -254,16 +262,16 @@ class HrolfShow extends HrolfStage {
         this.gone(0.02D, "blade", "hilt");
         this.conjured(0.12D, "maul");
         this.kindles(0.5D, 1.05D, KingLight.KING, 0.3D, 0.6D, "maul");
-        if (this.at(1.0D)) {
+        if (this.isNow(1.0D)) {
             KingShapes.whirl(this::ground, ticks(1.85D), 2.7D, 2.4D, 0.55D, this.asLongAsItLasts());
         }
-        if (this.at(1.05D)) {
+        if (this.isNow(1.05D)) {
             this.sweep("maul", 1.92D, 7.0D, 0.065D, true);
         }
         if (this.isAnyOf(0.30D, 0.54D, 1.25D, 1.54D, 1.69D, 1.84D, 2.0D, 2.15D, 2.27D, 2.52D, 2.66D, 2.79D, 2.94D)) {
             dust(this.ground(), 0.45D);
         }
-        if (this.at(1.34D) || this.at(2.34D)) {
+        if (this.isNow(1.34D) || this.isNow(2.34D)) {
             Vec3 maul = this.at("maul");
             Vec3 ahead = this.ahead();
             Vec3 way = this.aside().scale(0.7D).add(ahead.scale(0.7D)); // it goes from his left to his right
@@ -274,23 +282,23 @@ class HrolfShow extends HrolfStage {
             RunicEffects.shake(maul, 0.5D);
         }
         this.kindles(2.75D, 3.31D, KingLight.KING, 0.4D, 1.1D, "maul");
-        if (this.at(3.14D)) {
+        if (this.isNow(3.14D)) {
             this.sweep("maul", 0.24D, 6.0D, 0.08D, true);
         }
-        if (this.at(3.17D)) {
+        if (this.isNow(3.17D)) {
             dust(this.under("left_toe"), 0.7D);
         }
-        if (this.at(3.36D)) {
+        if (this.isNow(3.36D)) {
             Vec3 maul = this.under("maul");
             KingShapes.thud(maul, 1.7D);
             wall(maul, 0.5D, 3.8D, 1.3D, 12.0D);
             cracks(maul, 2.4D);
             this.burns(maul, 1.6D, 9);
         }
-        if (this.at(3.49D)) {
+        if (this.isNow(3.49D)) {
             dust(this.under("right_toe"), 0.9D);
         }
-        if (this.at(3.57D)) { // it ploughs on and drags him along
+        if (this.isNow(3.57D)) { // it ploughs on and drags him along
             Vec3 maul = this.under("maul");
             dust(maul, 0.8D);
             wall(maul, 0.2D, 1.4D, 0.3D, 7.0D, KingLight.KING, 0.7D, 0.0D);
@@ -304,7 +312,7 @@ class HrolfShow extends HrolfStage {
         double radius = HrolfMoves.POOL_RADIUS;
         this.gone(0.02D, "blade", "hilt");
         this.conjured(0.14D, "maul");
-        if (this.at(0.22D)) {
+        if (this.isNow(0.22D)) {
             this.sweep("maul", 0.64D, 6.0D, 0.055D, true);
         }
         if (this.warnsOnce(PoisonPool.SPREADS / 20.0D, 3.0D)) {
@@ -326,10 +334,10 @@ class HrolfShow extends HrolfStage {
             soul(place, new Vec3(0.02D * both(), 0.075D, 0.02D * both()), 24.0D, 0.9D, 0.0D);
         }
         this.kindles(1.2D, 2.9D, KingLight.KING, 0.4D, 1.2D, "maul");
-        if (this.at(2.86D)) {
+        if (this.isNow(2.86D)) {
             this.sweep("maul", 0.16D, 6.0D, 0.08D, true);
         }
-        if (this.at(3.0D)) {
+        if (this.isNow(3.0D)) {
             Supplier<Boolean> stays = () -> !this.boss.isRemoved() && !this.boss.isDeadOrDying();
             PoisonShow.bursts(this.ground(), this.under("maul"), this.boss.getPoolStays(), stays);
             Recordings.playFor(BossSounds.of("hrolf", "pool_loop"), SoundSource.HOSTILE, this.ground(), this.boss.getPoolStays(), stays::get);
@@ -359,14 +367,14 @@ class HrolfShow extends HrolfStage {
         if (this.during(1.8D, 2.7D) && some() < 0.6D * this.part(1.8D, 2.7D)) {
             smoke(this.ground().add(0.0D, 0.2D, 0.0D), 1, Cloud.of(1.3D, 0.2D).rises(0.05D));
         }
-        if (this.at(2.75D)) {
+        if (this.isNow(2.75D)) {
             this.sweep("right_mace", 0.22D, 6.0D, 0.07D, true);
             this.sweep("left_mace", 0.22D, 6.0D, 0.07D, true);
         }
-        if (this.at(2.80D)) {
+        if (this.isNow(2.80D)) {
             dust(this.ground(), 1.0D);
         }
-        if (this.at(2.95D)) {
+        if (this.isNow(2.95D)) {
             Vec3 maces = this.between("right_mace", "left_mace");
             Vec3 ahead = this.ahead();
             Vec3 ground = this.below(maces);
@@ -432,7 +440,7 @@ class HrolfShow extends HrolfStage {
             }
             brush.line(brush.circle(place, mark.radius() * (1.0D - 0.92D * part), 40, 0.08D), 0.06D, 0.4D + 0.6D * part, KingLight.LIGHTNING);
             for (int i = 0; i < 5; i++) {
-                if (KingShapes.chance(Math.floor(brush.canvas().now()), i) < 0.35D + 0.5D * part) {
+                if (Shapes.chance(Math.floor(brush.canvas().now()), i) < 0.35D + 0.5D * part) {
                     Vec3 foot = brush.onGround(place.add(around(i / 5.0D * Mth.TWO_PI + age * 0.12D).scale(1.6D)), place.y, 0.05D);
                     brush.line(KingShapes.jagged(foot, foot.add(0.0D, 0.5D + 1.3D * part, 0.0D), Math.floor(brush.canvas().now()) + i, 0.10D), 0.022D, at -> 0.8D, KingLight.LIGHTNING, 0.3D);
                 }
@@ -448,7 +456,7 @@ class HrolfShow extends HrolfStage {
         KingShapes.shines(place, 4.6D, 1.0D, 10.0D, KingLight.LIGHTNING);
         GroundCracks.open(place, 1.5D, 6, KingLight.LIGHTNING.bright());
         KingShapes.burst(place.add(0.0D, 0.3D, 0.0D), 1.6D, 12, KingLight.LIGHTNING, new Vec3(0.0D, 0.8D, 0.0D), 9.0D);
-        KingShapes.rubble(place, 4, 0.22D, 0.30D, 0.13D);
+        Shapes.rubble(place, 4, 0.22D, 0.30D, 0.13D);
         dust(place, 1.0D);
         this.burns(place, 1.4D, 8);
         RunicEffects.shake(place, 1.0D);
@@ -457,48 +465,53 @@ class HrolfShow extends HrolfStage {
 
     private void fireOrbs() {
         this.gone(0.02D, "blade", "hilt");
-        if (this.at(0.18D)) { // it grows between his hands
-            Supplier<Boolean> alive = this.asLongAsItLasts();
-            KingShapes.light(ticks(0.48D), 0.0D, (brush, age, part) -> {
-                if (!alive.get()) {
-                    return;
-                }
-                Vec3 middle = this.betweenHands();
-                brush.ball(middle, Mth.lerp(Curves.smooth(part * 1.2D), 0.10D, 0.44D), 1.0D, KingLight.FIRE);
-                brush.field(this.below(middle), 3.4D, 0.5D * part, KingLight.FIRE);
-                for (int i = 0; i < 3; i++) {
-                    Vec3[] way = new Vec3[8];
-                    for (int j = 0; j < way.length; j++) {
-                        double angle = age * 0.5D + i * 2.1D - j * 0.28D;
-                        double radius = 0.95D * (1.0D - part * 0.55D) + 0.03D * j;
-                        way[j] = middle.add(brush.canvas().view.left.scale(Math.cos(angle) * radius)).add(brush.canvas().view.up.scale(Math.sin(angle) * radius));
-                    }
-                    brush.line(way, 0.035D, at -> 0.8D * (1.0D - at), KingLight.FIRE, 0.2D);
-                }
-            });
+        if (this.isNow(0.18D)) {
+            this.ballGrows();
         }
         if (this.during(0.18D, 0.60D)) {
             KingShapes.drawIn(this.betweenHands(), KingLight.FIRE, 2, 1.2D);
         }
-        if (this.at(0.66D)) { // and he tears it in two
+        if (this.isNow(0.66D)) { // and he tears it in two
             Vec3 middle = this.betweenHands();
             flash(middle, 1.5D, 1.0D, 5.0D, KingLight.FIRE);
             KingShapes.pushRings(middle, this.ahead(), 0.4D, 1.3D, KingLight.FIRE, 2);
             KingShapes.burst(middle, 1.3D, 14, KingLight.FIRE, new Vec3(0.0D, 0.2D, 0.0D), 7.0D);
-            this.hovers("right_fist", ticks(1.32D - 0.66D));
-            this.hovers("left_fist", ticks(1.74D - 0.66D));
+            this.hovers("right_fist", ticks(THROWS - 0.66D));
+            this.hovers("left_fist", ticks(THROWS_AGAIN - 0.66D));
         }
-        if (this.during(0.72D, 1.32D)) {
+        if (this.during(0.72D, THROWS)) {
             HrolfFireView.embers(this.at("right_fist").add(0.0D, 0.5D, 0.0D), 1);
         }
-        if (this.during(0.72D, 1.74D)) {
+        if (this.during(0.72D, THROWS_AGAIN)) {
             HrolfFireView.embers(this.at("left_fist").add(0.0D, 0.5D, 0.0D), 1);
         }
-        if (this.at(1.32D) || this.at(1.74D)) {
-            Vec3 fist = this.at(this.at(1.32D) ? "right_fist" : "left_fist").add(0.0D, 0.5D, 0.0D);
+        if (this.isNow(THROWS) || this.isNow(THROWS_AGAIN)) {
+            Vec3 fist = this.at(this.isNow(THROWS) ? "right_fist" : "left_fist").add(0.0D, 0.5D, 0.0D);
             KingShapes.pushRings(fist, this.ahead(), 0.7D, 0.8D, KingLight.FIRE, 2);
         }
         this.conjured(3.62D, "blade");
+    }
+
+    /** A ball of fire grows between his hands, and light is drawn into it. */
+    private void ballGrows() {
+        Supplier<Boolean> alive = this.asLongAsItLasts();
+        KingShapes.light(ticks(0.48D), 0.0D, (brush, age, part) -> {
+            if (!alive.get()) {
+                return;
+            }
+            Vec3 middle = this.betweenHands();
+            brush.ball(middle, Mth.lerp(Curves.smooth(part * 1.2D), 0.10D, 0.44D), 1.0D, KingLight.FIRE);
+            brush.field(this.below(middle), 3.4D, 0.5D * part, KingLight.FIRE);
+            for (int i = 0; i < 3; i++) {
+                Vec3[] way = new Vec3[8];
+                for (int j = 0; j < way.length; j++) {
+                    double angle = age * 0.5D + i * 2.1D - j * 0.28D;
+                    double radius = 0.95D * (1.0D - part * 0.55D) + 0.03D * j;
+                    way[j] = middle.add(brush.canvas().view.left.scale(Math.cos(angle) * radius)).add(brush.canvas().view.up.scale(Math.sin(angle) * radius));
+                }
+                brush.line(way, 0.035D, at -> 0.8D * (1.0D - at), KingLight.FIRE, 0.2D);
+            }
+        });
     }
 
     private Vec3 betweenHands() {
@@ -524,16 +537,16 @@ class HrolfShow extends HrolfStage {
         Supplier<Boolean> alive = this.asLongAsItLasts();
         Supplier<Vec3> right = () -> this.at("right_fist");
         Supplier<Vec3> left = () -> this.at("left_fist");
-        if (this.at(1.05D)) {
+        if (this.isNow(1.05D)) {
             BifrostBurst.halo(() -> this.at("chest").add(0.0D, -0.25D, 0.0D), ticks(1.95D), 1.75D, alive);
         }
         if (this.warnsOnce(1.2D, 3.0D)) {
             KingPool.warns(this.ground(), HrolfMoves.BIFROST_RADIUS, ticks(3.0D) - this.now, KingPool.DUSK, 0.42D, true, alive);
         }
-        if (this.at(1.2D)) {
+        if (this.isNow(1.2D)) {
             BifrostBurst.drawn(this.ground(), right, left, ticks(1.8D), alive);
         }
-        if (this.at(1.45D)) {
+        if (this.isNow(1.45D)) {
             BifrostBurst.betweenHands(right, left, 31.5D, alive);
         }
         if (this.during(1.1D, 2.95D)) {
@@ -545,24 +558,24 @@ class HrolfShow extends HrolfStage {
                 KingShapes.drawIn(this.at("spine"), some() < 0.75D ? KingLight.BIFROST : KingLight.CYAN, 2, 2.4D);
             }
         }
-        if (this.at(2.45D)) {
+        if (this.isNow(2.45D)) {
             this.rays("chest", 0.55D, 2.6D, 9, KingLight.BIFROST);
         }
-        if (this.at(2.62D)) {
+        if (this.isNow(2.62D)) {
             KingShapes.light(7.4D, 0.0D, (brush, age, part) -> {
                 if (alive.get()) {
                     brush.haze(this.at("spine"), 0.9D + 0.8D * part, 0.85D, KingLight.BIFROST);
                 }
             });
         }
-        if (this.at(3.0D)) {
+        if (this.isNow(3.0D)) {
             Vec3 heart = this.at("chest");
             Vec3 ground = this.ground();
             BifrostBurst.breaksOut(heart, ground);
             dust(ground, 1.8D);
             RunicEffects.shake(ground, 1.5D);
         }
-        if (this.at(3.65D)) { // he comes down
+        if (this.isNow(3.65D)) { // he comes down
             KingShapes.thud(this.ground(), 0.8D);
             cracks(this.ground(), 1.5D);
         }
@@ -570,24 +583,24 @@ class HrolfShow extends HrolfStage {
     }
 
     private void stagger() {
-        if (this.at(0.0D)) {
+        if (this.isNow(0.0D)) {
             hit(this.at("chest"), 1.1D, KingLight.YELLOW);
             smoke(this.at("spine"), 14, Cloud.of(0.7D, 0.22D).spreads(0.14D));
         }
-        if (this.at(0.28D)) {
+        if (this.isNow(0.28D)) {
             dust(this.under("right_toe"), 0.6D);
         }
-        if (this.at(0.52D)) {
+        if (this.isNow(0.52D)) {
             dust(this.under("left_toe"), 0.6D);
         }
-        if (this.at(0.95D)) { // Skofnung goes into the ground, and he down behind it
+        if (this.isNow(0.95D)) { // Skofnung goes into the ground, and he down behind it
             Vec3 tip = this.under("tip");
-            KingShapes.rubble(tip, 8, 0.16D, 0.2D, 0.12D);
+            Shapes.rubble(tip, 8, 0.16D, 0.2D, 0.12D);
             dust(tip, 0.8D);
             KingShapes.ring(tip, 0.2D, 1.5D, 8.0D, KingLight.KING, 0.07D, 0.7D);
             RunicEffects.shake(tip, 0.4D);
         }
-        if (this.at(1.0D)) {
+        if (this.isNow(1.0D)) {
             dust(this.under("right_knee"), 0.9D);
         }
     }
@@ -613,10 +626,10 @@ class HrolfShow extends HrolfStage {
                 soul(shoulder.add(off), off.scale(-1.0D / 12.0D), 12.0D, 0.9D, 0.0D);
             }
         }
-        if (this.at(1.12D)) {
+        if (this.isNow(1.12D)) {
             flash(this.at("shoulder"), 1.2D, 0.9D, 6.0D);
         }
-        if (this.at(opens)) {
+        if (this.isNow(opens)) {
             this.burstsOpen();
         }
         if (this.during(opens + 0.04D, opens + 0.5D)) {
@@ -670,7 +683,7 @@ class HrolfShow extends HrolfStage {
     }
 
     private void intro() {
-        if (this.at(0.0D)) {
+        if (this.isNow(0.0D)) {
             this.appears();
         }
         if (this.during(0.05D, 0.42D)) {
@@ -681,20 +694,20 @@ class HrolfShow extends HrolfStage {
         if (this.during(0.4D, 1.8D) && some() < 0.6D) {
             smoke(this.at("spine"), 1, Cloud.of(0.8D, 0.22D).rises(0.03D));
         }
-        if (this.at(1.78D)) {
+        if (this.isNow(1.78D)) {
             dust(this.under("right_toe"), 0.6D);
         }
         this.conjured(2.16D, "hilt", "blade", "tip");
-        if (this.at(2.68D)) {
+        if (this.isNow(2.68D)) {
             hit(this.at("left_fist"), 0.4D, KingLight.KING);
         }
-        if (this.at(3.26D)) {
+        if (this.isNow(3.26D)) {
             this.sweep("sword", 0.34D, 6.0D, 0.055D, false);
         }
-        if (this.at(3.46D)) {
+        if (this.isNow(3.46D)) {
             KingShapes.crescent(this.at("blade"), this.ahead(), this.aside(), 1.8D, 1.4D, 8.0D);
         }
-        if (this.at(4.04D)) {
+        if (this.isNow(4.04D)) {
             Vec3 ground = this.ground();
             KingShapes.shout(this.at("mouth"), this.ahead().add(0.0D, 0.15D, 0.0D), 1.5D);
             wall(ground, 0.6D, 7.0D, 0.6D, 16.0D, KingLight.KING, 0.8D, 0.0D);
@@ -709,7 +722,7 @@ class HrolfShow extends HrolfStage {
         Vec3 middle = ground.add(0.0D, 1.2D, 0.0D);
         flash(middle, 3.2D, 1.0D, 8.0D);
         wall(ground, 0.6D, 6.2D, 1.5D, 14.0D);
-        KingShapes.jaggedRing(ground, 0.6D, 4.2D, 22.0D, KingLight.KING);
+        KingShapes.jaggedRing(ground, 0.6D, 4.2D, 22.0D);
         dust(ground, 2.0D);
         cracks(ground, 3.2D);
         smoke(middle, 40, new Cloud(1.3D, 0.40D, 0.045D, 0.10D, 20.0D, 0.62D, 3.0D));
@@ -721,15 +734,15 @@ class HrolfShow extends HrolfStage {
     }
 
     private void death() {
-        if (this.at(0.0D)) {
+        if (this.isNow(0.0D)) {
             hit(this.at("chest"), 1.3D, KingLight.YELLOW);
             smoke(this.at("spine"), 16, Cloud.of(0.7D, 0.24D).spreads(0.16D));
         }
-        if (this.at(1.0D)) { // on both knees, beside his sword
+        if (this.isNow(1.0D)) { // on both knees, beside his sword
             dust(this.under("right_knee"), 1.1D);
             dust(this.under("left_knee"), 1.1D);
             Vec3 sword = this.under("blade");
-            KingShapes.rubble(sword, 9, 0.16D, 0.2D, 0.12D);
+            Shapes.rubble(sword, 9, 0.16D, 0.2D, 0.12D);
             dust(sword, 0.8D);
             KingShapes.ring(sword, 0.2D, 1.5D, 8.0D, KingLight.KING, 0.07D, 0.7D);
             RunicEffects.shake(sword, 0.8D);
@@ -743,7 +756,7 @@ class HrolfShow extends HrolfStage {
                 }
             }
         }
-        if (this.at(3.30D)) {
+        if (this.isNow(3.30D)) {
             this.strikesTheGround();
         }
         double lasts = DISSOLVES_UNTIL - DISSOLVES_FROM;
@@ -760,11 +773,11 @@ class HrolfShow extends HrolfStage {
         double[] when = {0.18D, 0.35D, 0.5D, 0.68D, 0.86D};
         String[] where = {"right_fist", "left_antler", "left_knee", "spine", "chest"};
         for (int i = 0; i < when.length; i++) {
-            if (this.at(DISSOLVES_FROM + lasts * when[i])) {
+            if (this.isNow(DISSOLVES_FROM + lasts * when[i])) {
                 soul(this.at(where[i]).add(0.0D, 0.1D, 0.0D), new Vec3(0.03D * both(), 0.075D, 0.03D * both()), 26.0D, 1.0D, 0.0D);
             }
         }
-        if (this.at(DISSOLVES_UNTIL - 0.05D)) {
+        if (this.isNow(DISSOLVES_UNTIL - 0.05D)) {
             Vec3 last = this.under("chest").add(0.0D, 0.4D, 0.0D);
             smoke(last, 8, Cloud.of(0.35D, 0.24D).rises(0.07D).lasts(24.0D));
             glint(last, 12, 0.4D, 0.12D);
@@ -777,7 +790,7 @@ class HrolfShow extends HrolfStage {
         double[] strong = {2.0D, 1.3D, 1.0D, 0.6D, 0.6D};
         for (int i = 0; i < parts.length; i++) {
             dust(this.under(parts[i]), 1.6D * strong[i]);
-            KingShapes.rubble(this.under(parts[i]), (int) Math.round(7.0D * strong[i]), 0.19D, 0.27D, 0.15D);
+            Shapes.rubble(this.under(parts[i]), (int) Math.round(7.0D * strong[i]), 0.19D, 0.27D, 0.15D);
         }
         Vec3 chest = this.under("chest");
         GroundCracks.open(chest, 2.4D, 8, GroundCracks.NO_GLOW);

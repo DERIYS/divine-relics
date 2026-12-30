@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.ai.Pace;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.ai.foes.Foes;
 import com.deriys.divinerelics.entities.ai.foes.FoesGoal;
@@ -10,17 +12,18 @@ import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.thor.DefeatShow;
-import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
-import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorBlows;
+import com.deriys.divinerelics.thor.ThorCircles;
 import com.deriys.divinerelics.thor.ThorDefeat;
 import com.deriys.divinerelics.thor.ThorFall;
+import com.deriys.divinerelics.thor.ThorHammer;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.thor.ThorSounds;
+import com.deriys.divinerelics.util.AreaDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -37,7 +40,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -55,7 +57,6 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -78,13 +79,10 @@ import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-import static com.deriys.divinerelics.entities.entity.DraugrEntity.setChasing;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThorEntity extends Monster implements IAnimatable {
-    private AnimationFactory factory = GeckoLibUtil.createFactory(this);
     private static final AttributeModifier SLOW_SPEED_MODIFIER = new AttributeModifier("SlowSpeed", 0, AttributeModifier.Operation.MULTIPLY_BASE);
     private static final AttributeModifier FAST_SPEED_MODIFIER = new AttributeModifier("FastSpeed", DivineRelicsCommonConfig.THOR_SPEED_MODIFIER.get(), AttributeModifier.Operation.MULTIPLY_BASE);
     private static final EntityDataAccessor<Boolean> ATTACKING =
@@ -104,37 +102,26 @@ public class ThorEntity extends Monster implements IAnimatable {
     private static final EntityDataAccessor<CompoundTag> DEFEAT =
             SynchedEntityData.defineId(ThorEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
-    private final ServerBossEvent bossEvent = new ServerBossEvent(Component.literal("Thor").withStyle(ChatFormatting.BOLD), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
+    /** How long his arrival takes. Until then nobody can hurt him. */
     public static final int INVULNERABLE_TICKS = 549;
-    public static final int[] LIGHTNING_TICKS = {
-            149,
-            223,
-            323,
-            394,
-            462,
-            481,
-            516
-    };
+    /** When lightning strikes around him during his arrival. */
+    public static final int[] LIGHTNING_TICKS = {149, 223, 323, 394, 462, 481, 516};
     /** So long before he falls he is already brought to the ground and turned to the nearest player, while nobody can see him. */
     private static final int TICKS_BEFORE_FALL = 10;
     /** How far his landing strikes. */
     public static final int LANDING_REACH = 12;
     /** Client: how long one sees the tail of light behind him after his landing. */
     private static final double TAIL_TICKS = 13.0D;
-    public DamageSource thorDamageSource = DamageSource.mobAttack(this);
-    public UUID thrownMjolnirUUID = null;
-    /** Thor gives up on a thrown hammer that did not come back in time (removed, stuck in a non-ticking chunk...). */
-    private static final int MJOLNIR_RETURN_TIMEOUT = 400;
-    private int ticksWaitingForMjolnir = 0;
-
-    private List<ServerPlayer> trackingPlayers = new ArrayList<>();
-    public short ambientSoundCount = -1;
-    private boolean hasTauntedReturningMjolnirHit;
-
-    public int ambientSoundInterval = this.getAmbientSoundInterval();
-    /** Server: his health right before the last blow. */
-    private float healthBeforeBlow;
-
+    /** Until this tick of his arrival he is down on his left knee. */
+    private static final int KNEELS_UNTIL = 55;
+    /** After so many ticks Minecraft forgets that a player has struck somebody, and there would be no experience. */
+    private static final int PLAYER_REMEMBERED = 100;
+    /** How fast he turns towards his target while he winds up for a blow, in degrees per tick. */
+    private static final float AIMING_SPEED = 14.0F;
+    /** How fast and how long he steps towards his target before he strikes with the hammer, in blocks per tick and ticks. */
+    private static final double STEP_SPEED = 0.28D;
+    private static final int STEP_TICKS = 8;
+    /** What he says while he fights, in this order. */
     public static final SoundEvent[] AMBIENT_SOUNDS = {
             DRSounds.THOR_AMBIENT_1.get(),
             DRSounds.THOR_AMBIENT_2.get(),
@@ -147,17 +134,18 @@ public class ThorEntity extends Monster implements IAnimatable {
             DRSounds.THOR_AMBIENT_9.get(),
     };
 
+    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    private final ServerBossEvent bossEvent = new ServerBossEvent(Component.literal("Thor").withStyle(ChatFormatting.BOLD), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
+    /** Who sees him arrive, but is not close enough for his boss bar yet. */
+    private final List<ServerPlayer> trackingPlayers = new ArrayList<>();
+    public DamageSource thorDamageSource = DamageSource.mobAttack(this);
+
     /** Server: the current attack's progress (see {@link #startAttack}). */
     private final TimedAttack attack = new TimedAttack();
     /** Server: everybody who fights him. */
     private final Foes foes = new Foes(this, foe -> ThorShieldKnockback.surfaceDistance(this, foe));
-    /** Server: whom the red circles of his lightning are for, one after the other, how many there have been, and whom the last one was for. */
-    private List<LivingEntity> inTurn = List.of();
-    private int traps;
-    @Nullable
-    private LivingEntity trapped;
-    @Nullable
-    private LivingEntity watched;
+    private final ThorHammer hammer = new ThorHammer(this);
+    private final ThorCircles circles = new ThorCircles(this);
     private final ThorMusic music = new ThorMusic(this);
     /** Client: what is seen of his blows. */
     private final ThorBlows blows = new ThorBlows(this);
@@ -165,34 +153,14 @@ public class ThorEntity extends Monster implements IAnimatable {
     /** Client: what one hears and sees of his defeat. */
     @Nullable
     private Object defeatShow;
-    /** After so many ticks Minecraft forgets that a player has struck somebody, and there would be no experience. */
-    private static final int PLAYER_REMEMBERED = 100;
-    /** Until this tick of his arrival he is down on his left knee. */
-    private static final int KNEELS_UNTIL = 55;
-    /** How long he still holds Mjölnir after catching it, before it goes back to his belt. */
-    private static final int HOLD_AFTER_CATCH_TICKS = 8;
-    /** How long after catching Mjölnir he is eager to send a shockwave after it. */
-    private static final int FOLLOW_UP_TICKS = 60;
-    /** How fast he turns towards his target while he winds up for a blow, in degrees per tick. */
-    private static final float AIMING_SPEED = 14.0F;
-    /** How fast and how long he steps towards his target before he strikes with the hammer, in blocks per tick and ticks. */
-    private static final double STEP_SPEED = 0.28D;
-    private static final int STEP_TICKS = 8;
-    /** A red circle is there this long before lightning strikes it: just enough to get out of it. The next one appears a moment before that. */
-    private static final int TRAP_WARNING_TICKS = 15;
-    /** Whoever moves farther than this in one tick was thrown or teleported. That says nothing about where they are walking. */
-    private static final double FASTEST_WALK = 0.7D;
-    /** Where his enemy was a tick ago, and how far they walk per tick, for the red circles. */
-    @Nullable
-    private Vec3 enemyBefore;
-    private Vec3 enemyMotion = Vec3.ZERO;
-    private int enemyStandsFor;
-    /** The red circle that appeared last. */
-    @Nullable
-    private ThorLightningTrap latestTrap;
-    private boolean wasWithoutMjolnir;
-    private int holdsCaughtMjolnir;
-    private int followUpTicks;
+    /** Server: his health right before the last blow. */
+    private float healthBeforeBlow;
+
+    /** Which of {@link #AMBIENT_SOUNDS} he said last. */
+    public short ambientSoundCount = -1;
+    /** The higher this is, the sooner he says the next one. */
+    public int ambientSoundInterval = this.getAmbientSoundInterval();
+    private boolean hasTauntedReturningMjolnirHit;
 
     public ThorEntity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -247,10 +215,9 @@ public class ThorEntity extends Monster implements IAnimatable {
         this.setAttacking(true);
         this.entityData.set(ATTACK_START_TIME, (int) this.level.getGameTime());
         this.attack.start(target);
-        this.traps = 0;
-        this.trapped = null;
-        this.inTurn = target != null && state == ThorAttackState.LIGHTNING_ATTACK ? this.foes.inTurn(target, (before, other) -> ThorAttackGoal.isFar(this, other) && this.canSeeTarget(other)) : List.of();
-        this.foes.attacks(target, this.inTurn);
+        List<LivingEntity> inTurn = target != null && state == ThorAttackState.LIGHTNING_ATTACK ? this.foes.inTurn(target, (before, other) -> ThorAttackGoal.isFar(this, other) && this.canSeeTarget(other)) : List.of();
+        this.circles.begin(inTurn);
+        this.foes.attacks(target, inTurn);
     }
 
     public Foes getFoes() {
@@ -260,18 +227,17 @@ public class ThorEntity extends Monster implements IAnimatable {
     /** Whom he aims at now. Each red circle of his lightning may be for somebody else. */
     @Nullable
     private LivingEntity aimsAt() {
-        LivingEntity foe = Foes.nextOf(this.inTurn, this.traps, this);
+        LivingEntity foe = this.circles.next();
         return foe == null ? this.attack.getTarget() : foe;
     }
 
     /** Whether Mjölnir is with him, in his hand or on his belt. */
     public boolean hasMjolnir() {
-        return !this.waitsForMjolnir() && this.thrownMjolnirUUID == null;
+        return !this.waitsForMjolnir() && !this.hammer.isThrown();
     }
 
-    /** Whether he has caught Mjölnir a moment ago and likes to go on with a shockwave. */
-    public boolean wantsToFollowUp() {
-        return this.followUpTicks > 0;
+    public ThorHammer hammer() {
+        return this.hammer;
     }
 
     /** Advances the current attack by a tick (server): its blows land when they do in its animation, and it ends with it. */
@@ -289,21 +255,7 @@ public class ThorEntity extends Monster implements IAnimatable {
                 this.updateControlFlags();
             }
         }
-        this.keepTrackOfMjolnir(attacking, holdsMjolnir);
-    }
-
-    /** Mjölnir hangs on his belt and is only in his hand when an attack needs it, or for a moment after he caught it. */
-    private void keepTrackOfMjolnir(boolean attacking, boolean attacksWithMjolnir) {
-        boolean without = !this.hasMjolnir();
-        if (this.wasWithoutMjolnir && !without) {
-            this.holdsCaughtMjolnir = HOLD_AFTER_CATCH_TICKS;
-            this.followUpTicks = FOLLOW_UP_TICKS;
-        } else {
-            this.followUpTicks = Math.max(0, this.followUpTicks - 1);
-            this.holdsCaughtMjolnir = Math.max(0, this.holdsCaughtMjolnir - 1);
-        }
-        this.wasWithoutMjolnir = without;
-        this.setHasMjolnirInHands(!without && (attacking ? attacksWithMjolnir : this.holdsCaughtMjolnir > 0));
+        this.hammer.tick(attacking, holdsMjolnir);
     }
 
     /** What happens while he winds up: he turns to his target, steps towards it, shouts, and red circles appear on the ground. */
@@ -312,16 +264,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         int untilHit = state.ticksUntilHit(tick);
         LivingEntity target = this.aimsAt();
         if (state == ThorAttackState.LIGHTNING_ATTACK) {
-            this.watchEnemy(target, tick == 0 || target != this.watched);
-            this.watched = target;
-            if (this.trapped != null && this.trapped.hasEffect(DREffects.ZAPPED.get()) && this.latestTrap != null) {
-                this.latestTrap = this.latestTrap.follow(this.trapped);
-            }
-            if (state.hitsAt(tick + TRAP_WARNING_TICKS)) {
-                this.setTrap(target);
-                this.trapped = target;
-                this.traps++;
-            }
+            this.circles.tick(tick, target);
         }
         if (target == null || untilHit < state.ticksWithoutAiming()) {
             return;
@@ -332,7 +275,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         if (distance < 0.1D) {
             return;
         }
-        float yaw = Mth.approachDegrees(this.getYRot(), (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F, AIMING_SPEED);
+        float yaw = Mth.approachDegrees(this.getYRot(), Turn.minecraftYaw(x, z), AIMING_SPEED);
         this.setYRot(yaw);
         this.yBodyRot = yaw;
         this.yHeadRot = yaw;
@@ -341,51 +284,20 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
     }
 
-    /** Finds out where his enemy is walking. The server does not know the speed of players, only where they are in every tick. */
-    private void watchEnemy(@Nullable LivingEntity enemy, boolean anew) {
-        Vec3 now = enemy == null ? null : enemy.position();
-        if (anew || now == null || this.enemyBefore == null) {
-            this.enemyMotion = Vec3.ZERO;
-            this.enemyStandsFor = 0;
-        } else {
-            Vec3 step = now.subtract(this.enemyBefore).multiply(1.0D, 0.0D, 1.0D);
-            // Smoothed over a few ticks, because the messages of a player do not come evenly.
-            this.enemyMotion = step.lengthSqr() > FASTEST_WALK * FASTEST_WALK ? Vec3.ZERO : this.enemyMotion.scale(0.6D).add(step.scale(0.4D));
-            // Whoever has stopped, or cannot move, is not going anywhere: no smoothing, or the circle would still lie a bit ahead of them.
-            this.enemyStandsFor = step.lengthSqr() < 1.0E-4D ? this.enemyStandsFor + 1 : 0;
-            if (this.enemyStandsFor >= 2 || enemy.hasEffect(DREffects.ZAPPED.get())) {
-                this.enemyMotion = Vec3.ZERO;
-            }
-        }
-        this.enemyBefore = now;
-    }
-
-    /**
-     * Puts the next red circle where his enemy will be when it is struck, if they just walk on: they have to stop or turn away. If they do not
-     * move, it lies right below them, also while they cannot move because the last one has struck them.
-     */
-    private void setTrap(@Nullable LivingEntity enemy) {
-        if (enemy == null) {
-            this.latestTrap = ThorLightningTrap.place(this, this.position(), this.inFrontOfHim(3.0D, 0.0D).subtract(this.position()), TRAP_WARNING_TICKS);
-            return;
-        }
-        this.latestTrap = ThorLightningTrap.place(this, enemy.position(), this.enemyMotion.scale(TRAP_WARNING_TICKS), TRAP_WARNING_TICKS);
-    }
-
     /** A place on the ground in front of him, and that far to his left. */
-    private Vec3 inFrontOfHim(double ahead, double left) {
+    public Vec3 inFrontOf(double ahead, double left) {
         Vec3 forward = Vec3.directionFromRotation(0.0F, this.getYRot());
         return this.position().add(forward.x * ahead + forward.z * left, 0.0D, forward.z * ahead - forward.x * left);
     }
 
     /** The hammer tears through the ground on his left, and the wave leaves it in front of him, straight at the target. */
     private void launchShockwave() {
-        Vec3 start = this.inFrontOfHim(1.5D, 0.5D);
+        Vec3 start = this.inFrontOf(1.5D, 0.5D);
         Vec3 aim = this.attack.getLastTargetPos();
         float yaw = this.getYRot();
         if (aim != null && aim.subtract(start).horizontalDistanceSqr() > 4.0D) {
             // It starts beside him, so it has to run at a slight angle. Not more than that: he has stopped aiming a while ago.
-            float straight = (float) (Mth.atan2(aim.z - start.z, aim.x - start.x) * Mth.RAD_TO_DEG) - 90.0F;
+            float straight = Turn.minecraftYaw(aim.x - start.x, aim.z - start.z);
             yaw += Mth.clamp(Mth.wrapDegrees(straight - yaw), -8.0F, 8.0F);
         }
         ThorShockwave.launch(this, start, yaw);
@@ -411,7 +323,7 @@ public class ThorEntity extends Monster implements IAnimatable {
                 Vec3 aim = target != null && target.isAlive() ? target.position().add(0, target.getEyeHeight() / 1.5F, 0)
                         : this.attack.getLastTargetPos();
                 if (aim != null && this.hasMjolnir()) {
-                    this.throwMjolnirAt(aim);
+                    this.hammer.throwAt(aim);
                 }
             }
             default -> {
@@ -423,7 +335,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void strikeAllAround(ThorAttackState state, double damage, double force, double radius) {
         List<LivingEntity> victims = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
                 victim -> victim != this && ThorShieldKnockback.surfaceDistance(this, victim) <= radius);
-        Motosignir.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, force, radius, state);
+        AreaDamage.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, force, radius, state);
     }
 
     public void onReturningMjolnirHitPlayer(ServerPlayer player) {
@@ -438,17 +350,6 @@ public class ThorEntity extends Monster implements IAnimatable {
                 player.playNotifySound(sound, SoundSource.HOSTILE, volume, pitch);
             }
         }
-    }
-
-    private void throwMjolnirAt(Vec3 aim) {
-        this.setHasMjolnirInHands(false);
-        this.setWaitsForMjolnir(true);
-        ThrownMjolnir thrownMjolnir = new ThrownMjolnir(this.level, this, new ItemStack(DRItems.MJOLNIR.get()));
-        thrownMjolnir.shootMjolnirAt(this, aim);
-        thrownMjolnir.pickup = AbstractArrow.Pickup.DISALLOWED;
-        thrownMjolnir.setNoGravity(true);
-        this.level.addFreshEntity(thrownMjolnir);
-        this.thrownMjolnirUUID = thrownMjolnir.getUUID();
     }
 
     public void setSummoningComplete(boolean summoningComplete) {
@@ -467,7 +368,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     protected void addBehaviourGoals () {
-        this.goalSelector.addGoal(1, new ThorAttackGoal(this, 1.0D, true));
+        this.goalSelector.addGoal(1, new ThorAttackGoal(this));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -499,85 +400,24 @@ public class ThorEntity extends Monster implements IAnimatable {
         this.entityData.define(DEFEAT, new CompoundTag());
     }
 
-    /**
-     * This method is responsible for the periodic updates of the ThorEntity. It performs various checks and updates based
-     * on the current state of the entity.
-     *
-     * It updates the boss bar's progress according to the health state of the entity.
-     *
-     * If the summoning is complete and the level is not client-side, it handles player tracking and ambient sound logic for
-     * aggressive behavior.
-     *
-     * The method also manages the introduction and looping of fight music for players in the vicinity.
-     *
-     * In case the entity is waiting for its thrown Mjölnir to return, the method updates its state based on Mjölnir's
-     * position and status.
-     *
-     * During the summoning phase, it spawns lightning strikes at specified ticks and sets the entity to a non-invulnerable
-     * state once summoning is complete.
-     *
-     * It also sets the entity to be in a chasing state if there is a target.
-     *
-     * The method reduces the attacking ticks if there are any left and calls the superclass tick method at the end.
-     */
     @Override
     public void tick() {
-        boolean summoningComplete = this.isSummoningComplete();
         if (!this.level.isClientSide) {
-            // While Thor is being summoned, his bar fills up as he arrives; afterwards it shows his health.
-            float bossBarProgress = summoningComplete ? this.getHealth() / this.getMaxHealth()
-                    : Mth.clamp((float) this.tickCount / INVULNERABLE_TICKS, 0.0F, 1.0F);
-            if (this.bossEvent.getProgress() != bossBarProgress) {
-                this.bossEvent.setProgress(bossBarProgress);
-            }
-            // Players who can see Thor get his bar once they are within 50 blocks.
-            this.trackingPlayers.removeIf(trackingPlayer -> {
-                if (trackingPlayer.position().distanceToSqr(this.position()) < 2500) {
-                    this.bossEvent.addPlayer(trackingPlayer);
-                    return true;
-                }
-                return false;
-            });
-        }
-
-        if (!this.level.isClientSide && summoningComplete) {
-
-            LivingEntity target = this.getTarget();
-            if (this.isAggressive() && !(target instanceof Mob)) {
-                if (this.isAlive() && this.random.nextInt(1000) < this.ambientSoundInterval++) {
-                    this.resetAmbientInterval();
-                    // floorMod on the array length: the persisted short used to overflow into a negative index.
-                    this.ambientSoundCount = (short) Math.floorMod(this.ambientSoundCount + 1, AMBIENT_SOUNDS.length);
-                    this.playSound(AMBIENT_SOUNDS[this.ambientSoundCount], ThorSounds.VOICE, this.getVoicePitch());
+            this.updateBossBar();
+            if (this.isSummoningComplete()) {
+                this.talk();
+                if (!this.defeat.isOn()) { // nobody comes into his fight any more
+                    this.music.tick();
                 }
             }
-
-            if (!this.defeat.isOn()) { // nobody comes into his fight any more
-                this.music.tick();
+            if (!this.defeat.isOn()) {
+                this.hammer.tickWaiting();
             }
-        }
-
-        if (!this.level.isClientSide && this.waitsForMjolnir() && !this.defeat.isOn()) {
-            Entity thrownEntity = this.findThrownMjolnir();
-            if (thrownEntity instanceof ThrownMjolnir thrownMjolnir) {
-                if (thrownMjolnir.isOnGround() || thrownMjolnir.hasHit()) {
-                    thrownMjolnir.call();
-                }
-                if (thrownMjolnir.isReturning() && thrownMjolnir.returnFlight().hasArrived()) {
-                    this.catchMjolnir(thrownMjolnir);
-                }
-            }
-            // Without a timeout a lost hammer left Thor waiting forever: he never threw again (boss soft-lock).
-            if (this.waitsForMjolnir() && ++this.ticksWaitingForMjolnir > MJOLNIR_RETURN_TIMEOUT) {
-                this.catchMjolnir(thrownEntity);
-            }
-        } else {
-            this.ticksWaitingForMjolnir = 0;
         }
 
         this.tickSummoning();
         LivingEntity target = this.getTarget();
-        setChasing(this, FAST_SPEED_MODIFIER, SLOW_SPEED_MODIFIER, target != null && target.isAlive());
+        Pace.setChasing(this, FAST_SPEED_MODIFIER, SLOW_SPEED_MODIFIER, target != null && target.isAlive());
 
         super.tick();
 
@@ -589,6 +429,32 @@ public class ThorEntity extends Monster implements IAnimatable {
             }
         } else if (this.isAlive()) {
             this.tickAttack();
+        }
+    }
+
+    /** While Thor is being summoned, his bar fills up as he arrives; afterwards it shows his health. */
+    private void updateBossBar() {
+        float progress = this.isSummoningComplete() ? this.getHealth() / this.getMaxHealth() : Mth.clamp((float) this.tickCount / INVULNERABLE_TICKS, 0.0F, 1.0F);
+        if (this.bossEvent.getProgress() != progress) {
+            this.bossEvent.setProgress(progress);
+        }
+        // Players who can see Thor get his bar once they are within 50 blocks.
+        this.trackingPlayers.removeIf(player -> {
+            if (player.position().distanceToSqr(this.position()) < 2500) {
+                this.bossEvent.addPlayer(player);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** Now and then he says something while he fights, one line after the other. Mobs are not worth a word. */
+    private void talk() {
+        if (this.isAggressive() && !(this.getTarget() instanceof Mob) && this.isAlive() && this.random.nextInt(1000) < this.ambientSoundInterval++) {
+            this.resetAmbientInterval();
+            // floorMod, because the number from the saved world may be a negative one.
+            this.ambientSoundCount = (short) Math.floorMod(this.ambientSoundCount + 1, AMBIENT_SOUNDS.length);
+            this.playSound(AMBIENT_SOUNDS[this.ambientSoundCount], ThorSounds.VOICE, this.getVoicePitch());
         }
     }
 
@@ -605,7 +471,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
         int untilLanding = INVULNERABLE_TICKS - this.tickCount;
         if (contains(LIGHTNING_TICKS, this.tickCount)) {
-            BlockPos strikePos = LightningStrike.placeAround(this.blockPosition(), 100, 100, 50);
+            BlockPos strikePos = LightningStrike.placeAround(this.blockPosition(), 50, 100);
             LightningStrike.bolt(this.level, this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, strikePos), this);
         }
         if (untilLanding == ThorFall.TICKS + TICKS_BEFORE_FALL) {
@@ -632,7 +498,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void faceNearestPlayer() {
         Player player = this.level.getNearestPlayer(this, 64.0D);
         if (player != null) {
-            float yaw = (float) (Mth.atan2(player.getZ() - this.getZ(), player.getX() - this.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            float yaw = Turn.minecraftYaw(player.getX() - this.getX(), player.getZ() - this.getZ());
             this.setYRot(yaw);
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;
@@ -703,29 +569,8 @@ public class ThorEntity extends Monster implements IAnimatable {
         return this.getPosition(partialTick).add(forward.x * 0.3D + forward.z * 0.9D, 1.25D, forward.z * 0.3D - forward.x * 0.9D);
     }
 
-    /** The hammer he has thrown, or {@code null} if it is not loaded or not there any more. */
-    @Nullable
-    public Entity findThrownMjolnir() {
-        return this.thrownMjolnirUUID != null && this.level instanceof ServerLevel serverLevel ? serverLevel.getEntity(this.thrownMjolnirUUID) : null;
-    }
-
-    public void catchMjolnir(@Nullable Entity thrownMjolnir) {
-        ThorAttackState attackState = this.getAttackState();
-        if (attackState != ThorAttackState.CLAP_ATTACK && attackState != ThorAttackState.GROUND_ATTACK) {
-            this.setHasMjolnirInHands(true);
-        }
-        if (thrownMjolnir instanceof ThrownMjolnir hammer && hammer.isReturning()) {
-            hammer.caughtByThor();
-        } else if (thrownMjolnir != null) {
-            thrownMjolnir.discard();
-        }
-        this.setWaitsForMjolnir(false);
-        this.thrownMjolnirUUID = null;
-        this.ticksWaitingForMjolnir = 0;
-    }
-
     public static boolean contains(int[] arr, int value) {
-        // Plain loop: called every tick during the summoning, a stream + lambda allocated each time.
+        // A plain loop, because this is asked in every tick of the summoning.
         for (int element : arr) {
             if (element == value) {
                 return true;
@@ -752,9 +597,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         } else {
             this.setAttacking(false);
         }
-        if (compoundTag.hasUUID("ThrownMjolnirUUID")) {
-            this.thrownMjolnirUUID = compoundTag.getUUID("ThrownMjolnirUUID");
-        }
+        this.hammer.load(compoundTag);
         this.setWaitsForMjolnir(compoundTag.getBoolean("WaitsForMjolnir"));
         this.defeat.load(compoundTag);
         if (this.defeat.owesLoot() && compoundTag.getBoolean("HurtByPlayer")) {
@@ -776,9 +619,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         compoundTag.putShort("AmbientSoundCount", this.ambientSoundCount);
         compoundTag.putBoolean("HasTauntedReturningMjolnirHit", this.hasTauntedReturningMjolnirHit);
         compoundTag.putByte("AttackState", this.entityData.get(ATTACK_STATE));
-        if (this.thrownMjolnirUUID != null) {
-            compoundTag.putUUID("ThrownMjolnirUUID", this.thrownMjolnirUUID);
-        }
+        this.hammer.save(compoundTag);
         this.music.save(compoundTag);
         this.defeat.save(compoundTag);
         compoundTag.putBoolean("HurtByPlayer", this.lastHurtByPlayerTime > 0);
@@ -937,17 +778,9 @@ public class ThorEntity extends Monster implements IAnimatable {
             return PlayState.CONTINUE;
         }
         ThorAttackState state = this.getAttackState();
-        if (this.isAttacking() && state.getAnimationName() != null) {
-            // Where the server is in this attack. GeckoLib only runs this while Thor is drawn, so an attack that
-            // started while nobody looked at him is picked up part-way, at the same point as its server-side hit.
-            int startTime = this.getAttackStartTime();
-            double elapsed = SyncedAnimationController.ticksSince(this.level, startTime, event.getPartialTick());
-            if (elapsed < state.getDurationTicks()) {
-                if (event.getController() instanceof SyncedAnimationController<?> controller) {
-                    controller.playSynced(state.getAnimationName(), startTime, elapsed);
-                }
-                return PlayState.CONTINUE;
-            }
+        if (this.isAttacking() && state.getAnimationName() != null
+                && SyncedAnimationController.playAttack(event, this.level, state.getAnimationName(), this.getAttackStartTime(), state.getDurationTicks())) {
+            return PlayState.CONTINUE;
         }
 
         if (event.isMoving()) {
@@ -988,7 +821,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     @Override
-    protected PathNavigation createNavigation(Level p_21480_) {
+    protected PathNavigation createNavigation(Level level) {
         return new FireIgnoringPathNavigation(this, level);
     }
 
@@ -1014,13 +847,13 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     @Override
-    public boolean hurt(DamageSource p_21016_, float p_21017_) {
+    public boolean hurt(DamageSource source, float amount) {
         if (!this.isSummoningComplete()) {
             return false;
         }
         this.healthBeforeBlow = this.getHealth();
-        boolean hurt = super.hurt(p_21016_, p_21017_);
-        if (hurt && !this.level.isClientSide && p_21016_.getEntity() instanceof LivingEntity foe) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level.isClientSide && source.getEntity() instanceof LivingEntity foe) {
             this.foes.hurtBy(foe, this.healthBeforeBlow - this.getHealth());
         }
         return hurt;
@@ -1064,7 +897,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
     }
 
-    /** Spectators and players who left through a portal count as gone: Thor used to keep chasing them forever. */
+    /** Spectators and players who left through a portal count as gone, or Thor would chase them for ever. */
     private boolean canKeepFighting(Player player) {
         return player.isAlive() && !player.getAbilities().instabuild && !player.isSpectator() && player.level == this.level;
     }

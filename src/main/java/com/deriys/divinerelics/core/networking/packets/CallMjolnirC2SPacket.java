@@ -6,26 +6,22 @@ import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-public class MjolnirBindingC2SPacket {
+/** A player calls the hammers they have thrown. */
+public class CallMjolnirC2SPacket {
     /** Whether the player wants to go to the hammer, instead of the hammer coming to the player. */
     private final boolean pull;
 
-    public MjolnirBindingC2SPacket() {
-        this(false);
-    }
-
-    public MjolnirBindingC2SPacket(boolean pull) {
+    public CallMjolnirC2SPacket(boolean pull) {
         this.pull = pull;
     }
 
-    public MjolnirBindingC2SPacket(FriendlyByteBuf buf) {
+    public CallMjolnirC2SPacket(FriendlyByteBuf buf) {
         this(buf.readBoolean());
     }
 
@@ -43,14 +39,9 @@ public class MjolnirBindingC2SPacket {
             }
 
             player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> {
-                List<String> thrownMjolnirList = binding.getMjolnirList();
-                List<String> copyList = List.copyOf(thrownMjolnirList);
-                if (!thrownMjolnirList.isEmpty()) {
-                    for (String mjolnir: copyList) {
-                        Entity thrownMjolnirEntity = serverLevel.getEntity(UUID.fromString(mjolnir));
-                        if (thrownMjolnirEntity instanceof ThrownMjolnir thrownMjolnir) {
-                            thrownMjolnir.call();
-                        }
+                for (String id : List.copyOf(binding.getAll())) {
+                    if (serverLevel.getEntity(UUID.fromString(id)) instanceof ThrownMjolnir hammer) {
+                        hammer.call();
                     }
                 }
             });

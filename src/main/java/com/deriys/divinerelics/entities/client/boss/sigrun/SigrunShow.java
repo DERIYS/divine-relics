@@ -26,7 +26,6 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
  */
 @OnlyIn(Dist.CLIENT)
 class SigrunShow extends GreatBossShow<Sigrun> {
-    /** The wing tips of both sides. */
     static final String[] SIDES = {"right", "left"};
 
     private final SigrunWings wings = new SigrunWings(this);
@@ -75,14 +74,6 @@ class SigrunShow extends GreatBossShow<Sigrun> {
 
     // ---------------------------------------------------------------- times and places, also for the other classes
 
-    static boolean at(int tick, double seconds) {
-        return tick == BossMove.ticks(seconds);
-    }
-
-    static boolean between(int tick, double from, double to) {
-        return tick >= BossMove.ticks(from) && tick <= BossMove.ticks(to);
-    }
-
     /** How many ticks pass between two moments. */
     static double span(double from, double to) {
         return BossMove.ticks(to) - BossMove.ticks(from);
@@ -118,7 +109,7 @@ class SigrunShow extends GreatBossShow<Sigrun> {
 
     /** A direction as she sees it. */
     Vec3 way(double right, double up, double ahead) {
-        Vec3 forward = Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
+        Vec3 forward = this.ahead();
         return new Vec3(forward.x * ahead - forward.z * right, up, forward.z * ahead + forward.x * right);
     }
 

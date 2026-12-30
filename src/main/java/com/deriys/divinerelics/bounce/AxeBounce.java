@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.bounce;
 
+import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.recall.ReturnPath;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -225,8 +226,7 @@ public final class AxeBounce implements Bounce {
     }
 
     static float smooth(double part) {
-        double x = Mth.clamp(part, 0.0D, 1.0D);
-        return (float) (x * x * (3.0D - 2.0D * x));
+        return (float) Curves.smooth(part);
     }
 
     @Override

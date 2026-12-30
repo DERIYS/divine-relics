@@ -42,23 +42,22 @@ public class LeviathanAxe extends AxeItem {
     public static final int FREEZE_TIME = DivineRelicsCommonConfig.LEVIATHAN_AXE_FREEZE_TIME_HIT.get() * FROZEN_TICKS_PER_TICK;
     private final Multimap<Attribute, AttributeModifier> defaultModifiers;
 
-    public LeviathanAxe(Tier p_40521_, float p_40522_, float p_40523_, Properties p_40524_) {
-        super(p_40521_, p_40522_, p_40523_, p_40524_);
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> $$1 = ImmutableMultimap.builder();
-        $$1.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION));
-        $$1.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
-        this.defaultModifiers = $$1.build();
+    public LeviathanAxe(Tier tier, float damage, float speed, Properties properties) {
+        super(tier, damage, speed, properties);
+        this.defaultModifiers = ImmutableMultimap.of(
+                Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION),
+                Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
     }
 
-    public boolean canAttackBlock(BlockState p_43409_, Level p_43410_, BlockPos p_43411_, Player p_43412_) {
-        return !p_43412_.isCreative();
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return !player.isCreative();
     }
 
-    public UseAnim getUseAnimation(ItemStack p_43417_) {
+    public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.SPEAR;
     }
 
-    public int getUseDuration(ItemStack p_43419_) {
+    public int getUseDuration(ItemStack stack) {
         return 72000;
     }
 
@@ -77,7 +76,7 @@ public class LeviathanAxe extends AxeItem {
                     level.addFreshEntity(thrownLeviathanAxe);
 
                     player.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).ifPresent(binding -> {
-                        binding.addLeviathan(thrownLeviathanAxe.getUUID().toString());
+                        binding.add(thrownLeviathanAxe.getUUID().toString());
                     });
 
                     level.playSound(null, thrownLeviathanAxe.getX(), thrownLeviathanAxe.getY(), thrownLeviathanAxe.getZ(), DRSounds.LEVIATHAN_AXE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -91,12 +90,9 @@ public class LeviathanAxe extends AxeItem {
     }
 
     @Override
-    public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int p_41407_, boolean p_41408_) {
-        // Binding is server state; doing it on the client only produced a temporary NBT desync.
-        if (!level.isClientSide && WeaponOwner.of(itemStack).isEmpty()) {
-            WeaponOwner.bind(entity, itemStack);
-        }
-        super.inventoryTick(itemStack, level, entity, p_41407_, p_41408_);
+    public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int slot, boolean isSelected) {
+        WeaponOwner.bindIfFree(level, entity, itemStack);
+        super.inventoryTick(itemStack, level, entity, slot, isSelected);
     }
 
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -117,12 +113,12 @@ public class LeviathanAxe extends AxeItem {
         return true;
     }
 
-    public boolean mineBlock(ItemStack p_43399_, Level p_43400_, BlockState p_43401_, BlockPos p_43402_, LivingEntity p_43403_) {
+    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         return true;
     }
 
-    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot p_43383_) {
-        return p_43383_ == EquipmentSlot.MAINHAND ? this.defaultModifiers : super.getDefaultAttributeModifiers(p_43383_);
+    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+        return slot == EquipmentSlot.MAINHAND ? this.defaultModifiers : super.getDefaultAttributeModifiers(slot);
     }
 
     public int getEnchantmentValue() {
@@ -130,7 +126,7 @@ public class LeviathanAxe extends AxeItem {
     }
 
     @Override
-    public boolean isFoil(ItemStack p_41453_) {
+    public boolean isFoil(ItemStack stack) {
         return false;
     }
 
@@ -142,11 +138,7 @@ public class LeviathanAxe extends AxeItem {
             RunicTooltip.add(stack, components);
         } else {
             components.add(Component.literal("Press SHIFT for more info").withStyle(ChatFormatting.YELLOW));
-            String ownerName = stack.hasTag() ? stack.getTag().getString("OwnerNickname") : "";
-            if (!ownerName.isEmpty()) {
-                components.add(Component.literal(""));
-                components.add(Component.literal("Loyal to: " + ownerName));
-            }
+            WeaponOwner.addTooltip(stack, components);
         }
     }
 }

@@ -33,12 +33,12 @@ public final class HatefulMoves {
     public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 2.25D), BossMove.of(BossMove.STAGGER, 1.75D).lies(0.85D, 1.05D), BossMove.of(BossMove.DEATH, 1.85D),
             FLURRY, CLEAVE, SLAM, SPIN, WAVE, ROAR, DASH);
 
-    /**
-     * She lets her fire run ahead, rushes in behind it and cuts. Out of the dash she cuts, too. The two cuts turn her round, and she goes on turning with her fire. The flurry throws somebody
-     * back, and her fire runs after them. Furious, she ends it with both axes in the ground.
-     */
-    public static final List<BossStreak> STREAKS = List.of(BossStreak.of(WAVE, DASH, CLEAVE), BossStreak.of(DASH, CLEAVE), BossStreak.of(CLEAVE, SPIN), BossStreak.of(FLURRY, WAVE),
-            BossStreak.of(CLEAVE, SPIN, SLAM).below(0.6D));
+    public static final List<BossStreak> STREAKS = List.of(
+            BossStreak.of(WAVE, DASH, CLEAVE), // she lets her fire run ahead, rushes in behind it and cuts
+            BossStreak.of(DASH, CLEAVE),
+            BossStreak.of(CLEAVE, SPIN), // the two cuts turn her round, and she goes on turning with her fire
+            BossStreak.of(FLURRY, WAVE), // the flurry throws somebody back, and her fire runs after them
+            BossStreak.of(CLEAVE, SPIN, SLAM).below(0.6D)); // furious, she ends it with both axes in the ground
 
     private HatefulMoves() {
     }

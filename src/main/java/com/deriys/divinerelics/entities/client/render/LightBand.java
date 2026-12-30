@@ -35,10 +35,10 @@ final class LightBand {
             Vec3 side = across.lengthSqr() < 1.0E-8D ? Vec3.ZERO : across.normalize().scale(now.width);
             if (last != null) {
                 for (int edge = -1; edge <= 1; edge += 2) {
-                    vertex(buffer, matrix, last.place, color, last.alpha);
-                    vertex(buffer, matrix, last.place.add(lastSide.scale(edge)), color, 0.0F);
-                    vertex(buffer, matrix, now.place.add(side.scale(edge)), color, 0.0F);
-                    vertex(buffer, matrix, now.place, color, now.alpha);
+                    UnshadedRenderType.vertex(buffer, matrix, last.place, color, last.alpha);
+                    UnshadedRenderType.vertex(buffer, matrix, last.place.add(lastSide.scale(edge)), color, 0.0F);
+                    UnshadedRenderType.vertex(buffer, matrix, now.place.add(side.scale(edge)), color, 0.0F);
+                    UnshadedRenderType.vertex(buffer, matrix, now.place, color, now.alpha);
                 }
             }
             last = now;
@@ -51,15 +51,11 @@ final class LightBand {
         Vec3 side = look.cross(Math.abs(look.y) < 0.95D ? new Vec3(0.0D, 1.0D, 0.0D) : new Vec3(1.0D, 0.0D, 0.0D)).normalize().scale(radius);
         Vec3 up = side.cross(look);
         for (int i = 0; i < CORNERS; i += 2) { // each quad is two slices of it
-            vertex(buffer, matrix, middle, color, alpha);
+            UnshadedRenderType.vertex(buffer, matrix, middle, color, alpha);
             for (int corner = i; corner <= i + 2; corner++) {
                 double angle = Mth.TWO_PI * corner / CORNERS;
-                vertex(buffer, matrix, middle.add(side.scale(Math.cos(angle))).add(up.scale(Math.sin(angle))), color, 0.0F);
+                UnshadedRenderType.vertex(buffer, matrix, middle.add(side.scale(Math.cos(angle))).add(up.scale(Math.sin(angle))), color, 0.0F);
             }
         }
-    }
-
-    private static void vertex(VertexConsumer buffer, Matrix4f matrix, Vec3 place, int color, float alpha) {
-        buffer.vertex(matrix, (float) place.x, (float) place.y, (float) place.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255.0F * alpha)).endVertex();
     }
 }

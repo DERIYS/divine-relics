@@ -151,12 +151,17 @@ public final class Timing {
         return (int) Math.round(pullClock(far).applyAsDouble(PULL_ARRIVES - 0.4D));
     }
 
+    /** So long a pull and a flight take in the tables of {@link Moves}, and so long a pull goes on after the button was let go. */
+    static final double PULL_LASTS = 46.0D;
+    static final double FLY_LASTS = 54.0D;
+    static final double PULL_AFTER_LETTING_GO = 14.0D;
+
     /** How long it takes until the blades are ready again. */
     static double hookDuration(boolean fly, double far, double letGo) {
         if (letGo <= 0.0D) {
-            return clock(fly, far).applyAsDouble(fly ? 54.0D : 46.0D);
+            return clock(fly, far).applyAsDouble(fly ? FLY_LASTS : PULL_LASTS);
         }
-        return fly ? Moves.coastDuration(far, letGo) : clock(false, far).applyAsDouble(letGoInTable(false, far, letGo) + 14.0D);
+        return fly ? Moves.coastDuration(far, letGo) : clock(false, far).applyAsDouble(letGoInTable(false, far, letGo) + PULL_AFTER_LETTING_GO);
     }
 
     // ---------------------------------------------------------------- the fire wheel

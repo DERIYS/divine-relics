@@ -62,12 +62,17 @@ public enum ThorAttackState {
 
     /** Whether one of its blows lands at this tick. */
     public boolean hitsAt(int tick) {
-        for (int impact : this.impactTicks) {
-            if (impact == tick) {
-                return true;
+        return this.hitNumber(tick) >= 0;
+    }
+
+    /** Which of its blows lands at this tick, counted from 0, or -1 if none does. */
+    public int hitNumber(int tick) {
+        for (int i = 0; i < this.impactTicks.length; i++) {
+            if (this.impactTicks[i] == tick) {
+                return i;
             }
         }
-        return false;
+        return -1;
     }
 
     /** How many ticks are left until the next blow, or -1 after the last one. */

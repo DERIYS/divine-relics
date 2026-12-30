@@ -8,7 +8,6 @@ import com.deriys.divinerelics.core.networking.packets.ThorStopMusicS2CPacket;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
-import com.deriys.divinerelics.items.Motosignir;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -20,6 +19,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -38,6 +38,8 @@ public final class ThorMusic {
     private static final int BEGINNING = 549;
     /** Whoever comes back to life farther away than this (squared) is out of the fight and does not hear the music any more. */
     private static final double FAR_AWAY = 70000.0D;
+    /** So many blocks around him everybody hears his fight begin. */
+    private static final double HEARD = 50.0D;
     private static final String DEATH_POSITION = "DRdeathPosition";
 
     private final ThorEntity thor;
@@ -52,7 +54,8 @@ public final class ThorMusic {
 
     /** He is being summoned: the music starts for everybody around him. */
     public void begin() {
-        for (Player player : Motosignir.getEntitiesInAreaOfClass(Player.class, this.thor.level, this.thor, 50)) {
+        AABB around = new AABB(this.thor.getX() - HEARD, this.thor.getY() - HEARD, this.thor.getZ() - HEARD, this.thor.getX() + HEARD, this.thor.getY() + HEARD, this.thor.getZ() + HEARD);
+        for (Player player : this.thor.level.getEntitiesOfClass(Player.class, around)) {
             this.addFighter(player);
         }
         this.thor.level.levelEvent(null, 1010, this.thor.getOnPos(), Item.getId(DRItems.THOR_FIGHT_MUSIC_DISC.get()));

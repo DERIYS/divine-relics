@@ -26,9 +26,9 @@ public final class HuntOfMjolnir extends Strike {
     private static final double NEXT = 10.0D;
     private static final double TALL = 5.0D;
     /** Without an enemy it flies through the air: this far ahead at first, then in a circle of this size. */
-    private static final double FREE_AHEAD = 7.0D;
+    public static final double FREE_AHEAD = 7.0D;
     private static final double FREE_AROUND = 2.6D;
-    private static final double FREE_HIGH = 1.5D;
+    public static final double FREE_HIGH = 1.5D;
     /** Whoever is suddenly farther away than this from where they were has got away. */
     private static final double GONE = 8.0D;
     private static final int HOLDS = 18;
@@ -42,12 +42,12 @@ public final class HuntOfMjolnir extends Strike {
     private Vec3 place = Vec3.ZERO;
 
     @Override
-    public void tick(int x) {
-        if (x == LEAVES) {
+    public void tick(int time) {
+        if (time == LEAVES) {
             this.from = this.feet();
             this.choose(0);
         }
-        int blow = Arrays.binarySearch(BLOWS, x);
+        int blow = Arrays.binarySearch(BLOWS, time);
         if (blow >= 0) {
             this.arrive(blow);
             if (blow + 1 < BLOWS.length) {
@@ -75,7 +75,7 @@ public final class HuntOfMjolnir extends Strike {
             Vec3 there = blow == 0 ? this.feet().add(this.ahead().scale(FREE_AHEAD)) : this.from.add(Math.sin(angle) * FREE_AROUND, 0.0D, Math.cos(angle) * FREE_AROUND);
             this.place = this.wielder.untilWall(this.from, there);
         }
-        this.wielder.tell(new RunicEvent(RunicEvent.Kind.HUNT_FLIES, this.target == null ? -1 : this.target.getId(), this.place.add(0.0D, FREE_HIGH, 0.0D), Vec3.ZERO, blow));
+        this.wielder.tell(new RunicEvent(RunicEvent.Kind.HUNT_FLIES, this.target == null ? RunicEvent.NOBODY : this.target.getId(), this.place.add(0.0D, FREE_HIGH, 0.0D), Vec3.ZERO, blow));
     }
 
     private void arrive(int blow) {

@@ -18,7 +18,6 @@ import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.runic.RunicDamage;
-import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -99,9 +98,6 @@ public class Sigrun extends GreatBoss {
     private static final double SHOOTS = 22.0D;
     /** Whoever turns farther away from her than about 70 degrees does not look into the light. */
     private static final double LOOKS = 0.34D;
-    /** So high up or down she gets to somebody. */
-    private static final double CLIMBS = 3.0D;
-    private static final double SINKS = 6.0D;
 
     private final SigrunUnleashed unleashed = new SigrunUnleashed(this);
     /** So far apart two enemies may stand if she plunges at both. */
@@ -148,10 +144,6 @@ public class Sigrun extends GreatBoss {
         return (this.getPhase() > 0 || !SigrunMoves.OF_HER_FURY.contains(move))
                 && (move.getFlights().isEmpty() || up <= CLIMBS && up >= -SINKS)
                 && (!SigrunMoves.IN_THE_AIR.contains(move) || this.hasRoomAbove(SigrunMoves.height(move)));
-    }
-
-    private boolean hasRoomAbove(double blocks) {
-        return this.level.noCollision(this, this.getBoundingBox().deflate(0.05D).expandTowards(0.0D, blocks, 0.0D));
     }
 
     @Override
@@ -271,11 +263,7 @@ public class Sigrun extends GreatBoss {
 
     /** Whether she is still behind the sky. */
     public boolean isHidden() {
-        return !this.isIntroduced() && this.getMove() != SigrunMoves.DEATH && (this.getMove() != SigrunMoves.INTRO || this.moveTick() < APPEARS * 20.0D);
-    }
-
-    private double moveTick() {
-        return this.level.isClientSide ? this.getMoveTick(0.0F) : this.getMoveTick();
+        return !this.isIntroduced() && this.getMove() != SigrunMoves.DEATH && (this.getMove() != SigrunMoves.INTRO || this.tickOfMove() < APPEARS * 20.0D);
     }
 
     // ---------------------------------------------------------------- her fury
@@ -296,7 +284,7 @@ public class Sigrun extends GreatBoss {
     /** Nothing gets at her while she is behind the sky, and while her wings close in her fury until they burst open. */
     @Override
     protected boolean isOutOfReach() {
-        return this.isHidden() || this.getMove() == SigrunMoves.FURY && this.moveTick() < SigrunMoves.FURY.getHit(0);
+        return this.isHidden() || this.getMove() == SigrunMoves.FURY && this.tickOfMove() < SigrunMoves.FURY.getHit(0);
     }
 
     // ---------------------------------------------------------------- her shield of wings
@@ -387,17 +375,26 @@ public class Sigrun extends GreatBoss {
     /** Everybody once with every blow, see {@link #once}. Two of them may follow each other so quickly that Minecraft would only count a part of the second. */
     Predicate<LivingEntity> anew(int blow) {
         Predicate<LivingEntity> once = this.once(blow);
-        return victim -> once.test(victim) && countsInFull(victim);
+        return victim -> {
+            boolean isNew = once.test(victim);
+            if (isNew) {
+                countInFull(victim);
+            }
+            return isNew;
+        };
     }
 
     /** The same for what has a list of its own of those it has struck. */
     static boolean isNew(LivingEntity victim, Set<UUID> struck) {
-        return struck.add(victim.getUUID()) && countsInFull(victim);
+        boolean isNew = struck.add(victim.getUUID());
+        if (isNew) {
+            countInFull(victim);
+        }
+        return isNew;
     }
 
-    private static boolean countsInFull(LivingEntity victim) {
+    private static void countInFull(LivingEntity victim) {
         victim.invulnerableTime = 0;
-        return true;
     }
 
     @Override
@@ -450,7 +447,7 @@ public class Sigrun extends GreatBoss {
     private void dazzle() {
         double damage = SigrunSettings.FLASH_DAMAGE.get();
         for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(FLASH_RADIUS), victim -> victim != this && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(victim) && this.dazzles(victim))) {
-            countsInFull(victim);
+            countInFull(victim);
             if (BossBlow.of(this, damage).red().round().throwing(0.6D, 0.0D, 0.0D).one(victim) || damage <= 0.0D) {
                 this.blind(victim, SigrunSettings.FLASH_BLINDS.get());
             }
@@ -485,8 +482,7 @@ public class Sigrun extends GreatBoss {
 
     /** She hangs above the ground, and her enemy may stand higher or lower. */
     private Vec3 onGround(Vec3 place) {
-        double ground = GroundSurface.nearest(this.level, place.x, place.z, place.y, 1, 6);
-        return Double.isInfinite(ground) ? place : new Vec3(place.x, ground, place.z);
+        return this.groundAt(place, 6);
     }
 
     /** Whom she has begun her move against, for {@link SigrunPressed}. */
@@ -525,8 +521,9 @@ public class Sigrun extends GreatBoss {
                 this.setAim(number, way.length() > SHOOTS ? this.position().add(way.normalize().scale(SHOOTS)) : aim);
             } else if (tick == thrown[number]) {
                 boolean ice = move == SigrunMoves.ICE;
-                Place hand = ice ? number % 2 == 0 ? Place.RIGHT_FINGERS : Place.LEFT_FINGERS : number % 2 == 0 ? Place.RIGHT_WRIST : Place.LEFT_WRIST;
-                this.unleashed.shoot(SigrunBody.at(this, hand, move, tick), this.getAim(number), lasts, ice, number == thrown.length - 1);
+                Place right = ice ? Place.RIGHT_FINGERS : Place.RIGHT_WRIST;
+                Place left = ice ? Place.LEFT_FINGERS : Place.LEFT_WRIST;
+                this.unleashed.shoot(SigrunBody.at(this, number % 2 == 0 ? right : left, move, tick), this.getAim(number), lasts, ice, number == thrown.length - 1);
             }
         }
     }
@@ -630,8 +627,8 @@ public class Sigrun extends GreatBoss {
 
     /** What is left of her glows, crumbles and is blown away. */
     @Override
-    protected int getRemains() {
-        return BossMove.ticks(7.2D) - SigrunMoves.DEATH.getDuration();
+    public int getDeathTime() {
+        return BossMove.ticks(7.2D);
     }
 
     /** Her wings reach far out of the box that others can hit. */

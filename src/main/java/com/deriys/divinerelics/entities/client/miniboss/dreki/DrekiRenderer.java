@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.miniboss.dreki;
 
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.entities.client.miniboss.MiniBossRenderer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.miniboss.BossMove;
@@ -43,7 +44,7 @@ public class DrekiRenderer extends MiniBossRenderer<Dreki> {
     public DrekiRenderer(EntityRendererProvider.Context context) {
         super(context, DREntityTypes.DREKI.get(), "dreki", 1.0F, SHADOW, DrekiShow::new);
         this.dissolves("dreki_dissolve", Dreki.DISSOLVES, Dreki.DISSOLVED, 0.5D, 0.85D);
-        this.glows("dreki_glow", dreki -> EYES.containsKey(name(dreki)) ? strength(EYES.get(name(dreki)), seconds(dreki)) : 1.0D);
+        this.glows("dreki_glow", dreki -> EYES.containsKey(name(dreki)) ? BossGlow.at(EYES.get(name(dreki)), BossGlow.seconds(dreki)) : 1.0D);
         this.glows("dreki_charge_glow", 6, 4, 2, DrekiRenderer::storm);
     }
 
@@ -52,30 +53,13 @@ public class DrekiRenderer extends MiniBossRenderer<Dreki> {
         return move == null ? "" : move.getName();
     }
 
-    private static double seconds(Dreki dreki) {
-        return dreki.getMoveTick(Minecraft.getInstance().getFrameTime()) / 20.0D;
-    }
-
     private static double storm(Dreki dreki) {
         double[][] keys = STORM.get(name(dreki));
-        double swells = keys == null ? 0.0D : strength(keys, seconds(dreki));
+        double swells = keys == null ? 0.0D : BossGlow.at(keys, BossGlow.seconds(dreki));
         if (!dreki.isCharged() || dreki.isDoing(BossMove.STAGGER) || dreki.isDoing(BossMove.DEATH)) {
             return swells;
         }
-        return Math.max(swells, strength(BREATHES, (dreki.tickCount + Minecraft.getInstance().getFrameTime()) / 20.0D % BREATH));
-    }
-
-    /** Evenly between the keys, as in the pictures the user has approved. */
-    private static double strength(double[][] keys, double seconds) {
-        int next = 0;
-        while (next < keys.length && keys[next][0] <= seconds) {
-            next++;
-        }
-        if (next == 0 || next == keys.length) {
-            return keys[Math.min(next, keys.length - 1)][1];
-        }
-        double[] before = keys[next - 1];
-        return Mth.lerp((seconds - before[0]) / (keys[next][0] - before[0]), before[1], keys[next][1]);
+        return Math.max(swells, BossGlow.at(BREATHES, (dreki.tickCount + Minecraft.getInstance().getFrameTime()) / 20.0D % BREATH));
     }
 
     @Override

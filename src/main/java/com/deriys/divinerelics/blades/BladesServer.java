@@ -42,6 +42,8 @@ public final class BladesServer {
     /** The second blade can wait a moment for a target that is held up on the way, but not for ever. */
     private static final int SECOND_WAITS = 10;
     private static final double NEAR = 4.5D;
+    /** At most so many blocks per tick the chain drags somebody. */
+    private static final double FASTEST_DRAG = 3.0D;
     private static final int BURNING_SECONDS = 2;
     private static final Map<Player, BladesServer> PLAYERS = new WeakHashMap<>();
     private static final List<FireWheel> WHEELS = new ArrayList<>();
@@ -120,24 +122,31 @@ public final class BladesServer {
     private BladesAction allowed(ServerPlayer player, BladesAction action) {
         BladesFight.Act act = this.fight.act();
         return switch (action.type()) {
-            case CUTS -> this.isReady() ? action : null;
+            case CUTS -> this.becomesReady() ? action : null;
             case CUT -> act != null && act.kind == BladesFight.Kind.CUTS && act.cut() < Timing.CUTS && act.time() >= Timing.cutEnd(act.cut()) - LEEWAY ? action : null;
             case BACK -> act != null && act.kind == BladesFight.Kind.CUTS ? action : null;
-            case PULL, FLY -> this.isReady() && this.fight.mayHook(LEEWAY) ? this.checkedHook(player, action) : null;
-            case MISS -> this.isReady() && this.fight.mayHook(LEEWAY) ? action : null;
-            case LET_GO -> act != null && act.isHook() && act.letGo() == 0 ? BladesAction.at(BladesAction.Type.LET_GO, (int) Math.max(action.tick(), Timing.mayLetGo(act.kind == BladesFight.Kind.FLY, act.far()))) : null;
-            case WHEEL -> this.isReady() && this.fight.wheelWait() <= LEEWAY ? action : null;
-            case STRIKE -> act != null && act.kind == BladesFight.Kind.WHEEL && act.letGo() == 0 && action.tick() >= Timing.SHORTEST_SPIN && act.time() >= action.tick() - LEEWAY
+            case PULL, FLY -> this.becomesReady() && this.fight.mayHook(LEEWAY) ? this.checkedHook(player, action) : null;
+            case MISS -> this.becomesReady() && this.fight.mayHook(LEEWAY) ? action : null;
+            case LET_GO -> act != null && act.isHook() && act.letGo() == 0 ? letGo(act, action.tick()) : null;
+            case WHEEL -> this.becomesReady() && this.fight.wheelWait() <= LEEWAY ? action : null;
+            case STRIKE -> this.isTurning() && action.tick() >= Timing.SHORTEST_SPIN && act.time() >= action.tick() - LEEWAY
                     && action.place().distanceToSqr(player.position()) < REACH_LEEWAY * REACH_LEEWAY ? action : null;
-            case STOP -> act != null && act.kind == BladesFight.Kind.WHEEL && act.letGo() == 0 ? action : null;
+            case STOP -> this.isTurning() ? action : null;
             case RESET -> null;
         };
     }
 
-    private boolean isReady() {
+    /** Whether the wheel turns, and its button is still held. */
+    private boolean isTurning() {
         BladesFight.Act act = this.fight.act();
-        if (act != null && (act.time() >= act.duration() - LEEWAY)) {
-            this.fight.finish(); // it began a moment earlier on the client
+        return act != null && act.kind == BladesFight.Kind.WHEEL && act.letGo() == 0;
+    }
+
+    /** Whether something new may begin. What has only a moment left is over then: on the client it began that moment earlier. */
+    private boolean becomesReady() {
+        BladesFight.Act act = this.fight.act();
+        if (act != null && act.time() >= act.duration() - LEEWAY) {
+            this.fight.finish();
         }
         return this.fight.isReady(LEEWAY);
     }
@@ -257,12 +266,17 @@ public final class BladesServer {
             }
             this.cutInto.add(key);
             boolean last = cut == Timing.CUTS;
-            Vec3 away = target.position().subtract(player.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+            Vec3 away = away(player, target);
             Vec3 push = last ? away.scale(0.4D).add(0.0D, 0.36D, 0.0D) : away.scale(0.05D).add(0.0D, 0.05D, 0.0D);
             if (this.hit(player, target, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * (last ? DivineRelicsCommonConfig.BLADES_OF_CHAOS_LAST_CUT.get() : 1.0D), push)) {
                 this.fight.cutHits(cut);
             }
         });
+    }
+
+    /** From the player to somebody, over the ground. */
+    private static Vec3 away(ServerPlayer player, LivingEntity target) {
+        return target.position().subtract(player.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
     }
 
     @Nullable
@@ -323,7 +337,7 @@ public final class BladesServer {
         double second = Timing.secondCuts(fly, act.far());
         if (this.secondIsDue && act.letGo() == 0 && act.time() >= second && act.time() < second + SECOND_WAITS && BladesTargets.hasArrived(player, target)) {
             this.secondIsDue = false;
-            Vec3 push = fly ? target.position().subtract(player.position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.2D).add(0.0D, 0.1D, 0.0D) : BladesTargets.kick(player, target);
+            Vec3 push = fly ? away(player, target).scale(0.2D).add(0.0D, 0.1D, 0.0D) : BladesTargets.kick(player, target);
             if (!fly) {
                 target.setDeltaMovement(Vec3.ZERO); // what is left of the pull would take all the force out of the kick
             }
@@ -334,8 +348,13 @@ public final class BladesServer {
         }
     }
 
+    /** The chain can not be let go of before the blade has really stuck. */
+    private static BladesAction letGo(BladesFight.Act act, double tick) {
+        return BladesAction.at(BladesAction.Type.LET_GO, (int) Math.max(tick, Timing.mayLetGo(act.kind == BladesFight.Kind.FLY, act.far())));
+    }
+
     private void letGo(ServerPlayer player, BladesFight.Act act) {
-        BladesAction action = BladesAction.at(BladesAction.Type.LET_GO, (int) Math.max(act.time(), Timing.mayLetGo(act.kind == BladesFight.Kind.FLY, act.far())));
+        BladesAction action = letGo(act, act.time());
         this.fight.follow(action);
         DRMessages.sendToTrackingEntityAndSelf(new BladesActionS2CPacket(player.getId(), action), player);
     }
@@ -349,16 +368,19 @@ public final class BladesServer {
         }
         Vec3 end = BladesTargets.pulledTo(player.position(), target.position(), target);
         double next = act.time() + 1.0D;
-        Vec3 wanted = this.pulledFrom.lerp(end, Motions.dragged(next, from, until)).add(0.0D, Motions.hop(next, from, until), 0.0D);
-        Vec3 way = next <= from ? new Vec3(0.0D, target.getDeltaMovement().y, 0.0D) : wanted.subtract(target.position());
-        double fastest = 3.0D;
-        if (way.lengthSqr() > fastest * fastest) {
-            way = way.normalize().scale(fastest);
-        }
+        boolean isHeld = next <= from;
+        Vec3 place = this.pulledFrom.lerp(end, Motions.dragged(next, from, until));
+        Vec3 missing = place.add(0.0D, Motions.hop(next, from, until), 0.0D).subtract(target.position());
+        Vec3 way;
         if (target instanceof Player) { // their own client moves them, a little later: no chasing after the exact place
-            way = next <= from ? Vec3.ZERO : this.pulledFrom.lerp(end, Motions.dragged(next, from, until)).subtract(this.pulledFrom.lerp(end, Motions.dragged(act.time(), from, until)))
-                    .add(wanted.subtract(target.position()).scale(0.15D));
+            Vec3 before = this.pulledFrom.lerp(end, Motions.dragged(act.time(), from, until));
+            way = isHeld ? Vec3.ZERO : place.subtract(before).add(missing.scale(0.15D));
             target.hurtMarked = true;
+        } else {
+            way = isHeld ? new Vec3(0.0D, target.getDeltaMovement().y, 0.0D) : missing;
+            if (way.lengthSqr() > FASTEST_DRAG * FASTEST_DRAG) {
+                way = way.normalize().scale(FASTEST_DRAG);
+            }
         }
         target.setDeltaMovement(way);
         target.hasImpulse = true;

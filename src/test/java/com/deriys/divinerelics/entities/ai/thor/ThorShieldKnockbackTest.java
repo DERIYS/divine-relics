@@ -283,7 +283,7 @@ class ThorShieldKnockbackTest {
     @Test
     void legacyPlayerHammerShieldLaunchKeepsGlobalDefaults() {
         try (MockedStatic<GuardianShield> shield = mockStatic(GuardianShield.class)) {
-            ThorShieldKnockback.knockBackAndHurt(target, Vec3.ZERO, 0.0D, force -> {
+            ThorShieldKnockback.knockBackAndHurt(target, Vec3.ZERO, () -> {
             }, () -> {
                 ThorShieldKnockback.onShieldBlock(target);
                 return false;
@@ -296,7 +296,7 @@ class ThorShieldKnockbackTest {
     void playerOwnedHammerParryHasHalfSpeedsAndNoShieldCooldown() {
         try (MockedStatic<GuardianShield> shield = mockStatic(GuardianShield.class)) {
             shield.when(() -> GuardianShield.isParrying(target)).thenReturn(true);
-            ThorShieldKnockback.knockBackAndHurt(target, Vec3.ZERO, 0.0D, force -> {
+            ThorShieldKnockback.knockBackAndHurt(target, Vec3.ZERO, () -> {
             }, () -> {
                 ThorShieldKnockback.onShieldBlock(target);
                 return false;

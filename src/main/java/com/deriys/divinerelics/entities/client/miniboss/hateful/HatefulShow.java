@@ -41,11 +41,14 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.many;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.puffs;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.sparkBall;
+import static com.deriys.divinerelics.miniboss.BossMove.isAt;
+import static com.deriys.divinerelics.miniboss.BossMove.isBetween;
 
 /** What one sees of the Hateful besides her body: burning axes, embers, violet eyes, and what her blows do to the ground. The moments are those of her demo, in seconds. */
 @OnlyIn(Dist.CLIENT)
 class HatefulShow extends BossShow<Hateful> {
     private static final String[] SIDES = {"right", "left"};
+    /** Where she burns. It is twice as often her chest. */
     private static final String[] BURNING = {"chest", "chest", "body", "right_arm", "left_arm"};
     private static final String[] CHARRED = {"right_arm", "left_forearm", "chest", "head", "right_forearm"};
     private static final String[] CRUMBLING = {"head", "chest", "waist", "left_leg", "right_leg", "left_arm"};
@@ -165,14 +168,6 @@ class HatefulShow extends BossShow<Hateful> {
 
     // ---------------------------------------------------------------- the moves
 
-    private static boolean at(int tick, double seconds) {
-        return tick == BossMove.ticks(seconds);
-    }
-
-    private static boolean within(int tick, double from, double to) {
-        return tick >= BossMove.ticks(from) && tick <= BossMove.ticks(to);
-    }
-
     @Override
     protected void show(BossMove move, int tick) {
         if (!this.isSeen()) {
@@ -197,7 +192,7 @@ class HatefulShow extends BossShow<Hateful> {
         } else if (move == HatefulMoves.WAVE) {
             this.burns(tick, 0.24D, 0.80D, 0.9D);
             this.cuts(tick, 0.75D, 4.0D, 6.0D, SIDES);
-            if (at(tick, 0.85D)) { // where the axes sweep through the ground
+            if (isAt(tick, 0.85D)) { // where the axes sweep through the ground
                 this.hitGround(this.ground(2.1D, -0.3D), 0.7D, 1.0D);
             }
         } else if (move == HatefulMoves.ROAR) {
@@ -216,14 +211,14 @@ class HatefulShow extends BossShow<Hateful> {
 
     private void slam(int tick) {
         this.burns(tick, 0.32D, 1.09D, 0.75D);
-        if (within(tick, 0.4D, 1.0D)) {
+        if (isBetween(tick, 0.4D, 1.0D)) {
             gather(this.at("right_fire"), Tone.FIRE, Mth.ceil(2.0D * (tick - 8) / 12.0D), 0.9D);
         }
         this.cuts(tick, 1.0D, 2.6D, 4.2D, SIDES);
-        if (at(tick, 1.10D)) {
+        if (isAt(tick, 1.10D)) {
             this.hitGround(this.ground(2.25D, 0.0D), 1.3D, 1.0D);
         }
-        if (within(tick, 1.25D, 1.95D) && some() < 0.5D) {
+        if (isBetween(tick, 1.25D, 1.95D) && some() < 0.5D) {
             this.smoke(this.at("chest").add(0.0D, 0.35D, 0.0D), 1, false);
         }
     }
@@ -231,11 +226,11 @@ class HatefulShow extends BossShow<Hateful> {
     private void spin(int tick) {
         this.burns(tick, 0.30D, 0.82D, 0.75D);
         this.cuts(tick, 0.79D, 6.0D, 6.0D, SIDES);
-        if (at(tick, 0.90D)) {
+        if (isAt(tick, 0.90D)) {
             ring(this.ground(0.0D, 0.0D), 0.9D, 3.1D, 9.0D, 0.16D, 0.8D);
             lights(this.boss.position(), 3.2D, FIRE, 8.0D, 0.6D);
         }
-        if (within(tick, 0.80D, 1.05D)) {
+        if (isBetween(tick, 0.80D, 1.05D)) {
             for (int i = 0; i < many(4.0D); i++) {
                 Vec3 out = around(some() * Mth.TWO_PI);
                 ember(this.boss.position().add(out.scale(1.5D)).add(0.0D, 0.7D + 0.8D * some(), 0.0D), out.scale(0.09D).add(0.0D, 0.05D, 0.0D), 8.0D + 8.0D * some(), 0.05D + 0.04D * some());
@@ -245,27 +240,27 @@ class HatefulShow extends BossShow<Hateful> {
     }
 
     private void roar(int tick) {
-        if (at(tick, 0.44D)) {
+        if (isAt(tick, 0.44D)) {
             FireWheelEffects.burn(this.level(), this.ground(0.1D, 0.0D), true);
         }
-        if (at(tick, 0.56D)) {
+        if (isAt(tick, 0.56D)) {
             Vec3 way = this.boss.forward().scale(0.6D).add(0.0D, 0.8D, 0.0D);
             for (int i = 0; i < 3; i++) {
                 Shapes.windRing(this.at("mouth").add(way.scale(0.3D * i)), way, 0.15D, 1.35D, 9.0D, i * 2.0D, FIRE);
             }
             RunicEffects.shake(this.boss.position(), 0.45D);
         }
-        if (within(tick, 0.42D, 1.5D)) {
+        if (isBetween(tick, 0.42D, 1.5D)) {
             for (String side : SIDES) {
                 if (some() < 0.8D) {
                     this.rises(this.at(side + "_toes").add(both() * 0.5D, 0.05D, both() * 0.5D), 0.05D);
                 }
             }
         }
-        if (within(tick, 1.3D, 1.8D)) {
+        if (isBetween(tick, 1.3D, 1.8D)) {
             gather(this.at("chest"), Tone.FIRE, Mth.ceil(4.0D * (0.4D + 0.6D * (tick - 26) / 10.0D)), 1.6D);
         }
-        if (at(tick, 1.83D)) {
+        if (isAt(tick, 1.83D)) {
             Vec3 chest = this.at("chest");
             Vec3 ground = this.ground(0.0D, 0.0D);
             BladesFire.burst(chest, 1.3D); // small enough to see her in it
@@ -277,17 +272,17 @@ class HatefulShow extends BossShow<Hateful> {
             this.dust(ground, 1.0D);
             RunicEffects.shake(ground, 0.8D);
         }
-        if (at(tick, 1.95D)) {
+        if (isAt(tick, 1.95D)) {
             this.smoke(this.ground(0.0D, 0.0D).add(0.0D, 0.6D, 0.0D), 8, true);
         }
     }
 
     private void dash(int tick) {
-        if (at(tick, 0.10D)) {
+        if (isAt(tick, 0.10D)) {
             this.dust(this.ground(0.0D, 0.0D), 1.2D);
             rubble(this.ground(0.0D, 0.0D), 5, 0.2D, 0.2D, 0.12D);
         }
-        if (within(tick, 0.11D, 0.56D)) {
+        if (isBetween(tick, 0.11D, 0.56D)) {
             Vec3 body = this.at("body");
             this.smoke(this.below("body").add(0.0D, 0.15D, 0.0D), 2, true);
             puffs(this.below("body"), 2, 0.06D);
@@ -295,7 +290,7 @@ class HatefulShow extends BossShow<Hateful> {
                 ember(body.add(both() * 0.6D, -0.3D + both() * 0.4D, both() * 0.5D), new Vec3(both() * 0.03D, 0.02D + 0.05D * some(), both() * 0.03D), 14.0D + 16.0D * some(), 0.05D + 0.05D * some());
             }
         }
-        if (at(tick, 0.57D)) {
+        if (isAt(tick, 0.57D)) {
             this.dust(this.ground(0.2D, 0.0D), 1.0D);
         }
     }
@@ -307,37 +302,37 @@ class HatefulShow extends BossShow<Hateful> {
             lights(ground, 4.0D, FIRE, 55.0D, 0.5D);
             lights(ground, 3.5D, FIRE, 14.0D, 0.8D);
             crown(ground.add(0.0D, 0.05D, 0.0D), Tone.FIRE, 14, 0.9D, 0.5D, 0.5D, 0.03D, 0.5D, 8.0D);
-        } else if (at(tick, 0.14D)) {
+        } else if (isAt(tick, 0.14D)) {
             rubble(ground, 7, 0.24D, 0.2D, 0.08D);
             this.dust(ground, 0.8D);
-        } else if (at(tick, 0.40D)) {
+        } else if (isAt(tick, 0.40D)) {
             rubble(ground, 9, 0.28D, 0.26D, 0.11D);
             this.dust(ground, 1.0D);
             RunicEffects.shake(ground, 0.35D);
-        } else if (at(tick, 0.71D) || at(tick, 0.79D)) { // one axe after the other bites into the edge
-            this.hitGround(this.below(at(tick, 0.71D) ? "right_edge" : "left_edge"), 0.5D, 0.7D);
-        } else if (at(tick, 1.16D)) { // heaves herself out
+        } else if (isAt(tick, 0.71D) || isAt(tick, 0.79D)) { // one axe after the other bites into the edge
+            this.hitGround(this.below(isAt(tick, 0.71D) ? "right_edge" : "left_edge"), 0.5D, 0.7D);
+        } else if (isAt(tick, 1.16D)) { // heaves herself out
             rubble(ground, 12, 0.3D, 0.34D, 0.15D);
             this.dust(ground, 1.6D);
             RunicEffects.shake(ground, 0.8D);
-        } else if (at(tick, 1.35D)) {
+        } else if (isAt(tick, 1.35D)) {
             this.dust(this.ground(-0.2D, -0.2D), 0.7D);
-        } else if (at(tick, 1.64D)) {
+        } else if (isAt(tick, 1.64D)) {
             this.dust(this.ground(0.4D, 0.0D), 0.5D);
-        } else if (at(tick, 1.98D)) {
+        } else if (isAt(tick, 1.98D)) {
             flare(this.at("right_eye"), 0.5D, VIOLET, 5.0D, 0.9D);
             flare(this.at("left_eye"), 0.5D, VIOLET, 5.0D, 0.9D);
         }
         if (tick < 20) {
             this.rises(ground.add(both() * 2.2D, 0.05D, both() * 2.2D), 0.04D);
         }
-        if (within(tick, 0.12D, 1.45D)) {
+        if (isBetween(tick, 0.12D, 1.45D)) {
             if (some() < 0.8D) {
                 this.smoke(this.ground(0.2D + both() * 0.6D, both() * 0.7D).add(0.0D, 0.1D, 0.0D), 1, false);
             }
             this.rises(ground.add(both() * 0.9D, 0.1D, both() * 0.8D), 0.06D);
         }
-        if (within(tick, 0.35D, 1.75D)) { // earth and embers run off her
+        if (isBetween(tick, 0.35D, 1.75D)) { // earth and embers run off her
             for (int i = 0; i < many(2.0D); i++) {
                 Vec3 place = this.at(BURNING[Shapes.random().nextInt(BURNING.length)]).add(both() * 0.45D, 0.1D + 0.3D * some(), both() * 0.35D);
                 BladesFire.spark(BladesFire.now(), place, new Vec3(both() * 0.02D, -0.02D, both() * 0.02D), 12.0D + 8.0D * some(), 0.035D, 0.05D + 0.07D * some());
@@ -353,10 +348,10 @@ class HatefulShow extends BossShow<Hateful> {
             sparkBall(breast, 0.8D, 14, Tone.FIRE, UP, 8.0D);
             RunicEffects.shake(breast, 0.45D);
         }
-        if (at(tick, 0.28D)) {
+        if (isAt(tick, 0.28D)) {
             this.dust(this.below("right_edge"), 0.35D);
         }
-        if (within(tick, 0.4D, 1.3D) && some() < 0.4D) {
+        if (isBetween(tick, 0.4D, 1.3D) && some() < 0.4D) {
             this.smoke(this.at("head").add(0.0D, 0.1D, 0.0D), 1, false);
         }
     }
@@ -368,17 +363,17 @@ class HatefulShow extends BossShow<Hateful> {
         } else if (tick == 3) {
             this.boss.hurtTime = 0; // the red of the last blow would hide how the fire goes out
         }
-        if (within(tick, 0.1D, 0.7D)) {
+        if (isBetween(tick, 0.1D, 0.7D)) {
             this.smoke(this.at(some() < 0.5D ? "left_forearm" : "chest"), 1, false);
         }
-        if (within(tick, 0.30D, 1.2D)) {
+        if (isBetween(tick, 0.30D, 1.2D)) {
             for (String place : CHARRED) {
                 if (some() < 0.22D) {
                     this.flake(this.at(place).add(both() * 0.15D, -0.1D + both() * 0.25D, both() * 0.15D), 0.004D + 0.01D * some());
                 }
             }
         }
-        if (at(tick, 1.24D)) { // on the ground: she breaks
+        if (isAt(tick, 1.24D)) { // on the ground: she breaks
             Vec3 ground = this.below("chest");
             this.dust(ground, 1.3D);
             pieces(ground, 8, 0.16D, 0.2D, 0.12D, CHARCOAL);
@@ -386,7 +381,7 @@ class HatefulShow extends BossShow<Hateful> {
             FireWheelEffects.burn(this.level(), ground, true);
             RunicEffects.shake(ground, 0.5D);
         }
-        if (within(tick, 1.3D, 1.85D)) {
+        if (isBetween(tick, 1.3D, 1.85D)) {
             for (String place : CRUMBLING) {
                 Vec3 ground = this.below(place).add(both() * 0.35D, 0.15D, both() * 0.35D);
                 if (some() < 0.55D) {
@@ -412,7 +407,7 @@ class HatefulShow extends BossShow<Hateful> {
 
     /** The bright sheets behind the axes, once from this moment on. */
     private void cuts(int tick, double from, double lasts, double life, String... sides) {
-        if (at(tick, from)) {
+        if (isAt(tick, from)) {
             for (String side : sides) {
                 this.trail(side + "_inner", side + "_edge", lasts, life, FireColors.FIRE);
             }
@@ -420,14 +415,14 @@ class HatefulShow extends BossShow<Hateful> {
     }
 
     private void steps(int tick, double when, String side, double strong) {
-        if (at(tick, when)) {
+        if (isAt(tick, when)) {
             this.dust(this.below(side + "_toes"), strong);
         }
     }
 
     /** The heads of her axes stand in flames while she gathers her strength. */
     private void burns(int tick, double from, double until, double height) {
-        if (at(tick, from)) {
+        if (isAt(tick, from)) {
             double life = (until - from) * 20.0D;
             int move = this.boss.getMoveStart();
             for (String side : SIDES) {
@@ -441,7 +436,7 @@ class HatefulShow extends BossShow<Hateful> {
                 });
             }
         }
-        if (within(tick, from, until)) {
+        if (isBetween(tick, from, until)) {
             for (String side : SIDES) {
                 if (some() < 0.7D) {
                     this.rises(this.at(side + "_fire"), 0.04D);

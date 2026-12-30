@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.ai.foes.Foes;
 import com.deriys.divinerelics.entities.ai.foes.FoesGoal;
@@ -52,7 +53,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * What the four mini bosses have in common: they introduce themselves, fight with a list of {@link BossMove}s, stagger, and die with a movement of their
+ * What the mini bosses and the great bosses have in common: they introduce themselves, fight with a list of {@link BossMove}s, stagger, and die with a movement of their
  * own. The server decides when a move begins and what it hits; the clients only know which one is on and since when, and show everything else themselves.
  */
 public abstract class MiniBoss extends Monster implements IAnimatable {
@@ -61,7 +62,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** Its moves are heard 64 blocks away, so that they lose little of their loudness in the fight: the music never gets quieter. */
     public static final float FAR_SOUND = 4.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
-    private static final int LAST_WORD = 4;
+    private static final int TRUSTS_ITSELF = 4;
     /** Between these the pose of the last movement fades out, in ticks. */
     private static final double SHORTEST_BLEND = 4.0D;
     private static final double LONGEST_BLEND = 9.0D;
@@ -201,11 +202,6 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return 1.0D;
     }
 
-    /** For so many ticks it still lies there after its last movement, while it dissolves. */
-    protected int getRemains() {
-        return 0;
-    }
-
     /** The animation it moves with. */
     protected String getMovingAnimation() {
         return "walk";
@@ -248,6 +244,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.progress.getTick();
     }
 
+    /** The tick of the current move, on whichever side this is. */
+    protected final double tickOfMove() {
+        return this.level.isClientSide ? this.getMoveTick(0.0F) : this.getMoveTick();
+    }
+
     /** Server: whom the current move was aimed at. */
     @Nullable
     protected final LivingEntity getMoveTarget() {
@@ -287,13 +288,13 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             return true;
         }
         Vec3 way = foe.position().subtract(this.position());
-        double aside = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - this.getYRot()));
+        double aside = Math.abs(Mth.wrapDegrees(Turn.minecraftYaw(way.x, way.z) - this.getYRot()));
         return aside <= move.getTurn() + LITTLE_ASIDE;
     }
 
-    /** How many ticks pass from the beginning of its death until it is gone. */
-    public final int getDeathTime() {
-        return this.findMove(BossMove.DEATH).getDuration() + this.getRemains();
+    /** How many ticks pass from the beginning of its death until it is gone. Some still lie there after their last movement, while they dissolve. */
+    public int getDeathTime() {
+        return this.findMove(BossMove.DEATH).getDuration();
     }
 
     public final BossMove findMove(String name) {
@@ -453,7 +454,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         double x = place.x - this.getX();
         double z = place.z - this.getZ();
         if (x * x + z * z > 0.01D) {
-            float yaw = Mth.approachDegrees(this.getYRot(), (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F, degrees);
+            float yaw = Mth.approachDegrees(this.getYRot(), Turn.minecraftYaw(x, z), degrees);
             this.setYRot(yaw);
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;
@@ -579,7 +580,23 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.move(MoverType.SELF, this.isNoGravity() ? step : step.add(0.0D, -0.1D, 0.0D));
         }
         this.carriedTo = Math.max(this.carriedTo, tick + 1);
-        this.trusts = LAST_WORD;
+        this.trusts = TRUSTS_ITSELF;
+    }
+
+    /** As long as it has carried itself, and a moment longer, the place it is at counts and not the one that the server has told. */
+    private void trustItself() {
+        if (this.trusts > 0) { // only turned by the server, and let down where there is no ground
+            this.lerpX = this.getX();
+            this.lerpZ = this.getZ();
+            this.lerpY = this.onGround || this.isNoGravity() ? this.getY() : this.lerpY;
+        } else if (this.trusts == 0) { // now to the last place that the server has told
+            Vec3 told = this.getPositionCodec().decode(0L, 0L, 0L);
+            boolean turns = this.lerpSteps > 0;
+            this.lerpTo(told.x, told.y, told.z, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 3, false);
+        }
+        if (this.getMove() != null && this.getMove().isCarried()) {
+            this.lerpSteps = Math.min(this.lerpSteps, 1); // it turns at once as well, or it would go the way it faced before
+        }
     }
 
     // ---------------------------------------------------------------- what a client keeps for it
@@ -602,19 +619,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     public void tick() {
-        if (this.level.isClientSide && this.trusts > 0) { // only turned by the server, and let down where there is no ground
-            this.lerpX = this.getX();
-            this.lerpZ = this.getZ();
-            this.lerpY = this.onGround || this.isNoGravity() ? this.getY() : this.lerpY;
-        } else if (this.level.isClientSide && this.trusts == 0) { // now to the last place that the server has told
-            Vec3 told = this.getPositionCodec().decode(0L, 0L, 0L);
-            boolean turns = this.lerpSteps > 0;
-            this.lerpTo(told.x, told.y, told.z, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 3, false);
-        }
-        if (this.level.isClientSide && this.getMove() != null && this.getMove().isCarried()) {
-            this.lerpSteps = Math.min(this.lerpSteps, 1); // it turns at once as well, or it would go the way it faced before
-        }
-        if (!this.level.isClientSide) {
+        if (this.level.isClientSide) {
+            this.trustItself();
+        } else {
             this.fallIfPushed(); // whoever was struck since its last tick does not begin anything any more, not even a change
         }
         super.tick();
@@ -622,19 +629,24 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.carryItself();
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BossViews.tick(this));
         } else if (this.isAlive()) {
-            if (this.getMove() == null) {
-                this.setYRot(this.yBodyRot); // whoever stands turns the body after the head, and its blows have to go that way too
-            }
-            if (!this.isIntroduced() && this.getMove() == null) {
-                this.faceNearestPlayer();
-                this.begin(this.findMove(BossMove.INTRO), null);
-            }
-            this.advanceMove();
-            this.fallIfPushed();
-            this.keepApart();
-            this.bossEvent.setProgress(this.isIntroduced() ? this.getHealth() / this.getMaxHealth()
-                    : Mth.clamp((float) this.progress.getTick() / this.findMove(BossMove.INTRO).getDuration(), 0.0F, 1.0F));
+            this.act();
         }
+    }
+
+    /** Server: one tick of what it does. */
+    private void act() {
+        if (this.getMove() == null) {
+            this.setYRot(this.yBodyRot); // whoever stands turns the body after the head, and its blows have to go that way too
+        }
+        if (!this.isIntroduced() && this.getMove() == null) {
+            this.faceNearestPlayer();
+            this.begin(this.findMove(BossMove.INTRO), null);
+        }
+        this.advanceMove();
+        this.fallIfPushed();
+        this.keepApart();
+        this.bossEvent.setProgress(this.isIntroduced() ? this.getHealth() / this.getMaxHealth()
+                : Mth.clamp((float) this.progress.getTick() / this.findMove(BossMove.INTRO).getDuration(), 0.0F, 1.0F));
     }
 
     /** Nobody who runs into it shoves it aside. */

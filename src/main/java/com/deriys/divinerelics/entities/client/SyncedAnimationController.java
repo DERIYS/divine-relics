@@ -60,6 +60,24 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         return this;
     }
 
+    /**
+     * Shows an attack from where the server is in it. GeckoLib only asks for it while the mob is drawn, so one that began while nobody looked is picked up part-way, at the same point as its hit.
+     *
+     * @param start game time at which it began on the server
+     * @param lasts how many ticks it takes
+     * @return whether it is still on
+     */
+    public static boolean playAttack(AnimationEvent<?> event, Level level, String animation, int start, int lasts) {
+        double elapsed = ticksSince(level, start, event.getPartialTick());
+        if (elapsed >= lasts) {
+            return false;
+        }
+        if (event.getController() instanceof SyncedAnimationController<?> controller) {
+            controller.playSynced(animation, start, elapsed);
+        }
+        return true;
+    }
+
     /** How long the old pose fades out in the changes from now on: after so many ticks hardly anything of it is left. */
     public void setBlendTicks(double ticks) {
         this.fading = Fading.lasting(ticks);

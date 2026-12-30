@@ -69,7 +69,8 @@ public final class RuneGlow {
         return from + (random(seed, step + 1) - from) * part;
     }
 
-    private static float random(int seed, long step) {
+    /** Between 0 and 1, always the same for the same two numbers. */
+    static float random(int seed, long step) {
         long h = seed * 0x9E3779B97F4A7C15L + step * 0xC2B2AE3D27D4EB4FL;
         h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;
         h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;

@@ -2,7 +2,6 @@ package com.deriys.divinerelics.entities.client.blades;
 
 import com.deriys.divinerelics.blades.BladesAction;
 import com.deriys.divinerelics.blades.BladesFight;
-import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.FireWheel;
@@ -10,12 +9,13 @@ import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.Lying;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.entities.client.sound.HeldSound;
 import com.deriys.divinerelics.entities.client.sound.LoopTrack;
-import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,12 +26,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -49,9 +46,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * What one player with the Blades of Chaos looks like: the pose of the body, arms, chains and blades for everybody else, and the hands and blades in front of their own
@@ -64,15 +59,14 @@ final class BladesView {
     private static final double BURNS = 4.6D;
     private static final double BURNS_IN_OWN_VIEW = 3.9D;
     private static final int REMEMBERED = 6;
-    private static final int SERVER_IS_BEHIND = 4;
-    /** For so many ticks after the second cut the target is moved here. By then it has landed on the server as well. */
-    private static final int KICK_LASTS = 10;
     private static final int FLAMES = 6;
     /** In a runic attack the air also burns between the blade and this link of its chain. */
     private static final int SHEET_FROM = 8;
     private static final double PIXEL = Motion.PIXEL;
 
     final BladesFight fight = new BladesFight(false);
+    final HookedTarget hooked = new HookedTarget(this.fight);
+    final BladesBlows blows = new BladesBlows(this.fight);
     private Motion motion = Motions.calm();
     @Nullable
     private BladesFight.Act act;
@@ -97,76 +91,35 @@ final class BladesView {
     private double oldFlow;
     private int age;
     /** For how long the blades have been in the hands. */
-    private int held;
+    private int heldFor;
     /** How far the second blade is on its way to the back, to make room for the raised Guardian Shield: 1 when it is there. */
     private float away;
     private float oldAway;
-    private int lastBlow = -100;
-    private boolean wasCharged;
     private final LoopTrack wheelFire = new LoopTrack();
-    /** Where the target was when the chain began to pull it. */
-    @Nullable
-    private Vec3 pulledFrom;
-    /** Whom the second cut has kicked away, and with what push. They fly on, whatever the player does next. */
-    @Nullable
-    private LivingEntity kicked;
-    private Vec3 kick = Vec3.ZERO;
-    private int kickedFor;
-    private float lastCharge;
     private final List<Deque<BurningPath.Mark>> marks = List.of(new ArrayDeque<>(), new ArrayDeque<>());
-    private final Set<Long> cutInto = new HashSet<>();
-    /** The last cut of this streak that has made its sound. */
-    private int heardCut;
-    /** The hook finds nobody, and the recording of that is on. */
-    private boolean missIsHeard;
 
     // ---------------------------------------------------------------- once per tick
 
     /** Before the player moves: the attack goes on. */
     void hear(Player player, BladesAction action) {
         if (action.type() == BladesAction.Type.CUTS || action.type() == BladesAction.Type.WHEEL) {
-            this.endHook(player);
+            this.blows.endHook(player);
         }
         this.fight.follow(action);
-        this.begins(player, action);
+        this.blows.begins(action);
     }
 
     /** A runic attack begins, and the blades perform it. */
     void perform(Player player, BladesFight.Guest guest) {
-        this.endHook(player);
+        this.blows.endHook(player);
         this.fight.perform(guest);
-    }
-
-    /** Another attack follows right after the second cut. News of it can be a tick ahead of what this client shows of somebody else, and the cut must not get lost by that. */
-    private void endHook(Player player) {
-        BladesFight.Act act = this.fight.act();
-        if (act != null && act.isHook() && act.letGo() == 0 && act.time() < Timing.secondCuts(act.kind == BladesFight.Kind.FLY, act.far()) && player.level.getEntity(act.target()) instanceof LivingEntity target) {
-            this.secondCut(player, act, target);
-        }
-    }
-
-    /** Sounds and signs of something that has just begun. */
-    void begins(Player player, BladesAction action) {
-        switch (action.type()) {
-            case CUTS, WHEEL -> {
-                this.cutInto.clear();
-                this.heardCut = 0;
-                this.lastBlow = this.age;
-            }
-            case PULL, FLY -> {
-                this.missIsHeard = false;
-                this.lastBlow = this.age;
-            }
-            case CUT, MISS, STRIKE -> this.lastBlow = this.age;
-            default -> {
-            }
-        }
     }
 
     /** @return whether there is anything to draw */
     boolean tick(Player player) {
         this.age++;
-        this.held = BladesOfChaos.isHeldBy(player) ? this.held + 1 : 0;
+        this.blows.tick();
+        this.heldFor = BladesOfChaos.isHeldBy(player) ? this.heldFor + 1 : 0;
         this.oldAway = this.away;
         this.away = Mth.clamp(this.away + (this.leavesRoom(player) ? 0.5F : -0.3F), 0.0F, 1.0F);
         this.follow();
@@ -194,22 +147,12 @@ final class BladesView {
         }
         this.step(player);
         if (this.act != null) {
-            this.strike(player, this.act, target);
+            this.blows.strike(player, this.act, target);
         }
         this.wheelFire.play(this.wheelBurns() ? RelicSound.BLADES_WHEEL_LOOP.get() : null, event -> HeldSound.loop(event, SoundSource.PLAYERS, () -> !player.isRemoved() && this.wheelBurns())
                 .at(() -> player.position().add(0.0D, 1.0D, 0.0D)).loud(() -> Math.min(1.0D, this.time / 20.0D)));
         this.burn(player);
-        if (this.fight.isCharged() && !this.wasCharged) {
-            if (!recorded(player, RelicSound.BLADES_CHARGED)) {
-                this.sound(player, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.45F, 1.5F);
-            }
-        } else if (charge == 0.0F && this.lastCharge > 0.15F && (this.act == null || this.act.kind != BladesFight.Kind.WHEEL)) { // somebody has hit the player: all of it is gone
-            if (!recorded(player, RelicSound.BLADES_COOLED)) {
-                this.sound(player, SoundEvents.FIRE_EXTINGUISH, 0.35F, 1.2F);
-            }
-        }
-        this.wasCharged = this.fight.isCharged();
-        this.lastCharge = charge;
+        this.blows.chargeChanges(player, charge, this.act);
         return BladesOfChaos.isHeldBy(player) || this.act != null || this.fight.charge() > 0.0F;
     }
 
@@ -218,64 +161,7 @@ final class BladesView {
      * click of the right button.
      */
     double comingUp(float partialTick) {
-        return 1.0D - Curves.smooth((this.held + partialTick) / 7.0D);
-    }
-
-    /**
-     * Before the target of a hook moves in this tick. The game shows others a few ticks late, so the second blade would cut while the target is still on its way.
-     * Instead it is pulled and kicked away right here, in the same way as on the server, and goes back to what the server says a moment later.
-     */
-    void drag(Player player) {
-        if (this.kicked != null) {
-            this.flyAway();
-            return;
-        }
-        BladesFight.Act act = this.fight.act();
-        LivingEntity target = act != null && act.kind == BladesFight.Kind.PULL && player.level.getEntity(act.target()) instanceof LivingEntity living ? living : null;
-        if (target == null || act.letGo() > 0 || !target.isAlive() || target instanceof LocalPlayer) {
-            this.pulledFrom = null;
-            return;
-        }
-        int from = Timing.dragFrom(act.far());
-        int until = Timing.dragUntil(act.far());
-        double next = act.time() + 1.0D;
-        if (this.pulledFrom != null && act.time() >= Timing.secondCuts(false, act.far()) && BladesTargets.hasArrived(player, target)) {
-            this.kick = BladesTargets.kick(player, target).scale(BladesTargets.gives(target));
-            this.pulledFrom = target.position();
-            this.kicked = target;
-            this.kickedFor = 0;
-            this.flyAway();
-            return;
-        }
-        if (next < from || next > until + SERVER_IS_BEHIND) {
-            return;
-        }
-        if (this.pulledFrom == null) {
-            if (next > from + 2.0D) {
-                return; // it did not hold on, or a wall is in the way
-            }
-            this.pulledFrom = target.position();
-        }
-        this.move(target, this.pulledFrom.lerp(BladesTargets.pulledTo(player.position(), target.position(), target), Motions.dragged(next, from, until)).add(0.0D, Motions.hop(next, from, until), 0.0D));
-    }
-
-    private void flyAway() {
-        if (this.pulledFrom != null && this.kickedFor < KICK_LASTS) {
-            this.kickedFor++;
-            this.move(this.kicked, this.pulledFrom.add(BladesTargets.flown(this.kick, this.kickedFor)));
-        } else {
-            this.pulledFrom = null;
-            this.kicked = null;
-        }
-    }
-
-    /** From here on only the server knows where the target is, if something is in its way. */
-    private void move(LivingEntity target, Vec3 there) {
-        if (target.level.noCollision(target, target.getBoundingBox().move(there.subtract(target.position())).deflate(0.05D))) {
-            target.lerpTo(there.x, there.y, there.z, target.getYRot(), target.getXRot(), 1, false);
-        } else {
-            this.pulledFrom = null;
-        }
+        return 1.0D - Curves.smooth((this.heldFor + partialTick) / 7.0D);
     }
 
     /** Finds the movement that belongs to what the blades are doing now. */
@@ -322,6 +208,11 @@ final class BladesView {
         return this.act != null && this.act.target() >= 0 && player.level.getEntity(this.act.target()) instanceof LivingEntity living ? living : null;
     }
 
+    /** The blade of the wheel burns until it strikes the ground, the faster it turns the louder. */
+    private boolean wheelBurns() {
+        return this.act != null && this.act.kind == BladesFight.Kind.WHEEL && (this.act.letGo() == 0 || this.act.isStriking() && this.act.time() < Timing.strikes(this.act.letGo()));
+    }
+
     /** The feet stand on the ground and take steps when the body has moved on. */
     private void step(Player player) {
         this.oldFeet.copy(this.feet);
@@ -349,154 +240,6 @@ final class BladesView {
         return this.motion.ahead(tick) * (1.0D - Curves.smooth((tick - this.motion.duration() + 16.0D) / 12.0D));
     }
 
-    // ---------------------------------------------------------------- blows
-
-    private void sound(Player player, SoundEvent sound, float volume, float pitch) {
-        player.level.playLocalSound(player.getX(), player.getY() + 1.0D, player.getZ(), sound, SoundSource.PLAYERS, volume, pitch * (0.95F + 0.1F * BladesFire.random().nextFloat()), false);
-    }
-
-    /** Plays the recording of this event. Returns whether there is one; otherwise Minecraft's sounds stand in for it. */
-    private static boolean recorded(Player player, RelicSound sound) {
-        return Recordings.play(sound.get(), SoundSource.PLAYERS, player.position().add(0.0D, 1.0D, 0.0D), 1.0D);
-    }
-
-    private void strike(Player player, BladesFight.Act act, @Nullable LivingEntity target) {
-        switch (act.kind) {
-            case CUTS -> this.cut(player, act);
-            case PULL, FLY, MISS -> this.hook(player, act, target);
-            case GUEST -> {
-            }
-            case WHEEL -> this.wheel(player, act);
-        }
-    }
-
-    private void wheel(Player player, BladesFight.Act act) {
-        if (act.passed(1.0D)) {
-            recorded(player, RelicSound.BLADES_WHEEL_START);
-        }
-        if (act.letGo() == 0) {
-            if (Timing.whizzesPast(act.before(), act.time()) && !recorded(player, RelicSound.BLADES_WHEEL_SPIN)) {
-                this.whoosh(player, 0.55F + 0.008F * (float) act.time());
-            }
-        } else if (act.isStriking()) {
-            int strikes = Timing.strikes(act.letGo());
-            if (act.passed(Math.max(act.letGo() + 1.0D, strikes - 5.0D))) {
-                recorded(player, RelicSound.BLADES_WHEEL_BLOW);
-            }
-            if (act.passed(strikes - 2.0D) && !Recordings.has(RelicSound.BLADES_WHEEL_BLOW.get())) {
-                this.whoosh(player, 0.6F);
-            }
-        }
-    }
-
-    private void whoosh(Player player, float pitch) {
-        this.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, pitch);
-        this.sound(player, SoundEvents.FIRECHARGE_USE, 0.22F, 0.8F);
-    }
-
-    /** The blade of the wheel burns until it strikes the ground, the faster it turns the louder. */
-    private boolean wheelBurns() {
-        return this.act != null && this.act.kind == BladesFight.Kind.WHEEL && (this.act.letGo() == 0 || this.act.isStriking() && this.act.time() < Timing.strikes(this.act.letGo()));
-    }
-
-    private void cut(Player player, BladesFight.Act act) {
-        for (int cut = 1; cut <= act.cut(); cut++) {
-            boolean last = cut == Timing.CUTS;
-            RelicSound sound = last || Recordings.has(RelicSound.ofCut(cut).get()) ? RelicSound.ofCut(cut) : RelicSound.BLADES_CUT;
-            boolean isDue = cut > this.heardCut && Timing.cutIsHeard(cut, act.time(), Recordings.has(sound.get()) ? Timing.WHOOSH_COMES : 1.0D);
-            if (isDue) {
-                this.heardCut = cut;
-            }
-            if (isDue && !recorded(player, sound)) {
-                this.sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, last ? 1.0F : 0.7F, last ? 0.65F : 0.85F + 0.07F * cut);
-                this.sound(player, SoundEvents.FIRECHARGE_USE, last ? 0.35F : 0.18F, last ? 0.9F : 1.3F);
-            }
-        }
-        BladesTargets.cuts(player, act, (cut, target) -> {
-            boolean isFirst = this.cutInto.stream().noneMatch(before -> (before & 7) == cut);
-            if (!this.cutInto.add((long) target.getId() << 3 | cut)) {
-                return;
-            }
-            this.fight.cutHits(cut);
-            this.lastBlow = this.age;
-            boolean last = cut == Timing.CUTS;
-            Vec3 middle = target.position().add(0.0D, target.getBbHeight() * 0.58D, 0.0D);
-            Vec3 way = player.position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
-            Vec3 place = middle.add(way.scale(target.getBbWidth() * 0.5D));
-            double aside = last ? 0.0D : cut == 1 || cut == 3 ? 1.0D : -1.0D; // the first and the third one go to the left
-            if (isFirst) {
-                Recordings.play(RelicSound.BLADES_CUT_HIT.get(), SoundSource.PLAYERS, place, 1.0D);
-            }
-            BladesFire.sparks(place, this.turned(player, new Vec3(this.side(player, aside), cut == 3 || cut == 4 ? 0.6D : -0.2D, 0.5D), player.getYRot()).scale(0.9D), last ? 16 : 10);
-            if (last) {
-                BladesFire.burst(place.lerp(middle, 0.5D), 0.65D);
-            }
-        });
-    }
-
-    private void hook(Player player, BladesFight.Act act, @Nullable LivingEntity target) {
-        boolean fly = act.kind == BladesFight.Kind.FLY;
-        boolean misses = act.kind == BladesFight.Kind.MISS;
-        if (misses && act.passed(1.0D)) {
-            this.missIsHeard = recorded(player, RelicSound.BLADES_HOOK_MISS); // always takes equally long, so it is one recording
-        }
-        if (misses && this.missIsHeard) {
-            return; // but if the server only says later that it is a miss, the parts are heard
-        }
-        if (act.passed(Recordings.has(RelicSound.BLADES_HOOK_THROW.get()) ? 4.0D : 5.0D) && !recorded(player, RelicSound.BLADES_HOOK_THROW)) {
-            this.sound(player, SoundEvents.TRIDENT_THROW, 0.7F, 0.8F);
-            this.sound(player, SoundEvents.CHAIN_PLACE, 0.9F, 0.8F);
-        }
-        boolean brokenOff = act.letGo() > 0;
-        if (!misses && !brokenOff) {
-            if (act.passed(Timing.jerks(fly, act.far())) && !recorded(player, RelicSound.BLADES_HOOK_PULL)) {
-                this.chain(player);
-            }
-            if (act.passed(Timing.secondCuts(fly, act.far()) - 2.0D)) {
-                recorded(player, RelicSound.BLADES_HOOK_SWING);
-            }
-            if (act.passed(Timing.secondCuts(fly, act.far()))) {
-                recorded(player, RelicSound.BLADES_HOOK_BACK);
-            }
-        } else if (act.passed(misses ? 14.0D : Math.max(Timing.mayLetGo(fly, act.far()) + 1.0D, act.letGo())) && !recorded(player, RelicSound.BLADES_HOOK_BACK)) {
-            this.chain(player);
-        }
-        if (target == null) {
-            return;
-        }
-        Vec3 place = this.hookedAt(player, target);
-        Vec3 back = player.position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
-        if (act.passed(Timing.hookCuts(fly, act.far()))) {
-            BladesFire.sparks(place, back.scale(0.3D).add(0.0D, 0.1D, 0.0D), 14);
-            if (!recorded(player, RelicSound.BLADES_HOOK_HIT)) {
-                this.sound(player, SoundEvents.TRIDENT_HIT, 0.8F, 0.9F);
-            }
-            this.lastBlow = this.age;
-        }
-        if (act.letGo() == 0 && act.passed(Timing.secondCuts(fly, act.far()))) {
-            this.secondCut(player, act, target);
-        }
-    }
-
-    private void chain(Player player) {
-        this.sound(player, SoundEvents.CHAIN_HIT, 0.9F, 0.7F);
-        this.sound(player, SoundEvents.CHAIN_BREAK, 0.6F, 0.75F);
-    }
-
-    private void secondCut(Player player, BladesFight.Act act, LivingEntity target) {
-        boolean fly = act.kind == BladesFight.Kind.FLY;
-        if (target.isAlive() && BladesTargets.hasArrived(player, target)) {
-            Vec3 place = this.hookedAt(player, target);
-            BladesFire.sparks(place, this.turned(player, new Vec3(this.side(player, fly ? -0.8D : -1.0D), 0.1D, fly ? 0.5D : 0.35D), act.yaw()), 16);
-            BladesFire.burst(place, fly ? 1.05D : 0.8D);
-            if (!recorded(player, RelicSound.BLADES_HOOK_CUT)) {
-                this.sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.7F);
-            }
-            this.fight.secondHits();
-            this.lastBlow = this.age;
-        }
-    }
-
     // ---------------------------------------------------------------- blades that burn
 
     /** Remembers where the blades were, for the fire behind them, and lets them drop sparks. */
@@ -521,13 +264,13 @@ final class BladesView {
                 Motion.Hand hand = this.hand(right, tick, this.body(tick, this.feet, (float) part).shoulder(right), this.stick(player, place, yaw, 1.0F, right), 1.0F);
                 double heat = this.heat(tick, 1.0F);
                 Lying lying = Lying.of(player, (float) part);
-                Vec3 grip = this.turned(player, lying.place(this.mirrored(player, hand.grip)), yaw).add(place);
-                Vec3 blade = this.turned(player, lying.direction(this.mirrored(player, hand.blade)), yaw);
-                Vec3 edge = this.turned(player, lying.direction(this.mirrored(player, hand.edge)), yaw);
+                Vec3 grip = turned(lying.place(this.mirrored(player, hand.grip)), yaw).add(place);
+                Vec3 blade = turned(lying.direction(this.mirrored(player, hand.blade)), yaw);
+                Vec3 edge = turned(lying.direction(this.mirrored(player, hand.edge)), yaw);
                 if (step > 0) { // the first one is the last one of the tick before
                     double power = BurningPath.power(hand.speed, 0.36D, 0.95D, hand.cutting, heat);
                     BurningPath.Mark mark = BurningPath.Mark.of(now + part, grip, blade, edge, power, heat);
-                    path.addLast(hand.out > 0.5D ? mark.onChain(this.isGuest() ? this.turned(player, lying.place(this.mirrored(player, hand.link(SHEET_FROM))), yaw).add(place) : null) : mark);
+                    path.addLast(hand.out > 0.5D ? mark.onChain(this.isGuest() ? turned(lying.place(this.mirrored(player, hand.link(SHEET_FROM))), yaw).add(place) : null) : mark);
                     if (random.nextDouble() < Curves.smooth((hand.speed - 0.5D) / 1.6D) * hand.cutting * (0.3D + 0.35D * heat) * BladesFire.amount()) {
                         Vec3 drift = lastGrip == null ? Vec3.ZERO : grip.subtract(lastGrip).scale(0.9D);
                         BladesFire.spark(now + part, grip.add(blade.scale(0.25D + 0.72D * random.nextDouble())).add(edge.scale(0.12D * random.nextDouble())),
@@ -541,7 +284,7 @@ final class BladesView {
             for (boolean right : new boolean[]{true, false}) {
                 Motion.Hand hand = this.hand(right, this.time, this.body(this.time, this.feet, 1.0F).shoulder(right), this.stick(player, player.position(), player.yBodyRot, 1.0F, right), 1.0F);
                 Vec3 place = hand.grip.add(hand.blade.scale(0.3D + 0.65D * random.nextDouble())).add(hand.edge.scale(0.12D));
-                BladesFire.spark(now, this.turned(player, this.mirrored(player, place), player.yBodyRot).add(player.position()), new Vec3(BladesFire.both() * 0.015D, 0.03D + 0.03D * random.nextDouble(), BladesFire.both() * 0.015D),
+                BladesFire.spark(now, turned(this.mirrored(player, place), player.yBodyRot).add(player.position()), new Vec3(BladesFire.both() * 0.015D, 0.03D + 0.03D * random.nextDouble(), BladesFire.both() * 0.015D),
                         9.0D + 8.0D * random.nextDouble(), -0.004D, 0.035D + 0.03D * random.nextDouble());
             }
         }
@@ -554,11 +297,11 @@ final class BladesView {
     }
 
     private Vec3 mirrored(Player player, Vec3 v) {
-        return player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v;
+        return PlayerPose.mirrored(v, player.getMainArm() == HumanoidArm.LEFT);
     }
 
     /** From the player's point of view into the world. */
-    private Vec3 turned(Player player, Vec3 v, float yaw) {
+    private static Vec3 turned(Vec3 v, float yaw) {
         return Turn.y(-yaw).apply(v);
     }
 
@@ -605,17 +348,6 @@ final class BladesView {
         return this.motion.hand(right, tick, shoulder, stick, floor, this.fadesFrom.hand(right, this.fadeTick(tick), shoulder, stick, floor), fade);
     }
 
-    /** Where the hook sticks in somebody: in the upper half of the body, on the side of the player. */
-    private Vec3 hookedAt(Player player, LivingEntity target) {
-        return this.hookedAt(player.position(), target, 1.0F);
-    }
-
-    private Vec3 hookedAt(Vec3 player, LivingEntity target, float partialTick) {
-        Vec3 place = target.getPosition(partialTick);
-        Vec3 back = player.subtract(place).multiply(1.0D, 0.0D, 1.0D);
-        return place.add(0.0D, target.getBbHeight() * 0.6D, 0.0D).add(back.lengthSqr() < 0.01D ? Vec3.ZERO : back.normalize().scale(target.getBbWidth() * 0.35D));
-    }
-
     /** The place in the world in which a blade is stuck or wants to go, seen from the player. */
     @Nullable
     private Vec3 stick(Player player, Vec3 place, float yaw, float partialTick, boolean right) {
@@ -625,7 +357,7 @@ final class BladesView {
         Vec3 there = null;
         LivingEntity target = this.target(player);
         if (this.act.isHook()) {
-            there = target == null ? null : this.hookedAt(place, target, partialTick);
+            there = target == null ? null : HookedTarget.stuckAt(place, target, partialTick);
         } else if (this.act.isStriking() && this.act.place() != null) {
             there = this.act.place().add(Vec3.directionFromRotation(0.0F, this.act.yaw()).scale(FireWheel.AHEAD)).add(0.0D, 0.12D, 0.0D);
         }
@@ -634,7 +366,7 @@ final class BladesView {
 
     private FireColors.Glow glow(double tick, float partialTick) {
         double seconds = (this.age + partialTick) / 20.0D;
-        double since = this.age + partialTick - this.lastBlow;
+        double since = this.blows.sinceLast(partialTick);
         double wave;
         double height;
         if (since < 16.0D) {
@@ -684,7 +416,7 @@ final class BladesView {
         for (boolean right : new boolean[]{true, false}) {
             boolean rightArm = right != leftHanded;
             ModelPart arm = rightArm ? model.rightArm : model.leftArm;
-            Vec3 middle = new Vec3((rightArm ? -1.0D : 1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
+            Vec3 middle = PlayerPose.shoulder(!rightArm, slim);
             Vec3 shoulder = this.mirrored(player, PlayerPose.place(arm).add(middle));
             if (body != null) {
                 shoulder = shoulder.lerp(body.shoulder(right), part);
@@ -725,8 +457,7 @@ final class BladesView {
         }
 
         private static Turn turn(Vec3 blade, Vec3 edge) {
-            Vec3 face = edge.cross(blade);
-            return new Turn(edge.x, blade.x, face.x, edge.y, blade.y, face.y, edge.z, blade.z, face.z);
+            return Turn.ofAxes(edge, blade, edge.cross(blade));
         }
     }
 
@@ -799,7 +530,7 @@ final class BladesView {
     }
 
     /** The fire behind the blades of somebody, in the world. */
-    void drawPaths(BladesFire.View view, VertexConsumer buffer, boolean onlyOnChain) {
+    void drawPaths(CameraView view, VertexConsumer buffer, boolean onlyOnChain) {
         for (int i = 0; i < 2; i++) {
             List<BurningPath.Mark> path = List.copyOf(this.marks.get(i));
             if (!path.isEmpty() && (!onlyOnChain || (i == 0 || this.isGuest()) && this.act != null && this.act.kind != BladesFight.Kind.CUTS)) {
@@ -839,7 +570,7 @@ final class BladesView {
         if (!right) { // it goes down out of the picture to make room for the raised shield
             fist = fist.subtract(0.0D, 0.95D * this.away(partialTick), 0.0D);
         }
-        Vec3 arm = fist.subtract(PlayerPose.ownShoulder(right, this.isGuest() ? fist.y : -1.0D)).add(0.0D, right ? 0.0D : 0.95D * this.away(partialTick), 0.0D).normalize();
+        Vec3 arm = fist.subtract(OwnArm.shoulder(right, this.isGuest() ? fist.y : -1.0D)).add(0.0D, right ? 0.0D : 0.95D * this.away(partialTick), 0.0D).normalize();
         double length = this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length;
         return new OwnSide(this.inView(player, fist), this.inView(player, blade), this.inView(player, edge), this.inView(player, arm), Curves.smooth(length / 0.6D));
     }
@@ -851,7 +582,7 @@ final class BladesView {
 
     /** The arms, and the blades as long as they are in the hands. A blade on its chain belongs into the world, see {@link #drawOwnInWorld}. */
     void drawOwn(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, int light) {
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         double tick = this.tick(partialTick);
         FireColors.Glow glow = this.glow(tick, partialTick);
         boolean shield = BladesOfChaos.isWithShield(player);
@@ -860,11 +591,11 @@ final class BladesView {
                 continue;
             }
             OwnSide own = this.own(player, right, partialTick);
-            Vec3 shoulder = own.fist.subtract(own.arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
+            Vec3 shoulder = own.fist.subtract(own.arm.scale(Motion.HAND * OwnArm.SIZE));
             boolean covered = !right && shield;
-            PlayerPose.drawOwnArm(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), slim, covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
+            OwnArm.draw(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
             if (!covered) {
-                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, PlayerPose.AHEAD_IN_VIEW, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, PlayerPose.OWN_ARM, slim, light);
+                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, PlayerPose.AHEAD_IN_VIEW, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, OwnArm.SIZE, slim, light);
             }
             if (own.out <= 0.0D) {
                 Vec3 wrist = own.fist.subtract(own.arm.scale((covered ? 0.5D : 2.6D) * PIXEL));
@@ -910,7 +641,7 @@ final class BladesView {
      *
      * @param wider the hands are always drawn with the same field of view, the world is not: how much farther outside a place in the picture lies there
      */
-    void drawOwnInWorld(BladesFire.View view, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, double wider) {
+    void drawOwnInWorld(CameraView view, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, double wider) {
         if (this.act != null) {
             this.drawOwnInWorld(view, buffers, player, partialTick, wider, true);
             if (this.isGuest()) {
@@ -919,7 +650,7 @@ final class BladesView {
         }
     }
 
-    private void drawOwnInWorld(BladesFire.View view, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, double wider, boolean right) {
+    private void drawOwnInWorld(CameraView view, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, double wider, boolean right) {
         OwnSide own = this.own(player, right, partialTick);
         if (own.out <= 0.0D) {
             return;
@@ -933,10 +664,10 @@ final class BladesView {
         Vec3 fist = this.fromPicture(view, own.fist, wider);
         Vec3 arm = this.fromPicture(view, own.arm, 1.0D);
         Vec3 wrist = fist.subtract(arm.scale(2.6D * PIXEL));
-        Vec3 realFist = this.turned(player, this.mirrored(player, hand.fist), yaw).add(place).subtract(view.eye);
-        Vec3 realGrip = this.turned(player, this.mirrored(player, hand.grip), yaw).add(place).subtract(view.eye);
-        Vec3 realBlade = this.turned(player, this.mirrored(player, hand.blade), yaw);
-        Vec3 realEdge = this.turned(player, this.mirrored(player, hand.edge), yaw);
+        Vec3 realFist = turned(this.mirrored(player, hand.fist), yaw).add(place).subtract(view.eye);
+        Vec3 realGrip = turned(this.mirrored(player, hand.grip), yaw).add(place).subtract(view.eye);
+        Vec3 realBlade = turned(this.mirrored(player, hand.blade), yaw);
+        Vec3 realEdge = turned(this.mirrored(player, hand.edge), yaw);
         Vec3 blade = this.fromPicture(view, own.blade, 1.0D).lerp(realBlade, own.out).normalize();
         Vec3 grip = fist.lerp(realGrip, own.out);
         Vec3 edge = this.fromPicture(view, own.edge, 1.0D).lerp(realEdge, own.out);
@@ -946,7 +677,7 @@ final class BladesView {
         Vec3[] chain = new Vec3[Motion.LINKS + 1];
         for (int i = 0; i < chain.length; i++) {
             double part = (double) i / Motion.LINKS;
-            Vec3 real = this.turned(player, this.mirrored(player, hand.link(i)), yaw).add(place).subtract(view.eye).add(shift.scale(Math.pow(1.0D - part, 1.4D)));
+            Vec3 real = turned(this.mirrored(player, hand.link(i)), yaw).add(place).subtract(view.eye).add(shift.scale(Math.pow(1.0D - part, 1.4D)));
             chain[i] = wrist.lerp(end, part).subtract(0.0D, 0.28D * part * (1.0D - part), 0.0D).lerp(real, own.out);
         }
         int light = LevelRenderer.getLightColor(player.level, new BlockPos(player.getEyePosition(partialTick)));
@@ -956,7 +687,7 @@ final class BladesView {
         this.flames(view.poseStack, buffers, grip, blade, edge, partialTick, right, Mth.lerp(near, 0.8D, 1.0D), Mth.lerp(near, 0.42D, 1.0D));
     }
 
-    private Vec3 fromPicture(BladesFire.View view, Vec3 v, double wider) {
+    private Vec3 fromPicture(CameraView view, Vec3 v, double wider) {
         return view.left.scale(-v.x * wider).add(view.up.scale(v.y * wider)).add(view.ahead.scale(-v.z));
     }
 

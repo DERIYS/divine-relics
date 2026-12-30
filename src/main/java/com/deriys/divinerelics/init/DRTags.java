@@ -28,10 +28,6 @@ public class DRTags {
         private static TagKey<Block> tag(String name) {
             return BlockTags.create(new ResourceLocation(DivineRelics.MODID, name));
         }
-
-        private static TagKey<Block> forgeTag(String name) {
-            return BlockTags.create(new ResourceLocation("forge", name));
-        }
     }
 
     public static class EntityTypes {
@@ -51,10 +47,6 @@ public class DRTags {
 
         private static TagKey<Item> tag(String name) {
             return ItemTags.create(new ResourceLocation(DivineRelics.MODID, name));
-        }
-
-        private static TagKey<Item> forgeTag(String name) {
-            return ItemTags.create(new ResourceLocation("forge", name));
         }
     }
 }

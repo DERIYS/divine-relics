@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.blades;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Arrays;
 
@@ -26,6 +27,20 @@ public final class Curves {
         double place = Mth.clamp(tick * STEPS, 0.0D, table.length - 1.0D);
         int entry = Math.min(table.length - 2, (int) place);
         return table[entry] + (table[entry + 1] - table[entry]) * (place - entry);
+    }
+
+    /** The place or direction that three tables make together at any moment. */
+    public static Vec3 at(float[][] tables, double tick) {
+        return new Vec3(at(tables[0], tick), at(tables[1], tick), at(tables[2], tick));
+    }
+
+    /** One table for each number behind the tick, see {@link #track}. */
+    public static float[][] tracks(double[][] keys, int entries, double blur) {
+        float[][] tables = new float[keys[0].length - 1][];
+        for (int i = 0; i < tables.length; i++) {
+            tables[i] = track(keys, entries, i + 1, blur);
+        }
+        return tables;
     }
 
     /**

@@ -74,6 +74,11 @@ public final class Shapes {
         return BladesFire.both();
     }
 
+    /** Always the same for the same two numbers, between 0 and 1. */
+    public static double chance(double seed, double number) {
+        return Mth.frac(Math.sin(seed * 127.1D + number * 311.7D + 0.5D) * 43758.5453D);
+    }
+
     public static Vec3 any(double much) {
         return new Vec3(both(), both(), both()).scale(much);
     }
@@ -120,12 +125,27 @@ public final class Shapes {
         }
     }
 
+    /** The first moment of a hit: a bright point that is gone at once. */
+    public static void flash(Vec3 place, double size, int color) {
+        RunicEffects.light(2.6D, 0.0D, (canvas, age, part) -> {
+            double now = size * (0.6D + 0.5D * part) * (1.0D - 0.5D * part);
+            canvas.spot(place, now * 0.34D, color, 1.0D - part * 0.5D);
+            canvas.spot(place, now * 0.18D, PURE, 1.0D);
+        });
+    }
+
     /** Dust and little stones out of the ground. */
     public static void stones(Vec3 place, int count, double speed) {
         ClientLevel level = RunicEffects.level();
         if (level != null) {
             FireWheelEffects.dust(level, place, many(count), speed);
         }
+    }
+
+    /** Something heavy has come down: stones jump up and dust rolls away over the ground. @param strong 1 for a big step */
+    public static void dust(Vec3 ground, double strong) {
+        stones(ground, (int) Math.round(11.0D * strong), 0.14D * Math.sqrt(strong));
+        puffs(ground, (int) Math.round(9.0D * strong), 0.15D * Math.sqrt(strong));
     }
 
     public static void ember(Vec3 place, Vec3 speed, double life, double size) {
@@ -265,14 +285,14 @@ public final class Shapes {
     }
 
     /** A small ball of wind: bent lines that run around a point and drift apart. */
-    public static void windBall(Vec3 place, double radius, double life, int count, double late) {
+    public static void windBall(Vec3 place, double radius, double life, int count) {
         for (int k = 0; k < many(count); k++) {
             Vec3 x = any(1.0D).normalize();
             Vec3 y = x.cross(any(1.0D).add(0.0D, 0.0D, 0.01D).normalize()).normalize();
             double start = some() * Mth.TWO_PI;
             double speed = (random().nextBoolean() ? -1.0D : 1.0D) * (0.30D + 0.20D * some());
             double wide = 0.75D + 0.45D * some();
-            RunicEffects.light(life, late, (canvas, age, part) -> {
+            RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
                 double far = radius * wide * (0.45D + 0.75D * (1.0D - (1.0D - part) * (1.0D - part)));
                 Vec3[] points = new Vec3[10];
                 for (int i = 0; i < points.length; i++) {
@@ -432,6 +452,11 @@ public final class Shapes {
         Turn turn = Turn.y(seed * 360.0D + turned * 17.0D).times(Turn.x(turned * (14.0D + 20.0D * seed)));
         int light = canvas.lightAt(place.add(0.0D, 0.3D, 0.0D));
         canvas.box(place, turn, new Vec3(size, size * 0.72D, size * 0.85D), Canvas.sprite(block), 0xFFFFFF, block == Canvas.ICE ? Canvas.icy(light) : light, seed);
+    }
+
+    /** Lumps of whatever the ground is made of. */
+    public static void rubble(Vec3 ground, int count, double size, double up, double out) {
+        lumps(ground, count, size, up, out, 0.6D, earthAt(ground));
     }
 
     /** The block that the ground there is made of, as a picture. */

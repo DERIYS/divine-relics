@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss.dreki;
 
+import com.deriys.divinerelics.blades.Turn;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,7 +43,7 @@ final class DrekiMoveControl extends MoveControl {
             this.mob.setZza(0.0F);
             return;
         }
-        float yaw = (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F;
+        float yaw = Turn.minecraftYaw(x, z);
         float off = Mth.abs(Mth.wrapDegrees(yaw - this.mob.getYRot()));
         this.mob.setYRot(Mth.approachDegrees(this.mob.getYRot(), yaw, TURNS));
         double part = Mth.clamp((ASIDE - off) / (ASIDE - STRAIGHT), 0.0F, 1.0F);

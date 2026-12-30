@@ -28,8 +28,6 @@ public class DRSetupEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(DREntityTypes.DRAUGR.get(), DraugrEntity.createAttributes().build());
-        // Each mob uses its own attribute set; Hel Walkers used the Draugr one, so every "Hel Walker ..." stat in the
-        // config was ignored (Sindri's set is identical to Brok's, switched for consistency).
         event.put(DREntityTypes.HEL_WALKER.get(), HelWalkerEntity.createAttributes().build());
         event.put(DREntityTypes.BROK.get(), BrokEntity.createAttributes().build());
         event.put(DREntityTypes.SINDRI.get(), SindriEntity.createAttributes().build());

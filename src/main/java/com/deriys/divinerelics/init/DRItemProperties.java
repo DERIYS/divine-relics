@@ -10,25 +10,19 @@ import net.minecraft.world.item.Item;
 
 public class DRItemProperties {
     public static void addCustomItemProperties() {
-        makeShield(DRItems.GUARDIAN_SHIELD.get());
-        makeUsing(DRItems.DRAUPNIR_SPEAR.get());
-        makeUsing(DRItems.MJOLNIR.get());
+        makeUsing(DRItems.GUARDIAN_SHIELD.get(), "blocking");
+        makeUsing(DRItems.DRAUPNIR_SPEAR.get(), "using");
+        makeUsing(DRItems.MJOLNIR.get(), "using");
         makeLit(DRItems.MJOLNIR.get(), WeaponRunes.MJOLNIR);
-        makeUsing(DRItems.LEVIATHAN_AXE.get());
+        makeUsing(DRItems.LEVIATHAN_AXE.get(), "using");
         makeLit(DRItems.LEVIATHAN_AXE.get(), WeaponRunes.LEVIATHAN_AXE);
         makeDwarvenCompassAngle((DwarvenCompass) DRItems.DWARVEN_COMPASS.get());
     }
 
-    private static void makeShield(Item item) {
-        ItemProperties.register(item, new ResourceLocation("blocking"), (itemStack, level, player, number) -> {
-            return player != null && player.isUsingItem() && player.getUseItem() == itemStack ? 1.0F : 0.0F;
-        });
-    }
-
-    private static void makeUsing(Item item) {
-        ItemProperties.register(item, new ResourceLocation("using"), (stack, level, player, number) -> {
-            return player != null && player.isUsingItem() && player.getUseItem() == stack ? 1.0F : 0.0F;
-        });
+    /** 1 while somebody holds the button with this item. @param name what the item's model calls that */
+    private static void makeUsing(Item item, String name) {
+        ItemProperties.register(item, new ResourceLocation(name), (stack, level, player, number) ->
+                player != null && player.isUsingItem() && player.getUseItem() == stack ? 1.0F : 0.0F);
     }
 
     private static void makeLit(Item item, WeaponRunes runes) {

@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.boss.hrolf;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.PoisonPool;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -49,7 +50,7 @@ final class KingPool {
                 double z = this.middle.z + j * SQUARE;
                 double ground = far > radius ? GroundSurface.NONE : GroundSurface.nearest(level, x + SQUARE / 2.0D, z + SQUARE / 2.0D, place.y, 1, 3);
                 if (!Double.isInfinite(ground)) {
-                    this.cells.add(new Cell(new Vec3(x, ground + ABOVE, z), far, KingShapes.chance(i * 7.3D + 0.1D, j * 3.7D + 0.2D)));
+                    this.cells.add(new Cell(new Vec3(x, ground + ABOVE, z), far, Shapes.chance(i * 7.3D + 0.1D, j * 3.7D + 0.2D)));
                 }
             }
         }

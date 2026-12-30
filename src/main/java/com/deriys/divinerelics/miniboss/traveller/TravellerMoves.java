@@ -23,11 +23,11 @@ public final class TravellerMoves {
     /** The clients know them by their place in this list. */
     public static final List<BossMove> ALL = List.of(BossMove.of(BossMove.INTRO, 7.2D), STAGGER, DEATH, SWEEP, SPIN, SLAM, CHARGE, PLANTED);
 
-    /**
-     * The spin throws somebody away, and he charges after them. So does the burst out of the planted sword. The sweep does not throw as far, and he leaps after them; when he is badly hurt that
-     * is followed by more slams, see {@link Traveller}. Sweep and spin do not go together: the sweep throws farther than the spin reaches.
-     */
-    public static final List<BossStreak> STREAKS = List.of(BossStreak.of(SPIN, CHARGE), BossStreak.of(SWEEP, SLAM), BossStreak.of(PLANTED, CHARGE));
+    /** Sweep and spin do not go together: the sweep throws farther than the spin reaches. */
+    public static final List<BossStreak> STREAKS = List.of(
+            BossStreak.of(SPIN, CHARGE), // the spin throws somebody away, and he charges after them
+            BossStreak.of(SWEEP, SLAM), // the sweep does not throw as far, and he leaps after them; when he is badly hurt more slams follow, see Traveller
+            BossStreak.of(PLANTED, CHARGE)); // the burst out of the planted sword throws them away, too
 
     private TravellerMoves() {
     }

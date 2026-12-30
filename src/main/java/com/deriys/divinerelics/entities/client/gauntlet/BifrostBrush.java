@@ -47,7 +47,7 @@ public record BifrostBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, V
     }
 
     private void corner(VertexConsumer buffer, Vec3 seen, int color, double strong) {
-        buffer.vertex(this.pose, (float) seen.x, (float) seen.y, (float) seen.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255.0D * Mth.clamp(strong, 0.0D, 1.0D))).endVertex();
+        UnshadedRenderType.corner(buffer, this.pose, seen, color, strong);
     }
 
     /** Four corners in one go. */

@@ -125,7 +125,10 @@ public final class LightningArc {
     }
 
     private static void vertex(VertexConsumer buffer, @Nullable Matrix4f matrix, Vec3 place, int color, float alpha) {
-        VertexConsumer vertex = matrix == null ? buffer.vertex(place.x, place.y, place.z) : buffer.vertex(matrix, (float) place.x, (float) place.y, (float) place.z);
-        vertex.color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (alpha * 255.0F)).endVertex();
+        if (matrix != null) {
+            UnshadedRenderType.vertex(buffer, matrix, place, color, alpha);
+        } else {
+            buffer.vertex(place.x, place.y, place.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255.0F * alpha)).endVertex();
+        }
     }
 }

@@ -23,10 +23,15 @@ final class GauntletMove {
     private static final double TWISTS = 20.0D;
     private static final double TRAILS = 16.0D;
 
+    /** Behind the tick: how far the chest turns to the left and leans forward, and how far the chin goes up. */
     private static final float[][] CHEST = tables(new double[][]{{0.0D, 0.0D, 0.0D, 0.0D}, {3.0D, 17.0D, 5.0D, -4.0D}, {7.0D, -15.0D, -3.0D, 3.0D}, {14.0D, 0.0D, 0.0D, 0.0D}});
+    /** Where the arm with the gauntlet points: to the left and up. */
     private static final float[][] ARM = tables(new double[][]{{0.0D, -6.0D, -84.0D}, {3.0D, 56.0D, -14.0D}, {5.0D, 8.0D, 4.0D}, {7.2D, -58.0D, 10.0D}, {14.0D, -6.0D, -84.0D}});
+    /** The direction in which the back of its hand looks. */
     private static final float[][] BACK = tables(new double[][]{{0.0D, -1.0D, 0.0D, 0.0D}, {3.0D, -0.25D, 0.35D, 0.9D}, {5.0D, -0.5D, 0.75D, 0.35D}, {7.2D, 0.15D, 0.95D, -0.15D}, {14.0D, -1.0D, 0.0D, 0.0D}});
+    /** Where the other arm points: to the left and up. */
     private static final float[][] OTHER_ARM = tables(new double[][]{{0.0D, 4.0D, -86.0D}, {3.0D, 26.0D, -62.0D}, {7.0D, 34.0D, -66.0D}, {14.0D, 4.0D, -86.0D}});
+    /** The same in the own view: where the fist is, where the arm points, and where the back of the hand looks. */
     private static final float[][] OWN_FIST = tables(new double[][]{{0.0D, -0.7146D, -0.5084D, 1.0873D}, {3.0D, 0.2D, -0.27D, 0.74D}, {5.0D, -0.15D, -0.17D, 0.82D}, {7.2D, -0.6D, -0.24D, 0.8D},
             {14.0D, -0.7146D, -0.5084D, 1.0873D}});
     private static final float[][] OWN_ARM = tables(new double[][]{{0.0D, -0.3336D, 0.4698D, 0.8173D}, {3.0D, 0.86D, 0.38D, 0.28D}, {5.0D, 0.3D, 0.66D, 0.69D}, {7.2D, -0.34D, 0.56D, 0.74D},
@@ -37,25 +42,15 @@ final class GauntletMove {
     private GauntletMove() {
     }
 
-    /** One table for each number behind the tick. */
     private static float[][] tables(double[][] keys) {
-        float[][] tables = new float[keys[0].length - 1][];
-        for (int i = 0; i < tables.length; i++) {
-            tables[i] = Curves.track(keys, (int) LENGTH * Curves.STEPS + 1, i + 1, 0.42D);
-        }
-        return tables;
-    }
-
-    private static Vec3 at(float[][] tables, double tick) {
-        return new Vec3(Curves.at(tables[0], tick), Curves.at(tables[1], tick), Curves.at(tables[2], tick));
+        return Curves.tracks(keys, (int) LENGTH * Curves.STEPS + 1, 0.42D);
     }
 
     /** An arm that points somewhere, with the back of its hand towards {@code back}. */
     private static Turn arm(Vec3 pointing, Vec3 back) {
         Vec3 y = pointing.normalize().scale(-1.0D);
         Vec3 x = back.subtract(y.scale(back.dot(y))).normalize().scale(-1.0D);
-        Vec3 z = x.cross(y);
-        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+        return Turn.ofAxes(x, y, x.cross(y));
     }
 
     // ---------------------------------------------------------------- switching on
@@ -76,7 +71,7 @@ final class GauntletMove {
     }
 
     static Turn arm(double tick) {
-        return arm(Turn.direction(Curves.at(ARM[0], tick), Curves.at(ARM[1], tick)), at(BACK, tick));
+        return arm(Turn.direction(Curves.at(ARM[0], tick), Curves.at(ARM[1], tick)), Curves.at(BACK, tick));
     }
 
     static Turn otherArm(double tick) {
@@ -85,11 +80,11 @@ final class GauntletMove {
 
     /** The same through the own eyes: where the fist is, and how the arm is turned. */
     static Vec3 ownFist(double tick) {
-        return at(OWN_FIST, tick);
+        return Curves.at(OWN_FIST, tick);
     }
 
     static Turn ownArm(double tick) {
-        return arm(at(OWN_ARM, tick), at(OWN_BACK, tick));
+        return arm(Curves.at(OWN_ARM, tick), Curves.at(OWN_BACK, tick));
     }
 
     // ---------------------------------------------------------------- a dodge

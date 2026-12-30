@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss.traveller;
 
+import com.deriys.divinerelics.miniboss.BossRing;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -15,14 +16,14 @@ class PlantedSwordTest {
     /** For so many ticks of a jump one's feet are more than 0.4 blocks above the ground. */
     private static final int JUMP = 9;
 
-    private static List<PlantedSword.Ring> rings() {
-        List<PlantedSword.Ring> all = new ArrayList<>(PlantedSword.CREEPING);
+    private static List<BossRing> rings() {
+        List<BossRing> all = new ArrayList<>(PlantedSword.CREEPING);
         all.add(PlantedSword.BURST);
         return all;
     }
 
     /** At how many ticks of the movement the ring runs through somebody who stands so far away. */
-    private static int ticksUnder(PlantedSword.Ring ring, double distance) {
+    private static int ticksUnder(BossRing ring, double distance) {
         int ticks = 0;
         for (int tick = 0; tick < TravellerMoves.PLANTED.getDuration(); tick++) {
             ticks += ring.passes(tick, distance - HALF, distance + HALF) ? 1 : 0;
@@ -38,7 +39,7 @@ class PlantedSwordTest {
 
     @Test
     void theyPassEverybodyWithinReachAndNobodyBeyond() {
-        for (PlantedSword.Ring ring : rings()) {
+        for (BossRing ring : rings()) {
             for (double distance = 0.0D; distance < ring.far(); distance += 0.1D) {
                 assertTrue(ticksUnder(ring, distance) > 0, "nothing arrives " + distance + " blocks from the sword");
             }
@@ -48,7 +49,7 @@ class PlantedSwordTest {
 
     @Test
     void oneJumpIsLongEnough() {
-        for (PlantedSword.Ring ring : rings()) {
+        for (BossRing ring : rings()) {
             for (double distance = 1.0D; distance < ring.far() + HALF; distance += 0.1D) {
                 assertTrue(ticksUnder(ring, distance) < JUMP, "the ring takes " + ticksUnder(ring, distance) + " ticks to pass below somebody " + distance + " blocks away");
             }
@@ -57,7 +58,7 @@ class PlantedSwordTest {
 
     @Test
     void theyRunOutwards() {
-        for (PlantedSword.Ring ring : rings()) {
+        for (BossRing ring : rings()) {
             assertEquals(ring.from(), ring.radius(0.0D), 1.0E-9D);
             assertEquals(ring.far(), ring.radius(ring.lasts()), 1.0E-9D);
             for (int age = 0; age < ring.lasts(); age++) {

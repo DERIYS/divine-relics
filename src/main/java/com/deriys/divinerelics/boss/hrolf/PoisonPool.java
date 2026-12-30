@@ -52,7 +52,7 @@ public final class PoisonPool {
     }
 
     /** The slam falls into it. */
-    void isStruck() {
+    void strike() {
         this.sinceSlam = 0;
     }
 

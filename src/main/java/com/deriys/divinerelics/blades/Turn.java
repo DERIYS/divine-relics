@@ -28,10 +28,20 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         return new Turn(cos, -sin, 0, sin, cos, 0, 0, 0, 1);
     }
 
+    /** What was the left side becomes {@code x}, up becomes {@code y} and ahead becomes {@code z}. The three have to be at right angles to one another. */
+    public static Turn ofAxes(Vec3 x, Vec3 y, Vec3 z) {
+        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+    }
+
     /** The direction that goes so far to the left and up. */
     public static Vec3 direction(double yaw, double pitch) {
         double flat = Math.cos(pitch * Mth.DEG_TO_RAD);
         return new Vec3(Math.sin(yaw * Mth.DEG_TO_RAD) * flat, Math.sin(pitch * Mth.DEG_TO_RAD), Math.cos(yaw * Mth.DEG_TO_RAD) * flat);
+    }
+
+    /** Minecraft's own yaw of whoever looks so far along x and z. There more degrees are more to the right. */
+    public static float minecraftYaw(double x, double z) {
+        return (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
     /** The shortest turn from one direction to another one. */
@@ -42,13 +52,18 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
             return NONE;
         }
         if (cos < -0.9999D) {
-            Vec3 o = from.cross(Math.abs(from.y) < 0.9D ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0)).normalize();
+            Vec3 o = from.cross(notAlong(from)).normalize();
             return new Turn(2 * o.x * o.x - 1, 2 * o.x * o.y, 2 * o.x * o.z, 2 * o.y * o.x, 2 * o.y * o.y - 1, 2 * o.y * o.z, 2 * o.z * o.x, 2 * o.z * o.y, 2 * o.z * o.z - 1);
         }
         double k = 1.0D / (1.0D + cos);
         return new Turn(v.x * v.x * k + cos, v.x * v.y * k - v.z, v.x * v.z * k + v.y,
                 v.y * v.x * k + v.z, v.y * v.y * k + cos, v.y * v.z * k - v.x,
                 v.z * v.x * k - v.y, v.z * v.y * k + v.x, v.z * v.z * k + cos);
+    }
+
+    /** Some direction that is not along this one: up, unless it goes up or down itself. */
+    static Vec3 notAlong(Vec3 direction) {
+        return Math.abs(direction.y) < 0.9D ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
     }
 
     /** The way back. */
@@ -86,8 +101,7 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         }
         x = x.normalize();
         y = y.subtract(x.scale(x.dot(y))).normalize();
-        Vec3 z = x.cross(y);
-        return new Turn(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+        return ofAxes(x, y, x.cross(y));
     }
 
     /** The same at an even rate. {@link #towards} is simpler, but slow at the beginning and the end of a wide turn. Not for exactly half a turn, which could go either way. */

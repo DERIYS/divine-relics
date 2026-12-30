@@ -5,18 +5,13 @@ import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.boss.hrolf.HrolfFireView;
 import com.deriys.divinerelics.entities.client.sound.ShotSounds;
 import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.miniboss.BossShot;
 import com.deriys.divinerelics.miniboss.BossSounds;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.IndirectEntityDamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -27,31 +22,23 @@ import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.function.Predicate;
-
 /**
  * One of King Hrolf's two balls of fire. It always takes the same time to where his enemy will be by then, and flies on if they are not there. Whatever strikes it, such as an arrow, bursts it in
  * the air, and then it hurts nobody.
  */
-public class HrolfFire extends Projectile {
-    private static final EntityDataAccessor<Boolean> BURST = SynchedEntityData.defineId(HrolfFire.class, EntityDataSerializers.BOOLEAN);
+public class HrolfFire extends BossShot {
     /** Everybody so close to where it bursts is hurt. */
     private static final double REACH = 1.2D;
     private static final int LONGEST = 40;
-    /** So long it is kept after it has burst, so that every client gets to know where. */
-    private static final int KEPT = 5;
     /** On that part of its height it is aimed at somebody. */
     private static final double AIMED_AT = 0.55D;
     private static final double THROWS = 1.3D;
 
-    private int left = KEPT;
     /** Whether it is the last one of his attack. */
     private boolean isLast;
 
     public HrolfFire(EntityType<? extends HrolfFire> type, Level level) {
         super(type, level);
-        this.noCulling = true;
     }
 
     /**
@@ -69,29 +56,11 @@ public class HrolfFire extends Projectile {
         BossSounds.play(hrolf.level, from, "hrolf", "fire_launch", 2.5F);
     }
 
-    @Override
-    protected void defineSynchedData() {
-        this.entityData.define(BURST, false);
-    }
-
-    public boolean hasBurst() {
-        return this.entityData.get(BURST);
-    }
-
-    public Vec3 middle(float partialTick) {
-        return this.getPosition(partialTick).add(0.0D, this.getBbHeight() / 2.0D, 0.0D);
-    }
-
     // ---------------------------------------------------------------- flying
 
     @Override
     public void tick() {
         super.tick();
-        if (!this.hasBurst()) {
-            this.fly();
-        } else if (!this.level.isClientSide && --this.left <= 0) {
-            this.discard();
-        }
         if (this.level.isClientSide) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
                 HrolfFireView.tick(this);
@@ -100,8 +69,9 @@ public class HrolfFire extends Projectile {
         }
     }
 
-    private void fly() {
-        HitResult hit = this.nextHit();
+    @Override
+    protected void fly() {
+        HitResult hit = this.nextHit(this::canHitEntity);
         if (hit.getType() == HitResult.Type.MISS || ForgeEventFactory.onProjectileImpact(this, hit)) { // or somebody dodges it and it flies on
             this.setPos(this.position().add(this.getDeltaMovement()));
             if (!this.level.isClientSide && this.tickCount > LONGEST) {
@@ -116,29 +86,12 @@ public class HrolfFire extends Projectile {
         }
     }
 
-    /** What it flies into in this tick. Minecraft does not notice somebody in whose body it already is. */
-    private HitResult nextHit() {
-        Predicate<Entity> met = this::canHitEntity;
-        List<Entity> here = this.level.getEntities(this, this.getBoundingBox(), met);
-        return here.isEmpty() ? ProjectileUtil.getHitResult(this, met) : new EntityHitResult(here.get(0), this.position());
-    }
-
-    /** Where it touches somebody on its way. */
-    private Vec3 meets(Entity met) {
-        return met.getBoundingBox().inflate(0.3D).clip(this.position(), this.position().add(this.getDeltaMovement())).orElse(this.position());
-    }
-
     @Override
     protected boolean canHitEntity(@NotNull Entity entity) {
         return super.canHitEntity(entity) && !(entity instanceof HrolfFire) && entity != this.getOwner();
     }
 
     // ---------------------------------------------------------------- struck in the air
-
-    @Override
-    public boolean isPickable() {
-        return !this.hasBurst();
-    }
 
     /** It is fast, so one does not have to aim at it exactly. */
     @Override
@@ -155,16 +108,11 @@ public class HrolfFire extends Projectile {
         return true;
     }
 
-    /** Only a blow stops it, nothing pushes it aside. */
-    @Override
-    public void push(double x, double y, double z) {
-    }
-
     // ---------------------------------------------------------------- where it lands
 
     /** It bursts without hurting anybody. */
     private void goOut() {
-        this.entityData.set(BURST, true);
+        this.setBurst();
         BossSounds.play(this.level, this.middle(1.0F), "hrolf", "fire_hit", 2.5F);
         this.setDeltaMovement(Vec3.ZERO);
     }
@@ -174,7 +122,7 @@ public class HrolfFire extends Projectile {
         Vec3 flew = this.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D);
         Vec3 middle = this.middle(1.0F);
         this.goOut();
-        for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(REACH + 1.0D), victim -> victim == met || this.reaches(middle, victim))) {
+        for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(REACH + 1.0D), victim -> victim == met || this.reaches(middle, victim, REACH))) {
             Vec3 way = victim == met ? flew : victim.position().subtract(middle).multiply(1.0D, 0.0D, 1.0D);
             victim.invulnerableTime = 0; // both of them count
             if (ThorShieldKnockback.hurtAndThrow(victim, way.normalize().scale(THROWS), 0.25D, 0.5D, OnShield.HOLDS, () -> this.strike(victim)).hurt()) {
@@ -186,11 +134,6 @@ public class HrolfFire extends Projectile {
     private boolean strike(LivingEntity victim) {
         float damage = HrolfSettings.FIRE_DAMAGE.get().floatValue();
         return this.getOwner() instanceof Hrolf hrolf ? hrolf.strikeFromAfar(this.isLast, () -> victim.hurt(this.damage(), damage)) : victim.hurt(this.damage(), damage);
-    }
-
-    private boolean reaches(Vec3 middle, LivingEntity victim) {
-        return this.canHitEntity(victim) && victim.getBoundingBox().inflate(REACH).contains(middle)
-                && this.level.clip(new ClipContext(middle, victim.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     /** As a blow of his, it does more or less damage to players on other difficulties. */

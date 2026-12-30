@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.CameraShake;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireRenderType;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
@@ -140,7 +141,7 @@ public final class RunicEffects {
     /** How high the ground is around a place, compared with it. */
     static float[] heights(Vec3 place, double radius) {
         ClientLevel world = level();
-        return world == null ? new float[24] : FireWheelEffects.heights(world, place, radius);
+        return world == null ? Canvas.FLAT : FireWheelEffects.heights(world, place, radius);
     }
 
     /**
@@ -207,7 +208,7 @@ public final class RunicEffects {
             return;
         }
         PoseStack poseStack = event.getPoseStack();
-        BladesFire.View view = new BladesFire.View(poseStack, event.getCamera(), BladesFire.now(event.getPartialTick()));
+        CameraView view = new CameraView(poseStack, event.getCamera(), BladesFire.now(event.getPartialTick()));
         MultiBufferSource.BufferSource game = Minecraft.getInstance().renderBuffers().bufferSource();
         MultiBufferSource buffers = type -> type == FireRenderType.FIRE || type == FireRenderType.SOFT || type == FireRenderType.LIGHT ? BUFFERS.getBuffer(type) : game.getBuffer(type);
         Canvas canvas = new Canvas(view, level, buffers, event.getPartialTick(), solid);

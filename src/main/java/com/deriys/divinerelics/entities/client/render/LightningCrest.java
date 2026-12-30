@@ -13,8 +13,6 @@ import java.util.Random;
 /** The front of a wave of lightning that runs over the ground: a wall of light that leans ahead, higher in the middle, with bolts in it. */
 public final class LightningCrest {
     private static final int COLUMNS = GroundRun.COLUMNS;
-    private static final int GLOW = 0x2B8FE0;
-    private static final int LIGHT = 0xBFE9FF;
     /** Its height in the middle, and how much of that is left at its sides. */
     private static final double HEIGHT = 2.9D;
     private static final double SIDES = 0.5D;
@@ -49,7 +47,7 @@ public final class LightningCrest {
     }
 
     static void finish(VertexConsumer buffer, Matrix4f matrix, List<LightningArc.Piece> pieces) {
-        LightningArc.drawGlow(buffer, matrix, pieces, 3.0D, GLOW, 0.32F);
+        LightningArc.drawGlow(buffer, matrix, pieces, 3.0D, LightBand.GLOW, 0.32F);
         LightningArc.drawCore(buffer, matrix, pieces);
     }
 
@@ -68,9 +66,9 @@ public final class LightningCrest {
             // Several sheets one behind the other, the farther back the lower: together they look like a solid wave.
             for (int sheet = SHEETS - 1; sheet >= 0; sheet--) {
                 Vec3 back = forward.scale(-0.34D * sheet);
-                curtain(buffer, matrix, feet[i].add(back), tops[i].add(back), feet[i + 1].add(back), tops[i + 1].add(back), 1.0D - 0.22D * sheet, GLOW, 0.60F * strong[i], 0.60F * strong[i + 1]);
+                curtain(buffer, matrix, feet[i].add(back), tops[i].add(back), feet[i + 1].add(back), tops[i + 1].add(back), 1.0D - 0.22D * sheet, LightBand.GLOW, 0.60F * strong[i], 0.60F * strong[i + 1]);
             }
-            curtain(buffer, matrix, feet[i], tops[i], feet[i + 1], tops[i + 1], 0.62D, LIGHT, 0.95F * strong[i], 0.95F * strong[i + 1]);
+            curtain(buffer, matrix, feet[i], tops[i], feet[i + 1], tops[i + 1], 0.62D, LightBand.LIGHT, 0.95F * strong[i], 0.95F * strong[i + 1]);
         }
         for (int i = 0; i < COLUMNS; i++) {
             jagged(pieces, random, feet[i], tops[i], 6, 0.17D, 0.042D, strong[i]);
@@ -82,14 +80,10 @@ public final class LightningCrest {
 
     /** One piece of the wall of light: bright at the ground, and gone at the top. */
     private static void curtain(VertexConsumer buffer, Matrix4f matrix, Vec3 foot, Vec3 top, Vec3 nextFoot, Vec3 nextTop, double part, int color, float alpha, float nextAlpha) {
-        vertex(buffer, matrix, foot, color, alpha);
-        vertex(buffer, matrix, foot.lerp(top, part), color, 0.0F);
-        vertex(buffer, matrix, nextFoot.lerp(nextTop, part), color, 0.0F);
-        vertex(buffer, matrix, nextFoot, color, nextAlpha);
-    }
-
-    private static void vertex(VertexConsumer buffer, Matrix4f matrix, Vec3 place, int color, float alpha) {
-        buffer.vertex(matrix, (float) place.x, (float) place.y, (float) place.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255.0F * alpha)).endVertex();
+        UnshadedRenderType.vertex(buffer, matrix, foot, color, alpha);
+        UnshadedRenderType.vertex(buffer, matrix, foot.lerp(top, part), color, 0.0F);
+        UnshadedRenderType.vertex(buffer, matrix, nextFoot.lerp(nextTop, part), color, 0.0F);
+        UnshadedRenderType.vertex(buffer, matrix, nextFoot, color, nextAlpha);
     }
 
     private static void jagged(List<LightningArc.Piece> pieces, Random random, Vec3 from, Vec3 to, int parts, double wild, double width, float alpha) {

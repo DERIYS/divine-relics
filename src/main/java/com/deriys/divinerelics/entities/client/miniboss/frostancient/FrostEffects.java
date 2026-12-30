@@ -23,6 +23,7 @@ final class FrostEffects {
     static final ResourceLocation SNOW = new ResourceLocation("block/snow");
     static final ResourceLocation SLATE = new ResourceLocation("block/deepslate");
     private static final int YELLOW = 0xFFDB6B;
+    private static final int FLASH = 0xEBFAFF;
     private static final double GRAVITY = 0.055D;
     private static final double SPIKE_GROWS = 2.2D;
     private static final int RING_CORNERS = 40;
@@ -63,12 +64,6 @@ final class FrostEffects {
 
     // ---------------------------------------------------------------- blows
 
-    /** Dust that rolls away over the ground. */
-    static void dust(Vec3 ground, double strong) {
-        stones(ground, (int) Math.round(11.0D * strong), 0.14D * Math.sqrt(strong));
-        puffs(ground, (int) Math.round(9.0D * strong), 0.15D * Math.sqrt(strong));
-    }
-
     /** Something heavy comes down in the snow. */
     static void thud(Vec3 ground, double strong) {
         dust(ground, strong);
@@ -76,18 +71,9 @@ final class FrostEffects {
         RunicEffects.sound(ground, SoundEvents.DEEPSLATE_BREAK, 0.9D * strong, 0.5D);
     }
 
-    /** The first moment of a hit: a bright point that is gone at once. */
-    private static void flash(Vec3 place, double size) {
-        RunicEffects.light(2.6D, 0.0D, (canvas, age, part) -> {
-            double now = size * (0.6D + 0.5D * part) * (1.0D - 0.5D * part);
-            canvas.spot(place, now * 0.34D, 0xEBFAFF, 1.0D - part * 0.5D);
-            canvas.spot(place, now * 0.18D, PURE, 1.0D);
-        });
-    }
-
     /** A blow on his body: short and bright. */
     static void strike(Vec3 place, double strong) {
-        flash(place, 0.42D * strong);
+        flash(place, 0.42D * strong, FLASH);
         flare(place, 0.8D * strong, COLD, 5.0D, 0.8D);
         sparkBall(place, 0.9D * strong, (int) Math.round(16.0D * strong), Tone.FROST, new Vec3(0.0D, 0.4D, 0.0D), 8.0D);
     }
@@ -95,11 +81,11 @@ final class FrostEffects {
     /** A heavy blow into the ground: light, a crown of sparks, lumps of what the ground is made of, dust. */
     static void slam(Vec3 ground, double strong) {
         double root = Math.sqrt(strong);
-        flash(ground.add(0.0D, 0.25D, 0.0D), 0.65D * strong);
+        flash(ground.add(0.0D, 0.25D, 0.0D), 0.65D * strong, FLASH);
         flare(ground.add(0.0D, 0.4D, 0.0D), 1.8D * strong, COLD, 3.5D, 0.85D);
         lights(ground, 3.0D * strong, COLD, 6.0D, 0.6D);
         crown(ground.add(0.0D, 0.05D, 0.0D), Tone.FROST, (int) Math.round(24.0D * strong), 2.0D * strong, 0.75D, 0.3D, 0.036D, 0.8D * strong, 8.0D);
-        lumps(ground, (int) Math.round(6.0D * strong), 0.24D * root, 0.33D * root, 0.13D * root, 0.6D, earthAt(ground));
+        rubble(ground, (int) Math.round(6.0D * strong), 0.24D * root, 0.33D * root, 0.13D * root);
         dust(ground, strong);
         RunicEffects.shake(ground, 0.6D * strong);
         RunicEffects.sound(ground, SoundEvents.GENERIC_EXPLODE, 0.35D * strong, 0.8D);

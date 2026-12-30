@@ -1,7 +1,6 @@
 package com.deriys.divinerelics.items;
 
 import com.deriys.divinerelics.structures.StructureLocator;
-import com.deriys.divinerelics.util.custom.StructureName;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -26,8 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Searches run asynchronously through {@link StructureLocator}: the stack only stores a search ticket and is polled
  * every {@link #POLL_INTERVAL} ticks, so neither using the compass nor carrying one can stall the server thread.
- * The old implementation ran a synchronous vanilla locate (which generates chunks) on use and on <i>every tick</i>
- * while no structure was known, which froze servers in dimensions or areas without a reachable structure.
+ * Minecraft's own search does (it generates chunks), above all where there is no structure within reach.
  */
 public class DwarvenCompass extends Item {
     public final static StructureName BROK_AND_SINDRI_SHOP = new StructureName("divinerelics:brok_and_sindri_shop", "Brok and Sindri Shop");
@@ -50,6 +48,10 @@ public class DwarvenCompass extends Item {
     /** Last parsed dimension id; the client asks for it every rendered frame. */
     private static volatile DimensionCache dimensionCache = new DimensionCache(Level.OVERWORLD.location().toString(), Level.OVERWORLD);
 
+    /** @param path its id, such as "divinerelics:dwarven_mines"; {@code name} is what players read */
+    public record StructureName(String path, String name) {
+    }
+
     private record DimensionCache(String id, ResourceKey<Level> key) {
     }
 
@@ -59,8 +61,8 @@ public class DwarvenCompass extends Item {
 
     public void setStructure(ItemStack stack, StructureName structure) {
         CompoundTag tag = stack.getOrCreateTag();
-        tag.putString(TAG_PATH, structure.getPath());
-        tag.putString(TAG_NAME, structure.getName());
+        tag.putString(TAG_PATH, structure.path());
+        tag.putString(TAG_NAME, structure.name());
     }
 
     public StructureName getStructure(ItemStack stack) {
@@ -124,7 +126,7 @@ public class DwarvenCompass extends Item {
     }
 
     @Override
-    public boolean isFoil(ItemStack p_40739_) {
+    public boolean isFoil(ItemStack stack) {
         return false;
     }
 
@@ -219,7 +221,7 @@ public class DwarvenCompass extends Item {
         double dx = getStructureX(stack) - player.getBlockX();
         double dz = getStructureZ(stack) - player.getBlockZ();
         long distance = Math.round(Math.sqrt(dx * dx + dz * dz));
-        player.sendSystemMessage(Component.literal("The nearest " + getStructure(stack).getName() + " is " + distance + " blocks away."));
+        player.sendSystemMessage(Component.literal("The nearest " + getStructure(stack).name() + " is " + distance + " blocks away."));
     }
 
     @Override
@@ -232,17 +234,17 @@ public class DwarvenCompass extends Item {
                 setStructure(stack, changedStructure);
                 // The stored position belongs to the previous structure type: drop it so the needle never lies.
                 clearTarget(stack.getOrCreateTag());
-                player.sendSystemMessage(Component.literal("Looking for " + changedStructure.getName()));
+                player.sendSystemMessage(Component.literal("Looking for " + changedStructure.name()));
                 startSearch(stack, serverLevel, player.blockPosition(), true);
             } else if (tag != null && tag.contains(TAG_SEARCH, Tag.TAG_LONG)) {
                 tag.putBoolean(TAG_NOTIFY, true);
-                player.sendSystemMessage(Component.literal("Still looking for " + getStructure(stack).getName() + "..."));
+                player.sendSystemMessage(Component.literal("Still looking for " + getStructure(stack).name() + "..."));
             } else if (hasTarget(tag) && getDimension(tag) == serverLevel.dimension()) {
                 sendDistance(player, stack);
             } else {
                 // No target in this dimension yet: search now and report the result when it arrives.
                 startSearch(stack, serverLevel, player.blockPosition(), true);
-                player.sendSystemMessage(Component.literal("Looking for " + getStructure(stack).getName()));
+                player.sendSystemMessage(Component.literal("Looking for " + getStructure(stack).name()));
             }
         }
         return super.use(level, player, hand);

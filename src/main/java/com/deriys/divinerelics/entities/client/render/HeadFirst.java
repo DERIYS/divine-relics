@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Gradual;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -62,12 +63,8 @@ public final class HeadFirst {
     /** In the air the body turns to where it goes. */
     public void turnBody(Player player) {
         if (this.lying.now() > 0.1F && this.heading.horizontalDistanceSqr() > 0.01D) {
-            player.yBodyRot = Mth.rotLerp(0.6F, player.yBodyRot, yaw(this.heading));
+            player.yBodyRot = Mth.rotLerp(0.6F, player.yBodyRot, Turn.minecraftYaw(this.heading.x, this.heading.z));
         }
-    }
-
-    public static float yaw(Vec3 way) {
-        return (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
     /** Going down head first, or not yet quite back on the feet after it. */

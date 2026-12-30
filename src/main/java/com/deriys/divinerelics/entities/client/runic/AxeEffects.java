@@ -1,7 +1,6 @@
 package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.blades.Curves;
-import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.runic.IceField;
@@ -14,10 +13,8 @@ import com.deriys.divinerelics.runic.strikes.BreathOfThamur;
 import com.deriys.divinerelics.runic.strikes.IvaldisAnvil;
 import com.deriys.divinerelics.runic.strikes.StrikeOfTheUtgard;
 import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -56,25 +53,20 @@ final class AxeEffects implements AttackEffects {
         }
     }
 
-    /** Somebody in a crust of ice, until a moment on the clock of the effects. */
-    private static final class Crust {
-        private double until;
-    }
-
     private final Map<Player, List<Standing>> spikes = new WeakHashMap<>();
-    private final Map<LivingEntity, Crust> crusts = new WeakHashMap<>();
+    private final IceCrusts crusts = new IceCrusts();
     /** Whom each player's beam of ice meets. */
     private final Map<Player, Integer> met = new WeakHashMap<>();
     /** Where the axe is in the ground. */
     private final Map<Player, Vec3> hits = new WeakHashMap<>();
 
     @Override
-    public void tick(Performer performer, RunicAttack attack, int x) {
+    public void tick(Performer performer, RunicAttack attack, int time) {
         switch (attack) {
-            case WRATH_OF_THE_FROST_ANCIENT -> this.wrath(performer, x);
-            case STRIKE_OF_THE_UTGARD -> this.utgard(performer, x);
-            case IVALDIS_ANVIL -> this.anvil(performer, x);
-            case BREATH_OF_THAMUR -> this.breath(performer, x);
+            case WRATH_OF_THE_FROST_ANCIENT -> this.wrath(performer, time);
+            case STRIKE_OF_THE_UTGARD -> this.utgard(performer, time);
+            case IVALDIS_ANVIL -> this.anvil(performer, time);
+            case BREATH_OF_THAMUR -> this.breath(performer, time);
             default -> {
             }
         }
@@ -96,23 +88,23 @@ final class AxeEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Wrath of the Frost Ancient
 
-    private void wrath(Performer performer, int x) {
+    private void wrath(Performer performer, int time) {
         Vec3 look = performer.look();
         Vec3 feet = performer.feet();
-        if (x < WrathOfTheFrostAncient.BEGINS) {
-            freezeHead(performer, x / 20.0D, x < 8 ? 2 : 4, 1.0D + 0.4D * some());
-            if (x == 1) {
+        if (time < WrathOfTheFrostAncient.BEGINS) {
+            freezeHead(performer, time / 20.0D, time < 8 ? 2 : 4, 1.0D + 0.4D * some());
+            if (time == 1) {
                 this.met.remove(performer.player());
                 RunicEffects.sound(feet, SoundEvents.POWDER_SNOW_STEP, 1.2D, 0.6D);
             }
-            if (x == 8 || x == 15) {
+            if (time == 8 || time == 15) {
                 lights(feet, 1.5D, COLD, 12.0D, 0.35D);
-                RunicEffects.sound(feet, SoundEvents.GLASS_PLACE, 0.5D, 0.7D + 0.03D * x);
+                RunicEffects.sound(feet, SoundEvents.GLASS_PLACE, 0.5D, 0.7D + 0.03D * time);
             }
             return;
         }
         Vec3 head = performer.point();
-        if (x == WrathOfTheFrostAncient.BEGINS) {
+        if (time == WrathOfTheFrostAncient.BEGINS) {
             flare(head.add(look.scale(0.2D)), 1.7D, COLD, 7.0D, 1.0D);
             sparkBall(head.add(look.scale(0.3D)), 1.1D, 40, Tone.FROST, look.scale(1.3D), 8.0D);
             wheel(head.add(look.scale(0.35D)), look, 1.1D, Tone.FROST, 7.0D, 26);
@@ -123,12 +115,12 @@ final class AxeEffects implements AttackEffects {
             RunicEffects.sound(feet, SoundEvents.TRIDENT_THUNDER, 0.25D, 1.9D);
             RunicEffects.sound(feet, SoundEvents.PLAYER_HURT_FREEZE, 1.0D, 0.6D);
         }
-        if (x > RunicAct.BEAM_ENDS) {
+        if (time > RunicAct.BEAM_ENDS) {
             return;
         }
         Vec3 eye = performer.player().getEyePosition();
         double far = this.beamReaches(performer.player());
-        if (x % 6 == 0) {
+        if (time % 6 == 0) {
             RunicEffects.sound(feet, SoundEvents.POWDER_SNOW_PLACE, 1.0D, 1.5D);
             RunicEffects.sound(eye.add(look.scale(far * 0.7D)), SoundEvents.GLASS_BREAK, 0.25D, 1.6D);
         }
@@ -140,7 +132,7 @@ final class AxeEffects implements AttackEffects {
         Vec3 ground = RunicEffects.onGround(end);
         if (end.y - ground.y < WrathOfTheFrostAncient.CLOSE_TO_GROUND) {
             mist(end, new Vec3(both() * 0.04D, 0.02D, both() * 0.04D), 0.25D);
-            if (x % WrathOfTheFrostAncient.FREEZES_GROUND == 2) {
+            if (time % WrathOfTheFrostAncient.FREEZES_GROUND == 2) {
                 FrostGround.freeze(ground, WrathOfTheFrostAncient.ICE_AT_THE_END, look);
             }
         }
@@ -154,14 +146,14 @@ final class AxeEffects implements AttackEffects {
     }
 
     /** The beam: a bright core, streaming frost around it, and lines that wind along. */
-    private void beam(Performer performer, Canvas canvas, double x) {
+    private void beam(Performer performer, Canvas canvas, double time) {
         Performer.Held axe = performer.shown(canvas, true);
         boolean own = performer.isSeenByThemself(canvas);
         Vec3 from = axe.along(own ? 0.69D : 0.64D);
         Player player = performer.player();
         Vec3 eye = player.getEyePosition(canvas.partialTick);
         Vec3 look = player.getViewVector(canvas.partialTick);
-        double part = Math.min(1.0D, (x - WrathOfTheFrostAncient.BEGINS + 0.4D) / 2.4D);
+        double part = Math.min(1.0D, (time - WrathOfTheFrostAncient.BEGINS + 0.4D) / 2.4D);
         Vec3 to = from.lerp(eye.add(look.scale(this.beamReaches(player))), part);
         if (canvas.isSolid()) {
             Shapes.frostBeam(canvas, from, to, own);
@@ -172,16 +164,16 @@ final class AxeEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Strike of the Utgard
 
-    private void utgard(Performer performer, int x) {
-        if (x > 1 && x < 16 || x > 22 && x < 33) {
-            freezeHead(performer, x < 16 ? x / 15.0D : 0.7D, x < 16 ? 3 : 2, 1.1D);
+    private void utgard(Performer performer, int time) {
+        if (time > 1 && time < 16 || time > 22 && time < 33) {
+            freezeHead(performer, time < 16 ? time / 15.0D : 0.7D, time < 16 ? 3 : 2, 1.1D);
         }
-        if (x == 13 || x == 30) {
+        if (time == 13 || time == 30) {
             RunicEffects.sound(performer.feet(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0D, 0.55D);
         }
-        if (x == StrikeOfTheUtgard.FIRST) {
+        if (time == StrikeOfTheUtgard.FIRST) {
             crescent(performer, false);
-        } else if (x == StrikeOfTheUtgard.SECOND) {
+        } else if (time == StrikeOfTheUtgard.SECOND) {
             crescent(performer, true);
         }
     }
@@ -214,21 +206,21 @@ final class AxeEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Ivaldi's Anvil
 
-    private void anvil(Performer performer, int x) {
+    private void anvil(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Vec3 ahead = performer.ahead();
-        if (x > 1 && x < 24) {
-            Vec3 head = freezeHead(performer, x / 23.0D, 3, 1.2D);
-            if (x == 21) {
+        if (time > 1 && time < 24) {
+            Vec3 head = freezeHead(performer, time / 23.0D, 3, 1.2D);
+            if (time == 21) {
                 flare(head, 1.2D, PURE, 5.0D, 0.9D);
                 RunicEffects.sound(feet, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0D, 0.5D);
             }
         }
-        if (x == IvaldisAnvil.SLAMS) {
+        if (time == IvaldisAnvil.SLAMS) {
             this.hits.put(performer.player(), IvaldisAnvil.groundAhead(performer.player(), ahead, IvaldisAnvil.AHEAD));
         }
         Vec3 hit = this.hits.getOrDefault(performer.player(), feet); // everything begins where the axe is in the ground
-        if (x == IvaldisAnvil.SLAMS) {
+        if (time == IvaldisAnvil.SLAMS) {
             RunicEffects.shake(hit, 0.95D);
             RunicEffects.sound(hit, SoundEvents.ANVIL_LAND, 0.9D, 0.5D);
             RunicEffects.sound(hit, SoundEvents.GLASS_BREAK, 1.4D, 0.5D);
@@ -242,21 +234,21 @@ final class AxeEffects implements AttackEffects {
             FrostGround.freeze(hit, IvaldisAnvil.FIRST_ICE, ahead);
             wave(hit, ahead, IvaldisAnvil.FIRST_WAVE, Tone.FROST, 1.15D, 0.0D, 1.0D, 1.0D, 8);
             windRing(hit.add(0.0D, 0.5D, 0.0D), UP, 0.6D, 5.8D, 9.0D, 0.0D, 0xD6F3FA);
-        } else if (x > 27 && x < IvaldisAnvil.PULLS) { // strength gathers in the axe again, the ice hums and trembles
-            double strong = (x - 27.0D) / (IvaldisAnvil.PULLS - 27.0D);
+        } else if (time > 27 && time < IvaldisAnvil.PULLS) { // strength gathers in the axe again, the ice hums and trembles
+            double strong = (time - 27.0D) / (IvaldisAnvil.PULLS - 27.0D);
             flare(hit.add(0.0D, 0.25D, 0.0D), 0.6D + 0.9D * strong, COLD, 3.0D, 0.25D + 0.6D * strong);
-            if (x % 2 == 1) {
+            if (time % 2 == 1) {
                 gather(hit.add(0.0D, 0.25D, 0.0D), Tone.FROST, (int) (2.0D + 3.0D * strong), 1.3D + strong);
                 mist(hit.add(around(some() * Mth.TWO_PI).scale(1.0D + 3.6D * some())).add(0.0D, 0.12D, 0.0D), any(0.02D), 0.45D);
             }
-            if (x % 4 == 0) {
+            if (time % 4 == 0) {
                 lights(hit, 2.0D + 3.0D * strong, COLD, 7.0D, 0.18D + 0.4D * strong);
                 RunicEffects.sound(hit, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8D, 0.5D + 0.5D * strong);
             }
             if (strong > 0.45D) {
                 shard(hit.add(around(some() * Mth.TWO_PI).scale(1.0D + 3.4D * some())).add(0.0D, 0.05D, 0.0D), new Vec3(0.0D, 0.10D + 0.10D * strong, 0.0D));
             }
-        } else if (x == IvaldisAnvil.PULLS) { // torn out: the second wave throws everybody away
+        } else if (time == IvaldisAnvil.PULLS) { // torn out: the second wave throws everybody away
             RunicEffects.shake(hit, 1.05D);
             RunicEffects.sound(hit, SoundEvents.GLASS_BREAK, 1.6D, 0.4D);
             RunicEffects.sound(hit, SoundEvents.GENERIC_EXPLODE, 0.8D, 1.0D);
@@ -365,20 +357,20 @@ final class AxeEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Breath of Thamur
 
-    private void breath(Performer performer, int x) {
+    private void breath(Performer performer, int time) {
         Vec3 feet = performer.feet();
         double far = BreathOfThamur.REACH;
-        if (x > 1 && x < BreathOfThamur.BEGINS) {
-            freezeHead(performer, x / 18.0D, 3, 1.4D);
-            if (x % 4 == 2) {
-                lights(feet, 1.4D + x * 0.1D, COLD, 8.0D, 0.3D);
+        if (time > 1 && time < BreathOfThamur.BEGINS) {
+            freezeHead(performer, time / 18.0D, 3, 1.4D);
+            if (time % 4 == 2) {
+                lights(feet, 1.4D + time * 0.1D, COLD, 8.0D, 0.3D);
             }
-            if (x > 8) {
+            if (time > 8) {
                 Vec3 out = around(some() * Mth.TWO_PI);
                 mist(feet.add(out.scale(2.0D)).add(0.0D, 0.12D, 0.0D), out.scale(-0.10D), 0.4D);
             }
         }
-        if (x == BreathOfThamur.BEGINS) {
+        if (time == BreathOfThamur.BEGINS) {
             RunicEffects.shake(feet, 0.85D);
             RunicEffects.sound(feet, SoundEvents.GENERIC_EXPLODE, 0.6D, 1.4D);
             RunicEffects.sound(feet, SoundEvents.GLASS_BREAK, 1.2D, 0.6D);
@@ -392,7 +384,7 @@ final class AxeEffects implements AttackEffects {
             FrostGround.freeze(feet, BreathOfThamur.ICE, performer.ahead());
             windRing(feet.add(0.0D, 0.4D, 0.0D), UP, 0.5D, far, 11.0D, 0.0D, 0xD6F3FA);
         }
-        if (x == BreathOfThamur.LETS_GO) { // everything flies outwards once more
+        if (time == BreathOfThamur.LETS_GO) { // everything flies outwards once more
             RunicEffects.shake(feet, 0.5D);
             RunicEffects.sound(feet, SoundEvents.GENERIC_EXPLODE, 0.6D, 1.2D);
             RunicEffects.sound(feet, SoundEvents.GLASS_BREAK, 1.2D, 0.5D);
@@ -400,22 +392,22 @@ final class AxeEffects implements AttackEffects {
             crown(feet.add(0.0D, 0.4D, 0.0D), Tone.FROST, 60, 5.0D, 0.35D, 1.2D, 0.045D, 1.3D, 12.0D);
             wave(feet, performer.ahead(), BreathOfThamur.GUST, Tone.FROST, 0.95D, 0.0D, 1.0D, 1.0D, 6);
         }
-        if (x < BreathOfThamur.BEGINS || x >= BreathOfThamur.LETS_GO) {
+        if (time < BreathOfThamur.BEGINS || time >= BreathOfThamur.LETS_GO) {
             return;
         }
-        if (x == 48 || x == 74) {
+        if (time == 48 || time == 74) {
             curtains(feet, 1.3D, 8, 3.8D, Tone.FROST, 20.0D);
             lights(feet, 6.0D, COLD, 18.0D, 0.6D);
         }
-        if (x % 12 == 8) {
+        if (time % 12 == 8) {
             RunicEffects.sound(feet, SoundEvents.ELYTRA_FLYING, 0.5D, 1.5D);
             RunicEffects.sound(feet, SoundEvents.POWDER_SNOW_BREAK, 1.2D, 0.6D);
         }
-        if (x < 90 && x % 4 == 3) {
+        if (time < 90 && time % 4 == 3) {
             racingFrost(feet);
         }
-        if (x < 92) {
-            for (int i = 0; i < (x % 2 == 0 ? 2 : 1); i++) {
+        if (time < 92) {
+            for (int i = 0; i < (time % 2 == 0 ? 2 : 1); i++) {
                 double radius = 1.9D + (far - 1.9D) * Math.sqrt(some());
                 streak(circle(feet, radius, 0.3D + 3.8D * some(), 0.12D), 15.0D + 9.0D * some(), 0.24D + 1.1D / (radius + 2.4D), 1.1D + 3.2D / radius, 0.03D + 0.045D * some(), some() < 0.55D ? 0xD6F3FA : PURE, 0.95D);
             }
@@ -469,9 +461,9 @@ final class AxeEffects implements AttackEffects {
     // ---------------------------------------------------------------- every frame
 
     @Override
-    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double x) {
-        if (attack == RunicAttack.WRATH_OF_THE_FROST_ANCIENT && x >= WrathOfTheFrostAncient.BEGINS - 0.4D && x < RunicAct.BEAM_ENDS + 0.5D) {
-            this.beam(performer, canvas, x);
+    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double time) {
+        if (attack == RunicAttack.WRATH_OF_THE_FROST_ANCIENT && time >= WrathOfTheFrostAncient.BEGINS - 0.4D && time < RunicAct.BEAM_ENDS + 0.5D) {
+            this.beam(performer, canvas, time);
         }
     }
 
@@ -479,13 +471,12 @@ final class AxeEffects implements AttackEffects {
 
     @Override
     public void hear(Player player, RunicEvent event) {
-        Entity entity = event.target() < 0 ? null : player.level.getEntity(event.target());
-        LivingEntity target = entity instanceof LivingEntity living ? living : null;
-        Vec3 middle = target == null ? event.place() : middle(target);
+        LivingEntity target = AttackEffects.target(player, event);
+        Vec3 middle = AttackEffects.middle(target, event);
         switch (event.kind()) {
             case FROZEN -> {
                 if (target != null) {
-                    this.freeze(target, event.number());
+                    this.crusts.freeze(target, event.number());
                 }
             }
             case BEAM_MEETS -> this.met.put(player, event.target());
@@ -526,53 +517,5 @@ final class AxeEffects implements AttackEffects {
         iceBurst(middle, ice, 3);
         sparkBall(middle, sparks, count, Tone.FROST, way, 8.0D);
         RunicEffects.sound(middle, SoundEvents.GLASS_BREAK, 0.5D + 0.3D * ice, 1.4D - 0.4D * ice);
-    }
-
-    // ---------------------------------------------------------------- crusts
-
-    /** Where the lumps of a crust are: aside, up (in halves of the body), ahead, and how large they are. */
-    private static final double[][] CRUST = {{-0.30D, 0.0D, 0.16D, 0.34D}, {0.26D, 0.0D, -0.22D, 0.40D}, {0.10D, 0.0D, 0.30D, 0.30D}, {-0.18D, 0.0D, -0.30D, 0.32D}, {0.30D, 0.42D, 0.05D, 0.24D},
-            {-0.28D, 0.62D, -0.06D, 0.22D}, {0.06D, 1.05D, -0.20D, 0.22D}, {-0.10D, 1.45D, 0.14D, 0.18D}};
-
-    /** Lumps of ice around the feet and on the body, as long as somebody is frozen. */
-    private void freeze(LivingEntity target, int ticks) {
-        Crust crust = this.crusts.get(target);
-        double now = BladesFire.now();
-        if (crust != null && crust.until > now) {
-            crust.until = now + ticks;
-            return;
-        }
-        Crust fresh = new Crust();
-        fresh.until = now + ticks;
-        this.crusts.put(target, fresh);
-        RunicEffects.sound(target.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.8D, 0.9D);
-        RunicEffects.solid(200.0D, 0.0D, (canvas, age, part) -> {
-            double left = fresh.until - canvas.now();
-            if (left <= 0.0D || !target.isAlive() || canvas.view.isThrough(target)) {
-                return;
-            }
-            this.drawCrust(canvas, target, Curves.smooth(age / 2.0D) * Math.min(1.0D, 0.4D + left / 3.0D));
-        });
-        RunicEffects.every(200, age -> {
-            if (Math.abs(fresh.until - BladesFire.now()) < 0.5D && target.isAlive()) {
-                iceBurst(middle(target), 0.6D, 2);
-                RunicEffects.sound(target.position(), SoundEvents.GLASS_BREAK, 0.6D, 1.3D);
-            }
-        });
-    }
-
-    private void drawCrust(Canvas canvas, LivingEntity target, double grown) {
-        Vec3 feet = target.getPosition(canvas.partialTick);
-        Turn turn = Turn.y(-Mth.rotLerp(canvas.partialTick, target.yBodyRotO, target.yBodyRot));
-        double wide = target.getBbWidth() / 0.72D;
-        TextureAtlasSprite ice = Canvas.sprite(Canvas.ICE);
-        int light = Canvas.icy(canvas.lightAt(feet.add(0.0D, 0.5D, 0.0D)));
-        for (int i = 0; i < CRUST.length; i++) {
-            double[] lump = CRUST[i];
-            double size = lump[3] * wide * grown;
-            Turn own = Turn.y(target.getId() * 50.0D + i * 71.0D).times(Turn.x(i % 3 * 14.0D - 14.0D));
-            Vec3 place = feet.add(turn.apply(lump[0] * wide, lump[1] * target.getBbHeight() / 2.2D + (lump[1] == 0.0D ? size * 0.55D : 0.0D), lump[2] * wide));
-            canvas.box(place, own, new Vec3(size, lump[1] == 0.0D ? size * 1.35D : size, size), ice, 0xF0F6FF, light, i * 0.13D);
-        }
     }
 }

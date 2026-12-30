@@ -1,9 +1,9 @@
 package com.deriys.divinerelics.boss.sigrun;
 
+import org.jetbrains.annotations.Nullable;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossMove;
-import com.deriys.divinerelics.miniboss.traveller.PlantedSword;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -35,6 +35,8 @@ final class SigrunUnleashed {
     private final Sigrun sigrun;
     private final List<Shot> shots = new ArrayList<>();
     private final List<Fire> fires = new ArrayList<>();
+    /** The one that is on its way, if any. */
+    @Nullable
     private Ring ring;
 
     /** Feathers of one lash, or a splinter of ice. */
@@ -67,8 +69,16 @@ final class SigrunUnleashed {
         }
     }
 
-    /** @param struck whom the light itself has struck already */
-    private record Ring(Vec3 middle, int[] tick, Set<UUID> struck) {
+    private static final class Ring {
+        private final Vec3 middle;
+        /** At first those whom the light itself has struck already. */
+        private final Set<UUID> struck;
+        private int tick = SigrunMoves.HAMMER_RING.start();
+
+        private Ring(Vec3 middle, Set<UUID> struck) {
+            this.middle = middle;
+            this.struck = struck;
+        }
     }
 
     SigrunUnleashed(Sigrun sigrun) {
@@ -90,7 +100,7 @@ final class SigrunUnleashed {
     }
 
     void ring(Vec3 middle, Set<UUID> struck) {
-        this.ring = new Ring(middle, new int[]{SigrunMoves.HAMMER_RING.start()}, struck);
+        this.ring = new Ring(middle, struck);
     }
 
     void tick() {
@@ -103,7 +113,7 @@ final class SigrunUnleashed {
         });
         if (this.ring != null) {
             this.run(this.ring);
-            if (!SigrunMoves.HAMMER_RING.runs(++this.ring.tick[0])) {
+            if (!SigrunMoves.HAMMER_RING.runs(++this.ring.tick)) {
                 this.ring = null;
             }
         }
@@ -150,12 +160,9 @@ final class SigrunUnleashed {
     // ---------------------------------------------------------------- the ring of her hammer
 
     private void run(Ring ring) {
-        PlantedSword.Ring way = SigrunMoves.HAMMER_RING;
-        BossBlow.of(this.sigrun, SigrunSettings.HAMMER_RING_DAMAGE.get()).red().throwing(2.2D, 0.0D, 1.1D).whom(victim -> {
-            double far = victim.position().subtract(ring.middle).horizontalDistance();
-            double half = victim.getBbWidth() / 2.0D;
-            return way.passes(ring.tick[0], far - half, far + half) && BossBlow.isOnTheGround(victim, ring.middle.y) && Sigrun.isNew(victim, ring.struck);
-        }).burst(ring.middle, way.far());
+        BossBlow.of(this.sigrun, SigrunSettings.HAMMER_RING_DAMAGE.get()).red().throwing(2.2D, 0.0D, 1.1D)
+                .whom(victim -> SigrunMoves.HAMMER_RING.meets(ring.tick, ring.middle, victim) && Sigrun.isNew(victim, ring.struck))
+                .burst(ring.middle, SigrunMoves.HAMMER_RING.far());
     }
 
     // ---------------------------------------------------------------- burning ground

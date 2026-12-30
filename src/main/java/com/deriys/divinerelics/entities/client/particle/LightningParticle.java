@@ -2,11 +2,7 @@ package com.deriys.divinerelics.entities.client.particle;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.render.LightningArc;
-import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.init.DRParticles;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -14,7 +10,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -26,29 +21,6 @@ import net.minecraftforge.fml.common.Mod;
 /** A small bolt that stands in the air for a moment and takes another shape in every tick, see {@link LightningArc}. */
 @OnlyIn(Dist.CLIENT)
 public class LightningParticle extends Particle {
-    /** Draws without shading, right through {@link UnshadedRenderType#LIGHTNING}. Also for {@link ShockRingParticle}. */
-    static final ParticleRenderType UNSHADED = new ParticleRenderType() {
-        @Override
-        public void begin(BufferBuilder builder, TextureManager textureManager) {
-            RenderSystem.depthMask(false);
-            UnshadedRenderType.LIGHTNING.setupRenderState();
-            builder.begin(UnshadedRenderType.LIGHTNING.mode(), UnshadedRenderType.LIGHTNING.format());
-        }
-
-        @Override
-        public void end(Tesselator tesselator) {
-            tesselator.end();
-            UnshadedRenderType.LIGHTNING.clearRenderState();
-            // The render type switches the depth test off when it is done, but the particles drawn after these need it.
-            RenderSystem.enableDepthTest();
-        }
-
-        @Override
-        public String toString() {
-            return "DIVINERELICS_LIGHTNING";
-        }
-    };
-
     /** Bolts that are nearer to the camera than this are drawn thinner, so that they do not fill the screen. */
     private static final double CLOSE = 3.0D;
     private final Vec3 way;
@@ -99,7 +71,7 @@ public class LightningParticle extends Particle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return UNSHADED;
+        return UnshadedParticles.LIGHTNING;
     }
 
     @Override

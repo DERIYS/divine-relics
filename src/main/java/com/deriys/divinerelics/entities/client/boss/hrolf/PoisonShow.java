@@ -2,10 +2,10 @@ package com.deriys.divinerelics.entities.client.boss.hrolf;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
-import com.deriys.divinerelics.boss.hrolf.PoisonPool;
 import com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.Cloud;
 import com.deriys.divinerelics.entities.client.particle.GroundCracks;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -14,7 +14,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.function.Supplier;
 
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.bit;
-import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.dust;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.glint;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.nearby;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.smoke;
@@ -22,6 +21,7 @@ import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.soul
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.wall;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.around;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
+import static com.deriys.divinerelics.entities.client.runic.Shapes.dust;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
 /** The pool of poison: how it spreads and seethes, and how it bursts out of the ground when the maul falls into it. */
@@ -98,6 +98,11 @@ final class PoisonShow {
         });
     }
 
+    /** After how many ticks the wave of jets has run so far from the middle. */
+    private static double arrives(double far) {
+        return 0.4D + 0.62D * far;
+    }
+
     /** The maul falls into it: a wave of jets runs outwards, and then it dries up. */
     static void bursts(Vec3 ground, Vec3 maul, int stays, Supplier<Boolean> alive) {
         double radius = RADIUS;
@@ -106,11 +111,11 @@ final class PoisonShow {
         GroundCracks.open(maul, 3.4D, 8, KingLight.KING.bright());
         for (int i = 0; i < 9; i++) {
             Vec3 place = ground.add(around(i * 2.4D + 0.5D).scale(radius * (i % 2 == 1 ? 0.78D : 0.50D)));
-            RunicEffects.after(0.4D + 0.62D * place.distanceTo(ground), () -> GroundCracks.open(below(place), 1.3D + 0.5D * some(), 6, KingLight.KING.bright()));
+            RunicEffects.after(arrives(place.distanceTo(ground)), () -> GroundCracks.open(below(place), 1.3D + 0.5D * some(), 6, KingLight.KING.bright()));
         }
         wall(ground, 1.2D, radius + 0.9D, 2.4D, 16.0D, KingLight.CREST, 1.0D, 0.0D);
         wall(ground, 0.6D, radius * 0.6D, 1.1D, 11.0D, KingLight.KING, 0.8D, 3.0D);
-        KingShapes.jaggedRing(ground, 1.0D, radius, 18.0D, KingLight.KING);
+        KingShapes.jaggedRing(ground, 1.0D, radius, 18.0D);
         KingShapes.shines(ground, radius + 2.0D, 0.8D, 14.0D, KingLight.KING);
         for (int i = 0; i < 8; i++) {
             Vec3 out = around(i / 8.0D * Mth.TWO_PI + 0.2D);
@@ -120,7 +125,7 @@ final class PoisonShow {
             Vec3 place = spot(ground, i, 34);
             double far = place.distanceTo(ground);
             double strong = 1.0D - 0.35D * far / radius;
-            RunicEffects.after(0.4D + 0.62D * far + 1.2D * some(), () -> {
+            RunicEffects.after(arrives(far) + 1.2D * some(), () -> {
                 Vec3 foot = below(place);
                 smoke(foot.add(0.0D, 0.35D, 0.0D), 2, Cloud.of(0.3D, 0.28D * strong).rises(0.07D).lasts(15.0D));
                 for (int j = 0; j < 2; j++) {
@@ -130,11 +135,11 @@ final class PoisonShow {
             });
         }
         for (double part : new double[]{0.34D, 0.62D, 0.9D}) {
-            RunicEffects.after(0.4D + radius * part * 0.62D, () -> {
+            RunicEffects.after(arrives(radius * part), () -> {
                 int count = (int) Math.round(5.0D + 9.0D * part);
                 for (int i = 0; i < count; i++) {
                     Vec3 place = below(ground.add(around((i + 0.5D * some()) / count * Mth.TWO_PI).scale(radius * part)));
-                    KingShapes.rubble(place, 1, 0.26D, 0.34D * (1.15D - 0.4D * part), 0.05D);
+                    Shapes.rubble(place, 1, 0.26D, 0.34D * (1.15D - 0.4D * part), 0.05D);
                     if (i % 2 == 1) {
                         dust(place, 0.5D);
                     }

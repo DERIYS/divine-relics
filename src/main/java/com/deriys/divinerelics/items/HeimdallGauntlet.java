@@ -30,6 +30,8 @@ import java.util.function.Consumer;
 public class HeimdallGauntlet extends Item {
 
     public static final Random RAND = new Random();
+    /** So many ticks more it has to rest when it was used in the other hand. */
+    private static final int LONGER_IN_THE_OFF_HAND = 200;
     private final MobEffect[] EFFECTS = {
             DREffects.BIFROST_PROTECTION.get(),
             MobEffects.MOVEMENT_SPEED
@@ -37,8 +39,8 @@ public class HeimdallGauntlet extends Item {
 
     private final int EFFECTS_DURATION = DivineRelicsCommonConfig.HEIMDALL_GAUNTLET_DURATION.get();
 
-    public HeimdallGauntlet(Properties p_41383_) {
-        super(p_41383_);
+    public HeimdallGauntlet(Properties properties) {
+        super(properties);
     }
 
     @Override
@@ -69,12 +71,7 @@ public class HeimdallGauntlet extends Item {
             }
             level.playSound(null, player, RelicSound.HEIMDALL_GAUNTLET_SWITCH_ON.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
             int cooldown = DivineRelicsCommonConfig.HEIMDALL_GAUNTLET_COOLDOWN.get();
-            if (interactionHand == InteractionHand.MAIN_HAND) {
-                player.getCooldowns().addCooldown(this, cooldown);
-            }
-            else {
-                player.getCooldowns().addCooldown(this, cooldown + 200);
-            }
+            player.getCooldowns().addCooldown(this, interactionHand == InteractionHand.MAIN_HAND ? cooldown : cooldown + LONGER_IN_THE_OFF_HAND);
         } else {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GauntletClient.switchesOn(player, interactionHand)); // at once, and not when the server has answered
         }

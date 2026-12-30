@@ -46,35 +46,20 @@ public final class BladesFight {
     /** How far a target may be away from a hook, and how close it counts at least. */
     public static final double REACH = 14.0D;
     private static final double NEAREST = 2.4D;
-    /** Half of the charge comes from cuts that hit, the other half from more of them or from a pull. */
-    private static final float PER_CUT = 0.1F;
-    private static final float HALF = 0.5F;
-    private static final float PER_HOOK = 0.2F;
-    /** How the fire goes out when the blades hurt nobody any more: in ten steps, 5 seconds in all. */
-    private static final int DYING_STEPS = 10;
-    private static final int DYING_STEP_TICKS = 10;
-    /** This many of the five have to hit for a finished streak to count as a whole one. */
-    private static final int ENOUGH_HITS = 3;
     /** How fast a blade goes on for a moment after it has cut into somebody. */
     private static final double CAUGHT = 0.34D;
     private static final int OVERTIME = 40;
 
-    /** Whether this one counts the charge. The clients only show what the server tells them. */
-    private final boolean counts;
+    private final BladesCharge charge;
     @Nullable
     private Act act;
     private int idle;
     private int hookWait;
     private int wheelWait;
-    private float cuts;
-    private float pulls;
-    private float streak;
-    private float pending;
-    /** For how many ticks the blades have not hurt anybody. */
-    private int sinceHurt;
 
+    /** @param counts whether this one counts the charge. The clients only show what the server tells them */
     public BladesFight(boolean counts) {
-        this.counts = counts;
+        this.charge = new BladesCharge(counts);
     }
 
     /** One attack, from the first movement until the blades are ready again. */
@@ -200,7 +185,7 @@ public final class BladesFight {
         /** The target moves, and the player keeps facing it. */
         public void face(Vec3 from, Vec3 to) {
             if (from.distanceToSqr(to) > 0.25D) {
-                this.yaw = (float) (Mth.atan2(to.z - from.z, to.x - from.x) * Mth.RAD_TO_DEG) - 90.0F;
+                this.yaw = Turn.minecraftYaw(to.x - from.x, to.z - from.z);
             }
         }
 
@@ -275,7 +260,7 @@ public final class BladesFight {
         return this.hookWait <= early && (this.act == null || !this.act.isHook());
     }
 
-    /** The same for a runic attack, which may also follow right after the last blow of another attack. */
+    /** The same as {@link #isReady} for a runic attack, which may also follow right after the last blow of another attack. */
     public boolean isReadyForRunes(int leeway) {
         return this.isReady(leeway) || this.act.isFree() || this.act.time >= this.act.duration() - leeway;
     }
@@ -337,7 +322,7 @@ public final class BladesFight {
                 if (this.act != null && this.act.kind == Kind.CUTS) {
                     this.act.back = true;
                     this.act.time = Math.max(this.act.time, Timing.cutEnd(this.act.cut));
-                    this.streak = 0.0F;
+                    this.charge.breakOffStreak();
                 }
             }
             case PULL, FLY, MISS -> {
@@ -356,7 +341,7 @@ public final class BladesFight {
             case LET_GO -> {
                 if (this.act != null && this.act.isHook()) {
                     this.act.letGo = Math.max(1, action.tick());
-                    this.pending = 0.0F;
+                    this.charge.endHook();
                 }
             }
             case WHEEL -> {
@@ -389,7 +374,7 @@ public final class BladesFight {
     public void tick() {
         this.hookWait = Math.max(0, this.hookWait - 1);
         this.wheelWait = Math.max(0, this.wheelWait - 1);
-        this.dieDown();
+        this.charge.dieDown(this.act != null && this.act.kind == Kind.WHEEL && !this.act.stopped);
         if (this.act == null) {
             this.idle++;
             return;
@@ -398,10 +383,7 @@ public final class BladesFight {
         if (this.act.kind == Kind.CUTS && this.act.cut == Timing.CUTS && !this.act.finished && this.act.time >= Timing.cutEnd(Timing.CUTS)) {
             this.act.finished = true;
             this.act.back = true;
-            if (this.counts) {
-                this.cuts = Math.min(1.0F, this.cuts + (Integer.bitCount(this.act.landed) >= ENOUGH_HITS ? HALF : this.streak));
-                this.streak = 0.0F;
-            }
+            this.charge.endStreak(Integer.bitCount(this.act.landed));
         }
         if (this.act.time >= this.act.duration()) {
             this.finish();
@@ -419,7 +401,7 @@ public final class BladesFight {
             this.wheelWait = wheelCooldown();
         }
         this.act = null;
-        this.pending = 0.0F;
+        this.charge.endHook();
         this.idle = 0;
     }
 
@@ -434,7 +416,7 @@ public final class BladesFight {
 
     /** Everything stops at once, for example because the player holds something else now. */
     public void cancel() {
-        this.streak = 0.0F;
+        this.charge.breakOffStreak();
         this.finish();
     }
 
@@ -448,24 +430,18 @@ public final class BladesFight {
         this.hurtSomebody();
         this.act.landed |= 1 << cut;
         this.act.caught = cut == Timing.CUTS ? 2 : 1;
-        if (this.counts) {
-            this.streak = Math.min(HALF, this.streak + PER_CUT);
-        }
+        this.charge.cutHits();
         return true;
     }
 
     void hookHits() {
         this.hurtSomebody();
-        this.pending = Math.min(PER_HOOK, HALF - this.pulls);
+        this.charge.hookHits();
     }
 
-    /** The second blade has hit. Pulls make up one half of the charge at most. */
     public void secondHits() {
         this.hurtSomebody();
-        if (this.counts) {
-            this.pending = 0.0F;
-            this.pulls = HALF;
-        }
+        this.charge.secondHits();
         if (this.act != null && this.act.isHook()) {
             this.act.pause = 1;
         }
@@ -473,48 +449,25 @@ public final class BladesFight {
 
     /** The blades have hurt somebody, with a cut, the hook or an explosion: the fire has new food. */
     void hurtSomebody() {
-        this.sinceHurt = 0;
-    }
-
-    /** Without new hits the fire goes out, evenly in {@link #DYING_STEPS} steps, however much of it there was. A wheel that is turning keeps what is left. */
-    private void dieDown() {
-        int keeps = DivineRelicsCommonConfig.BLADES_OF_CHAOS_CHARGE_TIME.get();
-        boolean isTurning = this.act != null && this.act.kind == Kind.WHEEL && !this.act.stopped;
-        if (!isTurning || this.sinceHurt < keeps) {
-            this.sinceHurt++;
-        }
-        int dying = this.sinceHurt - keeps;
-        if (!this.counts || keeps <= 0 || isTurning || dying <= 0 || dying % DYING_STEP_TICKS != 0) {
-            return;
-        }
-        int stepsLeft = Math.max(0, DYING_STEPS - dying / DYING_STEP_TICKS);
-        float left = stepsLeft / (stepsLeft + 1.0F);
-        this.cuts *= left;
-        this.pulls *= left;
-        this.streak *= left;
+        this.charge.feed();
     }
 
     /** How far the fire has climbed up the blades, from 0 to 1. */
     public float charge() {
-        return Math.min(1.0F, this.cuts + this.pulls + this.streak + this.pending);
+        return this.charge.all();
     }
 
-    /** Full: two times five cuts, or five cuts and one pull. */
     public boolean isCharged() {
-        return this.cuts + this.pulls > 0.999F;
+        return this.charge.isFull();
     }
 
     /** The player was hit, or the wheel has used it up. */
     void loseCharge() {
-        this.cuts = 0.0F;
-        this.pulls = 0.0F;
-        this.streak = 0.0F;
-        this.pending = 0.0F;
+        this.charge.lose();
     }
 
     /** On the clients, which only show it. */
     public void showCharge(float charge, boolean full) {
-        this.loseCharge();
-        this.cuts = full ? 1.0F : Math.min(charge, 0.99F);
+        this.charge.show(charge, full);
     }
 }

@@ -1,8 +1,8 @@
 package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.PlayerPose;
-import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector4f;
@@ -50,7 +50,7 @@ class CanvasTest {
         Mockito.when(picture.getU(Mockito.anyDouble())).thenAnswer(call -> (float) (0.25D + call.<Double>getArgument(0) / 1000.0D));
         Mockito.when(picture.getV(Mockito.anyDouble())).thenAnswer(call -> (float) (0.5D + call.<Double>getArgument(0) / 1000.0D));
         PoseStack poseStack = new PoseStack();
-        Canvas canvas = new Canvas(new BladesFire.View(poseStack, new Camera(), 0.0D), null, type -> this.recorder(), 0.0F, true);
+        Canvas canvas = new Canvas(new CameraView(poseStack, new Camera(), 0.0D), null, type -> this.recorder(), 0.0F, true);
         Vec3 place = new Vec3(4.0D, -2.0D, 7.0D); // far enough away to be drawn in full size
         Turn turn = Turn.y(40.0D).times(Turn.x(25.0D));
         for (Vec3 size : new Vec3[]{new Vec3(0.3D, 0.2D, 0.25D), new Vec3(1.4D, 0.5D, 0.02D)}) {

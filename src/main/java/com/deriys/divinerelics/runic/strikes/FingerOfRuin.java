@@ -14,8 +14,8 @@ public final class FingerOfRuin extends Strike {
     public static final double AHEAD = 2.45D;
 
     @Override
-    public void tick(int x) {
-        if (x != BREAKS_OUT) {
+    public void tick(int time) {
+        if (time != BREAKS_OUT) {
             return;
         }
         Vec3 place = this.groundAhead(AHEAD);

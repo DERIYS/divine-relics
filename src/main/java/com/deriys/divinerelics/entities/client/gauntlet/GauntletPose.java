@@ -69,9 +69,9 @@ final class GauntletPose {
         }
     }
 
-    /** An arm turns around the middle of its shoulder, which is a little beside the joint of the model. */
+    /** An arm turns around the middle of its shoulder. */
     private static void point(ModelPart arm, boolean left, boolean slim, Turn there, double share) {
-        Vec3 middle = new Vec3((left ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) * PIXEL, 0.0D, 0.0D);
+        Vec3 middle = PlayerPose.shoulder(left, slim);
         Turn before = PlayerPose.turn(arm);
         Turn turn = before.towards(there, share);
         PlayerPose.set(arm, PlayerPose.place(arm).add(before.apply(middle)).subtract(turn.apply(middle)), turn);

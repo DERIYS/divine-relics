@@ -37,7 +37,8 @@ public final class IceMissileView {
         Vec3 middle = missile.middle(1.0F);
         Boolean burst = SEEN.get(missile);
         if (burst == null) {
-            SEEN.put(missile, burst = false);
+            burst = false;
+            SEEN.put(missile, burst);
             fly(missile);
         }
         if (missile.hasBurst()) {

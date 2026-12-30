@@ -6,8 +6,11 @@ import com.deriys.divinerelics.blades.BladesControl;
 import com.deriys.divinerelics.blades.BladesFight;
 import com.deriys.divinerelics.blades.BladesFlight;
 import com.deriys.divinerelics.blades.BladesTargets;
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.BladesActionC2SPacket;
+import com.deriys.divinerelics.entities.client.CameraView;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,7 +20,6 @@ import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -118,7 +120,7 @@ public final class BladesClient {
             }
         }
         if (event.phase == TickEvent.Phase.START && mc.level != null && !mc.isPaused()) {
-            VIEWS.forEach((player, view) -> view.drag(player));
+            VIEWS.forEach((player, view) -> view.hooked.drag(player));
         }
     }
 
@@ -156,7 +158,7 @@ public final class BladesClient {
                 return null;
             }
             Vec3 way = target.position().subtract(this.player.position());
-            float yaw = way.horizontalDistanceSqr() < 0.01D ? this.player.getYRot() : (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
+            float yaw = way.horizontalDistanceSqr() < 0.01D ? this.player.getYRot() : Turn.minecraftYaw(way.x, way.z);
             return new BladesControl.Aim(target.getId(), BladesTargets.farAway(this.player, target), BladesTargets.isHeavy(target), yaw);
         }
 
@@ -206,7 +208,7 @@ public final class BladesClient {
             controlled = player;
             control = new BladesControl(view.fight, action -> {
                 DRMessages.sendToServer(new BladesActionC2SPacket(action));
-                view.begins(player, action);
+                view.blows.begins(action);
             });
         }
         if (!BladesOfChaos.isReadyIn(player) || !player.isAlive()) {
@@ -240,7 +242,7 @@ public final class BladesClient {
         }
         BladesView view = viewOf(player);
         float partialTick = event.getPartialTick();
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         boolean bothHands = BladesOfChaos.isReadyIn(player);
         boolean withShield = BladesOfChaos.isWithShield(player);
         // The blades are drawn by the view, and the second one is where the other item would be. Only the Guardian Shield lies on the forearm.
@@ -254,7 +256,7 @@ public final class BladesClient {
     }
 
     /** Everything that is in the world and not on somebody: the fire behind the blades, and one's own blade on its chain. */
-    static void renderInWorld(BladesFire.View view, MultiBufferSource buffers, float partialTick) {
+    static void renderInWorld(CameraView view, MultiBufferSource buffers, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         for (Player player : mc.level == null ? List.<Player>of() : mc.level.players()) {
             BladesView blades = VIEWS.get(player);

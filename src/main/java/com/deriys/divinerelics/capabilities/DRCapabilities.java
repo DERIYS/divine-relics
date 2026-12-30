@@ -35,31 +35,19 @@ public final class DRCapabilities {
     }
 
     public static void attach(AttachCapabilitiesEvent<Entity> event) {
-        if (event.getObject() instanceof LivingEntity livingEntity) {
-            if (!livingEntity.getCapability(StuckSpearsProvider.STUCK_SPEARS).isPresent()) {
-                event.addCapability(new ResourceLocation(DivineRelics.MODID, "stuck_spears"), new StuckSpearsProvider());
-            }
+        if (event.getObject() instanceof LivingEntity) {
+            event.addCapability(new ResourceLocation(DivineRelics.MODID, "stuck_spears"), new StuckSpearsProvider());
         }
-
-        if (event.getObject() instanceof Player player) {
-            if (!player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).isPresent()) {
-                event.addCapability(new ResourceLocation(DivineRelics.MODID, "mjolnirbinding"), new MjolnirBindingProvider());
-            }
-            if (!player.getCapability(TeammatesProvider.TEAMMATES).isPresent()) {
-                event.addCapability(new ResourceLocation(DivineRelics.MODID, "drteammates"), new TeammatesProvider());
-            }
-            if (!player.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).isPresent()) {
-                event.addCapability(new ResourceLocation(DivineRelics.MODID, "leviathanbinding"), new LeviathanBindingProvider());
-            }
-            if (!player.getCapability(FightsThorProvider.FIGHTS_THOR).isPresent()) {
-                event.addCapability(new ResourceLocation(DivineRelics.MODID, "fightsthor"), new FightsThorProvider());
-            }
+        if (event.getObject() instanceof Player) {
+            event.addCapability(new ResourceLocation(DivineRelics.MODID, "mjolnirbinding"), new MjolnirBindingProvider());
+            event.addCapability(new ResourceLocation(DivineRelics.MODID, "drteammates"), new TeammatesProvider());
+            event.addCapability(new ResourceLocation(DivineRelics.MODID, "leviathanbinding"), new LeviathanBindingProvider());
+            event.addCapability(new ResourceLocation(DivineRelics.MODID, "fightsthor"), new FightsThorProvider());
         }
     }
 
     /**
-     * A new player object is made after a death, but also when a player leaves the End. The data goes along in both cases; before, coming
-     * back from the End wiped teammates and weapon bindings.
+     * A new player object is made after a death, but also when a player leaves the End. The data goes along in both cases.
      */
     public static void carryOver(Player original, Player player) {
         // The Forge pattern for reading the removed player's capabilities; revive() would also bring back the dead entity itself.

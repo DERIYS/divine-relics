@@ -2,6 +2,7 @@ package com.deriys.divinerelics.runic;
 
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -140,7 +141,7 @@ class RunicMotionTest {
                 for (double tick = 0.0D; tick <= attack.duration; tick += PART) {
                     Vec3 seen = arm(attack, right, tick);
                     Vec3 fist = attack.motion().ownHand(right, tick).fist();
-                    Vec3 own = fist.subtract(PlayerPose.ownShoulder(right, fist.y)).normalize();
+                    Vec3 own = fist.subtract(OwnArm.shoulder(right, fist.y)).normalize();
                     own = new Vec3(own.x, own.y, -own.z);
                     Turn[] now = {PlayerPose.arm(seen, PlayerPose.AHEAD), PlayerPose.arm(own, PlayerPose.AHEAD_IN_VIEW)};
                     for (int i = 0; i < 2; i++) {

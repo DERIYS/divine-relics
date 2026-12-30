@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.miniboss.hateful;
 
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
 import net.minecraft.util.Mth;
@@ -35,9 +36,9 @@ final class HatefulGlow {
             return 1.0D;
         }
         return switch (move.getName()) {
-            case BossMove.INTRO -> table(INTRO, seconds);
-            case BossMove.DEATH -> table(DEATH, seconds);
-            case BossMove.STAGGER -> 1.0D - table(STAGGERED, seconds) * 0.38D * Mth.square(Math.cos(seconds * 9.0D));
+            case BossMove.INTRO -> BossGlow.at(INTRO, seconds);
+            case BossMove.DEATH -> BossGlow.at(DEATH, seconds);
+            case BossMove.STAGGER -> 1.0D - BossGlow.at(STAGGERED, seconds) * 0.38D * Mth.square(Math.cos(seconds * 9.0D));
             default -> 1.0D;
         };
     }
@@ -48,16 +49,16 @@ final class HatefulGlow {
      * @param roars how often she has roared, with the one that is on
      */
     static double rage(@Nullable BossMove move, double seconds, int roars) {
-        return roars == 0 ? 0.0D : move == HatefulMoves.ROAR && roars == 1 ? table(RAGE_BREAKS_OUT, seconds) : calm(move, seconds);
+        return roars == 0 ? 0.0D : move == HatefulMoves.ROAR && roars == 1 ? BossGlow.at(RAGE_BREAKS_OUT, seconds) : calm(move, seconds);
     }
 
     static double husk(@Nullable BossMove move, double seconds, Husk part) {
-        return isDying(move) ? table(part == Husk.ARMS ? CHARRED_ARMS : CHARRED_BODY, seconds) : 0.0D;
+        return isDying(move) ? BossGlow.at(part == Husk.ARMS ? CHARRED_ARMS : CHARRED_BODY, seconds) : 0.0D;
     }
 
     /** @param number which of the last cracks, from 0 */
     static double embers(@Nullable BossMove move, double seconds, int number) {
-        return isDying(move) ? table(LAST_CRACKS[number], seconds) : 0.0D;
+        return isDying(move) ? BossGlow.at(LAST_CRACKS[number], seconds) : 0.0D;
     }
 
     /** The violet light in her eyes, 0 while they are dark. */
@@ -66,27 +67,14 @@ final class HatefulGlow {
             return 1.0D;
         }
         return switch (move.getName()) {
-            case BossMove.INTRO -> table(new double[][]{{1.94D, 0.0D}, {2.0D, 1.15D}, {2.25D, 1.0D}}, seconds);
-            case BossMove.DEATH -> table(new double[][]{{0.74D, 1.0D}, {0.82D, 0.0D}}, seconds);
-            case BossMove.STAGGER -> table(new double[][]{{0.18D, 1.0D}, {0.24D, 0.0D}, {1.40D, 0.0D}, {1.50D, 1.0D}}, seconds);
+            case BossMove.INTRO -> BossGlow.at(new double[][]{{1.94D, 0.0D}, {2.0D, 1.15D}, {2.25D, 1.0D}}, seconds);
+            case BossMove.DEATH -> BossGlow.at(new double[][]{{0.74D, 1.0D}, {0.82D, 0.0D}}, seconds);
+            case BossMove.STAGGER -> BossGlow.at(new double[][]{{0.18D, 1.0D}, {0.24D, 0.0D}, {1.40D, 0.0D}, {1.50D, 1.0D}}, seconds);
             default -> 1.0D;
         };
     }
 
     private static boolean isDying(@Nullable BossMove move) {
         return move != null && move.getName().equals(BossMove.DEATH);
-    }
-
-    /** Straight lines between pairs of seconds and strength. */
-    private static double table(double[][] keys, double seconds) {
-        if (seconds <= keys[0][0]) {
-            return keys[0][1];
-        }
-        for (int i = 1; i < keys.length; i++) {
-            if (seconds < keys[i][0]) {
-                return Mth.lerp((seconds - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]), keys[i - 1][1], keys[i][1]);
-            }
-        }
-        return keys[keys.length - 1][1];
     }
 }

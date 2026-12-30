@@ -18,8 +18,8 @@ public final class NemeanCrush extends Strike {
     private static final int PIECES = 8;
 
     @Override
-    public void tick(int x) {
-        if (x != CRUSHES) {
+    public void tick(int time) {
+        if (time != CRUSHES) {
             return;
         }
         Vec3 place = this.groundAhead(AHEAD);

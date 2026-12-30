@@ -28,7 +28,7 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID)
 public final class Whirlwind {
     public static final int LASTS = 108;
-    private static final double SLOW_START = 0.05D;
+    public static final double SLOW_START = 0.05D;
     public static final double FAST = 0.125D;
     public static final double HELD_UP = 0.022D;
     private static final double CATCHES = 1.55D;

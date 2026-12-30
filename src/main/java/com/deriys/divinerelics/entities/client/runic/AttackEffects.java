@@ -2,24 +2,39 @@ package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicEvent;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+
+import javax.annotation.Nullable;
 
 /** What the runic attacks of one weapon look and sound like. */
 @OnlyIn(Dist.CLIENT)
 interface AttackEffects {
-    /** @param x how many ticks ago the attack began */
-    void tick(Performer performer, RunicAttack attack, int x);
+    /** @param time how many ticks ago the attack began */
+    void tick(Performer performer, RunicAttack attack, int time);
 
     /** What is fixed to the weapon or the hands, in every frame. */
-    void draw(Performer performer, RunicAttack attack, Canvas canvas, double x);
+    void draw(Performer performer, RunicAttack attack, Canvas canvas, double time);
 
     /** Something that only the server knew. */
     void hear(Player player, RunicEvent event);
 
     /** The player at this computer is in another world now. Whoever still knew somebody from the old one would keep all of it in memory. */
     default void forget() {
+    }
+
+    /** Whom an event is about, if this client knows them. */
+    @Nullable
+    static LivingEntity target(Player player, RunicEvent event) {
+        return event.target() >= 0 && player.level.getEntity(event.target()) instanceof LivingEntity target ? target : null;
+    }
+
+    /** Where it happens: in the middle of them, or else at the place the server has named. */
+    static Vec3 middle(@Nullable LivingEntity target, RunicEvent event) {
+        return target == null ? event.place() : Shapes.middle(target);
     }
 
     static AttackEffects of(RunicAttack.Weapon weapon) {

@@ -160,10 +160,14 @@ public class HrolfGrave extends BaseEntityBlock {
     @Override
     public @NotNull VoxelShape getShape(BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
         boolean isAcross = state.getValue(FACING).getAxis() == Direction.Axis.X;
+        boolean isLower = state.getValue(HALF) == DoubleBlockHalf.LOWER;
         if (!state.getValue(STATE).isWhole()) {
-            return state.getValue(HALF) == DoubleBlockHalf.LOWER ? FLAGSTONES : Shapes.empty();
+            return isLower ? FLAGSTONES : Shapes.empty();
         }
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? isAcross ? STONE_ACROSS : STONE : isAcross ? TOP_ACROSS : TOP;
+        if (isLower) {
+            return isAcross ? STONE_ACROSS : STONE;
+        }
+        return isAcross ? TOP_ACROSS : TOP;
     }
 
     /** Where it has burst he stands, and one walks through what is left of it. */

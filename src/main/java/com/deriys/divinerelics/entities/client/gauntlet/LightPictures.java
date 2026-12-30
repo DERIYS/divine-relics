@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.gauntlet;
 
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -51,7 +52,7 @@ record LightPictures(DynamicTexture shines, DynamicTexture crumbles) {
                 double bright = (0.30D * (color & 255) + 0.59D * (color >> 8 & 255) + 0.11D * (color >> 16 & 255)) / 255.0D;
                 int grey = (int) (255.0D * Math.min(1.0D, 0.55D + 0.75D * bright));
                 shines.setPixelRGBA(x, y, isThere ? 0xFF000000 | grey << 16 | grey << 8 | grey : 0);
-                crumbles.setPixelRGBA(x, y, isThere ? alpha(Bifrost.some(x, y)) << 24 | 0xFFFFFF : 0);
+                crumbles.setPixelRGBA(x, y, isThere ? alpha(Shapes.chance(x, y)) << 24 | 0xFFFFFF : 0);
             }
         }
         return new LightPictures(new DynamicTexture(shines), new DynamicTexture(crumbles));

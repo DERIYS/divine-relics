@@ -3,11 +3,13 @@ package com.deriys.divinerelics.entities.client.boss.hrolf;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
-import com.deriys.divinerelics.entities.client.blades.BladesFire;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.boss.GreatBossShow;
 import com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.Cloud;
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.entities.client.particle.GroundCracks;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import com.deriys.divinerelics.miniboss.BossMove;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -17,7 +19,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.List;
 import java.util.function.Supplier;
 
-import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.dust;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.flash;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.glint;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.nearby;
@@ -25,6 +26,7 @@ import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.smok
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.soul;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.any;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
+import static com.deriys.divinerelics.entities.client.runic.Shapes.dust;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
 /**
@@ -42,21 +44,17 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
     private static final double BEFORE = 1.6D;
     protected static final int EMERALD = KingLight.KING.bright();
 
+    protected final HrolfImages images;
     private final boolean[] footLifted = new boolean[2];
     /** The tick of his movement that is being shown. */
     protected int now;
     /** The movement whose place on the ground was shown last. */
     private int warnedMove = Integer.MIN_VALUE;
-    /** When after-images of him are due, by the clock of his age, and what they are like. */
-    private double nextImage;
-    private double lastImage = -1.0D;
-    private double imagesApart;
-    private double imageLife;
-    private double imageStrong;
     private boolean wasSmoke;
 
     protected HrolfStage(Hrolf boss) {
         super(boss);
+        this.images = new HrolfImages(boss);
         this.watch("right_fist", "right_hand", 14.0D, 32.0D, 0.0D);
         this.watch("left_fist", "left_hand", -14.0D, 32.0D, 0.0D);
         this.watch("maul", "maul", 14.0D, 32.0D, -36.0D);
@@ -107,19 +105,20 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
     // ---------------------------------------------------------------- when
 
     /** Whether this second of the movement is now. */
-    protected final boolean at(double second) {
+    protected final boolean isNow(double second) {
         return this.now == BossMove.ticks(second);
     }
 
     protected final boolean isAnyOf(double... seconds) {
         for (double second : seconds) {
-            if (this.at(second)) {
+            if (this.isNow(second)) {
                 return true;
             }
         }
         return false;
     }
 
+    /** From this second on, but not in the last tick any more. However short it is, it is one tick at least. */
     protected final boolean during(double from, double to) {
         return this.now >= BossMove.ticks(from) && this.now < Math.max(BossMove.ticks(from) + 1, BossMove.ticks(to));
     }
@@ -138,7 +137,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         return Mth.clamp((this.now - from * 20.0D) / ((to - from) * 20.0D), 0.0D, 1.0D);
     }
 
-    protected static double ticks(double seconds) {
+    static double ticks(double seconds) {
         return seconds * 20.0D;
     }
 
@@ -170,10 +169,6 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
     /** The ground below one of his places. Behind the player's back he is not drawn, and nobody knows where they are: then it is right before him. */
     protected final Vec3 under(String place) {
         return this.below(this.isDrawn() ? this.at(place) : this.boss.place(1.5D, 0.0D, 0.5D));
-    }
-
-    protected final Vec3 ahead() {
-        return Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
     }
 
     /** To his own right. */
@@ -226,9 +221,9 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         Vec3 ground = this.ground();
         KingShapes.light(1.0D, 0.0D, (brush, age, part) -> {
             if (this.boss.getMove() == move) {
-                double strong = HrolfGlow.at(blaze, HrolfGlow.seconds(this.boss));
+                double strong = HrolfGlow.at(blaze, BossGlow.seconds(this.boss));
                 Vec3 here = this.place(brush.canvas().partialTick);
-                brush.field(new Vec3(here.x, ground.y, here.z), blaze.radius() * (0.55D + 0.45D * strong), 0.95D * strong * (0.93D + 0.07D * KingShapes.chance(Math.floor(brush.canvas().now() / 2.0D), 3.0D)), KingLight.KING);
+                brush.field(new Vec3(here.x, ground.y, here.z), blaze.radius() * (0.55D + 0.45D * strong), 0.95D * strong * (0.93D + 0.07D * Shapes.chance(Math.floor(brush.canvas().now() / 2.0D), 3.0D)), KingLight.KING);
             }
         });
     }
@@ -277,7 +272,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         }
     }
 
-    /** In two of his attacks he needs both arms, and his shoulder is whole for a while. */
+    /** In two of his attacks he needs both arms, and his shoulder is whole for a while. At the beginning of his introduction he is smoke altogether. */
     private static boolean hasShoulder(BossMove move, double second) {
         return HrolfMoves.isSmokeFall(move) && second > 0.16D && second < 2.8D || move == HrolfMoves.MACE_CLAP && second > 0.8D && second < 3.8D || move != null && move.getName().equals(BossMove.INTRO) && second < 0.3D;
     }
@@ -296,32 +291,6 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         }
     }
 
-    // ---------------------------------------------------------------- after-images
-
-    /** Pictures of him between now and so many seconds later, each fading. */
-    protected final void images(int count, double lasts, double life, double strong) {
-        double from = this.boss.tickCount;
-        this.nextImage = from + 0.5D;
-        this.lastImage = from + ticks(lasts) + 0.5D;
-        this.imagesApart = ticks(lasts) / Math.max(1, count - 1);
-        this.imageLife = life;
-        this.imageStrong = strong;
-    }
-
-    /** Whether the renderer should take one now. He is in the pose of this moment then. */
-    boolean takesImage(float partialTick) {
-        double clock = this.boss.tickCount + partialTick;
-        if (clock < this.nextImage || clock > this.lastImage + this.imagesApart) {
-            return false;
-        }
-        this.nextImage = Math.max(this.nextImage + this.imagesApart, clock);
-        return this.nextImage <= this.lastImage + this.imagesApart;
-    }
-
-    void imageTaken(AfterImages image, Vec3 place) {
-        image.shines(place, this.imageLife, this.imageStrong);
-    }
-
     // ---------------------------------------------------------------- what comes again and again
 
     /** Smoke over all of him for the moment in which he goes. */
@@ -336,7 +305,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         if (this.during(second - 0.17D, second)) {
             this.shroud();
         }
-        if (this.at(second + 0.015D)) {
+        if (this.isNow(second + 0.015D)) {
             Vec3 ball = this.when("middle", this.boss.tickCount - BEFORE);
             for (String part : BODY) {
                 for (int i = 0; i < 3; i++) {
@@ -354,7 +323,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
                 smoke(this.boss.position().add(0.35D * both(), 0.2D + 2.2D * i / 10.0D, 0.35D * both()), 1, SHROUD.lasts(3.4D));
             }
         }
-        if (this.at(second + 0.05D)) {
+        if (this.isNow(second + 0.05D)) {
             Vec3 spine = this.at("spine");
             smoke(spine, 16, new Cloud(0.9D, 0.26D, 0.03D, 0.22D, 11.0D, 0.55D, 1.0D));
             flash(spine, 1.7D, 0.7D, 6.0D);
@@ -379,7 +348,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
                 KingShapes.drawIn(this.at(place), KingLight.KING, 2, 0.9D);
             }
         }
-        if (this.at(second + 0.08D)) {
+        if (this.isNow(second + 0.08D)) {
             for (String place : places) {
                 flash(this.at(place), 0.7D, 0.8D, 5.0D);
             }
@@ -392,12 +361,12 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
      * @param small how large it is at first, and {@code large} at the end
      */
     protected final void kindles(double from, double to, KingLight light, double small, double large, String... places) {
-        if (this.at(from)) {
+        if (this.isNow(from)) {
             Supplier<Boolean> alive = this.asLongAsItLasts();
             KingShapes.light(ticks(to - from), 0.0D, (brush, age, part) -> {
                 for (int i = 0; alive.get() && i < places.length; i++) {
                     Vec3 place = this.at(places[i]);
-                    double size = Mth.lerp(part, small, large) * (0.9D + 0.18D * KingShapes.chance(Math.floor(brush.canvas().now()), i + 5.0D));
+                    double size = Mth.lerp(part, small, large) * (0.9D + 0.18D * Shapes.chance(Math.floor(brush.canvas().now()), i + 5.0D));
                     brush.haze(place, size, 0.55D + 0.45D * part, light);
                     if (light != KingLight.KING) {
                         brush.field(this.below(place), 1.5D + 2.5D * large * part, 0.5D * part, light);
@@ -462,7 +431,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
 
     /** Through the eyes of whoever is struck, light close to them must not cover the picture. */
     private static double ofView(KingBrush brush, Vec3 inner, Vec3 outer) {
-        BladesFire.View view = brush.canvas().view;
+        CameraView view = brush.canvas().view;
         return view.firstPerson ? Curves.smooth((Math.min(inner.distanceTo(view.eye), outer.distanceTo(view.eye)) - 1.2D) / 2.4D) : 1.0D;
     }
 
@@ -478,7 +447,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
             for (int i = 0; alive.get() && i < count; i++) {
                 double angle = shafts[i][0] + age * 0.035D;
                 Vec3 way = brush.canvas().view.left.scale(-Math.cos(angle)).add(brush.canvas().view.up.scale(Math.sin(angle)));
-                double length = radius * shafts[i][1] * (0.25D + 0.75D * part) * (0.85D + 0.2D * KingShapes.chance(Math.floor(brush.canvas().now() / 2.0D), i));
+                double length = radius * shafts[i][1] * (0.25D + 0.75D * part) * (0.85D + 0.2D * Shapes.chance(Math.floor(brush.canvas().now() / 2.0D), i));
                 brush.line(new Vec3[]{middle.add(way.scale(0.16D)), middle.add(way.scale(length * 0.5D)), middle.add(way.scale(length))}, 0.055D + 0.05D * part, at -> (0.35D + 0.5D * part) * (1.0D - at), light, 0.35D);
             }
         });
@@ -498,7 +467,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
     /** After his wrath it burns for a while where he strikes. */
     protected final void burns(Vec3 ground, double radius, int count) {
         if (this.isLate()) {
-            KingShapes.flames(i -> this.below(nearby(ground, radius)), count, 0.75D, 26.0D, KingLight.KING, 6.0D);
+            KingShapes.flames(i -> this.below(nearby(ground, radius)), count, 0.75D, 26.0D, KingLight.KING);
         }
     }
 

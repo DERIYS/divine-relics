@@ -21,11 +21,11 @@ public final class FrostAncientMoves {
     /** The clients know them by their place in this list. */
     public static final List<BossMove> ALL = List.of(INTRO, STAGGER, BossMove.of(BossMove.DEATH, 3.6D), CORE_BURST, BEAM, ICE_MISSILES, ARM_SMASH);
 
-    /**
-     * The smash throws somebody away, and his ice flies after them. The beam pushes them away and makes them slow, and then the ice comes too. When he is badly hurt he does all three. The beam
-     * never comes after the ice: that throws farther than the beam reaches, because it goes down to the ground.
-     */
-    public static final List<BossStreak> STREAKS = List.of(BossStreak.of(ARM_SMASH, ICE_MISSILES), BossStreak.of(BEAM, ICE_MISSILES), BossStreak.of(ARM_SMASH, BEAM, ICE_MISSILES).below(0.5D));
+    /** The beam never comes after the ice: that throws farther than the beam reaches, because it goes down to the ground. */
+    public static final List<BossStreak> STREAKS = List.of(
+            BossStreak.of(ARM_SMASH, ICE_MISSILES), // the smash throws somebody away, and his ice flies after them
+            BossStreak.of(BEAM, ICE_MISSILES), // the beam pushes them away and makes them slow, and then the ice comes too
+            BossStreak.of(ARM_SMASH, BEAM, ICE_MISSILES).below(0.5D)); // badly hurt he does all three
 
     private FrostAncientMoves() {
     }

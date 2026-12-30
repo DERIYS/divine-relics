@@ -19,9 +19,9 @@ public final class ThrustOfAThousandSoldiers extends Strike {
     private static final double GENEROUS = 0.45D;
 
     /** Which stab this is, from 0 on, or -1. */
-    public static int stab(int x) {
+    public static int stab(int time) {
         for (int i = 0; i < STABS.length; i++) {
-            if (STABS[i] == x) {
+            if (STABS[i] == time) {
                 return i;
             }
         }
@@ -29,17 +29,17 @@ public final class ThrustOfAThousandSoldiers extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        int stab = stab(x);
-        if (stab < 0 && x != LAST) {
+    public void tick(int time) {
+        int stab = stab(time);
+        if (stab < 0 && time != LAST) {
             return;
         }
-        LivingEntity target = BladesTargets.aim(this.player, x == LAST ? LAST_REACH : REACH, GENEROUS);
+        LivingEntity target = BladesTargets.aim(this.player, time == LAST ? LAST_REACH : REACH, GENEROUS);
         if (target == null) {
             return;
         }
         Vec3 look = this.player.getLookAngle();
-        if (x == LAST) {
+        if (time == LAST) {
             this.wielder.tell(RunicEvent.Kind.LAST_THRUST_HITS, target, look, 0);
             this.wielder.hit(target, RunicSettings.THRUST_LAST.get(), Wielder.Element.WIND, new Vec3(look.x * 0.85D, 0.3D, look.z * 0.85D));
         } else if (this.wielder.hit(target, RunicSettings.THRUST_STAB.get(), Wielder.Element.WIND, new Vec3(look.x * 0.03D, 0.02D, look.z * 0.03D))) {

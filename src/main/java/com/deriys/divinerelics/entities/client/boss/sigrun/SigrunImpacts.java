@@ -15,7 +15,8 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 /** What her blows do where they land: a flash, sparks, dust, pieces of the ground, fine cracks. */
 @OnlyIn(Dist.CLIENT)
 final class SigrunImpacts {
-    /** Gold sparks, those of her fury, and those of her ice. */
+    private static final int FLASH = 0xFFF2B3;
+    /** Her gold sparks, and the pale ones of her scythe and her hammer. */
     static final Tone GOLDEN = Tone.WIND;
     static final Tone PALE = new Tone(FireColors.WIND, 0xFFFFEB, 0xFCF09E, 0xD6AD47);
 
@@ -26,33 +27,14 @@ final class SigrunImpacts {
         return glow == Glow.BLAZE ? Tone.FIRE : glow == Glow.RIME ? Tone.FROST : glow == Glow.MOON ? PALE : GOLDEN;
     }
 
-    /** The first moment of a hit: a bright point that is gone at once. */
-    private static void flash(Vec3 place, double size) {
-        RunicEffects.light(2.6D, 0.0D, (canvas, age, part) -> {
-            double now = size * (0.6D + 0.5D * part) * (1.0D - 0.5D * part);
-            canvas.spot(place, now * 0.34D, 0xFFF2B3, 1.0D - part * 0.5D);
-            canvas.spot(place, now * 0.18D, PURE, 1.0D);
-        });
-    }
-
     /** A blow on a body: short and bright. */
     static void strike(Vec3 place, double strong, Glow glow) {
         Tone tone = toneOf(glow);
-        flash(place, 0.42D * strong);
+        flash(place, 0.42D * strong, FLASH);
         flare(place, 0.8D * strong, tone.color(1), 5.0D, 0.8D);
         sparkBall(place, 0.9D * strong, (int) Math.round(16.0D * strong), tone, new Vec3(0.0D, 0.4D, 0.0D), 8.0D);
         RunicEffects.shake(place, 0.3D * strong);
         RunicEffects.sound(place, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8D * strong, 0.8D);
-    }
-
-    /** Dust that rolls away over the ground. */
-    static void dust(Vec3 ground, double strong) {
-        stones(ground, (int) Math.round(11.0D * strong), 0.14D * Math.sqrt(strong));
-        puffs(ground, (int) Math.round(9.0D * strong), 0.15D * Math.sqrt(strong));
-    }
-
-    static void rubble(Vec3 ground, int count, double size, double up, double out) {
-        lumps(ground, count, size, up, out, 0.6D, earthAt(ground));
     }
 
     /** Air that is pressed away over the ground. */
@@ -79,7 +61,7 @@ final class SigrunImpacts {
     static void slam(Vec3 ground, double strong, Glow glow) {
         Tone tone = toneOf(glow);
         double root = Math.sqrt(strong);
-        flash(ground.add(0.0D, 0.25D, 0.0D), 0.65D * strong);
+        flash(ground.add(0.0D, 0.25D, 0.0D), 0.65D * strong, FLASH);
         flare(ground.add(0.0D, 0.4D, 0.0D), 1.8D * strong, tone.color(1), 3.5D, 0.85D);
         lights(ground, 3.0D * strong, tone.color(1), 6.0D, 0.6D);
         crown(ground.add(0.0D, 0.05D, 0.0D), tone, (int) Math.round(24.0D * strong), 2.0D * strong, 0.75D, 0.3D, 0.036D, 0.8D * strong, 8.0D);

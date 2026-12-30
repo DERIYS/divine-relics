@@ -1,8 +1,8 @@
 package com.deriys.divinerelics.gametest.support;
 
 import com.deriys.divinerelics.core.networking.DRMessages;
-import com.deriys.divinerelics.core.networking.packets.LeviathanBindingC2SPacket;
-import com.deriys.divinerelics.core.networking.packets.MjolnirBindingC2SPacket;
+import com.deriys.divinerelics.core.networking.packets.CallLeviathanC2SPacket;
+import com.deriys.divinerelics.core.networking.packets.CallMjolnirC2SPacket;
 import com.deriys.divinerelics.core.networking.packets.ThorKnockbackS2CPacket;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -191,6 +191,12 @@ public final class TestPlayer extends ServerPlayer {
         this.clientMotion = Vec3.ZERO;
     }
 
+    /** Teleports the player, who stands still there. Its own game is told, unlike with {@link #moveTo}. */
+    public void standAt(Vec3 place) {
+        this.teleportTo(place.x, place.y, place.z);
+        this.setDeltaMovement(Vec3.ZERO);
+    }
+
     // ---------------------------------------------------------------- things a player does
 
     /** Puts an item into the main hand. Weapon damage and attack speed apply one or two ticks later, as in the game. */
@@ -285,8 +291,8 @@ public final class TestPlayer extends ServerPlayer {
      * Mjölnir instead.
      */
     public void rightClickWithEmptyHand() {
-        this.sendToServer(new MjolnirBindingC2SPacket(this.isShiftKeyDown()));
-        this.sendToServer(new LeviathanBindingC2SPacket());
+        this.sendToServer(new CallMjolnirC2SPacket(this.isShiftKeyDown()));
+        this.sendToServer(new CallLeviathanC2SPacket());
     }
 
     /** Sends one of the mod's messages from this player's client to the server, byte for byte. */
@@ -469,6 +475,11 @@ public final class TestPlayer extends ServerPlayer {
         public boolean isConnected() {
             return true;
         }
+    }
+
+    /** Health lost since it was at its full health. */
+    public static double lost(LivingEntity entity) {
+        return entity.getMaxHealth() - entity.getHealth();
     }
 
     /** Health lost since {@code before}; a small helper that reads well in tests. */

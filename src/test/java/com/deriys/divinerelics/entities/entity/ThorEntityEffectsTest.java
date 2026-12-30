@@ -7,11 +7,12 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorDefeat;
+import com.deriys.divinerelics.thor.ThorHammer;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
-import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.thor.ThorSounds;
+import com.deriys.divinerelics.util.AreaDamage;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -221,7 +222,7 @@ class ThorEntityEffectsTest {
         when(thor.blockPosition()).thenReturn(elevatedPos);
         when(thor.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, randomPos)).thenReturn(groundPos);
         try (MockedStatic<LightningStrike> lightning = mockStatic(LightningStrike.class)) {
-            lightning.when(() -> LightningStrike.placeAround(elevatedPos, 100, 100, 50)).thenReturn(randomPos);
+            lightning.when(() -> LightningStrike.placeAround(elevatedPos, 50, 100)).thenReturn(randomPos);
             thor.tickSummoning();
             lightning.verify(() -> LightningStrike.bolt(thor.level, groundPos, thor));
         }
@@ -298,9 +299,9 @@ class ThorEntityEffectsTest {
                     BlockPos pos = invocation.getArgument(1);
                     return new BlockPos(pos.getX(), 64 + Math.floorMod(pos.getX(), 5), pos.getZ());
                 });
-        try (MockedStatic<Motosignir> area = mockStatic(Motosignir.class);
+        try (MockedStatic<AreaDamage> area = mockStatic(AreaDamage.class);
              MockedConstruction<LightningBolt> bolts = mockConstruction(LightningBolt.class)) {
-            area.when(() -> Motosignir.getEntitiesInArea(eq(level), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+            area.when(() -> AreaDamage.getEntitiesInArea(eq(level), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of(target));
             if (grounded) {
                 LightningStrike.strike(level, hammer, new BlockPos(0, 80, 0), owner, DamageSource.LIGHTNING_BOLT,
@@ -405,9 +406,12 @@ class ThorEntityEffectsTest {
         return thor;
     }
 
-    /** A mock is made without its fields, but Thor reads his music and his defeat from the saved world as well. */
+    /** A mock is made without its fields, but Thor reads his hammer, his music and his defeat from the saved world as well. */
     private static void giveParts(ThorEntity thor) {
         try {
+            Field hammer = ThorEntity.class.getDeclaredField("hammer");
+            hammer.setAccessible(true);
+            hammer.set(thor, new ThorHammer(thor));
             Field music = ThorEntity.class.getDeclaredField("music");
             music.setAccessible(true);
             music.set(thor, new ThorMusic(thor));

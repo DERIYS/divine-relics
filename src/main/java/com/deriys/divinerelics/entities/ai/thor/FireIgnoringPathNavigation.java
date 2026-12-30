@@ -6,8 +6,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathFinder;
 
 public class FireIgnoringPathNavigation extends GroundPathNavigation {
-    public FireIgnoringPathNavigation(Mob p_26448_, Level p_26449_) {
-        super(p_26448_, p_26449_);
+    public FireIgnoringPathNavigation(Mob mob, Level level) {
+        super(mob, level);
     }
 
     @Override

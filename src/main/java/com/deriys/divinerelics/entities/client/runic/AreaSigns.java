@@ -87,12 +87,11 @@ final class AreaSigns {
                 area.place = area.place.lerp(RunicEffects.onGround(area.target.position()), TargetArea.FOLLOWS);
             }
         });
-        float[] flat = new float[24];
         RunicEffects.light(this.life, 0.0D, (canvas, age, part) -> {
             Vec3 middle = area.before.lerp(area.place, canvas.partialTick);
             double now = canvas.now();
             double strong = Curves.smooth(age / 10.0D) * Curves.smooth((1.0D - part) * 4.0D);
-            canvas.shine(middle, this.wide * 1.25D, area.stays ? RunicEffects.heights(middle, this.wide * 1.25D) : flat, this.light, 0.26D * strong * (area.stays ? 1.0D : 0.55D + 0.25D * Math.sin(now * 0.8D)));
+            canvas.shine(middle, this.wide * 1.25D, area.stays ? RunicEffects.heights(middle, this.wide * 1.25D) : Canvas.FLAT, this.light, 0.26D * strong * (area.stays ? 1.0D : 0.55D + 0.25D * Math.sin(now * 0.8D)));
             for (int k = 0; k < 3; k++) {
                 Vec3[] points = new Vec3[17];
                 for (int i = 0; i < points.length; i++) {

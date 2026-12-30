@@ -59,6 +59,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import static com.deriys.divinerelics.gametest.support.TestPlayer.lost;
 import static com.deriys.divinerelics.runic.RunicAttack.*;
 
 /**
@@ -72,10 +73,6 @@ public class RunicAttacksTests {
     private static final int READY = 5;
     /** Whoever has 200 or more counts as too heavy to be lifted or frozen. */
     private static final double MUCH = 199.0D;
-
-    private static double lost(LivingEntity target) {
-        return target.getMaxHealth() - target.getHealth();
-    }
 
     /** What is left of a damage from the settings, because the strength of all runic attacks is set to 0.6. */
     private static double really(double damage) {

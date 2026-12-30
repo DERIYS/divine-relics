@@ -99,8 +99,7 @@ public class RelicLightningRenderer extends EntityRenderer<LightningBolt> {
     private static void flat(VertexConsumer buffer, Matrix4f matrix, double from, double to, double inner, double outer, double height, float alpha) {
         double[][] corners = {{from, inner}, {from, outer}, {to, outer}, {to, inner}};
         for (double[] corner : corners) {
-            buffer.vertex(matrix, (float) (Math.cos(corner[0]) * corner[1]), (float) height, (float) (Math.sin(corner[0]) * corner[1]))
-                    .color(GLOW >> 16 & 255, GLOW >> 8 & 255, GLOW & 255, (int) (alpha * 255.0F)).endVertex();
+            UnshadedRenderType.vertex(buffer, matrix, place(corner[0], corner[1], height), GLOW, alpha);
         }
     }
 

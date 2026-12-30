@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
  * @param number a number more, for example which one of many it is
  */
 public record RunicEvent(Kind kind, int target, Vec3 place, Vec3 way, int number) {
-    /** Sent instead of the player whose attack it is, when something else has done it. */
+    /** No target. In the packet also no player, when something else than an attack of theirs has done it. */
     public static final int NOBODY = -1;
 
     public enum Kind {

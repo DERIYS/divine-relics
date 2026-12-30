@@ -25,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import static com.deriys.divinerelics.entities.client.miniboss.dreki.StormLight.STORM;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
+import static com.deriys.divinerelics.miniboss.BossMove.isAt;
 
 /** What one sees of the Dreki besides its body: dust where its weight comes down, lightning that crawls over it, and the ground it breaks out of. */
 @OnlyIn(Dist.CLIENT)
@@ -40,6 +41,7 @@ class DrekiShow extends BossShow<Dreki> {
     private static final double STEPS = 0.30D;
     /** Lightning in the water runs so far. */
     private static final double IN_WATER = 8.5D;
+    private static final double ON_LAND = 4.2D;
 
     /** Its jaws and its tail strike nobody farther away. */
     private static final double REACH = 7.0D;
@@ -93,11 +95,7 @@ class DrekiShow extends BossShow<Dreki> {
         this.watch("left_foot", "left_foot", -7.5D, 0.0D, 11.0D);
     }
 
-    /** Whether something in these seconds of a movement happens in this tick. */
-    private static boolean isAt(int tick, double seconds) {
-        return tick == BossMove.ticks(seconds);
-    }
-
+    /** From this second of a movement on, but not in the last tick any more. */
     private static boolean isIn(int tick, double from, double to) {
         return tick >= BossMove.ticks(from) && tick < BossMove.ticks(to);
     }
@@ -177,7 +175,7 @@ class DrekiShow extends BossShow<Dreki> {
             this.thud("right_foot", 0.5D, 2);
         } else if (tick == DrekiMoves.GRAB.getHit(1)) {
             Vec3 place = this.below("mouth");
-            cloud(place, 1.3D);
+            Shapes.dust(place, 1.3D);
             lumps(place, 9, 0.2D, 0.30D, 0.15D, 0.3D, earthAt(place));
             windRing(place.add(0.0D, 0.08D, 0.0D), UP, 0.4D, 2.2D, 8.0D, 0.0D, AIR);
             RunicEffects.shake(place, 1.0D);
@@ -189,7 +187,7 @@ class DrekiShow extends BossShow<Dreki> {
             this.dust("left_hand", 0.4D);
         }
         if ((tick == DrekiMoves.GRAB.getHit(0) + 1 || tick == DrekiMoves.GRAB.getHit(1)) && this.boss.isVehicle()) {
-            strike(this.at("mouth"), tick == DrekiMoves.GRAB.getHit(1) ? 0.9D : 0.6D, Shapes.Tone.WIND);
+            strike(this.at("mouth"), tick == DrekiMoves.GRAB.getHit(1) ? 0.9D : 0.6D);
         }
     }
 
@@ -200,11 +198,11 @@ class DrekiShow extends BossShow<Dreki> {
         if (isIn(tick, 0.12D, 0.50D)) {
             gather(this.at("throat"), StormLight.TONE, 2, 1.3D);
         }
-        double radius = this.boss.isInWater() ? IN_WATER : 4.2D;
+        double radius = this.boss.isInWater() ? IN_WATER : ON_LAND;
         Vec3 ground = this.boss.position().add(0.0D, this.boss.isInWater() ? this.boss.getFluidHeight(FluidTags.WATER) : 0.02D, 0.0D); // over water it runs on top of it
         if (tick == DrekiMoves.DISCHARGE.getHit(0)) {
             this.thud("chest", 1.2D, 8);
-            StormLight.dome(this.at("chest"), ground, 4.2D, 7.0D, 7);
+            StormLight.dome(this.at("chest"), ground, ON_LAND, 7.0D, 7);
             StormLight.net(ground, radius, 26.0D, () -> 0.6D);
             lights(ground, radius * 1.2D, STORM, 26.0D, 0.2D);
         }
@@ -238,7 +236,7 @@ class DrekiShow extends BossShow<Dreki> {
 
     private void stagger(int tick) {
         if (tick == 0) {
-            strike(this.at("head"), 0.9D, Shapes.Tone.WIND);
+            strike(this.at("head"), 0.9D);
         } else if (isAt(tick, 0.50D)) {
             this.thud("chest", 1.0D, 6);
         } else if (isAt(tick, 0.60D)) {
@@ -298,7 +296,7 @@ class DrekiShow extends BossShow<Dreki> {
                 lumps(place, 1, 0.16D, 0.15D, 0.07D, 0.3D, earthAt(place));
             }
         } else if (isAt(tick, 1.05D)) {
-            cloud(this.below("crest"), 0.5D);
+            Shapes.dust(this.below("crest"), 0.5D);
         } else if (isAt(tick, 1.36D)) {
             lumps(middle, 6, 0.18D, 0.25D, 0.08D, 0.4D, earthAt(middle));
             this.earth = this.earth == null ? new TornEarth(middle, tick) : this.earth; // whoever came too late has not seen the furrow
@@ -306,12 +304,12 @@ class DrekiShow extends BossShow<Dreki> {
         } else if (tick == Dreki.BREAKS_OUT) {
             lumps(middle, 6, 0.42D, 0.36D, 0.13D, 0.9D, earthAt(middle));
             lumps(middle, 12, 0.22D, 0.42D, 0.16D, 0.9D, earthAt(middle));
-            cloud(middle, 2.0D);
+            Shapes.dust(middle, 2.0D);
             RunicEffects.shake(middle, 1.2D);
         } else if (isAt(tick, 1.80D)) {
             for (String hand : new String[]{"right_hand", "left_hand"}) {
                 Vec3 place = this.below(hand);
-                cloud(place, 0.9D);
+                Shapes.dust(place, 0.9D);
                 lumps(place, 4, 0.16D, 0.22D, 0.12D, 0.2D, earthAt(place));
             }
             RunicEffects.shake(middle, 1.0D);
@@ -388,20 +386,14 @@ class DrekiShow extends BossShow<Dreki> {
         return new Vec3(place.x, this.boss.getY() + 0.02D, place.z);
     }
 
-    /** Dust that rolls away. @param strong 1 for something heavy */
-    private static void cloud(Vec3 ground, double strong) {
-        stones(ground, (int) Math.round(11.0D * strong), 0.14D * Math.sqrt(strong));
-        puffs(ground, (int) Math.round(9.0D * strong), 0.15D * Math.sqrt(strong));
-    }
-
     private void dust(String place, double strong) {
-        cloud(this.below(place), strong);
+        Shapes.dust(this.below(place), strong);
     }
 
     /** A heavy part comes down: dust and a few stones, no light. */
     private void thud(String place, double strong, int stones) {
         Vec3 ground = this.below(place);
-        cloud(ground, strong);
+        Shapes.dust(ground, strong);
         lumps(ground, stones, 0.14D, 0.20D, 0.10D, 0.2D, earthAt(ground));
         RunicEffects.shake(ground, 0.6D * strong);
     }
@@ -416,13 +408,14 @@ class DrekiShow extends BossShow<Dreki> {
         }
         for (LivingEntity target : this.boss.level.getEntitiesOfClass(LivingEntity.class, this.boss.getBoundingBox().inflate(REACH, 2.0D, REACH))) {
             if (target != this.boss && target.hurtTime > Math.max(0, target.hurtDuration - JUST_HURT) && this.sparked.add(target.getId())) {
-                strike(target.position().add(0.0D, 0.6D * target.getBbHeight(), 0.0D), 0.8D, Shapes.Tone.WIND);
+                strike(target.position().add(0.0D, 0.6D * target.getBbHeight(), 0.0D), 0.8D);
             }
         }
     }
 
     /** A blow on a body: short and bright. */
-    private static void strike(Vec3 place, double strong, Shapes.Tone tone) {
+    private static void strike(Vec3 place, double strong) {
+        Tone tone = Tone.WIND;
         flare(place, 0.8D * strong, tone.color(1), 5.0D, 0.8D);
         flare(place, 0.35D * strong, PURE, 3.0D, 1.0D);
         sparkBall(place, 0.9D * strong, (int) Math.round(16.0D * strong), tone, new Vec3(0.0D, 0.4D, 0.0D), 8.0D);

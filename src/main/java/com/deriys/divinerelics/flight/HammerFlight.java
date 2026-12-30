@@ -6,10 +6,8 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.HammerFlightS2CPacket;
 import com.deriys.divinerelics.sound.RelicSound;
-import com.deriys.divinerelics.util.ImpactBurst;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.init.DRItems;
-import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.items.Mjolnir;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,15 +61,8 @@ public final class HammerFlight {
     /** Air slows players down sideways by 9 percent per tick. Behind the hammer it is less, or its speed would be gone at once. */
     private static final double SAIL_DRAG = 0.965D / 0.91D;
     private static final double SAIL_MIN_SPEED = 0.35D;
-    /** Whoever comes down slower than this, in blocks per tick, just lands. From here on the hammer smashes the ground, the faster the harder. */
-    private static final double SOFTEST_SMASH = 0.5D;
-    private static final double HARDEST_SMASH = 2.5D;
-    /** From this power on, between 0.5 and 1.15, a smash sounds like one. Below, it is only a hard landing. */
-    private static final double LOUD_SMASH = 0.7D;
     /** Whoever is pulled through a hill crashes into blocks in every tick. One hears it only this often. */
     private static final int BETWEEN_CRASHES = 6;
-    /** Nobody falls faster than this. Whoever does was teleported. */
-    private static final double FASTEST_FALL = 4.5D;
 
     /** Integrated servers share all static fields with the client, but run on another thread. */
     private static final Map<Player, HammerFlight> ON_SERVER = new WeakHashMap<>();
@@ -95,8 +86,8 @@ public final class HammerFlight {
     private Vec3 before = Vec3.ZERO;
     /** Server: whether the player stands on the ground, as their own client says. */
     private boolean standing;
-    /** Server: how high the player was at the start of the last ticks, newest first. */
-    private final double[] heights = {Double.NaN, Double.NaN, Double.NaN};
+    /** Server: how fast the player comes down. */
+    private final HammerLanding landing = new HammerLanding();
     /** The speed of the pull or the dive. Minecraft's air drag slows the player's own movement down after every tick, which must not add up. */
     private Vec3 momentum;
     /** Pushes the player over the edge above the hammer, for this many more ticks. */
@@ -170,7 +161,7 @@ public final class HammerFlight {
             return true;
         }
         int earlier = now != null ? now.pulls : isResting(player) ? 1 : 0;
-        start(player, Kind.PULL, LONGEST_PULL, nearest.position().subtract(player.position()).normalize(), nearest.getId(), nearest.position()).pulls = earlier + 1;
+        startPull(player, nearest.position().subtract(player.position()).normalize(), nearest.getId(), nearest.position()).pulls = earlier + 1;
         play(player, RelicSound.MJOLNIR_PULL_START, 1.0F);
         return true;
     }
@@ -182,7 +173,7 @@ public final class HammerFlight {
     private static List<ThrownMjolnir> thrownHammers(ServerPlayer player) {
         List<ThrownMjolnir> hammers = new ArrayList<>();
         player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> {
-            for (String id : binding.getMjolnirList()) {
+            for (String id : binding.getAll()) {
                 if (((ServerLevel) player.level).getEntity(UUID.fromString(id)) instanceof ThrownMjolnir hammer && hammer.getOwner() == player) {
                     hammers.add(hammer);
                 }
@@ -206,11 +197,11 @@ public final class HammerFlight {
         }
     }
 
-    private static HammerFlight start(ServerPlayer player, Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {
-        HammerFlight flight = new HammerFlight(kind, duration, heading, hammerId);
+    private static HammerFlight startPull(ServerPlayer player, Vec3 heading, int hammerId, Vec3 hammerPlace) {
+        HammerFlight flight = new HammerFlight(Kind.PULL, LONGEST_PULL, heading, hammerId);
         HammerFlight before = ON_SERVER.put(player, flight);
         flight.pulls = before == null ? 0 : before.pulls;
-        DRMessages.sendToTrackingEntityAndSelf(new HammerFlightS2CPacket(player.getId(), kind, duration, heading, hammerId, hammerPlace), player);
+        DRMessages.sendToTrackingEntityAndSelf(new HammerFlightS2CPacket(player.getId(), Kind.PULL, LONGEST_PULL, heading, hammerId, hammerPlace), player);
         return flight;
     }
 
@@ -251,9 +242,7 @@ public final class HammerFlight {
                     land(rider, true);
                     return;
                 }
-                flight.heights[2] = flight.heights[1];
-                flight.heights[1] = flight.heights[0];
-                flight.heights[0] = rider.getY();
+                flight.landing.remember(rider.getY());
             }
             return;
         }
@@ -281,7 +270,7 @@ public final class HammerFlight {
             return false;
         }
         flight.rest(player);
-        boolean smashed = onGround && flight.smashGround(player);
+        boolean smashed = onGround && holdsHammer(player) && flight.landing.smashGround(player);
         end(player);
         // The protection ends with the flight, also if the hammer that carried the player is in another slot by now.
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
@@ -317,6 +306,32 @@ public final class HammerFlight {
         boolean fromHere = !player.level.isClientSide || player.isLocalPlayer(); // other players are moved by what the server says
         boolean pressed = player.isShiftKeyDown() && !this.sneaking;
         this.sneaking = player.isShiftKeyDown();
+        this.beginOrEndDive(player, pressed);
+        boolean climbs = this.kind == Kind.SAIL && this.climbingTicks-- > 0;
+        Vec3 now = player.getDeltaMovement();
+        Vec3 movement = switch (this.kind) {
+            case PULL -> this.pulled(player, now);
+            case DIVE -> this.dive(player);
+            case SAIL -> climbs ? new Vec3(this.climbing.x, now.y, this.climbing.z) : now;
+        };
+        // As small as with an elytra. Minecraft draws that pose as swimming if there is no elytra, but not this one.
+        player.setForcedPose(this.isPowered() ? Pose.SPIN_ATTACK : null);
+        boolean hasJustLetGo = this.age == 0; // a moment ago, in pulled()
+        if (fromHere && (this.kind != Kind.SAIL || climbs || hasJustLetGo)) {
+            player.setDeltaMovement(movement);
+        }
+        this.before = player.position();
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (this.kind == Kind.PULL) {
+                player.fallDistance = 0.0F; // only the last way down counts for the landing
+            }
+            forgetFloating(serverPlayer);
+        }
+        return true;
+    }
+
+    /** A player who sails dives when they press the sneak key, and falls as usual when they let go of the hammer. */
+    private void beginOrEndDive(Player player, boolean pressed) {
         // Whoever charges the hammer for the second throw may already sneak for the pull that follows.
         if (this.kind == Kind.SAIL && pressed && holdsHammer(player) && !player.isUsingItem() && !player.isOnGround()) {
             this.kind = Kind.DIVE;
@@ -331,35 +346,12 @@ public final class HammerFlight {
             this.age = 1;
             this.fallsAsUsual = true;
         }
-        Vec3 movement = player.getDeltaMovement();
-        boolean climbs = false;
-        switch (this.kind) {
-            case PULL -> movement = this.pulled(player, movement);
-            case DIVE -> {
-                this.momentum = FlightPath.dive(this.momentum, player.getXRot(), player.getYRot(), this.age);
-                this.heading = this.momentum.normalize();
-                movement = this.momentum;
-            }
-            case SAIL -> {
-                climbs = this.climbingTicks-- > 0;
-                if (climbs) {
-                    movement = new Vec3(this.climbing.x, movement.y, this.climbing.z);
-                }
-            }
-        }
-        // As small as with an elytra. Minecraft draws that pose as swimming if there is no elytra, but not this one.
-        player.setForcedPose(this.isPowered() ? Pose.SPIN_ATTACK : null);
-        if (fromHere && (this.kind != Kind.SAIL || climbs || this.age == 0)) {
-            player.setDeltaMovement(movement);
-        }
-        this.before = player.position();
-        if (player instanceof ServerPlayer serverPlayer) {
-            if (this.kind == Kind.PULL) {
-                player.fallDistance = 0.0F; // only the last way down counts for the landing
-            }
-            forgetFloating(serverPlayer);
-        }
-        return true;
+    }
+
+    private Vec3 dive(Player player) {
+        this.momentum = FlightPath.dive(this.momentum, player.getXRot(), player.getYRot(), this.age);
+        this.heading = this.momentum.normalize();
+        return this.momentum;
     }
 
     private Vec3 pulled(Player player, Vec3 movement) {
@@ -496,27 +488,6 @@ public final class HammerFlight {
             RESTING.put(player, player.level.getGameTime() + pause);
             player.getCooldowns().addCooldown(DRItems.MJOLNIR.get(), pause);
         }
-    }
-
-    /** The hammer comes down with its owner. It only looks and sounds like Thor's smash: what it does to others is up to the dive. */
-    private boolean smashGround(ServerPlayer player) {
-        // The last bit of the way to the ground says nothing, so the ticks before it count as well.
-        double speed = 0.0D;
-        double below = player.getY();
-        for (double height : this.heights) {
-            if (height - below > speed && height - below < FASTEST_FALL) { // never true for the missing heights of a flight that is younger than that
-                speed = height - below;
-            }
-            below = height;
-        }
-        if (speed < SOFTEST_SMASH || !holdsHammer(player) || player.isInWater() || player.isInLava()) {
-            return false;
-        }
-        double power = Mth.clampedLerp(0.5D, 1.15D, (speed - SOFTEST_SMASH) / (HARDEST_SMASH - SOFTEST_SMASH));
-        ImpactBurst.send(player.level, DRParticles.HAMMER_LANDING.get(), player.position(), new Vec3(0.0D, 1.0D, 0.0D), power);
-        player.level.playSound(null, player, (power < LOUD_SMASH ? RelicSound.MJOLNIR_LAND_SOFT : RelicSound.MJOLNIR_DIVE_HIT).get(), SoundSource.PLAYERS, (float) (0.5D + 0.7D * power),
-                (float) (1.1D - 0.35D * power));
-        return true;
     }
 
     /** Whether the pause after a pull is still going on. */

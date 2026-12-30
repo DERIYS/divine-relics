@@ -52,6 +52,7 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
     protected MiniBossRenderer(EntityRendererProvider.Context context, EntityType<T> type, String name, float scale, float shadow, Function<T, BossShow<T>> show) {
         super(context, new MiniBossModel<>(name));
         this.scale = scale;
+        this.drawnAt(scale);
         this.shadowRadius = shadow;
         this.addLayer(new StuckSpearLayer<>(this));
         BossViews.register(type, show);
@@ -59,13 +60,18 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
 
     /** A picture of the same layout as the texture that glows in the dark, as strongly as it says. */
     protected final void glows(String picture, ToDoubleFunction<T> strength) {
-        this.addLayer(new GlowLayer<>(this, picture(picture)).withStrength(boss -> this.dissolved(boss) > 0.0F ? 0.0D : strength.applyAsDouble(boss)).onEverySide());
+        this.addLayer(new GlowLayer<>(this, picture(picture)).withStrength(this.whileWhole(strength)).onEverySide());
         this.glows.add(new Glow<>(Dissolve.glow(picture(picture)), strength));
+    }
+
+    /** What dissolves has its glow from {@link Dissolve}. */
+    private ToDoubleFunction<T> whileWhole(ToDoubleFunction<T> strength) {
+        return boss -> this.dissolved(boss) > 0.0F ? 0.0D : strength.applyAsDouble(boss);
     }
 
     /** The same with several pictures on one sheet, shown one after the other. */
     protected final void glows(String sheet, int columns, int rows, int ticksPerPicture, ToDoubleFunction<T> strength) {
-        this.addLayer(new GlowLayer<>(this, picture(sheet), columns, rows, ticksPerPicture).withStrength(boss -> this.dissolved(boss) > 0.0F ? 0.0D : strength.applyAsDouble(boss)).onEverySide());
+        this.addLayer(new GlowLayer<>(this, picture(sheet), columns, rows, ticksPerPicture).withStrength(this.whileWhole(strength)).onEverySide());
     }
 
     /** When it dies it dissolves, see {@link Dissolving} for the numbers. {@code picture} says when which pixel goes, see {@link Dissolve}. */
@@ -84,18 +90,6 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
 
     protected static ResourceLocation picture(String name) {
         return new ResourceLocation(DivineRelics.MODID, "textures/entity/" + name + ".png");
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(T boss) {
-        return this.modelProvider.getTextureResource(boss);
-    }
-
-    @Override
-    public RenderType getRenderType(T boss, float partialTick, PoseStack poseStack, @Nullable MultiBufferSource buffers,
-                                    @Nullable VertexConsumer buffer, int packedLight, ResourceLocation texture) {
-        poseStack.scale(this.scale, this.scale, this.scale);
-        return super.getRenderType(boss, partialTick, poseStack, buffers, buffer, packedLight, texture);
     }
 
     /** Stunned by the Motosignir they tremble, like every creature. */

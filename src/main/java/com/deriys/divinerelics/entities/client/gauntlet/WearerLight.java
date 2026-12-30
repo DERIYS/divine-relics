@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.entities.client.gauntlet;
 
 import com.deriys.divinerelics.blades.Curves;
-import com.deriys.divinerelics.entities.client.blades.BladesFire;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -24,7 +24,7 @@ import static com.deriys.divinerelics.entities.client.gauntlet.Bifrost.pale;
  * @param left    whether it is on the left arm
  */
 @OnlyIn(Dist.CLIENT)
-record WearerLight(BladesFire.View view, BifrostBrush brush, Wearer wearer, boolean own, boolean wearsIt, boolean left, boolean slim, boolean onGround) {
+record WearerLight(CameraView view, BifrostBrush brush, Wearer wearer, boolean own, boolean wearsIt, boolean left, boolean slim, boolean onGround) {
     /** The colours of the pictures that trail behind somebody who runs. */
     private static final double[] TRAIL = {0.12D, 0.55D, 0.95D};
     private static final double TRAIL_LAGS = 0.72D;

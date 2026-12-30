@@ -37,16 +37,14 @@ public final class WrathOfTheFrostAncient extends Strike {
     private static final int COLD_ENOUGH = 34;
     private static final int FREEZES = 45;
 
-    private static final int NOBODY = -1;
-
     private final Map<Integer, Integer> cold = new HashMap<>();
-    private int met = NOBODY;
+    private int met = RunicEvent.NOBODY;
 
     /** Whom the beam meets first. */
     @Nullable
     private LivingEntity target() {
         LivingEntity target = BladesTargets.aim(this.player, REACH, WIDE);
-        int id = target == null ? NOBODY : target.getId();
+        int id = target == null ? RunicEvent.NOBODY : target.getId();
         if (id != this.met) {
             this.met = id;
             this.wielder.tell(new RunicEvent(RunicEvent.Kind.BEAM_MEETS, id, this.feet(), Vec3.ZERO, 0));
@@ -76,12 +74,12 @@ public final class WrathOfTheFrostAncient extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        if (x >= BEGINS && x <= RunicAct.BEAM_ENDS) {
-            boolean pulse = x > BEGINS + 1 && (x - BEGINS) % PULSE == 0;
+    public void tick(int time) {
+        if (time >= BEGINS && time <= RunicAct.BEAM_ENDS) {
+            boolean pulse = time > BEGINS + 1 && (time - BEGINS) % PULSE == 0;
             Vec3 look = this.player.getLookAngle();
             LivingEntity target = this.target();
-            if (x % FREEZES_GROUND == 2) {
+            if (time % FREEZES_GROUND == 2) {
                 this.freezeGround(this.player.getEyePosition().add(look.scale(reach(this.player, target))), ICE_AT_THE_END, CLOSE_TO_GROUND);
             }
             if (target == null) {
@@ -99,7 +97,7 @@ public final class WrathOfTheFrostAncient extends Strike {
                     ICE_AT_FEET.lay(this.wielder, this.wielder.onGround(target.position()), look);
                 }
             }
-        } else if (x == RunicAct.BEAM_ENDS + 1) {
+        } else if (time == RunicAct.BEAM_ENDS + 1) {
             this.blast();
         }
     }

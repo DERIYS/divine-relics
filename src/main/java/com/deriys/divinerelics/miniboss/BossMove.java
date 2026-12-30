@@ -66,6 +66,16 @@ public final class BossMove {
         return (int) Math.round(seconds * 20.0D);
     }
 
+    /** Whether this second of a move is in this tick. */
+    public static boolean isAt(int tick, double seconds) {
+        return tick == ticks(seconds);
+    }
+
+    /** From this second of a move to that one, both included. */
+    public static boolean isBetween(int tick, double from, double to) {
+        return tick >= ticks(from) && tick <= ticks(to);
+    }
+
     /** When its blows land. */
     public BossMove hits(double... seconds) {
         this.hits = new int[seconds.length];

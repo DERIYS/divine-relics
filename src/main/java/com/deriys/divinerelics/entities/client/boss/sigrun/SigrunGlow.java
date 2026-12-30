@@ -1,9 +1,8 @@
 package com.deriys.divinerelics.entities.client.boss.sigrun;
 
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.miniboss.BossMove;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -32,7 +31,7 @@ final class SigrunGlow {
 
     /** Her eyes, her runes and her weapons. */
     static double calm(Sigrun sigrun) {
-        return sigrun.isDoing(BossMove.DEATH) ? at(GOES_OUT, seconds(sigrun)) : 1.0D;
+        return sigrun.isDoing(BossMove.DEATH) ? BossGlow.at(GOES_OUT, BossGlow.seconds(sigrun)) : 1.0D;
     }
 
     static double edges(Sigrun sigrun) {
@@ -40,23 +39,10 @@ final class SigrunGlow {
             return calm(sigrun);
         }
         BossMove move = sigrun.getMove();
-        return move == null ? 0.0D : at(EDGES.getOrDefault(move.getName(), NONE), seconds(sigrun));
+        return move == null ? 0.0D : BossGlow.at(EDGES.getOrDefault(move.getName(), NONE), BossGlow.seconds(sigrun));
     }
 
     static double ash(Sigrun sigrun) {
-        return sigrun.isDoing(BossMove.DEATH) ? at(TURNS_GREY, seconds(sigrun)) : 0.0D;
-    }
-
-    private static double seconds(Sigrun sigrun) {
-        return sigrun.getMoveTick(Minecraft.getInstance().getFrameTime()) / 20.0D;
-    }
-
-    private static double at(double[][] keys, double seconds) {
-        for (int i = 1; i < keys.length; i++) {
-            if (seconds < keys[i][0]) {
-                return Mth.lerp(Math.max(0.0D, seconds - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]), keys[i - 1][1], keys[i][1]);
-            }
-        }
-        return keys[keys.length - 1][1];
+        return sigrun.isDoing(BossMove.DEATH) ? BossGlow.at(TURNS_GREY, BossGlow.seconds(sigrun)) : 0.0D;
     }
 }

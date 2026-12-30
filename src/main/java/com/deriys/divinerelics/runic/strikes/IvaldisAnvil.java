@@ -29,8 +29,8 @@ public final class IvaldisAnvil extends Strike {
     private Vec3 place = Vec3.ZERO;
 
     @Override
-    public void tick(int x) {
-        if (x == SLAMS) {
+    public void tick(int time) {
+        if (time == SLAMS) {
             this.place = this.groundAhead(AHEAD);
             FIRST_ICE.lay(this.wielder, this.place, this.ahead());
             IceField.grow(this.wielder, this.place, this.act.yaw(), false);
@@ -41,7 +41,7 @@ public final class IvaldisAnvil extends Strike {
                     this.wielder.tell(RunicEvent.Kind.ANVIL_HITS, target, away, 0);
                 }
             });
-        } else if (x == PULLS) {
+        } else if (time == PULLS) {
             SECOND_ICE.lay(this.wielder, this.place, this.ahead());
             IceField.grow(this.wielder, this.place, this.act.yaw(), true);
             Wave.start(this.wielder, this.place, this.ahead(), SECOND_WAVE, (target, away) -> {

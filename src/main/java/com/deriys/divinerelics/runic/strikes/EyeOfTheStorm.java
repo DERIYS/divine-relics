@@ -23,14 +23,14 @@ public final class EyeOfTheStorm extends Strike {
     private static final double TALL = 4.0D;
 
     @Override
-    public void tick(int x) {
-        if (Arrays.binarySearch(VOLLEYS, x) >= 0) {
+    public void tick(int time) {
+        if (Arrays.binarySearch(VOLLEYS, time) >= 0) {
             List<LivingEntity> targets = this.wielder.around(this.feet(), REACH, TALL);
             for (int i = 0; i < targets.size(); i++) {
                 LivingEntity target = targets.get(i);
                 Lasting.after(this.wielder, 1 + i % 4, () -> this.wielder.callDown(target, RunicSettings.EYE_BOLT.get(), 16, 70)); // not all at the same moment
             }
-        } else if (x == SLAMS) {
+        } else if (time == SLAMS) {
             Wave.start(this.wielder, this.feet(), this.ahead(), WAVE, (target, away) -> {
                 if (this.wielder.hit(target, RunicSettings.EYE_LAST.get(), Wielder.Element.LIGHTNING, away.scale(0.62D).add(0.0D, 0.40D, 0.0D))) {
                     this.wielder.zap(target, 30, 60);

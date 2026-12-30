@@ -14,7 +14,6 @@ import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossSweep;
-import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -87,12 +86,6 @@ public class Hrolf extends GreatBoss {
     /** At so many ticks of the fire a ball leaves his fist, first the right one. */
     private static final int[] THROWS_AT = {BossMove.ticks(1.32D), BossMove.ticks(1.74D)};
     private static final double ABOVE_FIST = 0.5D;
-    /** Three blows in a row from so close by, none longer than so many ticks after the last, and he gives way. */
-    private static final int CROWDED = 3;
-    private static final double CLOSE = 3.0D;
-    private static final int IN_A_ROW = 60;
-    /** So far behind him the ground has to be free then. */
-    private static final int GIVES_WAY = 6;
     /** The same attack never comes three times in a row, unless nothing else has fitted for so long. */
     private static final int TWICE = 2;
     private static final int AT_A_LOSS = 60;
@@ -102,6 +95,7 @@ public class Hrolf extends GreatBoss {
 
     private final SmokeWay smokeWay = new SmokeWay(this);
     private final PoisonPool pool = new PoisonPool(this);
+    private final HrolfPressed pressed = new HrolfPressed(this);
     /** Whether he was smoke at the end of his last tick. */
     private boolean wasSmoke;
     /** Whether he lies there because somebody has broken off his attack. */
@@ -109,8 +103,6 @@ public class Hrolf extends GreatBoss {
     private boolean hasMoreCircles;
     /** Whom the last circle of his storm has struck: they were nailed to the spot when the next one appeared. */
     private final Set<UUID> struckByStorm = new HashSet<>();
-    private int closeBlows;
-    private int lastCloseBlow;
     @Nullable
     private BossMove lastAttack;
     private int attacksInARow;
@@ -157,11 +149,6 @@ public class Hrolf extends GreatBoss {
         return BossColor.PURPLE;
     }
 
-    /** The current tick of what he does, on the server and on a client. */
-    private int tickOfMove() {
-        return this.level.isClientSide ? (int) this.getMoveTick(0.0F) : this.getMoveTick();
-    }
-
     /** Where somebody will be in so many ticks if they walk on. */
     Vec3 soonAt(LivingEntity enemy, double ticks) {
         return this.expect(enemy, ticks);
@@ -199,18 +186,18 @@ public class Hrolf extends GreatBoss {
             return this.isReady(HrolfMoves.SMOKE_FALL) && this.isReady(HrolfMoves.SMOKE_FROM_AFAR);
         }
         if (move == HrolfMoves.BIFROST) {
-            return this.getPhase() >= LATE && this.hasRoomAbove();
+            return this.getPhase() >= LATE && this.hasRoomAbove(HANGS);
         }
         if (move == HrolfMoves.MACE_CLAP) {
             return this.canClapAt(target);
         }
-        return move != HrolfMoves.STORM || this.hasRoomAbove();
+        return move != HrolfMoves.STORM || this.hasRoomAbove(HANGS);
     }
 
     @Override
     protected boolean canFollow(BossMove move, LivingEntity target) {
         if (move == HrolfMoves.LEAP_BACK) {
-            return this.isCrowded() && this.hasRoomAwayFrom(target);
+            return this.pressed.canGiveWayTo(target);
         }
         if (this.getStreak().next() == null) {
             return this.canBegin(move, target);
@@ -247,44 +234,12 @@ public class Hrolf extends GreatBoss {
         return move == other || HrolfMoves.isSmokeFall(move) && other != null && HrolfMoves.isSmokeFall(other);
     }
 
-    private boolean hasRoomAbove() {
-        return this.level.noCollision(this, this.getBoundingBox().expandTowards(0.0D, HANGS, 0.0D).deflate(0.05D));
-    }
-
     /** Pauses, and shorter ones after his wrath. */
     @Override
     protected int breathe() {
         double shortest = HrolfSettings.SHORTEST_PAUSE.get();
         double seconds = shortest + this.random.nextDouble() * Math.max(0.0D, HrolfSettings.LONGEST_PAUSE.get() - shortest);
         return BossMove.ticks(this.getPhase() >= LATE ? seconds * HrolfSettings.WRATH_PAUSE.get() : seconds);
-    }
-
-    // ---------------------------------------------------------------- he gives way
-
-    private boolean isCrowded() {
-        return this.closeBlows >= CROWDED && this.tickCount - this.lastCloseBlow <= IN_A_ROW && this.isReady(HrolfMoves.LEAP_BACK);
-    }
-
-    /** He turns to his enemy before he leaps, so what counts is not what lies behind him now. */
-    private boolean hasRoomAwayFrom(LivingEntity enemy) {
-        Vec3 back = this.position().subtract(enemy.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
-        AABB body = this.getBoundingBox().deflate(0.05D);
-        for (int i = 1; i <= GIVES_WAY; i++) {
-            Vec3 place = this.position().add(back.scale(i));
-            double ground = GroundSurface.nearest(this.level, place.x, place.z, place.y, 1, 2);
-            if (Double.isInfinite(ground) || !this.level.noCollision(this, body.move(back.scale(i)).move(0.0D, 1.0D, 0.0D))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Whoever strikes him again and again from close by is left standing there, and then Skofnung comes. */
-    private void giveWay() {
-        LivingEntity target = this.getTarget();
-        if (this.getMove() == null && this.isIntroduced() && target != null && target.isAlive() && this.canFollow(HrolfMoves.LEAP_BACK, target)) {
-            this.begin(HrolfMoves.AWAY_AND_BACK, target);
-        }
     }
 
     // ---------------------------------------------------------------- his wrath
@@ -296,7 +251,8 @@ public class Hrolf extends GreatBoss {
 
     /** As soon as he stands, and does not lie there any more if somebody has brought him down. Where he only floats, he does so when his last attack is over. */
     private void rage() {
-        if (this.isWrathDue() && this.isIntroduced() && (this.onGround || this.getMove() == null) && !this.isAloft() && !this.isOutOfReach() && !this.isDoing(BossMove.STAGGER) && this.getMove() != HrolfMoves.WRATH) {
+        boolean stands = (this.onGround || this.getMove() == null) && !this.isAloft() && !this.isOutOfReach() && !this.isDoing(BossMove.STAGGER);
+        if (stands && this.isWrathDue() && this.isIntroduced() && this.getMove() != HrolfMoves.WRATH) {
             this.begin(HrolfMoves.WRATH, this.getTarget());
         }
     }
@@ -311,7 +267,7 @@ public class Hrolf extends GreatBoss {
     @Override
     public boolean isOutOfReach() {
         BossMove move = this.getMove();
-        int tick = this.tickOfMove();
+        int tick = (int) this.tickOfMove();
         return move != null && (HrolfMoves.isSmoke(move, tick) || HrolfMoves.isSmokeFall(move) && tick < HrolfMoves.GONE && this.comesAsSmoke());
     }
 
@@ -370,7 +326,7 @@ public class Hrolf extends GreatBoss {
             this.entityData.set(POOL_STAYS, PoisonPool.stays());
         }
         if (move == HrolfMoves.LEAP_BACK) {
-            this.closeBlows = 0;
+            this.pressed.forget();
         } else if (move.getHits() > 0) {
             this.attacksInARow = isSame(move, this.lastAttack) ? this.attacksInARow + 1 : 1;
             this.lastAttack = move;
@@ -446,7 +402,7 @@ public class Hrolf extends GreatBoss {
                     blow -> blow.throwing(goesOn ? 1.6D : 2.4D, 0.0D, 0.55D));
         } else if (move == HrolfMoves.POISON_SLAM) {
             boolean goesOn = this.getStreak().next() != null;
-            this.pool.isStruck();
+            this.pool.strike();
             this.burst(this.position(), HrolfMoves.POOL_RADIUS, HrolfSettings.POISON_SLAM_DAMAGE.get(), Hrolf::fading, blow -> blow.throwing(goesOn ? 2.2D : 3.8D, 0.0D, 0.7D)
                     .also(victim -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, BossMove.ticks(HrolfSettings.POISON.get())), this)));
         } else if (move == HrolfMoves.MACE_CLAP) {
@@ -454,7 +410,7 @@ public class Hrolf extends GreatBoss {
         } else if (move == HrolfMoves.STORM) {
             this.lightning(this.getMark());
         } else if (move == HrolfMoves.BIFROST) {
-            this.burst(this.below(), HrolfMoves.BIFROST_RADIUS, HrolfSettings.BIFROST_DAMAGE.get(), Hrolf::fading, blow -> blow.throwing(4.6D, 0.0D, 0.5D));
+            this.burst(this.groundAt(this.position(), 8), HrolfMoves.BIFROST_RADIUS, HrolfSettings.BIFROST_DAMAGE.get(), Hrolf::fading, blow -> blow.throwing(4.6D, 0.0D, 0.5D));
         } else if (move == HrolfMoves.WRATH) {
             this.setPhase(LATE);
             this.burst(this.position(), HrolfMoves.WRATH_RADIUS, HrolfSettings.WRATH_DAMAGE.get(), far -> 1.0D, blow -> blow.throwing(4.4D, 0.0D, 0.45D));
@@ -470,12 +426,6 @@ public class Hrolf extends GreatBoss {
     private Vec3 whereMacesFall(BossMove move) {
         Vec3 before = this.place(move.getFlights().get(0).stop(), 0.0D, 0.0D);
         return before.subtract(this.getMark()).horizontalDistance() > 1.0D ? before : this.getMark();
-    }
-
-    /** The ground he hangs over. */
-    private Vec3 below() {
-        double ground = GroundSurface.nearest(this.level, this.getX(), this.getZ(), this.getY(), 1, 8);
-        return new Vec3(this.getX(), Double.isInfinite(ground) ? this.getY() : ground, this.getZ());
     }
 
     /**
@@ -522,7 +472,7 @@ public class Hrolf extends GreatBoss {
             return false;
         }
         if (this.isAlive()) {
-            this.countCloseBlows(source);
+            this.pressed.countBlow(source);
             if (breaksOff) {
                 this.stagger();
                 this.isOpen = true;
@@ -546,13 +496,6 @@ public class Hrolf extends GreatBoss {
             return tick >= IS_ALOFT && tick < HrolfMoves.GONE_ALOFT && with instanceof AbstractArrow && !(with instanceof Arrow) && !(with instanceof SpectralArrow);
         }
         return move == HrolfMoves.BIFROST && tick >= IS_ALOFT && tick < move.getHit(0);
-    }
-
-    private void countCloseBlows(DamageSource source) {
-        if (source.getEntity() instanceof LivingEntity striker && source.getDirectEntity() == striker && this.distanceBetweenBodies(striker) <= CLOSE) {
-            this.closeBlows = this.tickCount - this.lastCloseBlow > IN_A_ROW ? 1 : this.closeBlows + 1;
-            this.lastCloseBlow = this.tickCount;
-        }
     }
 
     /**
@@ -630,7 +573,7 @@ public class Hrolf extends GreatBoss {
         this.pool.tick();
         if (this.isAlive()) {
             this.rage();
-            this.giveWay();
+            this.pressed.tick();
             if (this.getMove() != null) {
                 this.lastAttackEnded = this.tickCount;
             }

@@ -2,9 +2,9 @@ package com.deriys.divinerelics.entities.client.boss.hrolf;
 
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -45,11 +45,6 @@ final class HrolfGlow {
     private HrolfGlow() {
     }
 
-    /** Seconds since his current movement began. */
-    static double seconds(Hrolf hrolf) {
-        return hrolf.getMoveTick(Minecraft.getInstance().getFrameTime()) / 20.0D;
-    }
-
     /** Whether he looks as he does after his wrath. In the wrath itself he changes in the moment in which he bursts open. */
     static boolean isLate(Hrolf hrolf) {
         return hrolf.getPhase() >= Hrolf.LATE || hrolf.getMove() == HrolfMoves.WRATH && hrolf.getMoveTick(Minecraft.getInstance().getFrameTime()) >= HrolfMoves.WRATH.getHit(0);
@@ -63,36 +58,24 @@ final class HrolfGlow {
     }
 
     static double at(Blaze blaze, double seconds) {
-        return at(blaze.keys, seconds);
+        return BossGlow.at(blaze.keys, seconds);
     }
 
     /** His cape, antlers and chest in the big blows. */
     static double blaze(Hrolf hrolf) {
         Blaze blaze = blazeOf(hrolf);
-        double seconds = seconds(hrolf);
-        return blaze == null || hrolf.isDoing(BossMove.DEATH) && seconds >= FIRE_IS_OUT || seconds * 20.0D >= hrolf.getMove().getDuration() ? 0.0D : at(blaze.keys, seconds);
+        double seconds = BossGlow.seconds(hrolf);
+        return blaze == null || hrolf.isDoing(BossMove.DEATH) && seconds >= FIRE_IS_OUT || seconds * 20.0D >= hrolf.getMove().getDuration() ? 0.0D : BossGlow.at(blaze.keys, seconds);
     }
 
     /** All his fire. */
     static double fire(Hrolf hrolf) {
-        return hrolf.isDoing(BossMove.DEATH) ? at(FIRE_IN_DEATH, seconds(hrolf)) : 1.0D;
+        return hrolf.isDoing(BossMove.DEATH) ? BossGlow.at(FIRE_IN_DEATH, BossGlow.seconds(hrolf)) : 1.0D;
     }
 
     /** The runes on him and on his sword. */
     static double runes(Hrolf hrolf) {
-        double seconds = seconds(hrolf);
+        double seconds = BossGlow.seconds(hrolf);
         return hrolf.isDoing(BossMove.DEATH) && seconds >= FALLS ? 0.85D + 0.15D * Math.sin(seconds * 5.0D) : 1.0D;
-    }
-
-    static double at(double[][] keys, double seconds) {
-        if (seconds <= keys[0][0]) {
-            return keys[0][1];
-        }
-        for (int i = 1; i < keys.length; i++) {
-            if (seconds < keys[i][0]) {
-                return Mth.lerp((seconds - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]), keys[i - 1][1], keys[i][1]);
-            }
-        }
-        return keys[keys.length - 1][1];
     }
 }

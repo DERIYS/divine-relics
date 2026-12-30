@@ -105,8 +105,8 @@ public class FrostAncient extends MiniBoss {
     }
 
     @Override
-    protected int getRemains() {
-        return GONE - this.findMove(BossMove.DEATH).getDuration();
+    public int getDeathTime() {
+        return GONE;
     }
 
     IcyGround getIcyGround() {
@@ -221,7 +221,7 @@ public class FrostAncient extends MiniBoss {
         if (!this.level.isClientSide) {
             this.icyGround.tick();
             boolean close = this.getFoes().all().stream().anyMatch(foe -> this.distanceBetweenBodies(foe) < CLOSE);
-            this.closeFor = close && !this.isDoing(FrostAncientMoves.CORE_BURST.getName()) ? this.closeFor + 1 : 0;
+            this.closeFor = close && this.getMove() != FrostAncientMoves.CORE_BURST ? this.closeFor + 1 : 0;
         }
     }
 

@@ -19,8 +19,8 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.phys.Vec3;
 
 public class DivineMead extends Item {
-    public DivineMead(Properties p_41383_) {
-        super(p_41383_);
+    public DivineMead(Properties properties) {
+        super(properties);
     }
 
     @Override

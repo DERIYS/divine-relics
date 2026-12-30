@@ -169,7 +169,7 @@ public final class FireWheelEffects {
     private static BladesFire.Group explode(ClientLevel level, @Nullable Entity owner, Vec3 ground, double size, double dense, Vec3 direction) {
         RandomSource random = BladesFire.random();
         double now = BladesFire.now() - 0.5D;
-        double z = Math.pow(size, 0.62D);
+        double large = Math.pow(size, 0.62D); // the pieces of a wide one are not as much larger as it is wider
         double many = size * dense * BladesFire.amount();
         double floor = ground.y;
         Vec3 spot = ground.add(0.0D, 0.2D, 0.0D);
@@ -183,17 +183,17 @@ public final class FireWheelEffects {
             double y = Math.pow(random.nextDouble(), 0.8D) * 0.96D;
             double flat = Math.sqrt(1.0D - y * y);
             fly(group, now + random.nextDouble() * 0.5D, spot, new Vec3(Math.cos(angle) * flat, y, Math.sin(angle) * flat), direction, size, size * (0.24D + 0.15D * random.nextDouble()) * (1.0D + 0.25D * y),
-                    z * (0.23D + 0.17D * random.nextDouble()), 8.0D + 6.0D * random.nextDouble() + 1.6D * size, 0.0D, 0.64D, floor);
+                    large * (0.23D + 0.17D * random.nextDouble()), 8.0D + 6.0D * random.nextDouble() + 1.6D * size, 0.0D, 0.64D, floor);
         }
         for (int i = 0; i < Math.round(5.0D * many); i++) { // soot that rises
             double angle = Mth.TWO_PI * random.nextDouble();
-            fly(group, now + 0.5D + random.nextDouble() * 1.8D, spot, new Vec3(Math.cos(angle) * 0.6D, 0.5D, Math.sin(angle) * 0.6D), direction, size, size * 0.10D, z * (0.33D + 0.17D * random.nextDouble()),
+            fly(group, now + 0.5D + random.nextDouble() * 1.8D, spot, new Vec3(Math.cos(angle) * 0.6D, 0.5D, Math.sin(angle) * 0.6D), direction, size, size * 0.10D, large * (0.33D + 0.17D * random.nextDouble()),
                     13.0D + 8.0D * random.nextDouble() + 2.2D * size, 0.085D + 0.075D * random.nextDouble(), 0.80D, floor);
         }
         int skirt = (int) Math.round(11.0D * many);
         for (int i = 0; i < skirt; i++) { // a skirt of fire along the ground
             double angle = (i + random.nextDouble() * 0.7D) / skirt * Mth.TWO_PI;
-            fly(group, now + random.nextDouble() * 0.5D, spot, new Vec3(Math.cos(angle), 0.05D, Math.sin(angle)), direction, size, size * (0.40D + 0.09D * random.nextDouble()), z * (0.13D + 0.08D * random.nextDouble()),
+            fly(group, now + random.nextDouble() * 0.5D, spot, new Vec3(Math.cos(angle), 0.05D, Math.sin(angle)), direction, size, size * (0.40D + 0.09D * random.nextDouble()), large * (0.13D + 0.08D * random.nextDouble()),
                     6.0D + 4.0D * random.nextDouble(), 0.0D, 0.70D, floor);
         }
         for (int i = 0; i < Math.round(4.0D * many) + 2; i++) { // burning pieces
@@ -207,10 +207,10 @@ public final class FireWheelEffects {
             group.ground = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(earth);
             for (int i = 0; i < Math.round(4.5D * many) + 1; i++) { // blocks of earth
                 double angle = Mth.TWO_PI * random.nextDouble();
-                double far = (0.05D + 0.15D * random.nextDouble()) * Math.min(1.4D, z);
+                double far = (0.05D + 0.15D * random.nextDouble()) * Math.min(1.4D, large);
                 double thick = random.nextDouble();
                 group.add(new BladesFire.Piece(BladesFire.Kind.EARTH, now + random.nextDouble() * 0.4D, 24.0D + 12.0D * random.nextDouble(), ground.add(Math.cos(angle) * 0.3D * size, 0.12D, Math.sin(angle) * 0.3D * size),
-                        new Vec3(Math.cos(angle) * far, (0.30D + 0.30D * random.nextDouble()) * Math.min(1.25D, z), Math.sin(angle) * far), 1.0D, 0.08D, (0.13D + 0.15D * thick * thick) * Math.min(1.35D, z), random.nextDouble(), floor));
+                        new Vec3(Math.cos(angle) * far, (0.30D + 0.30D * random.nextDouble()) * Math.min(1.25D, large), Math.sin(angle) * far), 1.0D, 0.08D, (0.13D + 0.15D * thick * thick) * Math.min(1.35D, large), random.nextDouble(), floor));
             }
         }
         dust(level, ground, (int) Math.round(8.0D * many), 0.16D * size);

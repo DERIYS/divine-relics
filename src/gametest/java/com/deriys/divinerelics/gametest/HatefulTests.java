@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static com.deriys.divinerelics.gametest.support.TestPlayer.lost;
+
 /** The Hateful's attacks. What she shares with the other mini bosses is in {@link MiniBossTests}. She looks south (+z), so her right is west (-x). */
 @GameTestHolder("divinerelics")
 @PrefixGameTestTemplate(false)
@@ -55,10 +57,6 @@ public class HatefulTests {
                 husk.invulnerableTime = 0;
             }
         });
-    }
-
-    private static double lost(Husk husk) {
-        return husk.getMaxHealth() - husk.getHealth();
     }
 
     /**

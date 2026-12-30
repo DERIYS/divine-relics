@@ -48,7 +48,6 @@ final class SpearMove {
 
     final double length;
     private final double begins;
-    private final int entries;
     private final float[] turn;
     private final float[] lean;
     private final float[][] arm;
@@ -61,7 +60,12 @@ final class SpearMove {
     private final float[][] ownWay;
 
     /**
+     * All tables: the time, and then the numbers of that moment.
+     *
+     * @param length   how long it takes
      * @param begins   after so long the whole pose is ours
+     * @param turn     how far the chest turns to the side of the other arm
+     * @param lean     how far it leans forward
      * @param arm      where the arm with the spear points: to the left and up
      * @param otherArm how far the other arm swings back, as a counterweight
      * @param spear    where the tip points
@@ -69,30 +73,26 @@ final class SpearMove {
      * @param stands   how much {@code lift} counts instead of {@code slide}
      * @param lift     how high the lower end is above the ground, in blocks
      * @param ownPlace where the middle of the spear is in the player's own view: to the right, up and ahead of the eyes
+     * @param ownWay   where its tip points there: to the left and up
      */
     private SpearMove(double length, double begins, double[][] turn, double[][] lean, double[][] arm, double[][] otherArm, double[][] spear, double[][] slide, double[][] stands, double[][] lift,
                       double[][] ownPlace, double[][] ownWay) {
         this.length = length;
         this.begins = begins;
-        this.entries = (int) Math.ceil(length / Curves.STEP) + 1;
-        this.turn = this.table(turn, 1)[0];
-        this.lean = this.table(lean, 1)[0];
-        this.arm = this.table(arm, 2);
-        this.otherArm = this.table(otherArm, 1)[0];
-        this.spear = this.table(spear, 2);
-        this.slide = this.table(slide, 1)[0];
-        this.stands = this.table(stands, 1)[0];
-        this.lift = this.table(lift, 1)[0];
-        this.ownPlace = this.table(ownPlace, 3);
-        this.ownWay = this.table(ownWay, 2);
+        this.turn = table(turn, length)[0];
+        this.lean = table(lean, length)[0];
+        this.arm = table(arm, length);
+        this.otherArm = table(otherArm, length)[0];
+        this.spear = table(spear, length);
+        this.slide = table(slide, length)[0];
+        this.stands = table(stands, length)[0];
+        this.lift = table(lift, length)[0];
+        this.ownPlace = table(ownPlace, length);
+        this.ownWay = table(ownWay, length);
     }
 
-    private float[][] table(double[][] keys, int columns) {
-        float[][] table = new float[columns][];
-        for (int i = 0; i < columns; i++) {
-            table[i] = Curves.track(keys, this.entries, i + 1, BLUR);
-        }
-        return table;
+    private static float[][] table(double[][] keys, double length) {
+        return Curves.tracks(keys, (int) Math.ceil(length / Curves.STEP) + 1, BLUR);
     }
 
     /** How much of the pose of arm and spear is ours: all of it soon after the beginning, and nothing any more at the end. */

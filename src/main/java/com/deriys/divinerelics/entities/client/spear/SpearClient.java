@@ -190,7 +190,7 @@ public final class SpearClient {
         Turn aside = Turn.y(-model.head.yRot * Mth.RAD_TO_DEG);
         Turn look = move == SpearMove.THRUST ? aside.times(Turn.x(player.getViewXRot(partialTick) * AIM)) : aside;
         boolean isUpright = lies == Turn.NONE;
-        return new SpearPose(player.getMainArm(), "slim".equals(player.getModelName()), inHand, lies.reversed().times(look),
+        return new SpearPose(player.getMainArm(), PlayerPose.isSlim(player), inHand, lies.reversed().times(look),
                 isUpright ? OptionalDouble.of(player.isCrouching() ? PlayerPose.SNEAKING_OFFSET : 0.0D) : OptionalDouble.empty());
     }
 
@@ -247,9 +247,7 @@ public final class SpearClient {
         event.setCanceled(isShown); // something else already comes up while the spear still sinks
         boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
         BakedModel model = WeaponGrip.model(spear, player);
-        PoseStack hand = new PoseStack();
-        hand.translate(leftHanded ? -0.56D : 0.56D, -0.52D - OwnSpear.LOWERED * OWN.low(), -0.72D);
-        WeaponGrip rest = WeaponGrip.ofGame(hand, model.getTransforms().getTransform(leftHanded ? TransformType.FIRST_PERSON_LEFT_HAND : TransformType.FIRST_PERSON_RIGHT_HAND), leftHanded, SpearPose.GRIP);
+        WeaponGrip rest = WeaponGrip.inOwnView(model, OwnSpear.LOWERED * OWN.low(), leftHanded, SpearPose.GRIP);
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         poseStack.translate(0.0D, -OwnSpear.SINKS * OWN.putAway(), 0.0D);

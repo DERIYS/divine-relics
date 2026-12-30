@@ -141,7 +141,7 @@ record KingBrush(Canvas canvas) {
     // ---------------------------------------------------------------- lines and faces
 
     private void corner(VertexConsumer buffer, Vec3 seen, int color, double strong) {
-        buffer.vertex(this.canvas.view.pose, (float) seen.x, (float) seen.y, (float) seen.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255.0D * Mth.clamp(strong, 0.0D, 1.0D))).endVertex();
+        UnshadedRenderType.corner(buffer, this.canvas.view.pose, seen, color, strong);
     }
 
     /** Four corners in the world, each with its own strength. What flies right past the own eyes is not drawn, or it would fill the whole picture; the ground below the own feet is. */
@@ -154,7 +154,7 @@ record KingBrush(Canvas canvas) {
     }
 
     private void fadingCorner(VertexConsumer buffer, Vec3 seen, int color, double strong) {
-        this.corner(buffer, seen, color, this.canvas.view.firstPerson ? strong * this.near(seen.length(), 0.6D, 0.9D) : strong);
+        this.corner(buffer, seen, color, strong * this.near(seen.length(), 0.6D, 0.9D));
     }
 
     /** A bright line through many points, as wide at its end as at its beginning. */

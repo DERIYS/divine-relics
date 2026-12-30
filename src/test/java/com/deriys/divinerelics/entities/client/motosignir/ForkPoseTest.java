@@ -6,7 +6,6 @@ import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -216,7 +215,7 @@ class ForkPoseTest {
     void leftHandIsAMirror() {
         for (double ticks = 0.0D; ticks <= ForkMove.LENGTH; ticks++) {
             WeaponGrip right = moment(Doing.STANDS, HumanoidArm.RIGHT, ticks).fork;
-            WeaponGrip mirrored = WeaponGrip.of(ForkPose.mirrored(right.place(), true), right.turn().mirrored(), 1.0D);
+            WeaponGrip mirrored = WeaponGrip.of(PlayerPose.mirrored(right.place(), true), right.turn().mirrored(), 1.0D);
             assertEquals(0.0D, difference(mirrored, moment(Doing.STANDS, HumanoidArm.LEFT, ticks).fork), 0.01D, "at " + ticks);
         }
     }

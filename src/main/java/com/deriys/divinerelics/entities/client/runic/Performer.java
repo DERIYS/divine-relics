@@ -3,6 +3,7 @@ package com.deriys.divinerelics.entities.client.runic;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.runic.RunicAct;
 import com.deriys.divinerelics.runic.Wielder;
@@ -21,7 +22,7 @@ record Performer(Player player, RunicAct act, RunicView view) {
     /** From the fist to the head of the axe and of the hammer, and to the tip of the spear. */
     private static final double AXE_HEAD = 0.64D;
     private static final double HAMMER_HEAD = 0.54D;
-    private static final double SPEAR_TIP = 1.3D;
+    static final double SPEAR_TIP = 1.3D;
 
     /** A weapon in the world: where the fist holds it, where its tip and its edge point, and a link of its chain, from 0 at the hand to 1 at the blade. */
     record Held(Vec3 grip, Vec3 way, Vec3 edge, DoubleFunction<Vec3> chain) {
@@ -43,7 +44,7 @@ record Performer(Player player, RunicAct act, RunicView view) {
     }
 
     private Vec3 mirrored(Vec3 v) {
-        return this.player.getMainArm() == HumanoidArm.LEFT ? new Vec3(-v.x, v.y, v.z) : v;
+        return PlayerPose.mirrored(v, this.player.getMainArm() == HumanoidArm.LEFT);
     }
 
     /** From the player's point of view into the world, on the body as it is drawn. */

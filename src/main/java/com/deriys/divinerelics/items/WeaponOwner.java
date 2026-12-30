@@ -4,13 +4,16 @@ import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
 
@@ -30,6 +33,22 @@ public final class WeaponOwner {
         CompoundTag nbt = itemStack.getOrCreateTag();
         nbt.putString("OwnerUUID", entity.getUUID().toString());
         nbt.putString("OwnerNickname", entity.getDisplayName().getString());
+    }
+
+    /** Whoever carries a weapon without an owner becomes its owner. Only the server decides that. */
+    static void bindIfFree(Level level, Entity carrier, ItemStack itemStack) {
+        if (!level.isClientSide && of(itemStack).isEmpty()) {
+            bind(carrier, itemStack);
+        }
+    }
+
+    /** Whose weapon this is, if it is somebody's. */
+    static void addTooltip(ItemStack itemStack, List<Component> lines) {
+        String ownerName = itemStack.hasTag() ? itemStack.getTag().getString("OwnerNickname") : "";
+        if (!ownerName.isEmpty()) {
+            lines.add(Component.literal(""));
+            lines.add(Component.literal("Loyal to: " + ownerName));
+        }
     }
 
     /** The UUID of the owner, or nothing if the weapon is free. */

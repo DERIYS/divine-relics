@@ -6,6 +6,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.RunicActionC2SPacket;
 import com.deriys.divinerelics.core.networking.packets.RunicChoiceC2SPacket;
 import com.deriys.divinerelics.effects.Zapped;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.entities.client.sound.Recordings;
@@ -57,8 +58,9 @@ public final class RunicClient {
     private static RunicControl control;
     @Nullable
     private static Player controlled;
-    private static boolean light;
-    private static boolean heavy;
+    /** Whether these keys have been clicked since the last tick. */
+    private static boolean lightClicked;
+    private static boolean heavyClicked;
     /** The player at this computer if somebody has frozen them solid, and until when, on their own clock. */
     @Nullable
     private static Player frozen;
@@ -156,10 +158,10 @@ public final class RunicClient {
         boolean calling = isCalling(mc.player);
         if (calling || isBusy(mc.player)) {
             while (mc.options.keyAttack.consumeClick()) {
-                light |= calling;
+                lightClicked |= calling;
             }
             while (mc.options.keyUse.consumeClick()) {
-                heavy |= calling;
+                heavyClicked |= calling;
             }
         }
     }
@@ -228,10 +230,10 @@ public final class RunicClient {
     }
 
     private static void tickOwn(LocalPlayer player) {
-        boolean lightNow = light;
-        boolean heavyNow = heavy;
-        light = false;
-        heavy = false;
+        boolean lightNow = lightClicked;
+        boolean heavyNow = heavyClicked;
+        lightClicked = false;
+        heavyClicked = false;
         RunicView view = viewOf(player);
         if (control == null || controlled != player || control.fight() != view.fight) {
             controlled = player;
@@ -295,7 +297,7 @@ public final class RunicClient {
             return;
         }
         float partialTick = event.getPartialTick();
-        boolean slim = "slim".equals(player.getModelName());
+        boolean slim = PlayerPose.isSlim(player);
         ItemStack other = view.share(partialTick) > 0.5D ? ItemStack.EMPTY : player.getOffhandItem(); // that hand has something else to do
         PoseStack feet = SpearClient.draw(event, player, other, view.share(partialTick), (model, hold) -> view.pose(model, hold, player, partialTick, slim));
         if (feet != null) {

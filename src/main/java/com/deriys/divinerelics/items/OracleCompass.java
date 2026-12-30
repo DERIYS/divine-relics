@@ -17,22 +17,20 @@ import java.util.Comparator;
 import java.util.List;
 
 public class OracleCompass extends Item {
-    public OracleCompass(Properties p_41383_) {
-        super(p_41383_);
+    public OracleCompass(Properties properties) {
+        super(properties);
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
         if (!level.isClientSide) {
-            StringBuilder text = new StringBuilder();
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-            List<ServerPlayer> Splayers = server.getPlayerList().getPlayers();
-            List<ServerPlayer> players = new ArrayList<>(Splayers);
+            List<ServerPlayer> players = new ArrayList<>(server.getPlayerList().getPlayers());
             players.sort(Collections.reverseOrder(Comparator.comparingDouble(p -> p.position().distanceToSqr(player.position()))));
-            for (ServerPlayer Splayer: players) {
-                if (Splayer != player) {
-                    sendMessage(player, Splayer.getDisplayName().getString() + ": ");
-                    sendMessage(player, "DIM: " + getDimentionName(Splayer) + "; X: " + Splayer.getBlockX() + "; Y: " + Splayer.getBlockY() + "; Z: " + Splayer.getBlockZ() + "; DIST: " + Math.round(Splayer.position().subtract(player.position()).length()));
+            for (ServerPlayer other : players) {
+                if (other != player) {
+                    sendMessage(player, other.getDisplayName().getString() + ": ");
+                    sendMessage(player, "DIM: " + getDimensionName(other) + "; X: " + other.getBlockX() + "; Y: " + other.getBlockY() + "; Z: " + other.getBlockZ() + "; DIST: " + Math.round(other.position().subtract(player.position()).length()));
                 }
             }
             return InteractionResultHolder.consume(player.getItemInHand(interactionHand));
@@ -40,8 +38,8 @@ public class OracleCompass extends Item {
         return InteractionResultHolder.fail(player.getItemInHand(interactionHand));
     }
 
-    private String getDimentionName(ServerPlayer splayer) {
-        return splayer.level.dimension().location().toString();
+    private String getDimensionName(ServerPlayer player) {
+        return player.level.dimension().location().toString();
     }
 
     private static void sendMessage(Player player, String text) {

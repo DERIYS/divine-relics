@@ -44,10 +44,6 @@ record GoldBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 left, 
         return Curves.smooth((far - from) / over);
     }
 
-    private static void corner(VertexConsumer buffer, Matrix4f pose, Vec3 seen, int color, double strong) {
-        buffer.vertex(pose, (float) seen.x, (float) seen.y, (float) seen.z).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255.0D * Mth.clamp(strong, 0.0D, 1.0D))).endVertex();
-    }
-
     /** Four corners in one go, each with its own strength. */
     void face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, double strongA, double strongB, double strongC, double strongD) {
         this.seen(a.subtract(this.eye), b.subtract(this.eye), c.subtract(this.eye), d.subtract(this.eye), color, strongA, strongB, strongC, strongD);
@@ -55,10 +51,10 @@ record GoldBrush(MultiBufferSource buffers, Matrix4f pose, Vec3 eye, Vec3 left, 
 
     private void seen(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, double strongA, double strongB, double strongC, double strongD) {
         VertexConsumer buffer = this.buffers.getBuffer(UnshadedRenderType.LIGHTNING);
-        corner(buffer, this.pose, a, color, strongA);
-        corner(buffer, this.pose, b, color, strongB);
-        corner(buffer, this.pose, c, color, strongC);
-        corner(buffer, this.pose, d, color, strongD);
+        UnshadedRenderType.corner(buffer, this.pose, a, color, strongA);
+        UnshadedRenderType.corner(buffer, this.pose, b, color, strongB);
+        UnshadedRenderType.corner(buffer, this.pose, c, color, strongC);
+        UnshadedRenderType.corner(buffer, this.pose, d, color, strongD);
     }
 
     /** Closed lines on the same way that always show their broad side. */

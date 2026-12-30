@@ -19,6 +19,8 @@ public final class ThorBlows {
     private static final int CRACKLE_TICKS = 34;
     /** When more ticks than this were missed at once, the blows in them are not made up for. */
     private static final int LONGEST_GAP = 5;
+    /** So far to his left each of the four blows lands with which he calls the lightning. */
+    private static final double[] LIGHTNING_BLOWS = {0.4D, -0.3D, 0.53D, 0.0D};
 
     private final ThorEntity thor;
     /** The attack whose effects are being shown, and up to which of its ticks they have been. */
@@ -65,24 +67,24 @@ public final class ThorBlows {
             return;
         }
         switch (state) {
-            case MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT -> this.showBlow(DRParticles.THOR_STRIKE.get(), forward, 1.9D, 1.4D, 1.0D);
+            case MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT -> this.burst(DRParticles.THOR_STRIKE.get(), forward, 1.9D, 1.4D, 1.0D);
             case LEG_ATTACK -> {
                 for (int i = 0; i < 8; i++) {
                     thor.level.addParticle(ParticleTypes.CLOUD, thor.getX() + forward.x * 1.8D, thor.getY() + 1.4D, thor.getZ() + forward.z * 1.8D,
                             forward.x * 0.2D + 0.12D * thor.getRandom().nextGaussian(), 0.08D * thor.getRandom().nextGaussian(), forward.z * 0.2D + 0.12D * thor.getRandom().nextGaussian());
                 }
             }
-            case CLAP_ATTACK -> this.showBlow(DRParticles.THOR_CLAP.get(), forward, 1.35D, 1.65D, DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get());
-            case GROUND_ATTACK -> this.showBlow(DRParticles.THOR_QUAKE.get(), forward, 1.5D, 0.05D, DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get());
+            case CLAP_ATTACK -> this.burst(DRParticles.THOR_CLAP.get(), forward, 1.35D, 1.65D, DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get());
+            case GROUND_ATTACK -> this.burst(DRParticles.THOR_QUAKE.get(), forward, 1.5D, 0.05D, DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get());
             case LIGHTNING_ATTACK -> {
-                // The four blows land a little to his left, to his right, farther to his left, and in the middle.
-                double reach = tick == 58 ? 3.5D : 2.6D; // the last one is the hardest
-                double left = tick == 27 ? 0.4D : tick == 37 ? -0.3D : tick == 48 ? 0.53D : 0.0D;
+                int blow = state.hitNumber(tick);
+                double reach = blow == LIGHTNING_BLOWS.length - 1 ? 3.5D : 2.6D; // the last one is the hardest
+                double left = LIGHTNING_BLOWS[blow];
                 thor.level.addParticle(DRParticles.THOR_SLAM.get(), true, thor.getX() + forward.x * 1.4D + forward.z * left, thor.getY() + 0.05D,
                         thor.getZ() + forward.z * 1.4D - forward.x * left, forward.x * reach, 0.0D, forward.z * reach);
             }
-            case SHOCKWAVE -> this.showBlow(DRParticles.THOR_SLAM.get(), forward, 1.0D, 0.05D, 1.6D);
-            case ARRIVAL -> this.showBlow(DRParticles.THOR_LANDING.get(), forward, 1.2D, 0.05D, ThorEntity.LANDING_REACH);
+            case SHOCKWAVE -> this.burst(DRParticles.THOR_SLAM.get(), forward, 1.0D, 0.05D, 1.6D);
+            case ARRIVAL -> this.burst(DRParticles.THOR_LANDING.get(), forward, 1.2D, 0.05D, ThorEntity.LANDING_REACH);
             default -> {
             }
         }
@@ -101,7 +103,7 @@ public final class ThorBlows {
         thor.level.addParticle(DRParticles.THOR_FALL.get(), true, place.x, place.y, place.z, way.x, way.y, way.z);
     }
 
-    private void showBlow(ParticleOptions effect, Vec3 forward, double ahead, double height, double reach) {
+    private void burst(ParticleOptions effect, Vec3 forward, double ahead, double height, double reach) {
         thor.level.addParticle(effect, true, thor.getX() + forward.x * ahead, thor.getY() + height, thor.getZ() + forward.z * ahead, forward.x * reach, 0.0D, forward.z * reach);
     }
 }
