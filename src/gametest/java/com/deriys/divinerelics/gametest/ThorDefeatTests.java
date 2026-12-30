@@ -11,12 +11,14 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorDefeat;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -175,11 +177,11 @@ public class ThorDefeatTests {
     }
 
     /**
-     * WHAT: If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more and has it in his hand three and a half seconds after the last blow. It breaks no blocks on
-     * its way.
-     * WHY: TH-32, TH-35 (Decision).
+     * WHAT: If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more, with a snap that is heard before it sets off, and has it in his hand three and a half
+     * seconds after the last blow. It breaks no blocks on its way.
+     * WHY: TH-32, TH-35, SO-21 (Decision).
      * HOW: Thor throws at a husk 24 blocks away and is beaten at once. A wall of glass is put between him and the hammer, and a second husk in its way. The husks must stay unhurt, the glass whole, and the hammer must
-     * be in his hand after 70 ticks, and gone with him in the end.
+     * be in his hand after 70 ticks, and gone with him in the end. The snap must be heard once, a fifth of a second before the hammer sets off.
      */
     @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 500)
     public static void thorDefeat_callsHisHammerOnceMore(GameTestHelper helper) {
@@ -193,6 +195,12 @@ public class ThorDefeatTests {
             arena.when(() -> hammer.distanceTo(thor) > 8, () -> {
                 beat(arena, player, thor);
                 int beaten = arena.time();
+                int[] snapped = {0};
+                int[] setOff = {0};
+                arena.everyTick(() -> {
+                    snapped[0] = snapped[0] == 0 && snaps(player, thor) > 0 ? arena.time() : snapped[0];
+                    setOff[0] = setOff[0] == 0 && hammer.isReturning() ? arena.time() : setOff[0];
+                });
                 Husk inTheWay = arena.dummy(0, 0, -10, 1000);
                 for (int x = -6; x <= 6; x++) {
                     for (int y = 0; y < 5; y++) {
@@ -207,6 +215,8 @@ public class ThorDefeatTests {
                 arena.when(thor::hasMjolnirInHands, () -> arena.expectNear(arena.time() - beaten, 70, 3, "Ticks until Thor has his hammer back"));
                 arena.after(100, () -> {
                     arena.expect(thor.hasMjolnirInHands() && hammer.isRemoved(), "Thor should have caught his hammer");
+                    arena.expect(snaps(player, thor) == 1, "Thor's snap should be heard once, not " + snaps(player, thor) + " times");
+                    arena.expectNear(setOff[0] - snapped[0], 4, 1, "Ticks between his snap and the moment at which the hammer sets off");
                     arena.expect(target.getHealth() == 1000 && inTheWay.getHealth() == 1000, "The hammer of a beaten Thor should not hurt anybody");
                     for (int x = -6; x <= 6; x++) {
                         for (int y = 0; y < 5; y++) {
@@ -461,6 +471,11 @@ public class ThorDefeatTests {
         ThorSummoningTests.tough(player);
         player.hold(Items.DIAMOND_SWORD);
         return player;
+    }
+
+    /** How often the player has heard this Thor snap his fingers. */
+    private static long snaps(TestPlayer player, ThorEntity thor) {
+        return player.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == RelicSound.MJOLNIR_CALL.get() && packet.getId() == thor.getId()).count();
     }
 
     /** A Thor who does nothing by himself. */

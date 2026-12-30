@@ -531,7 +531,7 @@ public class ThorEntity extends Monster implements IAnimatable {
             Entity thrownEntity = this.findThrownMjolnir();
             if (thrownEntity instanceof ThrownMjolnir thrownMjolnir) {
                 if (thrownMjolnir.isOnGround() || thrownMjolnir.hasHit()) {
-                    thrownMjolnir.setReturning(true);
+                    thrownMjolnir.call();
                 }
                 if (thrownMjolnir.isReturning() && thrownMjolnir.returnFlight().hasArrived()) {
                     this.catchMjolnir(thrownMjolnir);

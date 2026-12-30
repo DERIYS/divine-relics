@@ -77,6 +77,9 @@ public abstract class ReturningWeapon extends AbstractArrow {
 
     protected abstract SoundEvent returningSound();
 
+    /** What one hears at the hand of its owner when they call it. */
+    protected abstract SoundEvent callSound();
+
     /** What one hears when it breaks loose from the place where it was stuck, on top of that. */
     protected abstract SoundEvent looseSound();
 
@@ -150,6 +153,30 @@ public abstract class ReturningWeapon extends AbstractArrow {
         this.entityData.set(SHOULD_RETURN, returning);
     }
 
+    /** Its owner calls it back, with a key or because it has got too far away. */
+    public void call() {
+        if (!this.isCalled()) {
+            this.playCall();
+            this.setOff();
+        }
+    }
+
+    /** Whether it is on its way back, or about to be. */
+    public boolean isCalled() {
+        return this.isReturning();
+    }
+
+    protected void playCall() {
+        Entity owner = this.getOwner();
+        if (owner != null) {
+            this.level.playSound(null, owner, this.callSound(), owner.getSoundSource(), this.callVolume(), 1.0F);
+        }
+    }
+
+    protected float callVolume() {
+        return 1.0F;
+    }
+
     public ReturnFlight returnFlight() {
         return this.flight;
     }
@@ -166,7 +193,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
     protected void tickWayBack(boolean flyingBack) {
         if (!this.level.isClientSide && this.canReachOwner() && !this.isReturning() && !this.staysOut()
                 && this.position().distanceToSqr(this.getOwner().position()) > FARTHEST * FARTHEST) {
-            this.comeBackByItself();
+            this.call();
         }
         if (this.fliesBackTo(this.getOwner()) && this.getOwner() instanceof LivingEntity owner) {
             if (!this.canReachOwner() && !this.level.isClientSide && !this.relaxed && this.pickup == Pickup.ALLOWED) {
@@ -181,7 +208,8 @@ public abstract class ReturningWeapon extends AbstractArrow {
         }
     }
 
-    protected void comeBackByItself() {
+    /** From now on it flies back. */
+    protected void setOff() {
         this.setReturning(true);
         this.relaxed = false;
     }

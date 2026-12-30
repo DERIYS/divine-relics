@@ -131,6 +131,11 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     }
 
     @Override
+    protected SoundEvent callSound() {
+        return RelicSound.LEVIATHAN_CALL.get();
+    }
+
+    @Override
     protected SoundEvent looseSound() {
         return RelicSound.LEVIATHAN_LOOSE.get();
     }
@@ -149,12 +154,6 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     @Override
     protected boolean fliesBackTo(@Nullable Entity owner) {
         return owner instanceof Player;
-    }
-
-    @Override
-    protected void comeBackByItself() {
-        super.comeBackByItself();
-        this.isOnGround = false;
     }
 
     @Override

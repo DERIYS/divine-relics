@@ -1529,7 +1529,7 @@ public class ThorFightTests {
     }
 
     /** A Thor who does nothing by himself; the test starts his attacks. */
-    private static ThorEntity puppet(Arena arena, double x, double z) {
+    static ThorEntity puppet(Arena arena, double x, double z) {
         ThorEntity thor = arena.passive(DREntityTypes.THOR.get(), x, 0, z);
         thor.setSummoningComplete(true);
         thor.setNoAi(false);

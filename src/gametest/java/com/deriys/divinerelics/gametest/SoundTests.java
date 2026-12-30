@@ -244,7 +244,82 @@ public class SoundTests {
         }));
     }
 
+    /**
+     * WHAT: A weapon that comes back by itself, because its owner is too far away, is called like any other: one hears it once at their hand, and the hammer waits for the snap.
+     * WHY: SO-21, MJ-22.
+     * HOW: Two players throw the hammer and the axe at a wall and are put 90 blocks above it, then 110. Neither of them calls. Up there nothing must be heard at first, then the call, and three ticks later the hammer
+     * must not be on its way yet. Until the weapon is back the call must not be heard again.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void sounds_ofWeaponsThatComeBackByThemselves(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] back = {0};
+        Map.of(DRItems.MJOLNIR.get(), RelicSound.MJOLNIR_CALL.get(), DRItems.LEVIATHAN_AXE.get(), RelicSound.LEVIATHAN_CALL.get()).forEach((item, call) -> {
+            boolean isHammer = item == DRItems.MJOLNIR.get();
+            int x = isHammer ? -8 : 8;
+            TestPlayer owner = arena.player(isHammer ? "Hammer" : "Axe", x, 0, -6);
+            for (int beside = -2; beside <= 2; beside++) {
+                for (int y = 0; y <= 4; y++) {
+                    arena.setBlock(x + beside, y, 6, Blocks.BEDROCK);
+                }
+            }
+            owner.hold(item);
+            owner.face(arena.at(x, 1.6, 6));
+            owner.holdRightClickFor(20, () -> arena.after(50, () -> {
+                ReturningWeapon weapon = arena.find(ReturningWeapon.class).stream().filter(thrown -> thrown.getOwner() == owner).findFirst().orElseThrow();
+                owner.setNoGravity(true); // hovers
+                owner.setPos(arena.at(x, 90, -6));
+                arena.after(5, () -> {
+                    expectHeard(arena, owner, call, owner.position(), 0);
+                    owner.setPos(arena.at(x, 110, -6));
+                    arena.after(3, () -> {
+                        expectHeard(arena, owner, call, owner.position(), 1);
+                        arena.expect(weapon.isCalled() && weapon.isReturning() != isHammer, "the axe should be on its way at once, and the hammer only after the snap");
+                    });
+                    arena.when(weapon::isRemoved, () -> {
+                        expectHeard(arena, owner, call, owner.position(), 1);
+                        arena.expect(owner.getInventory().contains(new ItemStack(item)), "Set-up: the weapon should have come back");
+                        if (++back[0] == 2) {
+                            arena.succeed();
+                        }
+                    });
+                });
+            }));
+        });
+    }
+
     // ---------------------------------------------------------------- bosses
+
+    /**
+     * WHAT: Every time Thor calls his hammer back one hears his snap, once for each throw, in the moment in which it turns back, and from far away as well.
+     * WHY: SO-21.
+     * HOW: Thor throws twice at a dummy. The player stands almost 30 blocks away from him, where an ordinary sound is not heard any more.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void sounds_ofThorWhoCallsHisHammer(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ThorEntity thor = ThorFightTests.puppet(arena, 0, -14);
+        Husk target = arena.dummy(0, 0, 6, 1000);
+        TestPlayer player = arena.player("Listener", 14, 0, 12);
+        ThorSummoningTests.tough(player);
+        int[] thrown = {0};
+        arena.everyTick(() -> arena.find(ThrownMjolnir.class).stream().filter(hammer -> hammer.getOwner() == thor && thor.waitsForMjolnir())
+                .forEach(hammer -> expectHeard(arena, player, RelicSound.MJOLNIR_CALL.get(), thor.position(), hammer.isReturning() ? thrown[0] : thrown[0] - 1)));
+        Runnable[] throwsIt = {null};
+        throwsIt[0] = () -> {
+            thrown[0]++;
+            thor.startAttack(ThorAttackState.MJOLNIR_THROW, target);
+            arena.when(thor::waitsForMjolnir, () -> arena.when(() -> !thor.waitsForMjolnir(), () -> {
+                expectHeard(arena, player, RelicSound.MJOLNIR_CALL.get(), thor.position(), thrown[0]);
+                if (thrown[0] == 2) {
+                    arena.succeed();
+                } else {
+                    arena.after(40, throwsIt[0]);
+                }
+            }));
+        };
+        arena.after(5, throwsIt[0]);
+    }
 
     /**
      * WHAT: The Hateful and Thor cry out louder when they lose much health at once.
