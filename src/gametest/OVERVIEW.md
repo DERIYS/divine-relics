@@ -275,6 +275,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runicAttacks_theClapHoldsAndEchoes` | Thunderclap holds everybody in front of the player for two and a half seconds and hurts them twice. Whoever is heavy is not held, and nobody behind the player is hit. | RU-8 RU-29 |
 | ✔ | `runicAttacks_theStormRagesAllAround` | The Eye of the Storm strikes everybody around the player four times, and once more with the last blow, which throws them back. | RU-30 |
 | ✔ | `runicAttacks_notWhileTheHammerCarriesThePlayer` | While Mjölnir carries its owner through the air there is no runic attack, but right after the landing. | RU-31 |
+| ✔ | `runicAttacks_whoeverUsesOneStandsFirm` | In the middle of a runic attack a shockwave and an ordinary blow hardly move the player. Without one, after it and in the Hunt of Mjölnir they fly as far as always. | RU-32 |
 | ✔ | `runicAttacks_thorStandsFirm` | Thor can be hit by runic attacks but neither lifted nor frozen. | RU-8 RU-19 |
 
 ## Guardian Shield

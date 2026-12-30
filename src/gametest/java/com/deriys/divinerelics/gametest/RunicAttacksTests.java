@@ -1,10 +1,13 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.core.networking.packets.RunicRestS2CPacket;
 import com.deriys.divinerelics.effects.Zapped;
+import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
+import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -1349,6 +1353,72 @@ public class RunicAttacksTests {
             }
             arena.succeed();
         }));
+    }
+
+    /**
+     * WHAT: In the middle of a runic attack a shockwave and an ordinary blow hardly move the player. Without one, after it and in the Hunt of Mjölnir they fly as far as always.
+     * WHY: RU-32 (Decision, Setting).
+     * HOW: Teammates, who do not strike each other, are thrown as by Thor's shockwave: one without a runic attack, one in the middle of Thunder's Drum, one right after it and one in the Hunt. They all lose
+     * the same health. Others are pushed as Minecraft does it, by an explosion and as by the runic attack of somebody else, each time one of them in the middle of Thunder's Drum and one not.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void runicAttacks_whoeverUsesOneStandsFirm(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Husk source = arena.dummy(0, 0, -16, MUCH);
+        Consumer<TestPlayer> shockwave = player -> ThorShieldKnockback.hurtWithKnockback(player, source, player.position().subtract(0.0D, 0.0D, 2.0D), ThorAttackState.SHOCKWAVE, 0.0D,
+                () -> player.hurt(DamageSource.mobAttack(source), 5.0F));
+        Consumer<TestPlayer> push = player -> {
+            player.knockback(1.0D, 0.0D, -1.0D);
+            player.hurtMarked = true; // tells their own client
+        };
+        Consumer<TestPlayer> explosion = player -> arena.level().explode(null, player.getX(), player.getY() + 0.5D, player.getZ() - 1.0D, 1.5F, Explosion.BlockInteraction.NONE);
+        Consumer<TestPlayer> runes = player -> BladesTargets.hurt(player, DamageSource.mobAttack(source), 5.0D, new Vec3(0.0D, 0.4D, 1.0D));
+        Map<String, Double> flown = new LinkedHashMap<>();
+        thrown(arena, "nothing", -15, null, 10, shockwave, flown);
+        thrown(arena, "drum", -12, THUNDERS_DRUM, 10, shockwave, flown);
+        thrown(arena, "after the drum", -9, THUNDERS_DRUM, THUNDERS_DRUM.free + 2, shockwave, flown);
+        thrown(arena, "hunt", -6, HUNT_OF_MJOLNIR, 10, shockwave, flown);
+        thrown(arena, "nothing, pushed", -3, null, 10, push, flown);
+        thrown(arena, "drum, pushed", 0, THUNDERS_DRUM, 10, push, flown);
+        thrown(arena, "nothing, runes", 3, null, 10, runes, flown);
+        thrown(arena, "drum, runes", 6, THUNDERS_DRUM, 10, runes, flown);
+        thrown(arena, "nothing, explosion", 10, null, 10, explosion, flown);
+        thrown(arena, "drum, explosion", 15, THUNDERS_DRUM, 10, explosion, flown);
+        List<TestPlayer> all = arena.find(TestPlayer.class);
+        all.forEach(player -> player.getCapability(TeammatesProvider.TEAMMATES).ifPresent(team -> all.forEach(other -> team.addTeammate(other.getUUID().toString()))));
+        arena.after(READY + THUNDERS_DRUM.free + 50, () -> {
+            double free = flown.get("nothing");
+            arena.expect(free > 8.0D, "Set-up: the shockwave should throw somebody far, but it was " + about(free) + " blocks");
+            arena.expect(flown.get("drum") > 0.3D && flown.get("drum") < free * 0.3D, "In the middle of Thunder's Drum the shockwave threw the player " + about(flown.get("drum")) + " of " + about(free) + " blocks");
+            arena.expectNear(flown.get("after the drum"), free, 1.0D, "how far the shockwave throws somebody who is done with Thunder's Drum");
+            arena.expectNear(flown.get("hunt"), free, 1.0D, "how far the shockwave throws somebody in the Hunt of Mjölnir");
+            for (String way : List.of("pushed", "runes", "explosion")) {
+                double usual = flown.get("nothing, " + way);
+                double firm = flown.get("drum, " + way);
+                arena.expect(usual > 1.0D && firm < usual * 0.35D, "In the middle of Thunder's Drum the player was moved " + about(firm) + " of " + about(usual) + " blocks (" + way + ")");
+            }
+            arena.succeed();
+        });
+    }
+
+    /** Does something to a player so many ticks after they have begun an attack, or simply so late, and writes down how far they are from there 40 ticks later. */
+    private static void thrown(Arena arena, String name, double x, RunicAttack attack, int after, Consumer<TestPlayer> blow, Map<String, Double> flown) {
+        TestPlayer player = arena.player("thrown " + (int) x, x, 0, -13);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(MUCH);
+        player.setHealth((float) MUCH);
+        if (attack != null) {
+            RunicPlayer runes = RunicPlayer.of(arena, player, attack);
+            arena.after(READY, () -> runes.begin(attack));
+        }
+        arena.after(READY + after, () -> {
+            Vec3 stood = player.position();
+            float health = player.getHealth();
+            blow.accept(player);
+            if (!name.endsWith("pushed") && !name.endsWith("explosion")) {
+                arena.expectNear(health - player.getHealth(), 5.0D, 0.01D, "health lost to the shockwave with " + name);
+            }
+            arena.after(40, () -> flown.put(name, player.position().subtract(stood).horizontalDistance()));
+        });
     }
 
     /**

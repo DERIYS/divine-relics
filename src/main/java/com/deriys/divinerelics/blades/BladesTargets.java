@@ -2,6 +2,7 @@ package com.deriys.divinerelics.blades;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DRTags;
+import com.deriys.divinerelics.runic.RunicServer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -109,7 +110,7 @@ public final class BladesTargets {
     /** How much of a push somebody takes: 1 all of it, 0 nothing. */
     public static double gives(LivingEntity target) {
         AttributeInstance resistance = target.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        return 1.0D - Mth.clamp(resistance == null ? 0.0D : resistance.getValue(), 0.0D, 1.0D);
+        return RunicServer.pushed(target) * (1.0D - Mth.clamp(resistance == null ? 0.0D : resistance.getValue(), 0.0D, 1.0D));
     }
 
     /** How far somebody has got so many ticks after a push, on level ground, by the game's own friction and gravity. */

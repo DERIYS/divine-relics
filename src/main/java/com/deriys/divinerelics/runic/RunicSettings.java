@@ -14,6 +14,8 @@ public final class RunicSettings {
     public static DoubleValue STRENGTH;
     public static DoubleValue AGAINST_PLAYERS;
     public static DoubleValue FROST_AGAINST_ICE;
+    /** How much of a push gets through to somebody whom their runic attack holds. */
+    public static DoubleValue PUSHED;
 
     public static DoubleValue WRATH_BEAM;
     public static DoubleValue WRATH_BLAST;
@@ -67,6 +69,8 @@ public final class RunicSettings {
         STRENGTH = damage(builder, "Runic Attack Strength", "How much of the damages below runic attacks really do: 1 is all of it, 0.5 half. Makes all of them stronger or weaker at once.", 0.6D);
         AGAINST_PLAYERS = damage(builder, "Runic Attacks Against Players", "How much of their damage runic attacks do to other players: 1 is all of it, 0.5 half.", 0.5D);
         FROST_AGAINST_ICE = damage(builder, "Runic Frost Against Creatures Of Ice", "How much of their damage the runic attacks of the Leviathan Axe do to Hel Walkers and other creatures of ice.", 0.5D);
+        PUSHED = builder.comment("How far a blow or a shockwave throws somebody who is in the middle of a runic attack: 1 as far as always, 0.15 is hardly at all, 0 not at all. Not in the Hunt of Mjölnir, in which one runs about freely")
+                .defineInRange("Runic Attack Pushed", 0.15D, 0.0D, 1.0D);
 
         rest(builder, RunicAttack.WRATH_OF_THE_FROST_ANCIENT, "Wrath of the Frost Ancient", 15);
         WRATH_BEAM = damage(builder, "Wrath of the Frost Ancient Beam Damage", "Damage of the beam of ice, four times a second, up to eleven times.", 4.0D);

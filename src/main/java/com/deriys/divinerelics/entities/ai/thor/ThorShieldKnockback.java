@@ -5,6 +5,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.ThorKnockbackS2CPacket;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.ShieldReactions;
+import com.deriys.divinerelics.runic.RunicServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -220,9 +221,10 @@ public final class ThorShieldKnockback {
     }
 
     private static void launchTowards(LivingEntity target, Vec3 away, double distance, double height, double multiplier) {
+        double pushed = RunicServer.pushed(target);
         float friction = frictionBelow(target);
-        double lift = ThorKnockbackPhysics.launchSpeed(height);
-        double speed = ThorKnockbackPhysics.horizontalSpeed(distance, friction, lift);
+        double lift = ThorKnockbackPhysics.launchSpeed(height * pushed);
+        double speed = ThorKnockbackPhysics.horizontalSpeed(distance * pushed, friction, lift);
         target.setDeltaMovement(away.x * speed * multiplier, lift * multiplier, away.z * speed * multiplier);
         target.hasImpulse = true;
         if (target instanceof ServerPlayer player) {

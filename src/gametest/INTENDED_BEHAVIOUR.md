@@ -146,6 +146,7 @@ All numbers are for the default settings.
 - **RU-29** *Thunderclap*: everybody in front of the player is held for two and a half seconds. After a moment the lightning jumps out of them again and hurts them once more. *(Decision)*
 - **RU-30** *Eye of the Storm*: for two seconds lightning strikes everybody around the player, four times in all, then the hammer comes down and throws them back. *(Decision)*
 - **RU-31** During a runic attack Mjölnir stays in its slot, even if it is seen flying. As long as it carries the player through the air, there is no runic attack. *(Decision)*
+- **RU-32** Whoever is in the middle of a runic attack stands firm: the throws of bosses and their shockwaves, ordinary blows, explosions and the runic attacks of other players push them only a little, by 15 percent of the way, and the whirlwind of the Finger of Ruin does not lift them. They are hurt as always. That lasts until the attack lets go of them (RU-5), and it does not hold for the Hunt of Mjölnir, in which one runs about freely (RU-27). The Blades of Chaos of another player can still hook them and pull them close. *(Setting, Decision: "make that during runic attacks where it makes sense, it's hard to move you")*
 
 ## Guardian Shield (GS)
 

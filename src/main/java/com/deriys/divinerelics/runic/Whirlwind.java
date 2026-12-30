@@ -145,7 +145,7 @@ public final class Whirlwind {
         for (LivingEntity target : this.wielder.around(this.place, PULLS, TALL)) {
             double far = Wielder.far(this.place, target) - target.getBbWidth() / 2.0D;
             boolean heavy = BladesTargets.isHeavy(target);
-            if (!heavy && !this.victims.containsKey(target.getId()) && this.age < CATCHES_UNTIL && this.leftAlone.getOrDefault(target.getId(), 0) <= this.age) {
+            if (!heavy && RunicServer.pushed(target) == 1.0D && !this.victims.containsKey(target.getId()) && this.age < CATCHES_UNTIL && this.leftAlone.getOrDefault(target.getId(), 0) <= this.age) {
                 if (far < CATCHES) {
                     this.lift(target);
                 } else {

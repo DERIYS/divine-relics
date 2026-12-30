@@ -6,17 +6,23 @@ import com.deriys.divinerelics.blades.BladesServer;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.RunicActionS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.RunicRestS2CPacket;
+import com.deriys.divinerelics.core.networking.packets.ThorKnockbackS2CPacket;
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.leviathan.IcedLegs;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -39,6 +45,9 @@ public final class RunicServer {
     private final RunicFight fight = new RunicFight();
     @Nullable
     private Strike strike;
+    /** How this player moved right before an explosion pushed them in the middle of a runic attack, until they move the next time. */
+    @Nullable
+    private Vec3 beforeExplosion;
     /** The tick of the server in which this was counted last. */
     private int lastTick = -1;
 
@@ -56,6 +65,37 @@ public final class RunicServer {
     private static boolean isBusy(Player player) {
         RunicFight fight = of(player);
         return fight != null && fight.act() != null && !fight.act().isFree(LEEWAY);
+    }
+
+    /** How much of a push somebody takes: only a little while a runic attack holds them, because then they stand firm. */
+    public static double pushed(LivingEntity target) {
+        RunicFight fight = target instanceof Player player && !player.level.isClientSide ? of(player) : null;
+        return fight != null && fight.act() != null && fight.act().holdsFeet() ? RunicSettings.PUSHED.get() : 1.0D;
+    }
+
+    /** Minecraft's own pushes. */
+    @SubscribeEvent
+    public static void onKnockBack(LivingKnockBackEvent event) {
+        event.setStrength(event.getStrength() * (float) pushed(event.getEntity()));
+    }
+
+    /** Nobody can change how hard an explosion pushes. So whoever stands firm is told right afterwards how fast they really are. */
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        for (Entity entity : event.getAffectedEntities()) {
+            if (entity instanceof ServerPlayer player && pushed(player) < 1.0D && PLAYERS.get(player.getUUID()).beforeExplosion == null) {
+                PLAYERS.get(player.getUUID()).beforeExplosion = player.getDeltaMovement();
+            }
+        }
+    }
+
+    private void standFirm(ServerPlayer player) {
+        Vec3 push = player.getDeltaMovement().subtract(this.beforeExplosion);
+        if (push.lengthSqr() > 0.0D) { // not behind a wall
+            player.setDeltaMovement(this.beforeExplosion.add(push.scale(RunicSettings.PUSHED.get())));
+            DRMessages.sendToPlayer(new ThorKnockbackS2CPacket(player.getDeltaMovement()), player);
+        }
+        this.beforeExplosion = null;
     }
 
     // ---------------------------------------------------------------- what the players' clients say
@@ -120,11 +160,11 @@ public final class RunicServer {
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
-            RunicServer runes = PLAYERS.get(player.getUUID());
-            if (runes != null) {
-                runes.tick(player);
-            }
+        RunicServer runes = event.player instanceof ServerPlayer ? PLAYERS.get(event.player.getUUID()) : null;
+        if (runes != null && event.phase == TickEvent.Phase.END) {
+            runes.tick((ServerPlayer) event.player);
+        } else if (runes != null && runes.beforeExplosion != null) { // before they move
+            runes.standFirm((ServerPlayer) event.player);
         }
     }
 
