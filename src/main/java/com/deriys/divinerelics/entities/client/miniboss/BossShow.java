@@ -203,7 +203,7 @@ public abstract class BossShow<T extends MiniBoss> {
             if (this.places.at(outer) == null) {
                 return; // it was never drawn, so nobody knows where the blade is
             }
-            double clock = this.boss.tickCount + Minecraft.getInstance().getFrameTime(); // the time its places are remembered with, or the sheet would lag behind the blade
+            double clock = this.boss.tickCount + Minecraft.getInstance().getPartialTick(); // the time its places are remembered with, or the sheet would lag behind the blade
             double end = Math.min(from + lasts, clock);
             int pieces = Math.max(1, (int) Math.ceil((end - Math.max(from, clock - life)) / PIECE));
             Canvas.Edge last = null;

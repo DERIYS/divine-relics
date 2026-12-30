@@ -137,7 +137,7 @@ class SigrunShow extends GreatBossShow<Sigrun> {
     /** A line that curls up behind one of her places for so many ticks. */
     void vortex(String name, double lasts, double life, double width, double grow, double strong, Glow glow) {
         double born = this.boss.tickCount;
-        SigrunLight.vortex(tick -> this.when(name, born + tick), () -> this.boss.tickCount + Minecraft.getInstance().getFrameTime() - born, lasts, life, width, grow, strong, glow);
+        SigrunLight.vortex(tick -> this.when(name, born + tick), () -> this.boss.tickCount + Minecraft.getInstance().getPartialTick() - born, lasts, life, width, grow, strong, glow);
     }
 
     void wingTips(double lasts, double life, double width, Glow glow) {

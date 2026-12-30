@@ -69,8 +69,6 @@ public final class GauntletClient {
     private static ClientLevel level;
     /** Whether the world is drawn right now, and not a player in a menu. */
     private static boolean drawsWorld;
-    /** How far the picture that is drawn right now, or was drawn last, is between two ticks. */
-    private static float drawnAt;
     /** Whether the player that is drawn right now leans. */
     private static boolean leans;
     /** How far the game had lowered the own arm before the gauntlet was switched on. */
@@ -106,9 +104,9 @@ public final class GauntletClient {
         return wearer == null ? GauntletGlow.READY : wearer.glow(holder == Minecraft.getInstance().player ? Wearer.cooldownOver((Player) holder, partialTick()) : -1.0D, now());
     }
 
-    /** The game's own clock runs in circles while it is paused. */
+    /** How far the picture that is drawn right now, or was drawn last, is between two ticks. */
     private static float partialTick() {
-        return Minecraft.getInstance().isPaused() ? drawnAt : Minecraft.getInstance().getFrameTime();
+        return Minecraft.getInstance().getPartialTick();
     }
 
     static double now() {
@@ -126,10 +124,10 @@ public final class GauntletClient {
 
     /** The server says that somebody dodges a blow. Here they are at the end of their way at once as well, and only drawn on the way there. */
     public static void hearDodge(AbstractClientPlayer player, Vec3 to, Vec3 blow) {
-        double now = BladesFire.now(drawnAt);
+        double now = now();
         Wearer wearer = wearer(player);
         Wearer.Frame seen = wearer.lastFrame(now);
-        Vec3 from = player.getPosition(drawnAt).add(wearer.behind(now));
+        Vec3 from = player.getPosition(partialTick()).add(wearer.behind(now));
         boolean isHeld = DrekiGrip.holds(player);
         wearer.dodges(new Dodge(player.clientLevel, BladesFire.now(), from, isHeld ? from : to, blow, seen == null ? null : seen.figure()));
         if (isHeld) {
@@ -245,7 +243,7 @@ public final class GauntletClient {
         }
         Wearer wearer = drawsWorld && !player.isInvisible() ? wearerOf(player) : null;
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (wearer == null || !wearer.isWatched(BladesFire.now(drawnAt)) || eye.distanceTo(player.position()) > TOO_FAR_AWAY) {
+        if (wearer == null || !wearer.isWatched(now()) || eye.distanceTo(player.position()) > TOO_FAR_AWAY) {
             return null;
         }
         return new Figure.Recorder(eye, RenderSystem.getInverseViewRotationMatrix());
@@ -254,8 +252,8 @@ public final class GauntletClient {
     static void recorded(Player player, Figure.Recorder recorder, Joint head, Joint rightArm, Joint leftArm) {
         Wearer wearer = recorder == looksAt ? null : wearerOf(player);
         if (wearer != null) {
-            double now = BladesFire.now(drawnAt);
-            wearer.remember(new Wearer.Frame(now, player.getPosition(drawnAt).add(wearer.behind(now)), recorder.figure(), head, rightArm, leftArm));
+            double now = now();
+            wearer.remember(new Wearer.Frame(now, player.getPosition(partialTick()).add(wearer.behind(now)), recorder.figure(), head, rightArm, leftArm));
         }
     }
 
@@ -279,7 +277,6 @@ public final class GauntletClient {
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
             drawsWorld = true; // now the players follow
-            drawnAt = event.getPartialTick();
         }
         if (level == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             return;

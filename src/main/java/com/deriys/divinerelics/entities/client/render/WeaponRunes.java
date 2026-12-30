@@ -145,7 +145,7 @@ public final class WeaponRunes {
 
     public int color(ItemStack stack, int tintIndex) {
         float power = stack == this.drawnStack ? this.drawnPower : this.power(stack, null, null, 0);
-        double time = (ticks + Minecraft.getInstance().getFrameTime()) / 20.0D;
+        double time = (ticks + Minecraft.getInstance().getPartialTick()) / 20.0D;
         if (time != this.tintsTime || power != this.tintsPower) {
             Arrays.fill(this.tints, -1);
             this.tintsTime = time;
@@ -158,7 +158,7 @@ public final class WeaponRunes {
     }
 
     private float power(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity holder, int seed) {
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getPartialTick();
         for (Grip grip : this.grips) {
             if (grip.stack == stack) {
                 return grip.power(partialTick);

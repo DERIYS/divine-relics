@@ -84,7 +84,7 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
         if (this.dissolving == null || !boss.isDoing(BossMove.DEATH)) {
             return 0.0F;
         }
-        double tick = boss.getMoveTick(Minecraft.getInstance().getFrameTime());
+        double tick = boss.getMoveTick(Minecraft.getInstance().getPartialTick());
         return (float) Mth.clamp((tick - this.dissolving.from) / (this.dissolving.until - this.dissolving.from), 0.0D, 1.0D);
     }
 

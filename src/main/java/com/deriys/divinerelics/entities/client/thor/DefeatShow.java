@@ -335,7 +335,7 @@ public final class DefeatShow {
     /** How brightly the runes of Mjölnir glow: they flicker when he is struck, burn low while he talks, and light up again before he leaves. */
     public static double runes(ThorEntity thor) {
         ThorDefeat defeat = thor.defeat();
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getPartialTick();
         double seconds = defeat.seconds(partialTick);
         if (!defeat.isOn() || defeat.wayAt(partialTick) == ThorDefeat.Way.FALLING || seconds < 0.0D) {
             return 1.0D;
