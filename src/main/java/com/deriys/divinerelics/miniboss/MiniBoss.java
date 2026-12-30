@@ -84,7 +84,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** Server: the age at which each move may be chosen again. */
     private final int[] ready = new int[this.getMoves().size()];
     private final StreakProgress streak = new StreakProgress();
-    private final BossBalance balance = new BossBalance();
+    private final BossBalance balance = new BossBalance(MiniBossSettings::pauseTicks, MiniBossSettings::restTicks);
     /** Server: everybody who fights it. */
     private final Foes foes = new Foes(this, this::distanceBetweenBodies);
     /** Server: whom the blows of the current move are meant for, one after the other, if there are several. */
@@ -330,6 +330,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.streak.begins(move);
         this.fallsWithoutNext = false;
         this.balance.forget();
+        if (before != null && before.getName().equals(BossMove.STAGGER) && !move.getName().equals(BossMove.STAGGER)) {
+            this.balance.rise(this.tickCount);
+        }
         this.entityData.set(MOVE, (byte) (place + 1));
         this.entityData.set(MOVE_START, (int) this.level.getGameTime());
         this.ready[place] = this.tickCount + this.getPause(move);
@@ -442,6 +445,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.entityData.set(MOVE, (byte) 0);
         if (move.getName().equals(BossMove.INTRO)) {
             this.entityData.set(INTRODUCED, true);
+        } else if (move.getName().equals(BossMove.STAGGER)) {
+            this.balance.rise(this.tickCount);
         }
         this.updateControlFlags();
     }
@@ -469,6 +474,21 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (this.isAlive()) {
             this.begin(this.findMove(BossMove.STAGGER), this.getTarget());
         }
+    }
+
+    /** The same because of what somebody has done, if that can bring it down again already. @return whether it did */
+    protected final boolean stagger(BossPush push) {
+        if (!this.isAlive() || !this.yieldsTo(push)) {
+            return false;
+        }
+        this.stagger();
+        this.balance.spend(push);
+        return true;
+    }
+
+    /** Server: whether this would bring it down now. After each time it takes a while until it does again. */
+    public final boolean yieldsTo(BossPush push) {
+        return this.balance.yieldsTo(push, this.tickCount);
     }
 
     /** Whether it does the same attack again right after this one. */
@@ -501,12 +521,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     }
 
     /**
-     * Server: somebody parries what strikes now. If something else follows on it, they are safe from this one blow only.
+     * Server: somebody parries what strikes now. If something else follows on it, or a parry has brought it down not long ago, they are safe from this one blow only.
      *
      * @return whether it goes on for now. If the rest of its streak does not come after all, it falls then
      */
     public final boolean goesOnAfterParry() {
-        if (!this.isLastBlow()) {
+        if (!this.isLastBlow() || !this.yieldsTo(BossPush.PARRY)) {
             return true;
         }
         this.fallsWithoutNext = this.streak.next() != null;
@@ -521,19 +541,19 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
     }
 
-    /** Somebody has parried the last thing it did with the Guardian Shield: that ends its streak and brings it down. */
+    /** Somebody has parried the last thing it did with the Guardian Shield: that ends its streak and brings it down, if no parry has done so for a while. */
     public final void whenParried() {
         this.streak.end();
-        this.balance.push(BossMove.ticks(MiniBossSettings.PARRY_STAGGER.get()));
+        this.balance.parry(this.tickCount, BossMove.ticks(MiniBossSettings.PARRY_STAGGER.get()));
     }
 
     /**
-     * A blow of a runic attack has hurt it. The first one brings it down, the others keep it there.
+     * A blow of a runic attack has hurt it. The first one brings it down, if no other runic attack has done so for a while, and the others keep it there.
      *
      * @param attack the same object for all blows of one attack
      */
     public final void whenStruckByRunes(Object attack) {
-        this.balance.push(attack, this.tickCount, BossMove.ticks(MiniBossSettings.RUNIC_STAGGER.get()));
+        this.balance.strike(attack, this.tickCount, BossMove.ticks(MiniBossSettings.RUNIC_STAGGER.get()));
     }
 
     /** Whether a runic attack that hurts it right now can bring it down, a light one or a heavy one. */
@@ -546,6 +566,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         int ticks = this.balance.takePush();
         BossMove move = this.getMove();
         if (ticks <= 0 || !this.isAlive() || !this.isIntroduced() || move != null && this.isUnstoppable(move)) {
+            this.balance.withstand();
             return;
         }
         BossMove stagger = this.findMove(BossMove.STAGGER);
@@ -871,6 +892,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             tag.putInt("MoveTick", Math.max(0, this.progress.getTick()));
         }
         tag.putIntArray("Pauses", Arrays.stream(this.ready).map(age -> Math.max(0, age - this.tickCount)).toArray());
+        tag.putIntArray("StaggerPauses", this.balance.getPauses(this.tickCount));
     }
 
     @Override
@@ -882,6 +904,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         for (int i = 0; i < Math.min(pauses.length, this.ready.length); i++) {
             this.ready[i] = this.tickCount + pauses[i];
         }
+        this.balance.setPauses(tag.getIntArray("StaggerPauses"), this.tickCount);
         String saved = tag.getString("Move");
         for (BossMove move : this.getMoves()) { // an unknown one, from another version, is simply over
             if (move.getName().equals(saved)) {

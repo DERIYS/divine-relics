@@ -1,6 +1,6 @@
 # All arena tests
 
-704 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+712 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,8 +10,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Leviathan Axe: the charged throw](java/com/deriys/divinerelics/gametest/FreezingThrowTests.java) | 17 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
-| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 21 |  |
-| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 50 |  |
+| [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 22 |  |
+| [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 51 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 25 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 13 |  |
@@ -21,15 +21,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 13 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 18 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 18 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 36 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 39 |  |
 | [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 35 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 36 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 17 |  |
-| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 32 |  |
-| [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
+| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 33 |  |
+| [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
@@ -482,6 +482,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBoss_fallsByTheLastBlowOfItsStreak` | The last blow of a streak is the one whose parry brings the boss down. | MB-20, DK-4 |
 | ✔ | `miniBoss_isBroughtDownByARunicAttack` | The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck. | MB-21 |
 | ✔ | `miniBoss_fallsBackWhileItGetsUp` | A mini boss that is struck by a runic attack while it is just getting up falls back. What that attack leaves behind does not bring it down again much later. | MB-21 |
+| ✔ | `miniBoss_fallsOnlyOnceInAWhile` | What has brought a boss down does so again only after a while, and shortly after it is up again nothing does. Another runic attack does not keep it down while it lies there. | MB-23 |
+| ✔ | `miniBoss_goesOnAfterAParryTooSoon` | A parry that cannot bring the boss down stops the blow and hurts the boss all the same, but neither pushes nor stuns it. | MB-23, MB-20 |
+| ✔ | `miniBoss_standsOnItsLegs` | Every boss stands on its own legs: each of them looks after the feet that its model has. | MB-24 |
 | ✔ | `miniBossChange_cannotBeStopped` | When a boss is so badly hurt that it changes, nothing stops that: no parry and no runic attack brings it down in the middle of it. Afterwards they do again. | MB-22 |
 | ✔ | `miniBossChange_goesOnAfterAReload` | The first storm of a Dreki cannot be stopped either when it was saved and loaded in the middle of it. | MB-22, MB-9 |
 | ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
@@ -601,6 +604,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiGrab_onlyBitesWhoeverIsTooLarge` | Whoever is too large for its jaws is only bitten. | DK-6 |
 | ✔ | `drekiGrab_keepsItsVictimOutOfTheGround` | A player who stands one block higher is seized like anybody else, loses as much health, and never gets into the ground. | DK-6, DK-8 |
 | ✔ | `drekiGrab_endsWithAHitIntoItsThroat` | A hit into its throat frees whoever hangs in its jaws, and staggers it. A hit on its hide does not. | DK-7 |
+| ✔ | `drekiGrab_endsWithoutAStaggerTooSoon` | Whoever hangs in its jaws is freed by a hit into its throat every time, but it staggers only once in a while. Otherwise it gets up with empty jaws and fights on. | DK-7, MB-23 |
 | ✔ | `drekiGrab_letsAPlayerFightFree` | Sneaking does not get a player out of its jaws, but a blow does. They stand on the ground then, in their full height. | DK-7, DK-8 |
 | ✔ | `drekiGrab_leavesNobodyStuck` | Nobody stays stuck in its jaws when it dies or vanishes, and it stays when a player leaves the game in its jaws. | DK-8 |
 | ✔ | `drekiBody_canBeHitFromHeadToTail` | One can hit it where one sees it: at its head three blocks ahead of its middle, and at its tail four blocks behind. | DK-2 |
@@ -679,6 +683,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sigrunFury_bringsNewAttacks` | What belongs to her second phase only comes then. | SG-15, SG-19 |
 | ✔ | `sigrunFury_halvesHerPauses` | In her second phase her pauses between two attacks are half as long. | SG-15 |
 | ✔ | `sigrun_isBroughtDownByAThrownWeapon` | Whoever hits her in the air with a thrown Leviathan Axe, Mjölnir or Draupnir Spear brings her down. On the ground that does not happen, and neither an arrow nor a spear that sticks in her and goes off does it. | SG-16 |
+| ✔ | `sigrun_isNotBroughtDownAgainAndAgain` | Whoever has just brought her down out of the air with a thrown weapon cannot do so again at once. The next one still hurts her. | SG-16, MB-23 |
 | ✔ | `sigrun_fliesAfterWhoeverIsFar` | She flies after somebody who is far away, much faster than she walks, and walks when they are near. | SG-17, MB-11 |
 | ✔ | `sigrun_restsAfterHerLongestAttacks` | After the scythe and after the third plunge she rests for a second, also when somebody strikes her or stands right in front of her. | SG-19 |
 | ✔ | `sigrun_breaksAwayFromWhoeverStaysClose` | Nobody is safe right in front of her: she dodges back and attacks from there, or closes her wings. | SG-18 |
@@ -705,6 +710,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfStorm_strikesTheCircles` | Whoever runs is not hit by his storm, and whoever stands still is hit four times, by the later strikes less, because they still cannot move. After his wrath there are six circles. | KH-9 |
 | ✔ | `hrolfStorm_isMercifulToWhoCannotMove` | Whoever cannot move for another reason takes only a third of a strike as well. | KH-9 |
 | ✔ | `hrolfAloft_isBroughtDown` | A thrown weapon brings him down from his storm, an arrow does not. The light of the Bifrost is broken off by an arrow as well. | KH-9, KH-11, KH-12 |
+| ✔ | `hrolf_isBrokenOffOnlyOnceInAWhile` | He is brought out of the air only once in a while. As long as nobody could break off his mace clap, he does not do it. | KH-8, KH-9, KH-12, MB-23 |
 | ✔ | `hrolfBifrost_breaksOutAroundHim` | When nobody breaks it off, the light of the Bifrost hurts everybody within 6.5 blocks of the place he hangs over, less at the edge, through every shield. He only does it after his wrath. | KH-11 |
 | ✔ | `hrolfFire_arrivesInTime` | The two balls of fire arrive at the same moments, however far away his enemy is, and where they walk to. Both hurt, and they burn. | KH-10 |
 | ✔ | `hrolfFire_canBeStopped` | A shield and a wall stop the balls of fire. Whoever strikes one in the air bursts it, and it hurts nobody. | KH-10 |

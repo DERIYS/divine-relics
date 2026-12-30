@@ -11,6 +11,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossBody;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossPush;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossSweep;
@@ -174,7 +175,8 @@ public class Hrolf extends GreatBoss {
 
     @Override
     public boolean isFit(BossStreak streak) {
-        return streak.below() > HrolfMoves.ONLY_LATE || this.getPhase() >= LATE;
+        LivingEntity enemy = this.getTarget();
+        return (streak.below() > HrolfMoves.ONLY_LATE || this.getPhase() >= LATE) && (!streak.moves().contains(HrolfMoves.MACE_CLAP) || enemy != null && this.canClapAt(enemy));
     }
 
     @Override
@@ -211,8 +213,11 @@ public class Hrolf extends GreatBoss {
         return !this.isWrathDue();
     }
 
-    /** Before his wrath only at somebody who could break it off, or it would be a blow without an answer. */
+    /** Its blue ring says that one can break it off, so he only claps when that would bring him down. Before his wrath also only at somebody who could do it, or it would be a blow without an answer. */
     private boolean canClapAt(LivingEntity target) {
+        if (!this.yieldsTo(BossPush.BLOW)) {
+            return false;
+        }
         AttributeInstance blow = target.getAttribute(Attributes.ATTACK_DAMAGE); // sheep have none
         return this.getPhase() >= LATE || hasShield(target) || blow != null && blow.getValue() >= HrolfSettings.BREAK_OFF.get();
     }
@@ -473,8 +478,7 @@ public class Hrolf extends GreatBoss {
         }
         if (this.isAlive()) {
             this.pressed.countBlow(source);
-            if (breaksOff) {
-                this.stagger();
+            if (breaksOff && this.stagger(BossPush.BLOW)) {
                 this.isOpen = true;
             }
         }

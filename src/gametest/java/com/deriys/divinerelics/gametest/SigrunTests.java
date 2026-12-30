@@ -1124,6 +1124,39 @@ public class SigrunTests {
     }
 
     /**
+     * WHAT: Whoever has just brought her down out of the air with a thrown weapon cannot do so again at once. The next one still hurts her.
+     * WHY: SG-16, MB-23.
+     * HOW: She throws her feathers and is struck by the axe. As soon as she is up again she does the same once more: she has to go on. A minute after that the axe brings her down again.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 1600)
+    public static void sigrun_isNotBroughtDownAgainAndAgain(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Sigrun sigrun = sigrun(arena, 0, -6);
+        Husk husk = arena.dummy(0, 0, 4, 1000);
+        Entity axe = new ThrownLeviathanAxe(DREntityTypes.THROWN_LEVIATHAN.get(), arena.level());
+        axe.onAddedToWorld(); // as if it flew
+        struckInTheAir(arena, sigrun, husk, axe, true, () -> arena.when(() -> !sigrun.isDoing(BossMove.STAGGER), () -> {
+            struckInTheAir(arena, sigrun, husk, axe, false, () -> { });
+            arena.after(20 * 61, () -> struckInTheAir(arena, sigrun, husk, axe, true, arena::succeed));
+        }));
+    }
+
+    private static void struckInTheAir(Arena arena, Sigrun sigrun, Husk husk, Entity axe, boolean falls, Runnable then) {
+        sigrun.begin(SigrunMoves.FEATHERS, husk);
+        arena.after(18, () -> {
+            float before = sigrun.getHealth();
+            arena.expect(sigrun.isAloft(), "she is not where this test needs her");
+            sigrun.invulnerableTime = 0;
+            sigrun.hurt(new IndirectEntityDamageSource("thrown", axe, husk), 10.0F);
+            arena.expect(sigrun.getHealth() < before, "the axe did not hurt her");
+        });
+        arena.after(20, () -> {
+            arena.expect(sigrun.isDoing(BossMove.STAGGER) == falls, "struck by the axe in the air she does " + sigrun.getMove());
+            then.run();
+        });
+    }
+
+    /**
      * WHAT: She flies after somebody who is far away, much faster than she walks, and walks when they are near.
      * WHY: SG-17, MB-11.
      * HOW: Her enemy is 16 blocks away, behind her own back, and she may not attack. Within three seconds she has to be close to it. Near it she must not fly any more, and has to stop where her wings reach it.

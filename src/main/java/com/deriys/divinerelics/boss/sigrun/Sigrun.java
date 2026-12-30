@@ -14,6 +14,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossPush;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
@@ -342,9 +343,7 @@ public class Sigrun extends GreatBoss {
         BossMove move = this.getMove();
         boolean canFall = this.isAloft() && !this.isUnstoppable(move);
         boolean hurt = super.hurt(source, amount);
-        if (hurt && this.isAlive() && canFall && isThrownWeapon(source.getDirectEntity())) {
-            this.stagger();
-        } else if (hurt) {
+        if (hurt && !(canFall && isThrownWeapon(source.getDirectEntity()) && this.stagger(BossPush.BLOW))) {
             this.pressed.countBlow(source);
         }
         return hurt;

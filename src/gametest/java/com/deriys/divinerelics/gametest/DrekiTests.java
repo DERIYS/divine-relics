@@ -14,6 +14,7 @@ import com.deriys.divinerelics.miniboss.dreki.DrekiPart;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSpark;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -373,6 +374,37 @@ public class DrekiTests {
             arena.expect(!dreki.isVehicle() && husk.getVehicle() == null, "a hit into its throat has not freed the husk");
             arena.expect(dreki.isDoing(BossMove.STAGGER), "a hit into its throat has not staggered it");
             arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever hangs in its jaws is freed by a hit into its throat every time, but it staggers only once in a while. Otherwise it gets up with empty jaws and fights on.
+     * WHY: DK-7, MB-23.
+     * HOW: It was brought down like that not long ago when it seizes a husk and a player strikes its throat.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 150)
+    public static void drekiGrab_endsWithoutAStaggerTooSoon(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Dreki dreki = still(arena);
+        CompoundTag tag = dreki.saveWithoutId(new CompoundTag());
+        tag.putIntArray("StaggerPauses", new int[]{0, 0, 0, 1000});
+        dreki.load(tag);
+        Husk husk = arena.dummy(0, 0, Z + 7, 200);
+        TestPlayer player = arena.player("Friend", 3, 0, Z + 4);
+        player.hold(Items.IRON_SWORD);
+        BossMove grab = DrekiMoves.GRAB;
+        arena.after(2, () -> dreki.begin(grab, husk));
+        arena.after(grab.getHit(0) + 4, () -> {
+            arena.expect(dreki.isVehicle(), "the husk does not hang in its jaws");
+            player.leftClick(part(dreki, Place.THROAT));
+            arena.expect(!dreki.isVehicle() && husk.getVehicle() == null, "a hit into its throat has not freed the husk");
+            arena.expect(dreki.getMove() == grab, "it does " + dreki.getMove() + " although it was brought down not long ago");
+            float health = husk.getHealth();
+            arena.after(3, () -> arena.expect(dreki.getMoveTick() > grab.getHit(4), "it goes on shaking its empty jaws, at tick " + dreki.getMoveTick()));
+            arena.when(() -> dreki.getMove() == null, () -> {
+                arena.expectNear(husk.getHealth(), health, 0.01D, "health of the husk after it was freed");
+                arena.succeed();
+            });
         });
     }
 

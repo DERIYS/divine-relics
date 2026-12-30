@@ -69,7 +69,7 @@ public final class ShieldParry {
         // well, both players would parry each other forever (StackOverflowError on the server thread).
         isParrying = true;
         try {
-            boolean holds = boss != null && boss.goesOnAfterParry(); // hurt, but neither pushed nor stunned: its next blow is on the way already
+            boolean holds = boss != null && boss.goesOnAfterParry(); // hurt, but neither pushed nor stunned: its next blow is on the way already, or a parry has brought it down not long ago
             Vec3 moved = attacker.getDeltaMovement();
             AreaDamage.hurtAndKnockback(attacker, player, player.position(), player.getMainHandItem(), holds ? NO_EFFECTS : Motosignir.STUN_EFFECTS, damage, holds ? 0.0D : Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
             if (holds) {

@@ -2,6 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
+import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.RunicPlayer;
@@ -10,6 +11,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.miniboss.BossBlow;
+import com.deriys.divinerelics.miniboss.BossLegs;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.miniboss.BossStats;
@@ -54,12 +56,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
+import software.bernie.geckolib3.core.manager.AnimationData;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -1264,6 +1269,118 @@ public class MiniBossTests {
                 });
             });
         }
+    }
+
+    /**
+     * WHAT: What has brought a boss down does so again only after a while, and shortly after it is up again nothing does. Another runic attack does not keep it down while it lies there.
+     * WHY: MB-23.
+     * HOW: The Traveller, the Dreki and the Hateful are parried and fall. Twice while they lie there another runic attack strikes them, the first of which may keep them down and the second may not. Three
+     * seconds after they are up again they are parried and struck by a runic attack once more, and stay on their feet, and so they do 25 seconds later. After 30 seconds a parry brings them down, and
+     * a runic attack does not. They are saved and loaded while they lie there. When they have got up and rested, neither may bring them down.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 1500)
+    public static void miniBoss_fallsOnlyOnceInAWhile(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] done = new int[1];
+        List<EntityType<? extends MiniBoss>> kinds = List.of(DREntityTypes.TRAVELLER.get(), DREntityTypes.DREKI.get(), DREntityTypes.HATEFUL.get());
+        for (int i = 0; i < kinds.size(); i++) {
+            MiniBoss boss = still(arena, kinds.get(i), -12 + 12 * i, 0);
+            String name = boss.getBossName();
+            BossMove stagger = boss.findMove(BossMove.STAGGER);
+            boss.whenParried();
+            arena.after(2, () -> arena.expect(boss.isDoing(BossMove.STAGGER), name + " was not brought down by a parry"));
+            int strikes = stagger.getLies()[0] + 5;
+            int runic = BossMove.ticks(MiniBossSettings.RUNIC_STAGGER.get());
+            arena.after(strikes, () -> boss.whenStruckByRunes(new Object()));
+            arena.after(strikes + runic - 2, () -> boss.whenStruckByRunes(new Object()));
+            int up = strikes + runic + stagger.getDuration() - stagger.getLies()[1];
+            arena.after(strikes + runic - 1, () -> arena.expect(boss.isDoing(BossMove.STAGGER) && boss.getMoveTick() <= stagger.getLies()[1], name + " was not kept down by a runic attack"));
+            arena.after(up + 5, () -> arena.expect(!boss.isDoing(BossMove.STAGGER), name + " was kept down by a second runic attack"));
+            for (int seconds : new int[]{3, 25}) {
+                arena.after(up + 5 + 20 * seconds, () -> {
+                    boss.whenParried();
+                    boss.whenStruckByRunes(new Object());
+                });
+                arena.after(up + 8 + 20 * seconds, () -> arena.expect(!boss.isDoing(BossMove.STAGGER), name + " was brought down again after " + seconds + " seconds"));
+            }
+            arena.after(up + 5 + 20 * 31, () -> boss.whenStruckByRunes(new Object()));
+            arena.after(up + 8 + 20 * 31, () -> {
+                arena.expect(!boss.isDoing(BossMove.STAGGER), name + " was brought down by a runic attack again after half a minute");
+                boss.whenParried();
+            });
+            arena.after(up + 11 + 20 * 31, () -> {
+                arena.expect(boss.isDoing(BossMove.STAGGER), name + " is not brought down by a parry any more after half a minute");
+                CompoundTag saved = new CompoundTag();
+                boss.save(saved);
+                boss.discard();
+                MiniBoss again = (MiniBoss) EntityType.create(saved, arena.level()).orElseThrow();
+                again.setUUID(UUID.randomUUID());
+                again.goalSelector.removeAllGoals();
+                again.targetSelector.removeAllGoals();
+                arena.add(again);
+                arena.when(() -> !again.isDoing(BossMove.STAGGER), () -> arena.after(BossMove.ticks(MiniBossSettings.STAGGER_REST.get()) + 20, () -> {
+                    again.whenParried();
+                    again.whenStruckByRunes(new Object());
+                    arena.after(3, () -> {
+                        arena.expect(!again.isDoing(BossMove.STAGGER), name + " has forgotten what brought it down because it was loaded again");
+                        if (++done[0] == kinds.size()) {
+                            arena.succeed();
+                        }
+                    });
+                }));
+            });
+        }
+    }
+
+    /**
+     * WHAT: Every boss stands on its own legs: each of them looks after the feet that its model has.
+     * WHY: MB-24.
+     * HOW: One of each kind says how it is animated, and which bones it stands on. FootingTest plays the animations with the same ones.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses")
+    public static void miniBoss_standsOnItsLegs(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (EntityType<? extends MiniBoss> kind : List.of(DREntityTypes.HATEFUL.get(), DREntityTypes.TRAVELLER.get(), DREntityTypes.FROST_ANCIENT.get(), DREntityTypes.DREKI.get(),
+                DREntityTypes.HROLF.get(), DREntityTypes.SIGRUN.get())) {
+            MiniBoss boss = kind.create(arena.level());
+            AnimationData data = new AnimationData();
+            boss.registerControllers(data);
+            Collection<String> legs = List.of();
+            for (Object controller : data.getAnimationControllers().values()) {
+                if (controller instanceof SyncedAnimationController<?> synced) {
+                    legs = ObfuscationReflectionHelper.getPrivateValue(SyncedAnimationController.class, synced, "legs");
+                }
+            }
+            arena.expect(legs.equals(kind == DREntityTypes.DREKI.get() ? BossLegs.FOUR : BossLegs.TWO), boss.getBossName() + " stands on " + legs);
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: A parry that cannot bring the boss down stops the blow and hurts the boss all the same, but neither pushes nor stuns it.
+     * WHY: MB-23, MB-20.
+     * HOW: The Traveller has just been brought down by a parry. When he is up again he spins, and a player parries that, although nothing follows on it.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    public static void miniBoss_goesOnAfterAParryTooSoon(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss traveller = hunter(arena, DREntityTypes.TRAVELLER.get(), 0);
+        TestPlayer player = shielded(arena, 0, 2.2D, DRItems.GUARDIAN_SHIELD.get());
+        BossMove spin = TravellerMoves.SPIN;
+        traveller.whenParried();
+        arena.after(3, () -> arena.when(() -> !traveller.isDoing(BossMove.STAGGER), () -> {
+            attacks(traveller, player, () -> traveller.begin(spin, player));
+            float before = traveller.getHealth();
+            Vec3 place = traveller.position();
+            arena.after(spin.getHit(0) - 4, player::rightClick);
+            arena.after(spin.getHit(0) + 3, () -> {
+                arena.expect(traveller.getMove() == spin, "after a parry too soon he does " + traveller.getMove());
+                arena.expect(traveller.getHealth() < before, "a parry too soon does not hurt him");
+                arena.expect(traveller.getActiveEffects().isEmpty() && traveller.position().distanceTo(place) < 0.05D, "a parry too soon stuns or pushes him: " + traveller.getActiveEffects());
+                arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who parried");
+                arena.succeed();
+            });
+        }));
     }
 
     /**

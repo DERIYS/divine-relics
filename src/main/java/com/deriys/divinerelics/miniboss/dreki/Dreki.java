@@ -5,6 +5,7 @@ import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
 import com.deriys.divinerelics.miniboss.BossLegs;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossPush;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.MiniBoss;
@@ -581,7 +582,7 @@ public class Dreki extends MiniBoss {
     private void breakGrip() {
         if (this.getMove() == DrekiMoves.GRAB) {
             this.grip.letGo();
-            this.stagger();
+            this.stagger(BossPush.BLOW); // if that has brought it down not long ago, it only gets up again with empty jaws
         }
     }
 

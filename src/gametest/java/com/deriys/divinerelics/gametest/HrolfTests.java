@@ -35,6 +35,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -698,6 +699,67 @@ public class HrolfTests {
             arena.after(20, () -> arena.expect(!falls || hrolf.getY() - arena.at(0, 0, 0).y < 0.1D, "after " + what + " he still hangs in the air"));
             arena.after(45, () -> arena.expect(!falls || lost(husk) == 0.0D, "after " + what + " the husk was hurt all the same"));
         });
+    }
+
+    /**
+     * WHAT: He is brought out of the air only once in a while. As long as nobody could break off his mace clap, he does not do it.
+     * WHY: KH-8, KH-9, KH-12, MB-23.
+     * HOW: One is struck by a trident in his storm twice, the second time as soon as he is up again: he goes on. Two others stand before a player with a sword, and the clap is the only attack that is
+     * ready. The one whose attack has just been broken off may not do it within five seconds, the other one has to.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void hrolf_isBrokenOffOnlyOnceInAWhile(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hrolf storms = hrolf(arena, 0, 12);
+        Husk husk = rooted(arena, 0, 17);
+        DamageSource trident = DamageSource.trident(new ThrownTrident(arena.level(), husk, new ItemStack(Items.TRIDENT)), husk);
+        storms.begin(HrolfMoves.STORM, husk);
+        arena.after(24, () -> storms.hurt(trident, 8.0F));
+        arena.after(27, () -> {
+            arena.expect(storms.isDoing(BossMove.STAGGER), "after a trident in his storm he does " + storms.getMove());
+            arena.when(() -> !storms.isDoing(BossMove.STAGGER), () -> {
+                storms.begin(HrolfMoves.STORM, husk);
+                arena.after(24, () -> {
+                    float before = storms.getHealth();
+                    storms.invulnerableTime = 0;
+                    storms.hurt(trident, 8.0F);
+                    arena.expect(storms.getHealth() < before, "the second trident did not hurt him");
+                });
+                arena.after(27, () -> arena.expect(storms.getMove() == HrolfMoves.STORM, "after a second trident too soon he does " + storms.getMove()));
+            });
+        });
+        Hrolf wary = onlyClaps(arena, -10, 400);
+        Hrolf ready = onlyClaps(arena, 10, 0);
+        boolean[] claps = new boolean[2];
+        arena.everyTick(() -> {
+            claps[0] |= wary.getMove() == HrolfMoves.MACE_CLAP;
+            claps[1] |= ready.getMove() == HrolfMoves.MACE_CLAP;
+        });
+        arena.after(100, () -> {
+            arena.expect(claps[1], "Set-up: with nothing else to do he does not clap, so this tests nothing");
+            arena.expect(!claps[0], "he claps although nobody could bring him down by breaking it off");
+            wary.discard();
+            ready.discard();
+        });
+        arena.after(200, arena::succeed);
+    }
+
+    /** One who fights a player with a sword three blocks before him, and has nothing but his clap. @param pause for so many ticks nobody can bring him down by breaking off an attack */
+    private static Hrolf onlyClaps(Arena arena, double x, int pause) {
+        Hrolf hrolf = arena.spawn(DREntityTypes.HROLF.get(), x, 0, -12);
+        CompoundTag tag = hrolf.saveWithoutId(new CompoundTag());
+        tag.putBoolean("Introduced", true);
+        int[] pauses = new int[HrolfMoves.ALL.size()];
+        Arrays.fill(pauses, 1000);
+        pauses[HrolfMoves.ALL.indexOf(HrolfMoves.MACE_CLAP)] = 0;
+        tag.putIntArray("Pauses", pauses);
+        tag.putIntArray("StaggerPauses", new int[]{0, 0, 0, pause});
+        hrolf.load(tag);
+        hrolf.targetSelector.removeAllGoals();
+        TestPlayer player = strong(arena, "Clapped " + (int) x, x, -8);
+        player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(12.0D);
+        hrolf.setTarget(player);
+        return hrolf;
     }
 
     /**
