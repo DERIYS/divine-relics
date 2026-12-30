@@ -517,8 +517,8 @@ public class DrekiTests {
             double hide = blow(dreki, attacker, Place.HEAD);
             double throat = blow(dreki, attacker, Place.THROAT);
             double belly = blow(dreki, attacker, Place.BELLY);
-            arena.expectNear(hide, 4.8D, 0.1D, "damage of a blow of 10 on its hide");
-            arena.expectNear(throat, 12.3D, 0.1D, "damage of a blow of 10 into its throat");
+            arena.expectNear(hide, 2.0D, 0.1D, "damage of a blow of 10 on its hide");
+            arena.expectNear(throat, 6.3D, 0.1D, "damage of a blow of 10 into its throat");
             arena.expectNear(belly, throat, 0.01D, "damage of a blow into its belly");
             dreki.stagger();
             arena.expectNear(blow(dreki, attacker, Place.HEAD), throat, 0.01D, "damage of a blow on its head while it lies there");

@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Server: what throws a mini boss off its balance from outside. A parry does it every time, a runic attack with its first blow, and its further blows keep it down. It lies there shorter than when
+ * Server: what throws a mini boss off its balance from outside. A parry of its last blow does it every time, a runic attack with its first blow, and its further blows keep it down. It lies there shorter than when
  * it staggers because it is badly hurt, or whoever parries well would never have to fight.
  */
 final class BossBalance {

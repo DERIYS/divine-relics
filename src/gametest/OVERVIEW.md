@@ -1,6 +1,6 @@
 # All arena tests
 
-654 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+661 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -20,15 +20,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 33 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 36 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 35 |  |
-| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 16 |  |
-| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 30 |  |
+| [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 17 |  |
+| [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 32 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 27 |  |
-| [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 7 |  |
+| [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -445,12 +445,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossBlow_throwsAlongTheWeapon` | A blow throws its victim along the way of the weapon, not simply away from the boss. A burst throws away from its middle. | MB-5 |
 | ✔ | `miniBossBlow_reachesOnlyWhatItPasses` | A swing reaches only whom it passes, and nobody behind a wall. | MB-7 |
 | ✔ | `miniBossBlow_redOnesGoThroughShields` | A shield stops an ordinary blow, but not a red one. | MB-6 |
-| ✔ | `miniBossBlow_pushesAShieldWhereItGoes` | The blows that force a shield down break the guard of a Guardian Shield and push it where the weapon goes: aside, down or straight back. | GS-14, HA-4, TR-4, FA-9, DK-4 |
+| ✔ | `miniBossBlow_pushesAShieldWhereItGoes` | The blows that force a shield down break the guard of a Guardian Shield and push it where the weapon goes: the Hateful's first cleave to her right, the sword of the Traveller and the arm of the Frost Ancient down, and the Dreki's bite straight back. | GS-14, HA-4, TR-4, FA-9, DK-4 |
 | ✔ | `miniBossBlow_pushesShieldsAllAround` | A swing pushes every shield it meets the way the weapon goes there, wherever around the boss somebody stands. Whoever turns their back to it lowers the shield, but nothing is shown. | GS-14 |
 | ✔ | `miniBoss_keepsItsWoundsAfterReload` | It keeps its wounds when it is loaded again, and does not introduce itself a second time. | MB-9 |
 | ✔ | `miniBossStreak_beginsAndBreaks` | A mini boss uses its streaks by itself. When its enemy gets away in the middle of one, or when it staggers, the rest of the streak does not come. | MB-16, MB-17 |
 | ✔ | `miniBossStreak_givesWay` | What is more important comes before the rest of a streak: the Hateful's roar, the Dreki's first storm and the Frost Ancient's answer to somebody who stays close. The streaks for a badly hurt boss are only for that one. After a streak it rests longer. | MB-16, HA-10, HA-15, DK-10, DK-14, FA-13 |
-| ✔ | `miniBoss_isBroughtDownByAParry` | Whoever parries a blow with the Guardian Shield breaks the streak it belongs to and brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt. | MB-20 |
+| ✔ | `miniBoss_isBroughtDownByAParry` | Whoever parries the last blow of an attack with the Guardian Shield brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt. | MB-20 |
+| ✔ | `miniBoss_goesOnAfterAnEarlierParry` | Whoever parries any other blow is only safe from that one: the boss is hurt a little, but neither falls nor is pushed or stunned, and goes on with its attack and its streak. | MB-20 |
+| ✔ | `miniBoss_fallsIfNothingFollowsOnAParry` | If the next attack of a streak does not come after a parry, because its enemy still stands too close for it, that was the last blow after all, and the boss falls as soon as this is clear. | MB-20 |
+| ✔ | `miniBoss_fallsByTheLastBlowOfItsStreak` | The last blow of a streak is the one whose parry brings the boss down. | MB-20, DK-4 |
 | ✔ | `miniBoss_isBroughtDownByARunicAttack` | The first blow of a runic attack brings a mini boss down, whatever it is doing, and its further blows keep it there. So nobody is thrown out of a runic attack that has struck. | MB-21 |
 | ✔ | `miniBoss_fallsBackWhileItGetsUp` | A mini boss that is struck by a runic attack while it is just getting up falls back. What that attack leaves behind does not bring it down again much later. | MB-21 |
 | ✔ | `miniBossChange_cannotBeStopped` | When a boss is so badly hurt that it changes, nothing stops that: no parry and no runic attack brings it down in the middle of it. Afterwards they do again. | MB-22 |
@@ -462,7 +465,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | | Test | What should happen | Promise |
 |---|---|---|---|
 | ✔ | `hatefulFlurry_strikesThreeTimes` | The three blows of the flurry land when the axes do, 8 damage each, and set their victim on fire. The first two throw a little to her left. She follows up to two blocks. | HA-2, MB-3, MB-5 |
-| ✔ | `hatefulFlurry_isBrokenOffByAParry` | A parry breaks off the flurry and staggers her. A shield that only blocks stops all three blows, and she goes on. | HA-2, HA-3 |
+| ✔ | `hatefulFlurry_endsWithAParryOfTheLastBlow` | Whoever parries the first two blows of the flurry is safe from them, and she goes on. The parry of the third one staggers her. A shield that only blocks stops all three as well. | HA-2, HA-3 |
 | ✔ | `hatefulCleave_throwsToHerRightAndLowersShields` | The first cleave throws to her right, both together do 24 damage, and she covers up to two blocks. A shield is pushed down by the first one. | HA-4, MB-5 |
 | ✔ | `hateful_strikesWhoeverIsClose` | Nobody is safe right in front of her or beside her: every blow of flurry, cleave and slam strikes whoever is that close, and she does not walk through them. Behind her back they do not reach. | HA-14, HA-2, HA-4, HA-5 |
 | ✔ | `hateful_turnsAfterWhoeverWalksAside` | Walking round her does not help against flurry, cleave and slam: she turns after her enemy until right before each blow. Whoever runs escapes. | HA-13 |
@@ -582,6 +585,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `greatBossFlight_followsUntilTheLastMoment` | Until right before the blow it follows whoever walks. A step aside in the last moment gets one out of its way. | GB-1, GB-2 |
 | ✔ | `greatBossFlight_isInStepOnAScreen` | On the screen of a player it is where the server has it, also while it still follows its enemy, and above all when it strikes. | GB-1, MB-13 |
 | ✔ | `greatBossMark_staysWhereTheBlowFalls` | A place that is marked follows the enemy at first and then stays. The blow falls there, and nowhere else, however fast they run. | GB-3 |
+| ✔ | `greatBosses_areHarderThanThor` | Both are harder than Thor. They endure almost twice as many blows as he does, at least, of whatever a player may have by then. The hardest blow of each does more than his, but not even on the highest difficulty any of them kills somebody at once who is unhurt and wears full netherite with Protection IV. | GB-7 |
 | ✔ | `greatBoss_turnsBeforeEveryBlow` | Before every single blow of a series it turns again towards where its enemy is by then. | GB-2 |
 | ✔ | `greatBossBlow_strikesWhatTheWeaponGoesThrough` | A blow strikes whoever the weapon goes through, also when it covers several blocks in a tick, and nobody beside its way. | GB-4 |
 | ✔ | `greatBossBlow_hurtsWhenItArrives` | A weapon hurts somebody in the tick in which it reaches them, not before and not later. | GB-4 |
@@ -608,13 +612,15 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sigrunBlows_throwAlongTheWeapon` | The last wing blow and the last stroke of the scythe throw along the way of the weapon, to her left; the spear and the lunge throw straight back. | SG-3, SG-4, SG-12, MB-5 |
 | ✔ | `sigrunBlows_stopAtAWall` | No attack goes through a wall. | MB-7, GB-1 |
 | ✔ | `sigrunYellowBlows_breakAShield` | A held-up shield stops her wing blows and the swoop and can be raised again at once. The spear, the lunge and the scythe are stopped as well, but break it: it cannot be used for a while. | SG-3, SG-4, SG-6, SG-12, GB-3 |
+| ✔ | `sigrunScythe_breaksAShieldWithEveryStroke` | Every stroke of her scythe breaks a shield that is only held up, not only the first one. | SG-12, GB-6 |
+| ✔ | `sigrunWingBlows_yieldOnlyAtTheLast` | Whoever parries her first two wing blows is safe from them, and she goes on. The parry of the third one brings her down, although it follows on the second after a quarter of a second. | SG-3, MB-20 |
 | ✔ | `sigrunSwoop_goesOverWhoeverCrouches` | Whoever crouches is under the swoop. | SG-6 |
 | ✔ | `sigrunSwoop_takesAlongWhoeverIsClose` | Whoever stands right beside her is taken along by her swoop as well, unless they crouch. | SG-6 |
-| ✔ | `sigrunPlunge_strikesTheRedRing` | Her plunge hurts whoever she lands on by 20 and everybody else in the red ring by 10, through every shield. Whoever has left the ring in time is not hurt, and three plunges each come down where their enemy is then. | SG-5, GB-3 |
-| ✔ | `sigrunFeathers_blind` | Three lashes of feathers hurt by 4 each and blind for two seconds. A shield and a wall stop them. | SG-7, MB-7 |
-| ✔ | `sigrunIce_slowsAndMeetsWhoeverWalks` | Five splinters of ice hurt by 6 each and slow their victim down. They fly to where somebody walks to, and none goes through a body. | SG-9 |
+| ✔ | `sigrunPlunge_strikesTheRedRing` | Her plunge hurts whoever she lands on, and everybody else in the red ring less, through every shield. Whoever has left the ring in time is not hurt, and three plunges each come down where their enemy is then. | SG-5, GB-3 |
+| ✔ | `sigrunFeathers_blindStepByStep` | Three lashes of feathers hurt, and with each of them one sees less, with the third nothing more. It lasts for two seconds after the last one. A shield and a wall stop them. | SG-7, MB-7 |
+| ✔ | `sigrunIce_slowsAndMeetsWhoeverWalks` | Five splinters of ice hurt and slow their victim down. They fly to where somebody walks to, and none goes through a body. | SG-9 |
 | ✔ | `sigrunPillars_comeDownOnMarkedPlaces` | Two pillars of fire come down on marked places. Whoever has left them is not hurt; whoever stays is hurt twice and burnt by the ground, also on lower ground than hers. | SG-8, GB-3 |
-| ✔ | `sigrunHammer_sendsOutARing` | The light of her hammer strikes the ground before her: 18 damage. A ring runs out from there: 14 damage when it arrives, but not to whoever jumps over it or was struck by the light already. | SG-10 |
+| ✔ | `sigrunHammer_sendsOutARing` | The light of her hammer strikes the ground before her. A ring runs out from there and hurts when it arrives, but not to whoever jumps over it or was struck by the light already. | SG-10 |
 | ✔ | `sigrunLight_blindsWhoeverLooks` | Her blinding light blinds whoever looks at her for four seconds, also through a shield, on lower ground and right after another blow, and nobody who has turned away, stands behind a wall or too far away. | SG-11, MB-7 |
 | ✔ | `sigrunShield_closesAfterThreeBlows` | Three blows in a row make her close her wings before her. Then nothing gets through from the front, but everything from behind, and at the end they burst open. | SG-13 |
 | ✔ | `sigrunShield_closesTowardsWhoeverStrikes` | She closes her wings towards whoever strikes her, also when she is after somebody else. | SG-13 |
@@ -642,17 +648,17 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfSmokeFall_isInStepOnAScreen` | On the screen of a player he falls where he falls on the server, also after he has glided there from far away. | KH-3, MB-13 |
 | ✔ | `hrolfFlyingAttacks_strikeAtEveryDistance` | His flying attacks strike whoever stands still or runs away, from the nearest to the farthest place from where he begins them, with every one of their blows, and everybody once for each. | KH-4, KH-5, KH-6, KH-8, GB-1, GB-4 |
 | ✔ | `hrolfFlyingAttacks_missAStepAsideAndStopAtAWall` | Whoever steps aside right before a blow is not hit by it, and neither is anybody behind a wall. | KH-4, KH-5, KH-6, KH-8, GB-2, MB-7 |
-| ✔ | `hrolfYellowAttacks_breakAShield` | A raised shield is enough for the first two blows of the whirl. The third one breaks it, and so do the punch and the first cut with Skofnung. | KH-4, KH-5, KH-6 |
-| ✔ | `hrolfSwordLeap_canBeParried` | Whoever parries the first cut with Skofnung brings him down, and the second does not come. | KH-5, MB-20 |
+| ✔ | `hrolfYellowAttacks_breakAShield` | Every blow with a yellow ring breaks a shield that is only held up, whichever blow of its attack it is. | KH-4, KH-5, KH-6, GB-6 |
+| ✔ | `hrolfSwordLeap_fallsOnlyByItsLastCut` | Whoever parries the first cut with Skofnung is safe from that one only: he neither falls nor is pushed or stunned, and cuts back. Whoever parries the second brings him down. | KH-5, MB-20 |
 | ✔ | `hrolfPoisonSlam_fillsNineBlocks` | The pool is there long before the slam, holds the feet and hurts a little. The slam does less damage at the edge, poisons, and hurts nobody outside. The pool stays for a while. | KH-7 |
 | ✔ | `hrolfPoisonSlam_isGoneWhenHeIsBroughtDown` | When the slam is broken off the pool is gone. His own poison does nothing to him. | KH-7, MB-21 |
 | ✔ | `hrolfPoisonSlam_isOverAfterAReload` | When he is loaded again in the middle of his poison slam, the slam does not come any more: nobody could see the pool. | KH-7, MB-9 |
-| ✔ | `hrolfClap_canBeBrokenOff` | The clap goes through a shield, does 37 damage and nails its victim to the spot. A hard blow from close by breaks it off, a weak one does not, and any blow by somebody with a shield does. | KH-8, KH-12 |
+| ✔ | `hrolfClap_canBeBrokenOff` | The clap goes through a shield and nails its victim to the spot. A hard blow from close by breaks it off, a weak one does not, and any blow by somebody with a shield does. | KH-8, KH-12 |
 | ✔ | `hrolfStorm_strikesTheCircles` | Whoever runs is not hit by his storm, and whoever stands still is hit four times, by the later strikes less, because they still cannot move. After his wrath there are six circles. | KH-9 |
 | ✔ | `hrolfStorm_isMercifulToWhoCannotMove` | Whoever cannot move for another reason takes only a third of a strike as well. | KH-9 |
 | ✔ | `hrolfAloft_isBroughtDown` | A thrown weapon brings him down from his storm, an arrow does not. The light of the Bifrost is broken off by an arrow as well. | KH-9, KH-11, KH-12 |
 | ✔ | `hrolfBifrost_breaksOutAroundHim` | When nobody breaks it off, the light of the Bifrost hurts everybody within 6.5 blocks of the place he hangs over, less at the edge, through every shield. He only does it after his wrath. | KH-11 |
-| ✔ | `hrolfFire_arrivesInTime` | The two balls of fire arrive at the same moments, however far away his enemy is, and where they walk to. Each does 16 damage, and they burn. | KH-10 |
+| ✔ | `hrolfFire_arrivesInTime` | The two balls of fire arrive at the same moments, however far away his enemy is, and where they walk to. Both hurt, and they burn. | KH-10 |
 | ✔ | `hrolfFire_canBeStopped` | A shield and a wall stop the balls of fire. Whoever strikes one in the air bursts it, and it hurts nobody. | KH-10 |
 | ✔ | `hrolfWrath_comesOnceAtHalfOfHisHealth` | At half of his health his wrath comes, once. Nothing hurts him while he gathers it, then he bursts open and is another one. No blow kills him before that. | KH-13 |
 | ✔ | `hrolfWrath_waitsUntilHeStands` | If he hangs in the air or lies there when his wrath is due, it comes as soon as he stands. | KH-13, MB-21 |
@@ -666,11 +672,12 @@ This list was made from the comments of the tests. If the two ever differ, the c
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `hrolfGrave_opensWithTheHilt` | Without the hilt nothing happens, only a message says that something is missing. With it the grave wakes, the hilt is used up, and after 2.6 seconds it bursts and he is there. Whoever stands close is pushed back, but not hurt. | KH-18, KH-19 |
+| ✔ | `hrolfGrave_opensWithTheHilt` | Without the hilt nothing happens, only a message says that something is missing. With it the grave wakes, the hilt is used up, and after 2.6 seconds it bursts and he is there. Whoever stands close is pushed back, but not hurt. The pieces crumble, and then nothing is left of the grave. | KH-18, KH-19 |
 | ✔ | `hrolfGrave_saysThatSomethingIsMissing` | Without the hilt the stone says what is wrong. | KH-18 |
 | ✔ | `hrolfGrave_cannotBeBroken` | Nobody in survival mode can break it, no explosion either. In creative mode both of its blocks go together. | KH-18 |
-| ✔ | `hrolfGrave_staysBrokenWhenHeFalls` | As long as he is there, no second hilt wakes his grave. If he falls, it stays broken. | KH-19, KH-20 |
-| ✔ | `hrolfGrave_closesWhenEverybodyHasLeft` | When there is nobody left to fight, he goes back after half a minute. The grave closes and gives the hilt back. As long as somebody is near he stays. | KH-20 |
+| ✔ | `hrolfGrave_staysAwayWhenHeFalls` | If he falls, his grave does not come back, and neither does the hilt. | KH-20 |
+| ✔ | `hrolfGrave_comesBackBesideWhatIsBuiltThere` | If something has been built where his grave has stood, it comes back beside that and breaks nothing. | KH-20 |
+| ✔ | `hrolfGrave_closesWhenEverybodyHasLeft` | When there is nobody left to fight, he goes back after half a minute. The grave stands there again and gives the hilt back. As long as somebody is near he stays. | KH-20 |
 | ✔ | `hrolfGrave_closesAfterALongTime` | Whoever is in creative mode keeps the hilt and gets none back. He also goes back if his part of the world was not loaded for long. | KH-20 |
 | ✔ | `hrolfGrave_remembersWhatItDoes` | The grave remembers what it does when its part of the world is loaded again. | KH-19 |
 

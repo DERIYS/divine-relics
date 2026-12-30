@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.boss.sigrun;
 
+import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.BossVoice;
 import com.deriys.divinerelics.boss.GreatBoss;
 import com.deriys.divinerelics.boss.sigrun.SigrunBody.Place;
@@ -496,7 +497,7 @@ public class Sigrun extends GreatBoss {
             } else if (tick == thrown[number]) {
                 boolean ice = move == SigrunMoves.ICE;
                 Place hand = ice ? number % 2 == 0 ? Place.RIGHT_FINGERS : Place.LEFT_FINGERS : number % 2 == 0 ? Place.RIGHT_WRIST : Place.LEFT_WRIST;
-                this.unleashed.shoot(SigrunBody.at(this, hand, move, tick), this.getAim(number), lasts, ice);
+                this.unleashed.shoot(SigrunBody.at(this, hand, move, tick), this.getAim(number), lasts, ice, number == thrown.length - 1);
             }
         }
     }
@@ -516,29 +517,60 @@ public class Sigrun extends GreatBoss {
 
     // ---------------------------------------------------------------- blindness
 
-    /** Whoever is struck by her feathers or looks into her light sees nothing for a while. */
+    /** Whoever looks into her light sees nothing at once, for a while. */
     void blind(LivingEntity victim, double seconds) {
+        this.blind(victim, seconds, Blinded.FULLY, 1.0D);
+    }
+
+    /** Her feathers take the sight step by step: with every lash that strikes somebody they see less, until they see nothing. */
+    void dim(LivingEntity victim, double seconds) {
+        int now = (int) this.level.getGameTime();
+        Blinded before = this.getBlinded().stream().filter(one -> one.whom() == victim.getId() && one.strength(now) > 0.0D).findFirst().orElse(null);
+        this.blind(victim, seconds, before == null ? 1 : Math.min(Blinded.FULLY, before.step() + 1), before == null ? 0.0D : before.strength(now));
+    }
+
+    private void blind(LivingEntity victim, double seconds, int step, double from) {
         int ticks = BossMove.ticks(seconds);
-        if (ticks > 0 && victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, false, true), this)) {
+        MobEffectInstance blindness = new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, false, true);
+        if (ticks > 0 && (step < Blinded.FULLY ? victim.canBeAffected(blindness) : victim.addEffect(blindness, this))) {
             int now = (int) this.level.getGameTime();
             List<Blinded> all = new ArrayList<>(this.getBlinded());
             all.removeIf(one -> one.whom() == victim.getId() || now >= one.since() + one.ticks());
-            all.add(new Blinded(victim.getId(), now, ticks));
+            all.add(new Blinded(victim.getId(), now, ticks, step, (int) Math.round(from * 100.0D)));
             CompoundTag tag = new CompoundTag();
-            tag.putIntArray("All", all.stream().flatMapToInt(one -> IntStream.of(one.whom(), one.since(), one.ticks())).toArray());
+            tag.putIntArray("All", all.stream().flatMapToInt(one -> IntStream.of(one.whom(), one.since(), one.ticks(), one.step(), one.from())).toArray());
             this.entityData.set(BLINDED, tag);
             // At once, together with the blindness itself. By itself Minecraft sends it a tick later, and for so long everything would be black instead of white.
             ((ServerLevel) this.level).getChunkSource().broadcast(this, new ClientboundSetEntityDataPacket(this.getId(), this.entityData, false));
         }
     }
 
-    /** Somebody who sees nothing: the number of the entity, since which game time, and for how many ticks. */
-    public record Blinded(int whom, int since, int ticks) {
+    /**
+     * Somebody who sees less, or nothing.
+     *
+     * @param whom  the number of the entity
+     * @param since the game time at which it began
+     * @param ticks how long it lasts
+     * @param step  1 is a veil, 2 a thick one, and with {@link #FULLY} they see nothing and have Minecraft's blindness as well
+     * @param from  how blind they were already when it began, in percent
+     */
+    public record Blinded(int whom, int since, int ticks, int step, int from) {
+        public static final int FULLY = 3;
+        private static final double[] STRENGTHS = {0.0D, 0.30D, 0.60D, 1.0D};
+        /** So many ticks it takes until this step is reached, and at the end until they see again. */
+        private static final double COMES = 7.0D;
+        private static final double CLEARS = 20.0D;
+
+        /** How blind they are at this game time: from 0 to 1, without any leap. */
+        public double strength(double time) {
+            double age = time - this.since;
+            return Mth.lerp(Curves.smooth(age / COMES), this.from / 100.0D, STRENGTHS[this.step]) * Curves.smooth((this.ticks - age) / CLEARS);
+        }
     }
 
     public List<Blinded> getBlinded() {
         int[] all = this.entityData.get(BLINDED).getIntArray("All");
-        return IntStream.range(0, all.length / 3).mapToObj(i -> new Blinded(all[3 * i], all[3 * i + 1], all[3 * i + 2])).toList();
+        return IntStream.range(0, all.length / 5).mapToObj(i -> new Blinded(all[5 * i], all[5 * i + 1], all[5 * i + 2], all[5 * i + 3], all[5 * i + 4])).toList();
     }
 
     // ---------------------------------------------------------------- the rest

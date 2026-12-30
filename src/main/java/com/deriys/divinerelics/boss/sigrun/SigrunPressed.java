@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.boss.sigrun;
 
+import com.deriys.divinerelics.items.ShieldParry;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.MiniBossSettings;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,9 +36,9 @@ final class SigrunPressed {
         return move == SigrunMoves.SCYTHE || move == SigrunMoves.PLUNGE_THRICE;
     }
 
-    /** A blow has hurt her. */
+    /** A blow has hurt her. A parry is none. */
     void countBlow(DamageSource source) {
-        if (this.sigrun.getMove() != SigrunMoves.STAGGER && source.getEntity() instanceof LivingEntity attacker && this.sigrun.distanceBetweenBodies(attacker) <= PRESSES) {
+        if (!ShieldParry.isStrikingBack() && this.sigrun.getMove() != SigrunMoves.STAGGER && source.getEntity() instanceof LivingEntity attacker && this.sigrun.distanceBetweenBodies(attacker) <= PRESSES) {
             this.blows = this.sigrun.tickCount - this.lastBlow <= IN_A_ROW ? this.blows + 1 : 1;
             this.lastBlow = this.sigrun.tickCount;
             this.striker = attacker;

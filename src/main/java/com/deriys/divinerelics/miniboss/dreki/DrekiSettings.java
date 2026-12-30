@@ -31,8 +31,8 @@ public final class DrekiSettings {
     }
 
     public static void define(ForgeConfigSpec.Builder builder) {
-        STATS = BossStats.define(builder, "Dreki", 240.0D, 18.0D, 0.6D, 500);
-        SOFT_ARMOR = BossStats.number(builder, "Dreki Soft Armor", "Its armor at throat and belly, and everywhere while it lies staggered.", 2.0D);
+        STATS = BossStats.define(builder, "Dreki", 240.0D, 24.0D, 6.0D, 0.6D, 500);
+        SOFT_ARMOR = BossStats.number(builder, "Dreki Soft Armor", "Its armor at throat and belly, and everywhere while it lies staggered.", 16.0D);
         SOFT_DAMAGE = BossStats.number(builder, "Dreki Soft Damage", "So many times the damage of a blow gets into these soft parts, or strong weapons would hardly notice the thinner armor.", 1.25D);
         CHARGED_FROM = BossStats.number(builder, "Dreki Charged From", "From this part of its health on it is full of lightning. 0.5 is half of it.", 0.5D);
         SNAP_DAMAGE = BossStats.number(builder, "Dreki Side Bite Damage", "Damage of its quick bite to the side. A shield stops it.", 7.0D);

@@ -90,13 +90,13 @@ public class HatefulTests {
     }
 
     /**
-     * WHAT: A parry breaks off the flurry and staggers her. A shield that only blocks stops all three blows, and she goes on.
+     * WHAT: Whoever parries the first two blows of the flurry is safe from them, and she goes on. The parry of the third one staggers her. A shield that only blocks stops all three as well.
      * WHY: HA-2, HA-3.
-     * HOW: One player raises the Guardian Shield 4 ticks before the first blow, another one holds up an ordinary shield all the time. Neither may lose health. The first Hateful is after
-     * her player and may do what she wants: she must stagger, do nothing else until that is over, and attack again afterwards. The second one must not stagger.
+     * HOW: One player raises the Guardian Shield 4 ticks before each blow, another one holds up an ordinary shield all the time. Neither may lose health. The first Hateful is after
+     * her player and may do what she wants: she must go on until the third parry, then stagger, do nothing else until that is over, and attack again afterwards. The second one must not stagger.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
-    public static void hatefulFlurry_isBrokenOffByAParry(GameTestHelper helper) {
+    public static void hatefulFlurry_endsWithAParryOfTheLastBlow(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Hateful parried = arena.spawn(DREntityTypes.HATEFUL.get(), -8, 0, 0);
         MiniBossTests.introduced(parried);
@@ -111,13 +111,21 @@ public class HatefulTests {
             parried.setTarget(parrying);
             parried.begin(flurry, parrying);
         });
-        arena.after(flurry.getHit(0) - 4, parrying::rightClick);
+        for (int tick = 1; tick <= 1 + flurry.getHit(2); tick++) {
+            arena.after(tick, () -> parrying.face(parried.getEyePosition()));
+        }
+        for (int blow = 0; blow < 3; blow++) {
+            arena.after(1 + flurry.getHit(blow) - 4, parrying::rightClick);
+        }
+        for (int blow = 0; blow < 2; blow++) {
+            arena.after(1 + flurry.getHit(blow) + 3, () -> {
+                arena.expect(parried.isDoing("flurry") && parried.getActiveEffects().isEmpty(), "after a parry of one of the first two blows she does " + parried.getMove() + " and has " + parried.getActiveEffects());
+                arena.expect(parried.getHealth() < parried.getMaxHealth(), "a parry did not strike back");
+            });
+        }
         arena.after(20, () -> blocked.begin(flurry, blocking));
-        arena.after(flurry.getHit(0) + 3, () -> {
-            arena.expect(parried.isDoing(BossMove.STAGGER), "a parry did not stagger her, she is doing " + parried.getMove());
-            arena.expect(parried.getHealth() < parried.getMaxHealth(), "a parry did not strike back");
-        });
-        int spent = flurry.getHit(0) + parried.findMove(BossMove.STAGGER).getDuration();
+        arena.after(1 + flurry.getHit(2) + 3, () -> arena.expect(parried.isDoing(BossMove.STAGGER), "the last parry did not stagger her, she is doing " + parried.getMove()));
+        int spent = flurry.getHit(2) + parried.findMove(BossMove.STAGGER).getDuration();
         arena.after(spent - 2, () -> {
             arena.expect(parried.isDoing(BossMove.STAGGER), "she did something else before she was done with staggering: " + parried.getMove());
             arena.expectNear(TestPlayer.lost(parrying, 20.0F), 0.0D, 0.01D, "health lost by the player who parried");

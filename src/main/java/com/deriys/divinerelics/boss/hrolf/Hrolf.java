@@ -16,6 +16,7 @@ import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossSweep;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -117,6 +118,9 @@ public class Hrolf extends GreatBoss {
     /** The grave he has come out of, if he has, and when somebody he could fight was last near. */
     @Nullable
     private BlockPos grave;
+    /** Which way its front looked, and whether somebody has given a hilt for it. */
+    private Direction graveLooks = Direction.NORTH;
+    private boolean tookHilt;
     private long lastCompany;
 
     public Hrolf(EntityType<? extends Monster> type, Level level) {
@@ -393,7 +397,7 @@ public class Hrolf extends GreatBoss {
             this.cut(move, tick, 1, HrolfPlace.HILT, HrolfPlace.TIP, 0.25D, this.breaksShields(HrolfSettings.SECOND_CUT_DAMAGE.get()).throwing(1.7D, 2.9D, 0.4D));
         } else if (move == HrolfMoves.MAUL_SPIN) {
             for (int hit = 0; hit < 2; hit++) {
-                this.cut(move, tick, hit, HrolfPlace.MAUL_NECK, HrolfPlace.MAUL_HEAD, 0.4D, BossBlow.of(this, HrolfSettings.WHIRL_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).throwing(1.2D, 2.3D, 0.22D));
+                this.cut(move, tick, hit, HrolfPlace.MAUL_NECK, HrolfPlace.MAUL_HEAD, 0.4D, this.breaksShields(HrolfSettings.WHIRL_DAMAGE.get()).throwing(1.2D, 2.3D, 0.22D));
             }
             this.cut(move, tick, 2, HrolfPlace.MAUL_NECK, HrolfPlace.MAUL_HEAD, 0.4D, this.breaksShields(HrolfSettings.LAST_WHIRL_DAMAGE.get()).throwing(1.8D, 0.0D, 0.5D));
         } else if (move == HrolfMoves.POISON_SLAM && tick == PoisonPool.SPREADS) {
@@ -406,6 +410,7 @@ public class Hrolf extends GreatBoss {
         }
     }
 
+    /** Every blow with a yellow ring: whoever does not parry it cannot use the shield for a while. */
     private BossBlow breaksShields(double damage) {
         return BossBlow.of(this, damage).onShield(OnShield.DISABLES, 0.5D);
     }
@@ -422,7 +427,7 @@ public class Hrolf extends GreatBoss {
         for (int ball = 0; ball < THROWS_AT.length; ball++) {
             if (tick == THROWS_AT[ball]) {
                 Vec3 fist = BODY.at(ball == 0 ? HrolfPlace.RIGHT_FIST : HrolfPlace.LEFT_FIST, move.getName(), tick);
-                HrolfFire.launch(this, this.place(fist.z, fist.x, fist.y + ABOVE_FIST), this.getMoveTarget(), move.getHit(ball) - tick);
+                HrolfFire.launch(this, this.place(fist.z, fist.x, fist.y + ABOVE_FIST), this.getMoveTarget(), move.getHit(ball) - tick, ball == THROWS_AT.length - 1);
             }
         }
     }
@@ -565,9 +570,11 @@ public class Hrolf extends GreatBoss {
 
     // ---------------------------------------------------------------- his grave
 
-    /** He has come out of this grave. */
-    public void comesFrom(BlockPos place) {
+    /** He has come out of this grave, which is gone soon. */
+    public void comesFrom(BlockPos place, Direction looks, boolean tookHilt) {
         this.grave = place;
+        this.graveLooks = looks;
+        this.tookHilt = tookHilt;
         this.lastCompany = this.level.getGameTime();
     }
 
@@ -582,19 +589,11 @@ public class Hrolf extends GreatBoss {
         }
     }
 
-    @Nullable
-    private HrolfGraveEntity getGrave() {
-        return this.grave != null && this.level.getBlockEntity(this.grave) instanceof HrolfGraveEntity entity ? entity : null;
-    }
-
-    /** If he falls, his grave stays broken. If he is taken away in any other way, it closes again. */
+    /** If he falls, his grave is gone for good. If he is taken away in any other way, it stands there again. */
     @Override
     public void remove(@NotNull RemovalReason reason) {
-        if (!this.level.isClientSide && reason == RemovalReason.DISCARDED && !this.isDeadOrDying()) {
-            HrolfGraveEntity open = this.getGrave();
-            if (open != null) {
-                open.close();
-            }
+        if (this.grave != null && !this.level.isClientSide && reason == RemovalReason.DISCARDED && !this.isDeadOrDying()) {
+            HrolfGraveEntity.rise(this.level, this.grave, this.graveLooks, this.tookHilt);
         }
         super.remove(reason);
     }
@@ -654,6 +653,8 @@ public class Hrolf extends GreatBoss {
         super.addAdditionalSaveData(tag);
         if (this.grave != null) {
             tag.put("Grave", NbtUtils.writeBlockPos(this.grave));
+            tag.putInt("GraveLooks", this.graveLooks.get2DDataValue());
+            tag.putBoolean("TookHilt", this.tookHilt);
             tag.putLong("LastCompany", this.lastCompany);
         }
     }
@@ -662,6 +663,8 @@ public class Hrolf extends GreatBoss {
     public void readAdditionalSaveData(@NotNull CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.grave = tag.contains("Grave") ? NbtUtils.readBlockPos(tag.getCompound("Grave")) : null;
+        this.graveLooks = Direction.from2DDataValue(tag.getInt("GraveLooks"));
+        this.tookHilt = tag.getBoolean("TookHilt");
         this.lastCompany = tag.getLong("LastCompany");
         if (this.getMove() == HrolfMoves.POISON_SLAM) { // nobody would see the pool any more
             this.breakOff();

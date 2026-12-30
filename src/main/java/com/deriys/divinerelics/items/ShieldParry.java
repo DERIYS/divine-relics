@@ -5,10 +5,12 @@ import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -20,6 +22,8 @@ import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 /** What the raised Guardian Shield does with an attack: it parries what comes just in time, and stops magic. */
 public final class ShieldParry {
+    private static final MobEffect[] NO_EFFECTS = {};
+
     /** Re-entrancy guard for the Guardian Shield parry (only touched on the server thread). */
     private static boolean isParrying = false;
 
@@ -28,6 +32,11 @@ public final class ShieldParry {
     private static ThrownPotion breakingPotion;
 
     private ShieldParry() {
+    }
+
+    /** Whether what hurts somebody right now is not a blow, but strikes back at them because their own was parried. */
+    public static boolean isStrikingBack() {
+        return isParrying;
     }
 
     /** Returns whether the shield stops this attack here. Everything else is blocked by Minecraft itself, like with any shield. */
@@ -52,19 +61,24 @@ public final class ShieldParry {
     private static void parry(Player player, LivingEntity attacker, DamageSource damageSource, float amount) {
         float damage = (amount < 3)? 2: amount * 0.8f;
         player.getLevel().playSound(null, player.getOnPos(), DRSounds.GUARDIAN_SHIELD_PARRY.get(), SoundSource.PLAYERS, 1.0f, RAND.nextFloat() * 0.1F + 0.95F);
-        if (!GuardianShield.parryReachesAttacker(player, attacker, damageSource)) {
+        MiniBoss boss = attacker instanceof MiniBoss one ? one : null;
+        if (!GuardianShield.parryReachesAttacker(player, attacker, damageSource) || boss != null && boss.isStrikingFromAfar() && player.distanceTo(boss) > GuardianShield.PARRY_REACH) {
             return;
         }
         // The parry damages the attacker, which fires this event again. If the attacker is parrying as
         // well, both players would parry each other forever (StackOverflowError on the server thread).
         isParrying = true;
         try {
-            Motosignir.hurtAndKnockbackEntities(List.of(attacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
+            boolean holds = boss != null && boss.goesOnAfterParry(); // hurt, but neither pushed nor stunned: its next blow is on the way already
+            Vec3 moved = attacker.getDeltaMovement();
+            Motosignir.hurtAndKnockbackEntities(List.of(attacker), player, holds ? NO_EFFECTS : Motosignir.STUN_EFFECTS, damage, holds ? 0.0D : Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
+            if (holds) {
+                attacker.setDeltaMovement(moved); // Minecraft itself pushes whoever is hurt
+            } else if (boss != null) {
+                boss.whenParried();
+            }
         } finally {
             isParrying = false;
-        }
-        if (attacker instanceof MiniBoss boss) {
-            boss.whenParried();
         }
     }
 

@@ -12,7 +12,7 @@ public final class FrostAncientMoves {
     /** Its blows are in {@link FrostBeam}: it hurts wherever it is just then. */
     public static final BossMove BEAM = BossMove.of("beam", 3.55D).range(1.6D, 8.5D).weight(4).cooldown(9.0D).aims(1.5D, 5.0D);
     public static final BossMove ICE_MISSILES = BossMove.of("ice_missiles", 1.95D).hits(0.73D, 0.88D).range(2.6D, 18.0D).weight(4).cooldown(4.0D).aims(0.6D, 8.0D);
-    public static final BossMove ARM_SMASH = BossMove.of("arm_smash", 2.55D).hits(0.67D, 1.53D).range(0.0D, 2.8D).weight(4).cooldown(3.0D).aims(0.42D, 8.0D);
+    public static final BossMove ARM_SMASH = BossMove.of("arm_smash", 2.55D).hits(0.67D, 1.53D).oneStroke().range(0.0D, 2.8D).weight(4).cooldown(3.0D).aims(0.42D, 8.0D);
     public static final BossMove STAGGER = BossMove.of(BossMove.STAGGER, 6.7D).lies(0.75D, 5.55D);
     public static final BossMove INTRO = BossMove.of(BossMove.INTRO, 5.1D);
     /** The tick of his introduction at which his core bursts open. */

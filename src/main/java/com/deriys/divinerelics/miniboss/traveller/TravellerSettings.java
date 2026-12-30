@@ -26,7 +26,7 @@ public final class TravellerSettings {
     }
 
     public static void define(ForgeConfigSpec.Builder builder) {
-        STATS = BossStats.define(builder, "Traveller", 260.0D, 24.0D, 1.0D, 500);
+        STATS = BossStats.define(builder, "Traveller", 260.0D, 24.0D, 0.0D, 1.0D, 500);
         FIRST_BREAK = part(builder, "Traveller First Break", "When only this part of his health is left, he staggers and loses the plates of his left arm.", 0.66D);
         SECOND_BREAK = part(builder, "Traveller Second Break", "When only this part of his health is left, he staggers again and loses the front of his breastplate.", 0.33D);
         ARMOR_ONCE_BROKEN = BossStats.number(builder, "Traveller Armor After First Break", "His armor from the first break on, unless it was weaker already.", 18.0D);

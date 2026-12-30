@@ -2,6 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
+import com.deriys.divinerelics.boss.sigrun.SigrunSettings;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.gametest.support.Arena;
@@ -13,6 +14,7 @@ import com.deriys.divinerelics.miniboss.BossFlight;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStreak;
+import com.deriys.divinerelics.miniboss.BossWarning;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.gametest.support.RunicPlayer;
 import net.minecraft.gametest.framework.GameTest;
@@ -55,11 +57,11 @@ public class SigrunTests {
     private static final List<BossMove> BREAKS_OUT_WITH = List.of(SigrunMoves.LUNGE, SigrunMoves.WING_SPEAR, SigrunMoves.FEATHERS);
 
     static {
-        DIRECT.put(SigrunMoves.WING_COMBO, 30.0D);
-        DIRECT.put(SigrunMoves.WING_SPEAR, 18.0D);
-        DIRECT.put(SigrunMoves.LUNGE, 16.0D);
-        DIRECT.put(SigrunMoves.SWOOP, 12.0D);
-        DIRECT.put(SigrunMoves.SCYTHE, 35.0D);
+        DIRECT.put(SigrunMoves.WING_COMBO, 2.0D * SigrunSettings.WING_BLOW_DAMAGE.get() + SigrunSettings.LAST_WING_BLOW_DAMAGE.get());
+        DIRECT.put(SigrunMoves.WING_SPEAR, SigrunSettings.WING_SPEAR_DAMAGE.get());
+        DIRECT.put(SigrunMoves.LUNGE, SigrunSettings.LUNGE_DAMAGE.get());
+        DIRECT.put(SigrunMoves.SWOOP, SigrunSettings.SWOOP_DAMAGE.get());
+        DIRECT.put(SigrunMoves.SCYTHE, 2.0D * SigrunSettings.SCYTHE_DAMAGE.get() + SigrunSettings.LAST_SCYTHE_DAMAGE.get());
     }
 
     /** She looks south, so her right is west. */
@@ -135,8 +137,9 @@ public class SigrunTests {
         });
         arena.after(SigrunMoves.INTRO.getDuration() + 3, () -> {
             arena.expect(open.isIntroduced() && roofed.isIntroduced(), "she has not finished her introduction in time");
-            arena.expectNear(open.getHealth(), 500.0D, 0.01D, "her health after she has come down");
-            arena.expectNear(open.getArmorValue(), 14.0D, 0.01D, "her armor");
+            arena.expectNear(open.getHealth(), 900.0D, 0.01D, "her health after she has come down");
+            arena.expectNear(open.getArmorValue(), 22.0D, 0.01D, "her armor");
+            arena.expectNear(open.getAttributeValue(Attributes.ARMOR_TOUGHNESS), 10.0D, 0.01D, "her armor toughness");
             arena.succeed();
         });
     }
@@ -368,6 +371,81 @@ public class SigrunTests {
     }
 
     /**
+     * WHAT: Every stroke of her scythe breaks a shield that is only held up, not only the first one.
+     * WHY: SG-12, GB-6.
+     * HOW: Three players, one for each stroke. They raise the Guardian Shield only for that one, too early for a parry, and are put back before her all the time. They may not lose anything by it,
+     * and then the shield has to be on its cooldown.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 120)
+    public static void sigrunScythe_breaksAShieldWithEveryStroke(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BossMove move = SigrunMoves.SCYTHE;
+        List<BossMove> yellow = SigrunMoves.ALL.stream().filter(some -> some.getWarnings().stream().anyMatch(ring -> ring.kind() == BossWarning.Kind.YELLOW)).toList();
+        arena.expect(yellow.equals(List.of(SigrunMoves.WING_SPEAR, SigrunMoves.LUNGE, move)), "Set-up: the yellow attacks are " + yellow + ", are all of them tested?");
+        for (int i = 0; i < move.getHits(); i++) {
+            int blow = i;
+            double x = -13 + 13 * i;
+            Sigrun sigrun = sigrun(arena, x, -6);
+            TestPlayer player = strong(arena, "Stroke " + blow, x, -6 + (nearest(move) + farthest(move)) / 2.0D);
+            Vec3 stands = player.position();
+            player.hold(DRItems.GUARDIAN_SHIELD.get());
+            arena.after(8, () -> sigrun.begin(move, player));
+            int hit = 8 + move.getHit(blow);
+            int raises = blow == 0 ? 1 : 8 + move.getHit(blow - 1) + 2;
+            for (int tick = 9; tick < hit; tick++) {
+                arena.after(tick, () -> {
+                    player.setPos(stands);
+                    player.face(sigrun.getEyePosition());
+                });
+            }
+            arena.after(raises, () -> {
+                player.setHealth(1000.0F); // what the strokes before have done does not matter here
+                player.rightClick();
+            });
+            arena.after(hit - 3, () -> arena.expect(!player.getCooldowns().isOnCooldown(DRItems.GUARDIAN_SHIELD.get()) && player.isUsingItem(), "the shield is not up before stroke " + blow));
+            arena.after(hit + 3, () -> {
+                arena.expectNear(lost(player), 0.0D, 0.01D, "health lost behind the shield by stroke " + blow);
+                arena.expect(player.getCooldowns().isOnCooldown(DRItems.GUARDIAN_SHIELD.get()), "stroke " + blow + " did not break the shield");
+                sigrun.discard();
+            });
+        }
+        arena.after(80, arena::succeed);
+    }
+
+    /**
+     * WHAT: Whoever parries her first two wing blows is safe from them, and she goes on. The parry of the third one brings her down, although it follows on the second after a quarter of a second.
+     * WHY: SG-3, MB-20.
+     * HOW: A player raises the Guardian Shield just before each of the first two, and right after the second parry once more, as if they held the button down. They may not lose anything, and only after
+     * the third blow she has to stagger.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void sigrunWingBlows_yieldOnlyAtTheLast(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BossMove move = SigrunMoves.WING_COMBO;
+        Sigrun sigrun = sigrun(arena, 0, -6);
+        TestPlayer player = strong(arena, "Parries", 0, -6 + (nearest(move) + farthest(move)) / 2.0D);
+        Vec3 stands = player.position();
+        player.hold(DRItems.GUARDIAN_SHIELD.get());
+        arena.everyTick(() -> {
+            player.setPos(stands);
+            player.face(sigrun.getEyePosition());
+            if (arena.time() >= move.getHit(1) - 5 && !player.isUsingItem() && sigrun.getMove() == move) {
+                player.rightClick();
+            }
+        });
+        sigrun.begin(move, player);
+        arena.after(move.getHit(0) - 5, player::rightClick);
+        for (int blow : new int[]{0, 1}) {
+            arena.after(move.getHit(blow) + 2, () -> arena.expect(sigrun.getMove() == move && sigrun.getHealth() < sigrun.getMaxHealth(), "after the parry of blow " + blow + " she does " + sigrun.getMove() + " with " + sigrun.getHealth() + " health"));
+        }
+        arena.after(move.getHit(2) + 3, () -> {
+            arena.expect(sigrun.isDoing(BossMove.STAGGER), "after the parry of her last blow she does " + sigrun.getMove());
+            arena.expectNear(lost(player), 0.0D, 0.01D, "health lost by the player who parried all three");
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: Whoever crouches is under the swoop.
      * WHY: SG-6.
      * HOW: She swoops at two players side by side in different lanes. The one who crouches must lose nothing, the other one 12.
@@ -386,7 +464,7 @@ public class SigrunTests {
             sigrun(arena, 8, -5).begin(SigrunMoves.SWOOP, crouches);
         });
         arena.after(3 + SigrunMoves.SWOOP.getHit(0) + 5, () -> {
-            arena.expectNear(lost(stands), 12.0D, 0.5D, "damage of the swoop to a player who stands");
+            arena.expectNear(lost(stands), SigrunSettings.SWOOP_DAMAGE.get(), 0.5D, "damage of the swoop to a player who stands");
             arena.expectNear(lost(crouches), 0.0D, 0.01D, "damage of the swoop to a player who crouches");
             arena.succeed();
         });
@@ -395,7 +473,7 @@ public class SigrunTests {
     /**
      * WHAT: Whoever stands right beside her is taken along by her swoop as well, unless they crouch.
      * WHY: SG-6.
-     * HOW: Two husks touch her, one in front and one half behind her, and a player crouches right in front of another Sigrun. The husks have to lose 12, the player nothing.
+     * HOW: Two husks touch her, one in front and one half behind her, and a player crouches right in front of another Sigrun. The husks have to be hurt, the player not.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
     public static void sigrunSwoop_takesAlongWhoeverIsClose(GameTestHelper helper) {
@@ -413,7 +491,7 @@ public class SigrunTests {
         });
         arena.after(3 + SigrunMoves.SWOOP.getHit(0) + 5, () -> {
             for (Husk husk : husks) {
-                arena.expectNear(200.0D - husk.getHealth(), 12.0D, 0.1D, "damage of the swoop to somebody right beside her");
+                arena.expectNear(200.0D - husk.getHealth(), SigrunSettings.SWOOP_DAMAGE.get(), 0.1D, "damage of the swoop to somebody right beside her");
             }
             arena.expectNear(lost(crouches), 0.0D, 0.01D, "damage of the swoop to a player who crouches right before her");
             arena.succeed();
@@ -423,7 +501,7 @@ public class SigrunTests {
     // ---------------------------------------------------------------- out of the air
 
     /**
-     * WHAT: Her plunge hurts whoever she lands on by 20 and everybody else in the red ring by 10, through every shield. Whoever has left the ring in time is not hurt, and three plunges each come down
+     * WHAT: Her plunge hurts whoever she lands on, and everybody else in the red ring less, through every shield. Whoever has left the ring in time is not hurt, and three plunges each come down
      * where their enemy is then.
      * WHY: SG-5, GB-3.
      * HOW: She plunges at a player who holds up a shield, and a husk stands two blocks beside them. Another Sigrun plunges at a husk that is moved four blocks away as soon as the ring stays. A third one
@@ -449,25 +527,27 @@ public class SigrunTests {
             arena.after(i, () -> endures.setPos(arena.at(13, 0, 4 - 5 * landed)));
         }
         arena.after(plunge.getHit(0) + 3, () -> {
-            arena.expectNear(lost(below), 20.0D, 0.1D, "damage to whoever she lands on");
-            arena.expectNear(lost(beside), 10.0D, 0.1D, "damage two blocks beside");
+            arena.expectNear(lost(below), SigrunSettings.PLUNGE_DAMAGE.get(), 0.1D, "damage to whoever she lands on");
+            arena.expectNear(lost(beside), SigrunSettings.PLUNGE_AROUND_DAMAGE.get(), 0.1D, "damage two blocks beside");
             arena.expectNear(lost(leaves), 0.0D, 0.01D, "damage to whoever has left the ring");
         });
         arena.after(last(SigrunMoves.PLUNGE_THRICE) + 3, () -> {
-            arena.expectNear(lost(endures), 60.0D, 0.1D, "damage of three plunges to somebody who was somewhere else every time, but did not run from the ring");
+            arena.expectNear(lost(endures), 3.0D * SigrunSettings.PLUNGE_DAMAGE.get(), 0.1D, "damage of three plunges to somebody who was somewhere else every time, but did not run from the ring");
             arena.succeed();
         });
     }
 
     /**
-     * WHAT: Three lashes of feathers hurt by 4 each and blind for two seconds. A shield and a wall stop them.
+     * WHAT: Three lashes of feathers hurt, and with each of them one sees less, with the third nothing more. It lasts for two seconds after the last one. A shield and a wall stop them.
      * WHY: SG-7, MB-7.
-     * HOW: She throws them at a husk, at a player behind a shield, and at a husk behind a wall that is only a little higher than it, so that she sees it from the air.
+     * HOW: She throws them at a husk, at a player behind a shield, and at a husk behind a wall that is only a little higher than it, so that she sees it from the air. The players'
+     * games have to be told that the first one is a step blinder after each lash, and only after the third it may have the effect of blindness.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
-    public static void sigrunFeathers_blind(GameTestHelper helper) {
+    public static void sigrunFeathers_blindStepByStep(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         BossMove feathers = SigrunMoves.FEATHERS;
+        Sigrun sigrun = sigrun(arena, -10, -9);
         Husk open = arena.dummy(-10, 0, 0, 1000);
         TestPlayer shielded = strong(arena, "Shielded", 0, 0);
         shielded.hold(Items.SHIELD);
@@ -479,16 +559,23 @@ public class SigrunTests {
             }
         }
         arena.after(8, () -> {
-            sigrun(arena, -10, -9).begin(feathers, open);
+            sigrun.begin(feathers, open);
             sigrun(arena, 0, -9).begin(feathers, shielded);
             sigrun(arena, 10, -9).begin(feathers, hidden);
         });
+        for (int i = 0; i < 3; i++) {
+            int lash = i;
+            arena.after(8 + feathers.getHit(i) + 2, () -> {
+                List<Sigrun.Blinded> told = sigrun.getBlinded();
+                arena.expect(told.size() == 1 && told.get(0).whom() == open.getId() && told.get(0).step() == lash + 1, "after lash " + lash + " the players' games are told " + told);
+                arena.expect(open.hasEffect(MobEffects.BLINDNESS) == (lash == 2), "after lash " + lash + " it is " + (lash == 2 ? "not blind" : "blind already"));
+            });
+        }
         arena.after(8 + feathers.getHit(0) + 2, () -> {
-            arena.expectNear(lost(open), 4.0D, 0.1D, "damage of the first lash");
-            arena.expect(open.hasEffect(MobEffects.BLINDNESS), "whoever is hit by her feathers still sees");
+            arena.expectNear(lost(open), SigrunSettings.FEATHERS_DAMAGE.get(), 0.1D, "damage of the first lash");
         });
         arena.after(8 + last(feathers) + 3, () -> {
-            arena.expectNear(lost(open), 12.0D, 0.1D, "damage of all three lashes");
+            arena.expectNear(lost(open), 3.0D * SigrunSettings.FEATHERS_DAMAGE.get(), 0.1D, "damage of all three lashes");
             arena.expect(open.getEffect(MobEffects.BLINDNESS).getDuration() <= 40, "they are blind for " + open.getEffect(MobEffects.BLINDNESS).getDuration() + " ticks");
             arena.expectNear(lost(shielded), 0.0D, 0.01D, "health lost behind a shield");
             arena.expect(!shielded.hasEffect(MobEffects.BLINDNESS), "a shield does not keep the feathers off");
@@ -498,7 +585,7 @@ public class SigrunTests {
     }
 
     /**
-     * WHAT: Five splinters of ice hurt by 6 each and slow their victim down. They fly to where somebody walks to, and none goes through a body.
+     * WHAT: Five splinters of ice hurt and slow their victim down. They fly to where somebody walks to, and none goes through a body.
      * WHY: SG-9.
      * HOW: She shoots at a husk that walks across her way: at least four have to hit. Another one shoots at a husk with a second one right before it: only the first may be hurt.
      */
@@ -527,9 +614,9 @@ public class SigrunTests {
         furious(arena, 4, -9).begin(ice, shielded);
         furious(arena, 16, -9).begin(ice, hidden);
         arena.after(last(ice) + 4, () -> {
-            arena.expect(lost(walks) >= 24.0D, "only " + lost(walks) + " damage to a husk that walked on");
+            arena.expect(lost(walks) >= 4.0D * SigrunSettings.ICE_DAMAGE.get(), "only " + lost(walks) + " damage to a husk that walked on");
             arena.expect(walks.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "her ice does not slow anybody down");
-            arena.expectNear(lost(first), 30.0D, 0.1D, "damage to whoever stands in the way");
+            arena.expectNear(lost(first), 5.0D * SigrunSettings.ICE_DAMAGE.get(), 0.1D, "damage to whoever stands in the way");
             arena.expectNear(lost(second), 0.0D, 0.01D, "damage to whoever stands behind somebody else");
             arena.expect(lost(shielded) < 0.01D && !shielded.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "her ice goes through a shield, or slows whoever holds it up");
             arena.expectNear(lost(hidden), 0.0D, 0.01D, "damage behind a wall");
@@ -568,11 +655,12 @@ public class SigrunTests {
         Vec3[] place = new Vec3[1];
         arena.after(pillars.getHit(0) + 3, () -> {
             place[0] = sigrun.getAim(0);
-            arena.expectNear(lost(stays), 14.0D, 0.1D, "damage of the first pillar");
-            arena.expectNear(lost(shielded), 14.0D, 0.1D, "damage of the first pillar behind a shield");
+            arena.expectNear(lost(stays), SigrunSettings.PILLAR_DAMAGE.get(), 0.1D, "damage of the first pillar");
+            arena.expectNear(lost(shielded), SigrunSettings.PILLAR_DAMAGE.get(), 0.1D, "damage of the first pillar behind a shield");
         });
         arena.after(last(pillars) + 25, () -> {
-            arena.expect(lost(stays) > 30.0D && lost(stays) < 45.0D, "the pillars and the ground did " + lost(stays) + " damage");
+            double both = 2.0D * SigrunSettings.PILLAR_DAMAGE.get();
+            arena.expect(lost(stays) > both + 2.0D && lost(stays) < both + 8.0D * SigrunSettings.PILLAR_GROUND_DAMAGE.get(), "the pillars and the ground did " + lost(stays) + " damage");
             arena.expect(stays.isOnFire(), "the ground does not set anybody on fire");
             arena.expectNear(lost(leaves), 0.0D, 0.01D, "damage to whoever has left both places in time");
         });
@@ -586,7 +674,7 @@ public class SigrunTests {
     }
 
     /**
-     * WHAT: The light of her hammer strikes the ground before her: 18 damage. A ring runs out from there: 14 damage when it arrives, but not to whoever jumps over it or was struck by the light already.
+     * WHAT: The light of her hammer strikes the ground before her. A ring runs out from there and hurts when it arrives, but not to whoever jumps over it or was struck by the light already.
      * WHY: SG-10.
      * HOW: One husk stands where the light strikes, one six blocks and one twelve blocks from there, and a fourth one is held a block above the ground. The one six blocks away must be unhurt a quarter of a second
      * after the strike and hurt after three quarters.
@@ -602,17 +690,17 @@ public class SigrunTests {
         jumps.setNoGravity(true);
         furious(arena, 0, -8).begin(hammer, struck);
         arena.after(hammer.getHit(0) + 5, () -> {
-            arena.expectNear(lost(struck), 18.0D, 0.1D, "damage where the light strikes");
+            arena.expectNear(lost(struck), SigrunSettings.HAMMER_DAMAGE.get(), 0.1D, "damage where the light strikes");
             arena.expectNear(lost(near), 0.0D, 0.01D, "damage before the ring has arrived");
         });
         arena.after(hammer.getHit(0) + 14, () -> {
-            arena.expectNear(lost(near), 14.0D, 0.1D, "damage of the ring");
+            arena.expectNear(lost(near), SigrunSettings.HAMMER_RING_DAMAGE.get(), 0.1D, "damage of the ring");
             arena.expectNear(lost(far), 0.0D, 0.01D, "damage twelve blocks away before the ring has arrived");
         });
         arena.after(hammer.getHit(0) + 25, () -> {
-            arena.expectNear(lost(far), 14.0D, 0.1D, "damage of the ring twelve blocks away");
+            arena.expectNear(lost(far), SigrunSettings.HAMMER_RING_DAMAGE.get(), 0.1D, "damage of the ring twelve blocks away");
             arena.expectNear(lost(jumps), 0.0D, 0.01D, "damage to whoever is above the ring");
-            arena.expectNear(lost(struck), 18.0D, 0.1D, "damage to whoever was struck by the light, after the ring has gone out from under them");
+            arena.expectNear(lost(struck), SigrunSettings.HAMMER_DAMAGE.get(), 0.1D, "damage to whoever was struck by the light, after the ring has gone out from under them");
             arena.succeed();
         });
     }
@@ -652,7 +740,7 @@ public class SigrunTests {
         arena.after(SigrunMoves.FLASH.getHit(0) + 3, () -> {
             for (TestPlayer player : List.of(looks, shielded, lower)) {
                 arena.expect(player.hasEffect(MobEffects.BLINDNESS) && player.getEffect(MobEffects.BLINDNESS).getDuration() > 70, player.getScoreboardName() + " still sees");
-                arena.expectNear(lost(player), player == looks ? 7.0D : 2.0D, 0.1D, "health lost by " + player.getScoreboardName());
+                arena.expectNear(lost(player), SigrunSettings.FLASH_DAMAGE.get() + (player == looks ? 5.0D : 0.0D), 0.1D, "health lost by " + player.getScoreboardName());
             }
             for (TestPlayer player : List.of(away, walled, far)) {
                 arena.expect(!player.hasEffect(MobEffects.BLINDNESS) && lost(player) < 0.01D, "the light blinds " + player.getScoreboardName());
@@ -710,7 +798,7 @@ public class SigrunTests {
             arena.expect(sigrun.getHealth() < health, "her closed wings also protect her back");
         });
         arena.when(() -> lost(front) > 0.0D, () -> {
-            arena.expectNear(lost(front), 6.0D, 0.1D, "damage when the wings burst open");
+            arena.expectNear(lost(front), SigrunSettings.GUARD_DAMAGE.get(), 0.1D, "damage when the wings burst open");
             arena.expect(sigrun.getMove() == SigrunMoves.GUARD, "she did " + sigrun.getMove());
             arena.after(12, () -> {
                 arena.expect(arena.relative(front.position()).z > 4.8D, "the burst threw them only to " + arena.relative(front.position()).z);
@@ -746,7 +834,7 @@ public class SigrunTests {
             Vec3 way = strikes.position().subtract(sigrun.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
             arena.expect(way.dot(sigrun.getLookAngle().multiply(1.0D, 0.0D, 1.0D).normalize()) > 0.9D, "she does not face whoever has struck her");
             arena.after(8, () -> {
-                arena.expectNear(lost(strikes), 6.0D, 0.1D, "damage of the burst to whoever has struck her");
+                arena.expectNear(lost(strikes), SigrunSettings.GUARD_DAMAGE.get(), 0.1D, "damage of the burst to whoever has struck her");
                 arena.expectNear(lost(enemy), 0.0D, 0.01D, "damage of the burst to her enemy ten blocks away");
                 arena.succeed();
             });
@@ -823,7 +911,7 @@ public class SigrunTests {
         Sigrun sigrun = sigrun(arena, 0, 0);
         Husk near = arena.dummy(0, 0, 4, 1000);
         Husk far = arena.dummy(0, 0, -7, 1000);
-        arena.after(2, () -> sigrun.hurt(DamageSource.OUT_OF_WORLD, 260.0F));
+        arena.after(2, () -> sigrun.hurt(DamageSource.OUT_OF_WORLD, 460.0F));
         arena.after(5, () -> {
             arena.expect(sigrun.getMove() == SigrunMoves.FURY && sigrun.getPhase() == 0, "with " + sigrun.getHealth() + " health she does " + sigrun.getMove());
             float health = sigrun.getHealth();
@@ -851,7 +939,7 @@ public class SigrunTests {
         arena.after(3 + SigrunMoves.FURY.getDuration() - 4, () -> arena.expect(sigrun.getMove() == SigrunMoves.FURY, "parried in the middle of her fury she does " + sigrun.getMove()));
         arena.after(3 + SigrunMoves.FURY.getHit(0) + 4, () -> {
             arena.expect(sigrun.getPhase() == 1, "her second phase has not begun with the burst");
-            arena.expectNear(lost(near), 14.0D, 0.1D, "damage of the burst four blocks away");
+            arena.expectNear(lost(near), SigrunSettings.FURY_DAMAGE.get(), 0.1D, "damage of the burst four blocks away");
             arena.expectNear(lost(far), 0.0D, 0.01D, "damage of the burst seven blocks away");
         });
         arena.after(3 + SigrunMoves.FURY.getHit(0) + 25, () -> arena.expectNear(arena.relative(near.position()).z, 9.0D, 1.3D, "how far from her the burst throws somebody who stood four blocks away"));
@@ -876,7 +964,7 @@ public class SigrunTests {
     /**
      * WHAT: When her fury begins in the middle of a blow, that blow strikes nobody twice, and her burst spares nobody whom it has struck.
      * WHY: GB-4, SG-14.
-     * HOW: She swings her scythe at a husk. As soon as the blade has struck it, and while it still goes through it, her fury begins. The husk has to lose 10 by the scythe and 14 more by the burst.
+     * HOW: She swings her scythe at a husk. As soon as the blade has struck it, and while it still goes through it, her fury begins. The husk has to lose the damage of one stroke of the scythe, and then that of the burst.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
     public static void sigrunFury_countsNoBlowTwice(GameTestHelper helper) {
@@ -887,9 +975,9 @@ public class SigrunTests {
         arena.when(() -> lost(husk) > 0.0D, () -> {
             arena.expect(sigrun.getMove() == SigrunMoves.SCYTHE && sigrun.getMoveTick() <= SigrunMoves.SCYTHE.getHit(0) + 1, "Set-up: the blade should still go through the husk, but it is tick " + sigrun.getMoveTick());
             sigrun.begin(SigrunMoves.FURY, null);
-            arena.after(4, () -> arena.expectNear(lost(husk), 10.0D, 0.1D, "damage of the scythe"));
+            arena.after(4, () -> arena.expectNear(lost(husk), SigrunSettings.SCYTHE_DAMAGE.get(), 0.1D, "damage of the scythe"));
             arena.after(SigrunMoves.FURY.getHit(0) + 4, () -> {
-                arena.expectNear(lost(husk), 24.0D, 0.1D, "damage of the scythe and the burst");
+                arena.expectNear(lost(husk), SigrunSettings.SCYTHE_DAMAGE.get() + SigrunSettings.FURY_DAMAGE.get(), 0.1D, "damage of the scythe and the burst");
                 arena.succeed();
             });
         });
@@ -909,15 +997,15 @@ public class SigrunTests {
         flies.begin(SigrunMoves.PLUNGE, husk);
         lies.stagger();
         arena.after(16, () -> {
-            flies.hurt(DamageSource.OUT_OF_WORLD, 260.0F);
-            lies.hurt(DamageSource.OUT_OF_WORLD, 260.0F);
+            flies.hurt(DamageSource.OUT_OF_WORLD, 460.0F);
+            lies.hurt(DamageSource.OUT_OF_WORLD, 460.0F);
         });
         arena.after(20, () -> {
             arena.expect(flies.getMove() == SigrunMoves.PLUNGE, "high in the air she begins " + flies.getMove());
             arena.expect(lies.getMove() == SigrunMoves.STAGGER, "while she lies there she begins " + lies.getMove());
         });
         arena.after(SigrunMoves.PLUNGE.getHit(0) + 4, () -> {
-            arena.expect(lost(husk) >= 20.0D, "her last plunge did not strike");
+            arena.expect(lost(husk) >= SigrunSettings.PLUNGE_DAMAGE.get() - 0.1D, "her last plunge did not strike");
             arena.expect(flies.getMove() == SigrunMoves.FURY, "after she has landed she does " + flies.getMove());
         });
         arena.after(SigrunMoves.STAGGER.getDuration() + 3, () -> {

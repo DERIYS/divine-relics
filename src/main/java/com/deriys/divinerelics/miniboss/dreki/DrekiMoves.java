@@ -15,7 +15,7 @@ public final class DrekiMoves {
     /** Afterwards it lies there with its chin on the ground for almost a second. */
     public static final BossMove BITE = BossMove.of("lunge_bite", 2.2D).hits(0.72D).range(0.0D, CLOSE).weight(3).cooldown(3.2D).follows(0.15D, 8.0D).freeFrom(1.65D);
     /** The tail comes round from its left: in each of these moments it covers a stretch of its way. In front it is at 0.65. */
-    public static final BossMove TAIL = BossMove.of("tail_sweep", 1.3D).hits(0.50D, 0.55D, 0.60D, 0.65D, 0.70D, 0.75D, 0.80D, 0.85D, 0.90D).range(0.0D, CLOSE).weight(2).cooldown(2.8D).aims(0.10D, 6.5D).freeFrom(1.1D);
+    public static final BossMove TAIL = BossMove.of("tail_sweep", 1.3D).hits(0.50D, 0.55D, 0.60D, 0.65D, 0.70D, 0.75D, 0.80D, 0.85D, 0.90D).oneStroke().range(0.0D, CLOSE).weight(2).cooldown(2.8D).aims(0.10D, 6.5D).freeFrom(1.1D);
     /** Seizes, slams down, shakes twice, flings away. It stops turning a little before it takes off, so that every screen shows the right way. How the game carries it ahead is measured for its most usual leap. */
     public static final BossMove GRAB = BossMove.of("grab", 3.1D).hits(1.24D, 1.57D, 2.23D, 2.42D, 2.54D).red().range(3.6D, 8.6D).weight(5).cooldown(6.0D).aims(0.58D, 6.5D).freeFrom(2.9D)
             .way(new double[]{0.70D, 0.0D}, new double[]{0.74D, 0.22D}, new double[]{0.78D, 0.63D}, new double[]{0.84D, 1.42D}, new double[]{0.90D, 2.25D},

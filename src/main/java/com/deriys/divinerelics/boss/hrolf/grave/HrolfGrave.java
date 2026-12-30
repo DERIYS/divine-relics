@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.boss.hrolf.grave;
 
 import com.deriys.divinerelics.init.DRBlockEntities;
+import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,7 +55,7 @@ public class HrolfGrave extends BaseEntityBlock {
     private static final VoxelShape STONE_ACROSS = Shapes.or(box(1.0D, 0.0D, -5.0D, 15.0D, 5.0D, 21.0D), box(2.0D, 5.0D, -2.5D, 14.0D, 9.5D, 18.5D), box(5.0D, 9.5D, 0.0D, 11.5D, 16.0D, 16.0D));
     private static final VoxelShape TOP = box(0.0D, 0.0D, 4.5D, 16.0D, 16.0D, 11.0D);
     private static final VoxelShape TOP_ACROSS = box(4.5D, 0.0D, 0.0D, 11.5D, 16.0D, 16.0D);
-    /** What is left on the ground when it is broken: one can walk over it. */
+    /** What lies on the ground until it has crumbled: one can walk over it. */
     private static final VoxelShape FLAGSTONES = box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D);
 
     public HrolfGrave(Properties properties) {
@@ -75,6 +76,13 @@ public class HrolfGrave extends BaseEntityBlock {
                 level.setBlock(place, now.setValue(STATE, state), UPDATE_CLIENTS);
             }
         }
+    }
+
+    /** Puts a whole one there. */
+    static void build(Level level, BlockPos lower, Direction facing) {
+        BlockState stone = DRBlocks.HROLF_GRAVE.get().defaultBlockState().setValue(FACING, facing);
+        level.setBlock(lower, stone, UPDATE_ALL);
+        level.setBlock(lower.above(), stone.setValue(HALF, DoubleBlockHalf.UPPER), UPDATE_ALL);
     }
 
     // ---------------------------------------------------------------- the key

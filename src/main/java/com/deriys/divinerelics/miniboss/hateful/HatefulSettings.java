@@ -28,8 +28,8 @@ public final class HatefulSettings {
     }
 
     public static void define(ForgeConfigSpec.Builder builder) {
-        STATS = BossStats.define(builder, "Hateful", 200.0D, 16.0D, 0.4D, 500);
-        FLURRY_DAMAGE = BossStats.number(builder, "Hateful Flurry Damage", "Damage of each of the three blows of her flurry. A shield stops them, and a parry breaks off the rest.", 8.0D);
+        STATS = BossStats.define(builder, "Hateful", 200.0D, 16.0D, 0.0D, 0.4D, 500);
+        FLURRY_DAMAGE = BossStats.number(builder, "Hateful Flurry Damage", "Damage of each of the three blows of her flurry. A shield stops them, and a parry of the third brings her down.", 8.0D);
         CLEAVE_DAMAGE = BossStats.number(builder, "Hateful Cleave Damage", "Damage of each of her two great cleaves. A shield stops them but is pushed down.", 12.0D);
         SLAM_DAMAGE = BossStats.number(builder, "Hateful Slam Damage", "Damage of her slam, right in front of her. No shield stops it.", 18.0D);
         FIRE_LINE_DAMAGE = BossStats.number(builder, "Hateful Fire Line Damage", "Damage of the line of fire that runs away from her slam. No shield stops it.", 14.0D);

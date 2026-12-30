@@ -3,6 +3,7 @@ package com.deriys.divinerelics.gametest;
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.HrolfFire;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
+import com.deriys.divinerelics.boss.hrolf.HrolfSettings;
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
@@ -13,6 +14,7 @@ import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStreak;
+import com.deriys.divinerelics.miniboss.BossWarning;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -35,6 +37,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** King Hrolf's attacks, his smoke and his wrath. His grave is in {@link HrolfGraveTests}, and what he shares with Sigrun in {@link GreatBossTests}. */
@@ -86,7 +89,7 @@ public class HrolfTests {
     /**
      * WHAT: The falling blow does all of its damage in the middle of the red ring, half of it at its edge, and none outside. It comes down exactly where the ring is.
      * WHY: KH-3, GB-3.
-     * HOW: One husk stands still, one two blocks beside it, one four blocks beside it: 34, 17 and no damage, and nothing before the blow.
+     * HOW: One husk stands still, one two blocks beside it, one four blocks beside it: all, half and none of the damage, and nothing before the blow.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
     public static void hrolfSmokeFall_strikesTheRing(GameTestHelper helper) {
@@ -99,8 +102,8 @@ public class HrolfTests {
         hrolf.begin(move, middle);
         arena.after(move.getHit(0), () -> arena.expectNear(lost(middle) + lost(edge), 0.0D, 0.01D, "damage before the blow"));
         arena.after(move.getHit(0) + 3, () -> {
-            arena.expectNear(lost(middle), 34.0D, 0.5D, "damage in the middle of the ring");
-            arena.expectNear(lost(edge), 17.0D, 0.5D, "damage at its edge");
+            arena.expectNear(lost(middle), HrolfSettings.SMOKE_FALL_DAMAGE.get(), 0.5D, "damage in the middle of the ring");
+            arena.expectNear(lost(edge), HrolfSettings.SMOKE_FALL_DAMAGE.get() * HrolfSettings.EDGE.get(), 0.5D, "damage at its edge");
             arena.expectNear(lost(outside), 0.0D, 0.01D, "damage outside of it");
             arena.succeed();
         });
@@ -132,7 +135,8 @@ public class HrolfTests {
         }
         arena.after(move.getHit(0) + 2, () -> {
             double lost = lost(husk);
-            arena.expect(runs ? lost <= 17.5D : lost > 33.0D, "from " + away + " blocks away the husk that " + (runs ? "ran" : "stayed") + " lost " + lost);
+            double all = HrolfSettings.SMOKE_FALL_DAMAGE.get();
+            arena.expect(runs ? lost <= all / 2.0D + 0.5D : lost > all - 1.0D, "from " + away + " blocks away the husk that " + (runs ? "ran" : "stayed") + " lost " + lost);
             arena.expect(middles(hrolf, husk) < 5.0D, "he came down " + middles(hrolf, husk) + " blocks away from it");
             hrolf.discard();
             husk.discard();
@@ -285,7 +289,7 @@ public class HrolfTests {
         List<Consumer<Runnable>> all = new ArrayList<>();
         double[][] distances = {{4.1D, 6.0D, 7.9D}, {4.6D, 8.0D, 10.9D}, {1.0D, 3.2D, 5.3D}, {2.4D, 4.5D, 6.1D}};
         BossMove[] moves = {HrolfMoves.LEAP_FIST, HrolfMoves.SWORD_LEAP, HrolfMoves.MAUL_SPIN, HrolfMoves.MACE_CLAP};
-        double[] damage = {26.0D, 52.0D, 72.0D, 37.0D};
+        double[] damage = {HrolfSettings.FIST_DAMAGE.get(), HrolfSettings.FIRST_CUT_DAMAGE.get() + HrolfSettings.SECOND_CUT_DAMAGE.get(), 2.0D * HrolfSettings.WHIRL_DAMAGE.get() + HrolfSettings.LAST_WHIRL_DAMAGE.get(), HrolfSettings.CLAP_DAMAGE.get()};
         for (int i = 0; i < moves.length; i++) {
             for (int j = 0; j <= 3; j++) {
                 BossMove move = moves[i];
@@ -367,37 +371,56 @@ public class HrolfTests {
     }
 
     /**
-     * WHAT: A raised shield is enough for the first two blows of the whirl. The third one breaks it, and so do the punch and the first cut with Skofnung.
-     * WHY: KH-4, KH-5, KH-6.
-     * HOW: A player holds up a shield against each of them and is put back in front of him after every blow. They may not lose health. After the second blow of the whirl the shield is still up, after
-     * the third and after the other attacks it is on its cooldown.
+     * WHAT: Every blow with a yellow ring breaks a shield that is only held up, whichever blow of its attack it is.
+     * WHY: KH-4, KH-5, KH-6, GB-6.
+     * HOW: A player holds up the Guardian Shield against each blow of each of his attacks that have such a ring, too long for a parry, and is put back in front of him all the time. For the second and the
+     * third blow of an attack they raise it only after the one before. They may not lose anything by the blow, and then the shield has to be on its cooldown.
      */
-    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 900)
     public static void hrolfYellowAttacks_breakAShield(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        againstAShield(arena, HrolfMoves.LEAP_FIST, 6.0D, 0, () -> againstAShield(arena, HrolfMoves.SWORD_LEAP, 8.0D, 0, () -> againstAShield(arena, HrolfMoves.MAUL_SPIN, 3.5D, 2, arena::succeed)));
+        Map<BossMove, Double> distances = Map.of(HrolfMoves.LEAP_FIST, 6.0D, HrolfMoves.SWORD_LEAP, 8.0D, HrolfMoves.MAUL_SPIN, 3.5D);
+        List<Consumer<Runnable>> all = new ArrayList<>();
+        for (BossMove move : HrolfMoves.ALL) {
+            if (move.getWarnings().stream().anyMatch(ring -> ring.kind() == BossWarning.Kind.YELLOW)) {
+                arena.expect(distances.containsKey(move), "Set-up: from where is his " + move + " tested?");
+                for (int i = 0; i < move.getHits(); i++) {
+                    int blow = i;
+                    all.add(then -> againstAShield(arena, move, distances.get(move), blow, then));
+                }
+            }
+        }
+        arena.expect(all.size() == 6, "Set-up: " + all.size() + " yellow blows instead of 6");
+        inTurn(all, 0, arena::succeed);
     }
 
-    /** @param breaks the number of the blow that breaks it */
-    private static void againstAShield(Arena arena, BossMove move, double away, int breaks, Runnable then) {
+    /** @param blow the number of the one that has to break it */
+    private static void againstAShield(Arena arena, BossMove move, double away, int blow, Runnable then) {
         Hrolf hrolf = hrolf(arena, 0, HERE);
-        TestPlayer player = strong(arena, "Shielded" + move, 0, HERE + away);
+        TestPlayer player = strong(arena, "Shielded " + move + blow, 0, HERE + away);
         Vec3 stands = player.position();
-        player.hold(Items.SHIELD);
+        String which = "blow " + blow + " of his " + move;
+        player.hold(DRItems.GUARDIAN_SHIELD.get());
         player.look(180.0F, 0.0F);
-        player.rightClick();
         arena.after(8, () -> hrolf.begin(move, player));
-        int last = 8 + move.getHit(breaks);
-        for (int i = 9; i < last; i++) {
+        int hit = 8 + move.getHit(blow);
+        int raises = blow == 0 ? 1 : 8 + move.getHit(blow - 1) + 5;
+        for (int i = 9; i < hit; i++) {
+            int tick = i;
             arena.after(i, () -> {
                 player.setPos(stands);
                 player.face(hrolf.getEyePosition());
+                if (tick == raises - 1) { // what the blows before have done does not matter here
+                    player.setHealth(1000.0F);
+                    player.invulnerableTime = 0;
+                }
             });
         }
-        arena.after(last - 3, () -> arena.expect(player.isBlocking() && !player.getCooldowns().isOnCooldown(Items.SHIELD), "the shield was not up any more before blow " + breaks + " of his " + move));
-        arena.after(last + 3, () -> {
-            arena.expectNear(TestPlayer.lost(player, 1000.0F), 0.0D, 0.01D, "health lost behind the shield by his " + move);
-            arena.expect(player.getCooldowns().isOnCooldown(Items.SHIELD), "his " + move + " did not break the shield");
+        arena.after(raises, player::rightClick);
+        arena.after(hit - 3, () -> arena.expect(player.isBlocking() && !player.getCooldowns().isOnCooldown(DRItems.GUARDIAN_SHIELD.get()), "the shield is not up before " + which));
+        arena.after(hit + 3, () -> {
+            arena.expectNear(TestPlayer.lost(player, 1000.0F), 0.0D, 0.01D, "health lost behind the shield by " + which);
+            arena.expect(player.getCooldowns().isOnCooldown(DRItems.GUARDIAN_SHIELD.get()), which + " did not break the shield");
             hrolf.discard();
             player.leave();
             arena.after(2, then);
@@ -405,12 +428,12 @@ public class HrolfTests {
     }
 
     /**
-     * WHAT: Whoever parries the first cut with Skofnung brings him down, and the second does not come.
+     * WHAT: Whoever parries the first cut with Skofnung is safe from that one only: he neither falls nor is pushed or stunned, and cuts back. Whoever parries the second brings him down.
      * WHY: KH-5, MB-20.
-     * HOW: A player raises the Guardian Shield 4 ticks before the first cut. He has to stagger, and in the next two seconds the player may not lose anything.
+     * HOW: A player raises the Guardian Shield 4 ticks before each of the two cuts and may not lose anything. After the first he has to go on, a little hurt, after the second he has to stagger.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
-    public static void hrolfSwordLeap_canBeParried(GameTestHelper helper) {
+    public static void hrolfSwordLeap_fallsOnlyByItsLastCut(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Hrolf hrolf = hrolf(arena, 0, HERE);
         TestPlayer player = strong(arena, "Parries", 0, HERE + 8);
@@ -418,11 +441,19 @@ public class HrolfTests {
         player.hold(DRItems.GUARDIAN_SHIELD.get());
         BossMove move = HrolfMoves.SWORD_LEAP;
         hrolf.begin(move, player);
-        arena.after(move.getHit(0) - 4, player::rightClick);
-        arena.after(move.getHit(0) + 3, () -> arena.expect(hrolf.isDoing(BossMove.STAGGER), "after the parry he does " + hrolf.getMove()));
-        arena.after(move.getHit(1) + 20, () -> {
-            arena.expectNear(TestPlayer.lost(player, 1000.0F), 0.0D, 0.01D, "health lost by the player who parried");
-            arena.expect(hrolf.getHealth() < hrolf.getMaxHealth(), "the parry did not hurt him");
+        for (int blow = 0; blow < 2; blow++) {
+            arena.after(move.getHit(blow) - 4, () -> {
+                player.face(hrolf.getEyePosition());
+                player.rightClick();
+            });
+        }
+        arena.after(move.getHit(0) + 3, () -> {
+            arena.expect(hrolf.getHealth() < hrolf.getMaxHealth(), "the first parry did not hurt him");
+            arena.expect(hrolf.getMove() == move && hrolf.getActiveEffects().isEmpty(), "after the first parry he does " + hrolf.getMove() + " and has " + hrolf.getActiveEffects());
+        });
+        arena.after(move.getHit(1) + 3, () -> {
+            arena.expect(hrolf.isDoing(BossMove.STAGGER), "after the second parry he does " + hrolf.getMove());
+            arena.expectNear(TestPlayer.lost(player, 1000.0F), 0.0D, 0.01D, "health lost by the player who parried both");
             arena.succeed();
         });
     }
@@ -432,7 +463,7 @@ public class HrolfTests {
     /**
      * WHAT: The pool is there long before the slam, holds the feet and hurts a little. The slam does less damage at the edge, poisons, and hurts nobody outside. The pool stays for a while.
      * WHY: KH-7.
-     * HOW: One husk stands 2 blocks from him, one 8.5, one 11. Before the slam the first two lose 1 health every half second and are slow, the third neither. The slam takes about 28 and 16 more from
+     * HOW: One husk stands 2 blocks from him, one 8.5, one 11. Before the slam the first two lose a little every half second and are slow, the third neither. The slam takes most of its damage and a good half of it from
      * them, and nothing from the third. A player in the pool is poisoned by it, unlike husks. A fourth husk that is put into the pool two seconds later is slowed as well, and one that is put there six seconds later is not.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 260)
@@ -445,17 +476,19 @@ public class HrolfTests {
         TestPlayer player = strong(arena, "Poisoned", -6, -2);
         BossMove move = HrolfMoves.POISON_SLAM;
         double[] before = new double[2];
+        double pool = HrolfSettings.POOL_DAMAGE.get();
+        double slam = HrolfSettings.POISON_SLAM_DAMAGE.get();
         hrolf.begin(move, near);
         arena.after(move.getHit(0), () -> {
             before[0] = lost(near);
             before[1] = lost(far);
-            arena.expect(before[0] >= 4.0D && before[0] <= 5.0D && before[1] >= 4.0D && before[1] <= 5.0D, "before the slam the pool took " + before[0] + " and " + before[1]);
+            arena.expect(before[0] >= 4.0D * pool && before[0] <= 5.0D * pool && before[1] >= 4.0D * pool && before[1] <= 5.0D * pool, "before the slam the pool took " + before[0] + " and " + before[1]);
             arena.expect(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && far.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the pool does not hold their feet");
             arena.expect(!outside.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "somebody outside of the pool is slow");
         });
         arena.after(move.getHit(0) + 3, () -> {
-            arena.expectNear(lost(near) - before[0], 28.1D, 0.8D, "damage of the slam 2 blocks from him, and perhaps of the pool");
-            arena.expectNear(lost(far) - before[1], 16.3D, 0.8D, "damage of the slam 8.5 blocks from him, and perhaps of the pool");
+            arena.expectNear(lost(near) - before[0], slam * (1.0D - 2.0D / 9.0D / 2.0D) + pool, pool + 0.3D, "damage of the slam 2 blocks from him, and perhaps of the pool");
+            arena.expectNear(lost(far) - before[1], slam * (1.0D - 8.5D / 9.0D / 2.0D) + pool, pool + 0.3D, "damage of the slam 8.5 blocks from him, and perhaps of the pool");
             arena.expectNear(lost(outside), 0.0D, 0.01D, "damage 11 blocks from him");
             arena.expect(player.hasEffect(MobEffects.POISON), "the slam does not poison");
         });
@@ -517,9 +550,9 @@ public class HrolfTests {
     // ---------------------------------------------------------------- what one has to break off
 
     /**
-     * WHAT: The clap goes through a shield, does 37 damage and nails its victim to the spot. A hard blow from close by breaks it off, a weak one does not, and any blow by somebody with a shield does.
+     * WHAT: The clap goes through a shield and nails its victim to the spot. A hard blow from close by breaks it off, a weak one does not, and any blow by somebody with a shield does.
      * WHY: KH-8, KH-12.
-     * HOW: A player behind a raised shield loses 37 health and cannot move. Then he claps again while a player strikes him with 3 damage: it goes on. Then with 9 damage, and with 1 damage by one who
+     * HOW: A player behind a raised shield is hurt and cannot move. Then he claps again while a player strikes him with 3 damage: it goes on. Then with 9 damage, and with 1 damage by one who
      * holds a shield: each time he has to stagger, and nobody is hurt. While he lies there he loses one and a half times as much by the same blow as usual.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
@@ -532,7 +565,7 @@ public class HrolfTests {
         shielded.rightClick();
         first.begin(HrolfMoves.MACE_CLAP, shielded);
         arena.after(HrolfMoves.MACE_CLAP.getHit(0) + 3, () -> {
-            arena.expectNear(TestPlayer.lost(shielded, 1000.0F), 37.0D, 0.5D, "damage of the clap behind a shield");
+            arena.expectNear(TestPlayer.lost(shielded, 1000.0F), HrolfSettings.CLAP_DAMAGE.get(), 0.5D, "damage of the clap behind a shield");
             arena.expect(Zapped.holds(shielded), "whoever is hit by the clap can still move");
             first.discard();
             shielded.leave();
@@ -578,7 +611,7 @@ public class HrolfTests {
     /**
      * WHAT: Whoever runs is not hit by his storm, and whoever stands still is hit four times, by the later strikes less, because they still cannot move. After his wrath there are six circles.
      * WHY: KH-9.
-     * HOW: A husk stands still below him: 22 damage by the first strike and 7.3 by each of the others, because the one before has nailed it to the spot. It is counted how often it is hurt: 4 times,
+     * HOW: A husk stands still below him: all of the damage by the first strike and a third by each of the others, because the one before has nailed it to the spot. It is counted how often it is hurt: 4 times,
      * and 6 times by one who has his wrath behind him. Another husk that sprints all the time is never hurt.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 900)
@@ -616,8 +649,8 @@ public class HrolfTests {
             arena.expectNear(hrolf.getY(), arena.at(0, 0, 0).y, 0.05D, "how high he is after his storm");
             arena.expect(hrolf.getMove() == null, "after his storm he still does " + hrolf.getMove());
             if (strikes > 0) {
-                arena.expectNear(wounds.get(0), 22.0D, 0.5D, "damage of the first strike");
-                arena.expect(wounds.stream().skip(1).allMatch(wound -> Math.abs(wound - 7.26D) < 0.3D), "whoever was nailed to the spot lost " + wounds);
+                arena.expectNear(wounds.get(0), HrolfSettings.STORM_DAMAGE.get(), 0.5D, "damage of the first strike");
+                arena.expect(wounds.stream().skip(1).allMatch(wound -> Math.abs(wound - HrolfSettings.STORM_DAMAGE.get() * HrolfSettings.STORM_REPEAT.get()) < 0.3D), "whoever was nailed to the spot lost " + wounds);
             }
             hrolf.discard();
             husk.discard();
@@ -638,7 +671,7 @@ public class HrolfTests {
         hrolf.begin(HrolfMoves.STORM, husk);
         arena.after(30, () -> husk.addEffect(new MobEffectInstance(DREffects.ZAPPED.get(), 40)));
         arena.after(HrolfMoves.STORM.getHit(0) + 3, () -> {
-            arena.expectNear(lost(husk), 22.0D * 0.33D, 0.3D, "damage to somebody who could not move");
+            arena.expectNear(lost(husk), HrolfSettings.STORM_DAMAGE.get() * HrolfSettings.STORM_REPEAT.get(), 0.3D, "damage to somebody who could not move");
             arena.succeed();
         });
     }
@@ -676,7 +709,7 @@ public class HrolfTests {
     /**
      * WHAT: When nobody breaks it off, the light of the Bifrost hurts everybody within 6.5 blocks of the place he hangs over, less at the edge, through every shield. He only does it after his wrath.
      * WHY: KH-11.
-     * HOW: One husk stands a block beside him, one 6 blocks away, one 8, and none of them can be thrown: 27.7, 16.2 and no damage.
+     * HOW: One husk stands a block beside him, one 6 blocks away, one 8, and none of them can be thrown: the last one is not hurt.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 150)
     public static void hrolfBifrost_breaksOutAroundHim(GameTestHelper helper) {
@@ -689,8 +722,8 @@ public class HrolfTests {
         hrolf.begin(move, edge);
         arena.after(move.getHit(0), () -> arena.expectNear(lost(below) + lost(edge), 0.0D, 0.01D, "damage before the light breaks out"));
         arena.after(move.getHit(0) + 3, () -> {
-            arena.expectNear(lost(below), 27.7D, 0.6D, "damage a block beside him");
-            arena.expectNear(lost(edge), 16.2D, 0.6D, "damage 6 blocks away");
+            arena.expectNear(lost(below), HrolfSettings.BIFROST_DAMAGE.get() * (1.0D - 1.0D / 6.5D / 2.0D), 0.6D, "damage a block beside him");
+            arena.expectNear(lost(edge), HrolfSettings.BIFROST_DAMAGE.get() * (1.0D - 6.0D / 6.5D / 2.0D), 0.6D, "damage 6 blocks away");
             arena.expectNear(lost(outside), 0.0D, 0.01D, "damage 8 blocks away");
         });
         arena.after(move.getDuration() + 5, () -> {
@@ -702,9 +735,9 @@ public class HrolfTests {
     // ---------------------------------------------------------------- fire
 
     /**
-     * WHAT: The two balls of fire arrive at the same moments, however far away his enemy is, and where they walk to. Each does 16 damage, and they burn.
+     * WHAT: The two balls of fire arrive at the same moments, however far away his enemy is, and where they walk to. Both hurt, and they burn.
      * WHY: KH-10.
-     * HOW: He throws them at husks 5, 13 and 22 blocks away and at one that walks aside. Right before the first moment they may not have lost anything, right after the second 32, and they are on
+     * HOW: He throws them at husks 5, 13 and 22 blocks away and at one that walks aside. Right before the first moment they may not have lost anything, right after the second the damage of both, and they are on
      * fire.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
@@ -724,7 +757,8 @@ public class HrolfTests {
         }
         arena.after(move.getHit(0) - 2, () -> arena.expectNear(lost(husk), 0.0D, 0.01D, "damage before the first ball arrives " + away + " blocks away"));
         arena.after(move.getHit(1) + 4, () -> {
-            arena.expect(lost(husk) >= 32.0D && lost(husk) < 34.5D, "the two balls took " + lost(husk) + " from a husk " + away + " blocks away that goes " + pace + " blocks a tick");
+            double both = 2.0D * HrolfSettings.FIRE_DAMAGE.get();
+            arena.expect(lost(husk) >= both && lost(husk) < both + 2.5D, "the two balls took " + lost(husk) + " from a husk " + away + " blocks away that goes " + pace + " blocks a tick");
             arena.expect(husk.isOnFire(), "it does not burn");
             hrolf.discard();
             husk.discard();
@@ -798,7 +832,7 @@ public class HrolfTests {
             arena.expect(hrolf.getPhase() == 0, "he is another one before he has burst open");
         });
         arena.after(5 + wrath.getHit(0) + 2, () -> {
-            arena.expectNear(lost(near), 12.0D, 0.5D, "damage 4 blocks away when he bursts open");
+            arena.expectNear(lost(near), HrolfSettings.WRATH_DAMAGE.get(), 0.5D, "damage 4 blocks away when he bursts open");
             arena.expectNear(lost(far), 0.0D, 0.01D, "damage 6 blocks away");
             arena.expect(hrolf.getPhase() == Hrolf.LATE, "he is not another one after he has burst open");
         });
@@ -884,7 +918,7 @@ public class HrolfTests {
             arena.after(wrath.getDuration() - 3, () -> arena.expect(hrolf.getMove() == wrath && hrolf.getPhase() == Hrolf.LATE, "his wrath did not end as it should: he does " + hrolf.getMove() + " in phase " + hrolf.getPhase()));
         }
         arena.after(wrath.getDuration() + 5, () -> {
-            arena.expectNear(lost(husk), 12.0D, 0.5D, "damage when he burst open");
+            arena.expectNear(lost(husk), HrolfSettings.WRATH_DAMAGE.get(), 0.5D, "damage when he burst open");
             arena.succeed();
         });
     }

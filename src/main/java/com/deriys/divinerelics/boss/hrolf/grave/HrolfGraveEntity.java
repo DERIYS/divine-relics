@@ -20,6 +20,8 @@ import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -37,14 +39,17 @@ import software.bernie.geckolib3.core.manager.AnimationFactory;
 import software.bernie.geckolib3.util.GeckoLibUtil;
 
 /**
- * King Hrolf's grave: it sleeps until somebody brings the hilt of Skofnung, wakes, and bursts, and only then he is put into the world. As long as he is there it is broken, so one grave never
- * has two of them. If he falls it stays broken. If he goes back, it closes again and gives the hilt back.
+ * King Hrolf's grave: it sleeps until somebody brings the hilt of Skofnung, wakes, and bursts, and only then he is put into the world. Its pieces crumble, and nothing is left of it, so one grave
+ * never has two of them. If he goes back, it stands there again and gives the hilt back.
  */
 public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
     /** Whoever is so close when it bursts is pushed away so far, without being hurt. */
     private static final double PUSHES = 4.0D;
     private static final double PUSHED = 5.2D;
     private static final double LIFTED = 0.45D;
+    /** If something stands in its old place, it looks for another one so many blocks around and above or below. */
+    private static final int AROUND = 4;
+    private static final int ABOVE = 3;
 
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
     /** Game time at which its state began: everybody sees it at the same moment of its animation. */
@@ -100,7 +105,7 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
             Vec3 place = this.getMiddle();
             hrolf.moveTo(place.x, place.y, place.z, this.getFacing().toYRot(), 0.0F);
             hrolf.yBodyRot = hrolf.yHeadRot = this.getFacing().toYRot();
-            hrolf.comesFrom(this.worldPosition);
+            hrolf.comesFrom(this.worldPosition, this.getFacing(), this.hasHilt);
             hrolf.begin(hrolf.findMove(BossMove.INTRO), null); // at once: he kneels as soon as one sees him, and looks where the stone has looked
             this.level.addFreshEntity(hrolf);
         }
@@ -118,19 +123,34 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
         }
     }
 
-    /** He has gone back into it. Nobody has to look for the hilt twice because of a fight they have lost. */
-    public void close() {
-        if (this.level == null || this.getState().isWhole()) {
-            return;
+    /**
+     * He goes back: the stone stands there again. Nobody has to look for the hilt twice because of a fight they have lost.
+     *
+     * @param place    where it has stood
+     * @param givesHilt whether somebody has given one for it
+     */
+    public static void rise(Level level, BlockPos place, Direction facing, boolean givesHilt) {
+        BlockPos now = place;
+        if (level.getBlockEntity(place) instanceof HrolfGraveEntity crumbling && !crumbling.getState().isWhole()) { // a whole one is another king's
+            crumbling.hasHilt = false;
+            crumbling.change(GraveState.ASLEEP);
+        } else {
+            now = BlockPos.findClosestMatch(place, AROUND, ABOVE, free -> isFree(level, free) && isFree(level, free.above()) && (free.equals(place) || !isFree(level, free.below()))).orElse(null);
+            if (now != null) {
+                now = now.immutable();
+                HrolfGrave.build(level, now, facing);
+            }
         }
-        this.change(GraveState.ASLEEP);
-        if (this.hasHilt) {
-            this.hasHilt = false;
-            Vec3 place = this.getMiddle().add(Vec3.atLowerCornerOf(this.getFacing().getNormal()).scale(1.4D));
-            ItemEntity hilt = new ItemEntity(this.level, place.x, place.y + 0.4D, place.z, new ItemStack(DRItems.SKOFNUNG_HILT.get()), 0.0D, 0.1D, 0.0D);
+        if (givesHilt) {
+            Vec3 before = Vec3.atBottomCenterOf(now == null ? place : now).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(1.4D));
+            ItemEntity hilt = new ItemEntity(level, before.x, before.y + 0.4D, before.z, new ItemStack(DRItems.SKOFNUNG_HILT.get()), 0.0D, 0.1D, 0.0D);
             hilt.setUnlimitedLifetime();
-            this.level.addFreshEntity(hilt);
+            level.addFreshEntity(hilt);
         }
+    }
+
+    private static boolean isFree(Level level, BlockPos place) {
+        return level.isInWorldBounds(place) && level.getBlockState(place).getMaterial().isReplaceable();
     }
 
     private void play(String event) {
@@ -146,8 +166,11 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
         if (state.getTicks() > 0 && this.getAge(0.0F) >= state.getTicks()) {
             if (state == GraveState.WAKE) {
                 this.burst();
-            } else {
+            } else if (state == GraveState.BURST) {
                 this.change(GraveState.BROKEN);
+            } else {
+                this.level.setBlock(this.worldPosition.above(), Blocks.AIR.defaultBlockState(), HrolfGrave.UPDATE_CLIENTS | HrolfGrave.UPDATE_KNOWN_SHAPE); // or the lower one would break like any block that is dug out
+                this.level.removeBlock(this.worldPosition, false);
             }
         }
     }

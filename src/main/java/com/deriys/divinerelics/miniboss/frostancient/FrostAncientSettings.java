@@ -26,7 +26,7 @@ public final class FrostAncientSettings {
     }
 
     public static void define(ForgeConfigSpec.Builder builder) {
-        STATS = BossStats.define(builder, "Frost Ancient", 300.0D, 14.0D, 1.0D, 600);
+        STATS = BossStats.define(builder, "Frost Ancient", 300.0D, 14.0D, 0.0D, 1.0D, 600);
         ON_STONE = BossStats.number(builder, "Frost Ancient Damage On Stone",
                 "How much of its damage a blow does to him that does not meet his open core: 1 is all of it, 0.25 a quarter. His armor takes its part of what is left.", 0.25D);
         ON_CORE = BossStats.number(builder, "Frost Ancient Damage On Core",

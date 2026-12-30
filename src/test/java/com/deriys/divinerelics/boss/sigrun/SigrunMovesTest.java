@@ -35,6 +35,33 @@ class SigrunMovesTest {
         }
     }
 
+    /** SG-7: a veil, a thick one, and only with the third lash one sees nothing. Nowhere it leaps, and at the end one sees again. */
+    @Test
+    void herFeathersTakeTheSightWithoutALeap() {
+        double[] most = new double[3];
+        double before = 0.0D;
+        Sigrun.Blinded now = null;
+        for (int step = 0; step < 4 * 90; step++) {
+            double time = step / 4.0D;
+            for (int lash = 0; lash < 3; lash++) {
+                if (time == SigrunMoves.FEATHERS.getHit(lash)) {
+                    now = new Sigrun.Blinded(1, (int) time, 40, lash + 1, now == null ? 0 : (int) Math.round(now.strength(time) * 100.0D));
+                }
+            }
+            double blind = now == null ? 0.0D : now.strength(time);
+            assertTrue(Math.abs(blind - before) < 0.07D, "within a quarter of a tick it leaps from " + before + " to " + blind + " at " + time);
+            if (now != null) {
+                most[now.step() - 1] = Math.max(most[now.step() - 1], blind);
+            }
+            before = blind;
+        }
+        assertEquals(0.3D, most[0], 0.05D, "after the first lash");
+        assertEquals(0.6D, most[1], 0.05D, "after the second one");
+        assertEquals(1.0D, most[2], 1.0E-6D, "after the third one");
+        assertEquals(0.0D, before, 1.0E-6D, "two seconds later");
+        assertEquals(1.0D, new Sigrun.Blinded(1, 0, 80, Sigrun.Blinded.FULLY, 100).strength(0.0D), 1.0E-6D, "her light blinds at once");
+    }
+
     @Test
     void sheFliesUpToTheMomentOfABlow() {
         for (BossMove move : SigrunMoves.ALL) {

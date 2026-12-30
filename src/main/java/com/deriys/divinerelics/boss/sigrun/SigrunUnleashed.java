@@ -43,14 +43,17 @@ final class SigrunUnleashed {
         private final Vec3 to;
         private final int lasts;
         private final boolean ice;
+        /** Whether it is the last one of her attack. */
+        private final boolean last;
         private final Set<UUID> struck = new HashSet<>();
         private int age;
 
-        private Shot(Vec3 from, Vec3 to, int lasts, boolean ice) {
+        private Shot(Vec3 from, Vec3 to, int lasts, boolean ice, boolean last) {
             this.from = from;
             this.to = to;
             this.lasts = lasts;
             this.ice = ice;
+            this.last = last;
         }
     }
 
@@ -72,9 +75,12 @@ final class SigrunUnleashed {
         this.sigrun = sigrun;
     }
 
-    /** @param lasts how many ticks it is on its way */
-    void shoot(Vec3 from, Vec3 to, int lasts, boolean ice) {
-        this.shots.add(new Shot(from, to, Math.max(1, lasts), ice));
+    /**
+     * @param lasts how many ticks it is on its way
+     * @param last  whether it is the last one of her attack
+     */
+    void shoot(Vec3 from, Vec3 to, int lasts, boolean ice, boolean last) {
+        this.shots.add(new Shot(from, to, Math.max(1, lasts), ice, last));
     }
 
     void burn(Vec3 place) {
@@ -134,10 +140,11 @@ final class SigrunUnleashed {
         BossBlow blow = BossBlow.of(this.sigrun, (shot.ice ? SigrunSettings.ICE_DAMAGE : SigrunSettings.FEATHERS_DAMAGE).get()).onShield(OnShield.HOLDS, 0.5D);
         if (shot.ice) {
             int slow = BossMove.ticks(SigrunSettings.ICE_SLOWS.get());
-            blow.throwing(0.25D, 0.0D, 0.0D).also(struck -> struck.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 1), this.sigrun)).one(victim);
+            blow.throwing(0.25D, 0.0D, 0.0D).also(struck -> struck.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 1), this.sigrun));
         } else {
-            blow.throwing(0.4D, 0.0D, 0.0D).also(struck -> this.sigrun.blind(struck, SigrunSettings.FEATHERS_BLIND.get())).one(victim);
+            blow.throwing(0.4D, 0.0D, 0.0D).also(struck -> this.sigrun.dim(struck, SigrunSettings.FEATHERS_BLIND.get()));
         }
+        this.sigrun.strikeFromAfar(shot.last, () -> blow.one(victim));
     }
 
     // ---------------------------------------------------------------- the ring of her hammer

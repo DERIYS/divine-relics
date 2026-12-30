@@ -60,6 +60,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -1006,52 +1007,174 @@ public class MiniBossTests {
     }
 
     /**
-     * WHAT: Whoever parries a blow with the Guardian Shield breaks the streak it belongs to and brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt.
+     * WHAT: Whoever parries the last blow of an attack with the Guardian Shield brings the boss down. It lies there for a moment and gets up sooner than when it is badly hurt.
      * WHY: MB-20.
-     * HOW: The Hateful, the Traveller and the Dreki each begin a streak. Their enemy raises the Guardian Shield 4 ticks before the first blow. Right after it each of them has to stagger, without
-     * the rest of the streak, and nothing else until it is up again: after the time in which it goes down and gets up, and the one from the settings. A fourth one, a Traveller, is only blocked by an
-     * ordinary shield: he does not stagger.
+     * HOW: The Hateful's fan of flames, the Traveller's spin, the Dreki's side bite and the Frost Ancient's arm smash, each by itself. Their enemy raises the Guardian Shield just before the blow
+     * arrives. Right after it each of them has to stagger, and nothing else until it is up again: after the time in which it goes down and gets up, and the one from the settings. A second Traveller
+     * is only blocked by an ordinary shield: he does not stagger.
      */
-    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 200)
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 260)
     public static void miniBoss_isBroughtDownByAParry(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        parried(arena, DREntityTypes.HATEFUL.get(), -14, 2.0D, "flurry", DRItems.GUARDIAN_SHIELD.get());
-        parried(arena, DREntityTypes.TRAVELLER.get(), -5, 2.2D, "spin_attack", DRItems.GUARDIAN_SHIELD.get());
-        parried(arena, DREntityTypes.DREKI.get(), 5, 3.4D, "snap", DRItems.GUARDIAN_SHIELD.get());
-        parried(arena, DREntityTypes.TRAVELLER.get(), 14, 2.2D, "spin_attack", Items.SHIELD);
-        arena.after(120, arena::succeed);
+        broughtDown(arena, DREntityTypes.HATEFUL.get(), -16, 4.5D, "wave", 4, DRItems.GUARDIAN_SHIELD.get());
+        broughtDown(arena, DREntityTypes.TRAVELLER.get(), -8, 2.2D, "spin_attack", 0, DRItems.GUARDIAN_SHIELD.get());
+        broughtDown(arena, DREntityTypes.DREKI.get(), 0, 3.4D, "snap", 0, DRItems.GUARDIAN_SHIELD.get());
+        broughtDown(arena, DREntityTypes.FROST_ANCIENT.get(), 8, 2.6D, "arm_smash", 0, DRItems.GUARDIAN_SHIELD.get());
+        broughtDown(arena, DREntityTypes.TRAVELLER.get(), 16, 2.2D, "spin_attack", 0, Items.SHIELD);
+        arena.after(160, arena::succeed);
     }
 
-    private static void parried(Arena arena, EntityType<? extends MiniBoss> kind, double x, double away, String attack, Item shield) {
-        MiniBoss boss = arena.spawn(kind, x, 0, -4);
-        introduced(boss);
-        boss.targetSelector.removeAllGoals();
-        TestPlayer player = arena.player("Shield " + (int) x, x, 0, -4 + away);
-        player.look(180.0F, 0.0F);
-        player.hold(shield);
+    /** @param arrives so many ticks after its moment the blow gets to somebody who stands so far away */
+    private static void broughtDown(Arena arena, EntityType<? extends MiniBoss> kind, double x, double away, String attack, int arrives, Item shield) {
+        MiniBoss boss = hunter(arena, kind, x);
+        TestPlayer player = shielded(arena, x, away, shield);
         String name = boss.getBossName();
-        BossMove first = boss.findMove(attack);
-        BossStreak streak = boss.getStreaks().stream().filter(some -> some.first() == first).findFirst().orElse(BossStreak.of(first, first));
+        BossMove move = boss.findMove(attack);
         boolean parries = shield == DRItems.GUARDIAN_SHIELD.get();
-        int hit = 1 + first.getHit(0);
-        arena.after(1, () -> {
-            boss.setYRot(0.0F);
-            boss.setTarget(player);
-            boss.begin(streak, player);
-        });
+        int hit = 1 + move.getHit(0) + arrives;
+        arena.after(1, () -> attacks(boss, player, () -> boss.begin(move, player)));
         arena.after(parries ? hit - 4 : 1, player::rightClick);
-        arena.after(hit + 2, () -> {
+        arena.after(hit + 3, () -> {
             arena.expect(boss.isDoing(BossMove.STAGGER) == parries, name + " is doing " + boss.getMove() + " after its " + attack + " met " + shield);
-            arena.expect(!parries || boss.getStreak().get() == null, name + " goes on with its streak after a parry");
-            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who held up " + shield);
+            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who held up " + shield + " against the " + attack);
         });
         if (parries) {
             BossMove stagger = boss.findMove(BossMove.STAGGER);
             int down = stagger.getLies()[0] + BossMove.ticks(MiniBossSettings.PARRY_STAGGER.get()) + stagger.getDuration() - stagger.getLies()[1];
-            arena.after(hit + 1, () -> player.setPos(arena.at(x, 0, 16))); // out of reach, or it would be thrown into the next one
+            arena.after(hit + 3, () -> player.setPos(arena.at(x, 0, 16))); // out of reach, or it would be thrown into the next one
             arena.after(hit + down - 4, () -> arena.expect(boss.isDoing(BossMove.STAGGER), name + " was up again too soon, it is doing " + boss.getMove()));
             arena.after(hit + down + 4, () -> arena.expect(!boss.isDoing(BossMove.STAGGER), name + " still lies there " + down + " ticks after the parry"));
         }
+    }
+
+    /**
+     * WHAT: Whoever parries any other blow is only safe from that one: the boss is hurt a little, but neither falls nor is pushed or stunned, and goes on with its attack and its streak.
+     * WHY: MB-20.
+     * HOW: The first of the Hateful's three blows, her fan of flames and the Dreki's side bite as the beginning of a streak, and the first of several slams of a badly hurt Traveller. Each is
+     * parried. The attack has to go on from the same place, and then the next one of the streak has to begin.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBoss_goesOnAfterAnEarlierParry(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        goesOn(arena, DREntityTypes.HATEFUL.get(), -16, 2.0D, 0, "flurry");
+        goesOn(arena, DREntityTypes.HATEFUL.get(), -8, 4.5D, 4, "wave", "dash", "cleave");
+        goesOn(arena, DREntityTypes.DREKI.get(), 8, 3.4D, 0, "snap", "lunge_bite");
+        MiniBoss traveller = goesOn(arena, DREntityTypes.TRAVELLER.get(), 16, 3.0D, 0, "slam_attack");
+        traveller.setHealth(60.0F);
+        CompoundTag tag = traveller.saveWithoutId(new CompoundTag());
+        tag.putInt("Staggers", 2); // his armor has broken already, or the parry would break it
+        traveller.load(tag);
+        arena.after(60, arena::succeed);
+    }
+
+    private static MiniBoss goesOn(Arena arena, EntityType<? extends MiniBoss> kind, double x, double away, int arrives, String... attacks) {
+        MiniBoss boss = hunter(arena, kind, x);
+        TestPlayer player = shielded(arena, x, away, DRItems.GUARDIAN_SHIELD.get());
+        List<BossMove> moves = Arrays.stream(attacks).map(boss::findMove).toList();
+        BossMove first = moves.get(0);
+        String name = boss.getBossName() + " with " + List.of(attacks);
+        int hit = 1 + first.getHit(0) + arrives;
+        float[] health = new float[1];
+        Vec3[] place = new Vec3[1];
+        arena.after(1, () -> attacks(boss, player, () -> {
+            if (moves.size() > 1) {
+                boss.begin(new BossStreak(1.0D, moves), player);
+            } else {
+                boss.begin(first, player);
+            }
+            health[0] = boss.getHealth();
+        }));
+        arena.after(hit - 4, player::rightClick);
+        arena.after(hit - 1, () -> place[0] = boss.position());
+        arena.after(hit + 2, () -> {
+            arena.expect(first.isCarried() || boss.position().distanceTo(place[0]) < 0.05D, name + " was pushed " + boss.position().subtract(place[0]));
+            arena.expect(boss.getHealth() < health[0], name + " was not parried");
+            arena.expect(boss.getMove() == first, name + " does " + boss.getMove() + " after a parry of its first blow");
+            arena.expect(boss.getActiveEffects().isEmpty(), name + " is stunned by " + boss.getActiveEffects());
+            arena.expect(moves.size() == 1 || boss.getStreak().next() == moves.get(1), name + " has forgotten the rest of its streak");
+            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who parried " + name);
+            if (moves.size() == 1) {
+                boss.discard();
+            }
+        });
+        if (moves.size() > 1) {
+            arena.when(() -> boss.getMove() != first, () -> {
+                arena.expect(boss.getMove() == moves.get(1), name + " goes on with " + boss.getMove() + " after a parry of its first attack");
+                boss.discard();
+            });
+        }
+        return boss;
+    }
+
+    /**
+     * WHAT: If the next attack of a streak does not come after a parry, because its enemy still stands too close for it, that was the last blow after all, and the boss falls as soon as this is clear.
+     * WHY: MB-20.
+     * HOW: The Traveller spins, and wants to charge at whom that has thrown. A player parries the spin and stays right in front of him: he may not fall at once, but has to when the spin is over.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBoss_fallsIfNothingFollowsOnAParry(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss traveller = hunter(arena, DREntityTypes.TRAVELLER.get(), 0);
+        TestPlayer player = shielded(arena, 0, 2.2D, DRItems.GUARDIAN_SHIELD.get());
+        BossMove spin = TravellerMoves.SPIN;
+        arena.after(1, () -> attacks(traveller, player, () -> traveller.begin(BossStreak.of(spin, TravellerMoves.CHARGE), player)));
+        arena.after(1 + spin.getHit(0) - 4, player::rightClick);
+        arena.after(1 + spin.getHit(0) + 2, () -> arena.expect(traveller.getMove() == spin && traveller.getStreak().next() == TravellerMoves.CHARGE, "right after the parry he does " + traveller.getMove()));
+        arena.when(() -> traveller.getMove() != spin, () -> {
+            arena.expect(traveller.isDoing(BossMove.STAGGER), "after a parried spin on which nothing follows he does " + traveller.getMove());
+            arena.expect(arena.time() <= 1 + spin.getFreeFrom() + 3, "he only falls after " + arena.time() + " ticks");
+            arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who parried");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: The last blow of a streak is the one whose parry brings the boss down.
+     * WHY: MB-20, DK-4.
+     * HOW: The Dreki bites to the side and then bites hard. A player parries both: only after the second one it has to stagger.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 100)
+    public static void miniBoss_fallsByTheLastBlowOfItsStreak(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        MiniBoss dreki = hunter(arena, DREntityTypes.DREKI.get(), 0);
+        TestPlayer player = shielded(arena, 0, 3.4D, DRItems.GUARDIAN_SHIELD.get());
+        Vec3 stands = player.position();
+        arena.after(1, () -> attacks(dreki, player, () -> dreki.begin(BossStreak.of(DrekiMoves.SNAP, DrekiMoves.BITE), player)));
+        arena.everyTick(() -> {
+            player.setPos(stands);
+            player.face(dreki.getEyePosition());
+        });
+        arena.after(1 + DrekiMoves.SNAP.getHit(0) - 4, player::rightClick);
+        arena.after(1 + DrekiMoves.SNAP.getHit(0) + 3, () -> arena.expect(dreki.getMove() == DrekiMoves.SNAP, "after the parry of its first bite it does " + dreki.getMove()));
+        arena.when(() -> dreki.getMove() == DrekiMoves.BITE && dreki.getMoveTick() == DrekiMoves.BITE.getHit(0) - 4, () -> {
+            player.rightClick();
+            arena.after(7, () -> {
+                arena.expect(dreki.isDoing(BossMove.STAGGER), "after the parry of the last bite of its streak it does " + dreki.getMove());
+                arena.expectNear(TestPlayer.lost(player, 20.0F), 0.0D, 0.01D, "health lost by the player who parried both");
+                arena.succeed();
+            });
+        });
+    }
+
+    /** One that goes after nobody but whom it is told to. */
+    private static MiniBoss hunter(Arena arena, EntityType<? extends MiniBoss> kind, double x) {
+        MiniBoss boss = arena.spawn(kind, x, 0, -4);
+        introduced(boss);
+        boss.targetSelector.removeAllGoals();
+        return boss;
+    }
+
+    private static TestPlayer shielded(Arena arena, double x, double away, Item shield) {
+        TestPlayer player = arena.player("Shield " + (int) x, x, 0, -4 + away);
+        player.look(180.0F, 0.0F);
+        player.hold(shield);
+        return player;
+    }
+
+    private static void attacks(MiniBoss boss, TestPlayer player, Runnable begin) {
+        boss.setYRot(0.0F);
+        boss.setTarget(player);
+        begin.run();
     }
 
     /**

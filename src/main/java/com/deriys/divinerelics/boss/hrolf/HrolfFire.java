@@ -46,17 +46,23 @@ public class HrolfFire extends Projectile {
     private static final double THROWS = 1.3D;
 
     private int left = KEPT;
+    /** Whether it is the last one of his attack. */
+    private boolean isLast;
 
     public HrolfFire(EntityType<? extends HrolfFire> type, Level level) {
         super(type, level);
         this.noCulling = true;
     }
 
-    /** @param ticks how long it flies to its enemy, wherever they are */
-    static void launch(Hrolf hrolf, Vec3 from, @Nullable LivingEntity enemy, int ticks) {
+    /**
+     * @param ticks how long it flies to its enemy, wherever they are
+     * @param isLast whether it is the last one of his attack
+     */
+    static void launch(Hrolf hrolf, Vec3 from, @Nullable LivingEntity enemy, int ticks, boolean isLast) {
         HrolfFire fire = new HrolfFire(DREntityTypes.HROLF_FIRE.get(), hrolf.level);
         Vec3 aim = enemy == null ? from.add(hrolf.forward().scale(12.0D)) : hrolf.soonAt(enemy, ticks).add(0.0D, enemy.getBbHeight() * AIMED_AT, 0.0D);
         fire.setOwner(hrolf);
+        fire.isLast = isLast;
         fire.moveTo(from.x, from.y - fire.getBbHeight() / 2.0D, from.z);
         fire.setDeltaMovement(aim.subtract(from).scale(1.0D / ticks));
         hrolf.level.addFreshEntity(fire);
@@ -171,10 +177,15 @@ public class HrolfFire extends Projectile {
         for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(REACH + 1.0D), victim -> victim == met || this.reaches(middle, victim))) {
             Vec3 way = victim == met ? flew : victim.position().subtract(middle).multiply(1.0D, 0.0D, 1.0D);
             victim.invulnerableTime = 0; // both of them count
-            if (ThorShieldKnockback.hurtAndThrow(victim, way.normalize().scale(THROWS), 0.25D, 0.5D, OnShield.HOLDS, () -> victim.hurt(this.damage(), HrolfSettings.FIRE_DAMAGE.get().floatValue())).hurt()) {
+            if (ThorShieldKnockback.hurtAndThrow(victim, way.normalize().scale(THROWS), 0.25D, 0.5D, OnShield.HOLDS, () -> this.strike(victim)).hurt()) {
                 victim.setSecondsOnFire((int) Math.round(HrolfSettings.FIRE_BURNS.get()));
             }
         }
+    }
+
+    private boolean strike(LivingEntity victim) {
+        float damage = HrolfSettings.FIRE_DAMAGE.get().floatValue();
+        return this.getOwner() instanceof Hrolf hrolf ? hrolf.strikeFromAfar(this.isLast, () -> victim.hurt(this.damage(), damage)) : victim.hurt(this.damage(), damage);
     }
 
     private boolean reaches(Vec3 middle, LivingEntity victim) {

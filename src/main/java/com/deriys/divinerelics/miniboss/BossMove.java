@@ -30,6 +30,8 @@ public final class BossMove {
     private int settles = -1;
     private int freeFrom;
     private boolean unstoppable;
+    /** Whether all its blows belong to one stroke. */
+    private boolean oneStroke;
     /** Between these two ticks of a stagger it lies there, and it looks the same at both. */
     @Nullable
     private int[] lies;
@@ -119,6 +121,12 @@ public final class BossMove {
     /** No parry and no runic attack brings it down in the middle of this, because it becomes another one with it. */
     public BossMove unstoppable() {
         this.unstoppable = true;
+        return this;
+    }
+
+    /** All its blows belong to one and the same stroke: whoever parries any of them has parried the whole attack. */
+    public BossMove oneStroke() {
+        this.oneStroke = true;
         return this;
     }
 
@@ -245,6 +253,12 @@ public final class BossMove {
             }
         }
         return -1;
+    }
+
+    /** Whether a blow that strikes at this tick is its last one. A weapon goes through somebody a little before or after its moment, so whatever is nearer to the last blow belongs to that. */
+    public boolean isLastBlow(int tick) {
+        int last = this.hits.length - 1;
+        return last < 1 || this.oneStroke || 2 * tick > this.hits[last - 1] + this.hits[last];
     }
 
     /** For so many ticks it only gathers strength: nothing strikes, and it stays where it is. */

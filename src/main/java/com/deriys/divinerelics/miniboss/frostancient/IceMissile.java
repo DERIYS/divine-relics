@@ -62,6 +62,8 @@ public class IceMissile extends Projectile {
     @Nullable
     private FrostAncient ancient;
     private int left = KEPT;
+    /** Whether it is the last one of his attack. */
+    private boolean isLast;
 
     public IceMissile(EntityType<? extends IceMissile> type, Level level) {
         super(type, level);
@@ -81,6 +83,7 @@ public class IceMissile extends Projectile {
             way = way.yRot((float) ((turned - Mth.clamp(turned, -ASIDE, ASIDE)) * Mth.DEG_TO_RAD));
         }
         missile.ancient = ancient;
+        missile.isLast = ancient.isLastBlow();
         missile.setOwner(ancient);
         missile.moveTo(place.x, place.y - missile.getBbHeight() / 2.0D, place.z);
         missile.setDeltaMovement(way.scale(SPEED));
@@ -257,8 +260,13 @@ public class IceMissile extends Projectile {
         }
         Vec3 way = (met ? this.getDeltaMovement() : victim.position().subtract(middle)).multiply(1.0D, 0.0D, 1.0D).normalize().scale(THROWS);
         victim.invulnerableTime = 0; // both of them count
-        if (ThorShieldKnockback.hurtAndThrow(victim, way, 0.4D, 0.5D, OnShield.HOLDS, () -> victim.hurt(source, FrostAncientSettings.MISSILE_DAMAGE.get().floatValue())).hurt()) {
+        if (ThorShieldKnockback.hurtAndThrow(victim, way, 0.4D, 0.5D, OnShield.HOLDS, () -> this.strike(victim, source)).hurt()) {
             Frozen.slow(victim, CHILLS);
         }
+    }
+
+    private boolean strike(LivingEntity victim, DamageSource source) {
+        float damage = FrostAncientSettings.MISSILE_DAMAGE.get().floatValue();
+        return this.ancient == null ? victim.hurt(source, damage) : this.ancient.strikeFromAfar(this.isLast, () -> victim.hurt(source, damage));
     }
 }

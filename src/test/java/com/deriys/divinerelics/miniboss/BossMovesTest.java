@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.miniboss;
 
+import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
+import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
 import com.deriys.divinerelics.miniboss.dreki.DrekiMoves;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncientMoves;
 import com.deriys.divinerelics.miniboss.hateful.HatefulMoves;
@@ -10,9 +12,11 @@ import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,6 +64,25 @@ class BossMovesTest {
                 }
             }
         }));
+    }
+
+    /** MB-20: a weapon goes through somebody a little before or after the moment of its blow, and still each parry has to count for the right one. */
+    @Test
+    void onlyWhatBelongsToTheLastBlowIsTheLast() {
+        Set<BossMove> strokes = Set.of(DrekiMoves.TAIL, FrostAncientMoves.ARM_SMASH);
+        List<BossMove> all = new ArrayList<>(HrolfMoves.ALL);
+        all.addAll(SigrunMoves.ALL);
+        BOSSES.values().forEach(all::addAll);
+        for (BossMove move : all.stream().filter(move -> !move.isRed()).toList()) { // nobody parries those
+            int last = move.getHits() - 1;
+            for (int i = 0; i <= last; i++) {
+                boolean isLast = i == last || strokes.contains(move);
+                for (int tick = move.getHit(i) - (i == last ? 1 : 2); tick <= move.getHit(i) + 1; tick++) {
+                    assertEquals(isLast, move.isLastBlow(tick), move + ", blow " + i + " at tick " + tick);
+                }
+            }
+        }
+        assertTrue(BossMove.of("nothing", 3.0D).isLastBlow(10));
     }
 
     @Test

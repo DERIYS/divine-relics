@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -38,8 +39,12 @@ public class HrolfGraveTests {
 
     /** A grave in the middle of the arena that looks south, as if somebody had placed it. */
     private static BlockPos grave(Arena arena) {
+        return grave(arena, Direction.SOUTH);
+    }
+
+    private static BlockPos grave(Arena arena, Direction looks) {
         BlockPos place = arena.block(0, 0, 0);
-        BlockState state = DRBlocks.HROLF_GRAVE.get().defaultBlockState().setValue(HrolfGrave.FACING, Direction.SOUTH);
+        BlockState state = DRBlocks.HROLF_GRAVE.get().defaultBlockState().setValue(HrolfGrave.FACING, looks);
         arena.level().setBlockAndUpdate(place, state);
         state.getBlock().setPlacedBy(arena.level(), place, state, null, ItemStack.EMPTY);
         return place;
@@ -53,6 +58,10 @@ public class HrolfGraveTests {
         return lower.getValue(HrolfGrave.STATE);
     }
 
+    private static boolean isGone(Arena arena, BlockPos place) {
+        return arena.level().getBlockState(place).isAir() && arena.level().getBlockState(place.above()).isAir();
+    }
+
     private static TestPlayer visitor(Arena arena, String name, double z) {
         TestPlayer player = arena.player(name, 0, 0, z);
         player.look(180.0F, 0.0F);
@@ -61,10 +70,10 @@ public class HrolfGraveTests {
 
     /**
      * WHAT: Without the hilt nothing happens, only a message says that something is missing. With it the grave wakes, the hilt is used up, and after 2.6 seconds it bursts and he is there. Whoever
-     * stands close is pushed back, but not hurt.
+     * stands close is pushed back, but not hurt. The pieces crumble, and then nothing is left of the grave.
      * WHY: KH-18, KH-19.
      * HOW: A player clicks on the upper block with a stick, and then on the slot with the hilt. The grave has to go through its states in time, nobody may be there before it bursts, and then exactly
-     * one Hrolf, who introduces himself. The player has to be at least 3 blocks farther away, with all of their health.
+     * one Hrolf, who introduces himself. The player has to be at least 3 blocks farther away, with all of their health. A second hilt does nothing to the pieces, and a second and a half after they have come down both blocks have to be air.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void hrolfGrave_opensWithTheHilt(GameTestHelper helper) {
@@ -91,6 +100,15 @@ public class HrolfGraveTests {
             arena.expect(state(arena, place) == GraveState.BROKEN, "after its burst the grave is " + state(arena, place));
             arena.expect(arena.relative(player.position()).z > 5.5D, "the burst pushed the player only to " + arena.relative(player.position()));
             arena.expectNear(player.getHealth(), 20.0D, 0.01D, "health of the player after the burst");
+            ItemStack second = player.hold(DRItems.SKOFNUNG_HILT.get());
+            player.setPos(arena.at(0, 0, 2.5));
+            player.rightClickBlock(place, Direction.SOUTH);
+            arena.expect(second.getCount() == 1 && state(arena, place) == GraveState.BROKEN, "a second hilt did something to the pieces");
+        });
+        arena.after(5 + WAKES + GraveState.BURST.getTicks() + GraveState.BROKEN.getTicks() + 3, () -> {
+            arena.expect(isGone(arena, place), "the grave is still there after it has broken");
+            arena.expect(arena.find(Hrolf.class).size() == 1, "he went with his grave");
+            arena.expect(arena.itemsOnGround(DRBlocks.HROLF_GRAVE.get().asItem()) == 0, "the grave left itself behind as an item");
             arena.succeed();
         });
     }
@@ -137,27 +155,23 @@ public class HrolfGraveTests {
     }
 
     /**
-     * WHAT: As long as he is there, no second hilt wakes his grave. If he falls, it stays broken.
-     * WHY: KH-19, KH-20.
-     * HOW: A player opens it, tries another hilt while he is there, and must keep it. Then he is killed. Long after his death the grave is still broken and takes no hilt.
+     * WHAT: If he falls, his grave does not come back, and neither does the hilt.
+     * WHY: KH-20.
+     * HOW: A player opens it, and he is killed. Long after his death nothing stands or lies there.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 700)
-    public static void hrolfGrave_staysBrokenWhenHeFalls(GameTestHelper helper) {
+    public static void hrolfGrave_staysAwayWhenHeFalls(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         BlockPos place = grave(arena);
         TestPlayer player = visitor(arena, "Winner", 6);
         player.hold(DRItems.SKOFNUNG_HILT.get());
         player.rightClickBlock(place, Direction.SOUTH);
-        arena.after(WAKES + 40, () -> {
-            ItemStack second = player.hold(DRItems.SKOFNUNG_HILT.get());
-            player.rightClickBlock(place, Direction.SOUTH);
-            arena.expect(second.getCount() == 1 && state(arena, place) == GraveState.BROKEN, "a second hilt did something while he was there");
+        arena.after(WAKES + 100, () -> {
             Hrolf hrolf = arena.find(Hrolf.class).get(0);
             hrolf.hurt(DamageSource.OUT_OF_WORLD, 100000.0F);
             arena.after(hrolf.getDeathTime() + 100, () -> {
                 arena.expect(arena.find(Hrolf.class).isEmpty(), "he is still there");
-                player.rightClickBlock(place, Direction.SOUTH);
-                arena.expect(second.getCount() == 1 && state(arena, place) == GraveState.BROKEN, "after his fall the grave is " + state(arena, place));
+                arena.expect(isGone(arena, place), "after his fall his grave is there again");
                 arena.expect(arena.itemsOnGround(DRItems.SKOFNUNG_HILT.get()) == 0, "the hilt came back although he fell");
                 arena.succeed();
             });
@@ -165,7 +179,37 @@ public class HrolfGraveTests {
     }
 
     /**
-     * WHAT: When there is nobody left to fight, he goes back after half a minute. The grave closes and gives the hilt back. As long as somebody is near he stays.
+     * WHAT: If something has been built where his grave has stood, it comes back beside that and breaks nothing.
+     * WHY: KH-20.
+     * HOW: As soon as the grave is gone, a chest is put in its place, and he is saved and loaded as when somebody leaves the game and comes back. Then he goes back: the chest is still there, and a whole grave that looks the same way stands on the ground close by, with a hilt.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void hrolfGrave_comesBackBesideWhatIsBuiltThere(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = grave(arena, Direction.EAST);
+        TestPlayer player = visitor(arena, "Builder", 6);
+        player.hold(DRItems.SKOFNUNG_HILT.get());
+        player.rightClickBlock(place, Direction.EAST);
+        arena.after(WAKES + 80, () -> {
+            arena.expect(isGone(arena, place), "Set-up: the grave is still there");
+            arena.level().setBlockAndUpdate(place, Blocks.CHEST.defaultBlockState());
+            Hrolf hrolf = arena.find(Hrolf.class).get(0);
+            hrolf.load(hrolf.saveWithoutId(new CompoundTag()));
+            hrolf.discard();
+            List<BlockPos> graves = BlockPos.betweenClosedStream(place.offset(-6, -4, -6), place.offset(6, 4, 6)).filter(some -> arena.level().getBlockState(some).is(DRBlocks.HROLF_GRAVE.get())
+                    && arena.level().getBlockState(some).getValue(HrolfGrave.HALF) == DoubleBlockHalf.LOWER).map(BlockPos::immutable).toList();
+            arena.expect(arena.level().getBlockState(place).is(Blocks.CHEST), "what was built there is gone");
+            arena.expect(graves.size() == 1, graves.size() + " graves have come back");
+            BlockPos now = graves.get(0);
+            arena.expect(state(arena, now) == GraveState.ASLEEP && arena.level().getBlockState(now).getValue(HrolfGrave.FACING) == Direction.EAST, "the new grave is " + arena.level().getBlockState(now));
+            arena.expect(now.getY() == place.getY(), "it does not stand on the ground but at " + now + " instead of " + place);
+            arena.expect(arena.itemsOnGround(DRItems.SKOFNUNG_HILT.get()) == 1, "the hilt has not come back");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: When there is nobody left to fight, he goes back after half a minute. The grave stands there again and gives the hilt back. As long as somebody is near he stays.
      * WHY: KH-20.
      * HOW: A player opens the grave and stays for 20 seconds: he must still be there. Then the player leaves the game. 25 seconds later he is still there, 35 seconds later he is gone, the grave sleeps,
      * and exactly one hilt lies before it.
@@ -183,7 +227,7 @@ public class HrolfGraveTests {
             arena.expect(arena.find(Hrolf.class).size() == 1, "he went back although somebody was there");
             player.leave();
         });
-        arena.after(WAKES + 400 + 500, () -> arena.expect(arena.find(Hrolf.class).size() == 1 && state(arena, place) == GraveState.BROKEN, "he went back too soon"));
+        arena.after(WAKES + 400 + 500, () -> arena.expect(arena.find(Hrolf.class).size() == 1 && isGone(arena, place), "he went back too soon"));
         arena.after(WAKES + 400 + 700, () -> {
             arena.expect(arena.find(Hrolf.class).isEmpty(), "he is still there although everybody has left");
             arena.expect(state(arena, place) == GraveState.ASLEEP, "the grave is still " + state(arena, place));

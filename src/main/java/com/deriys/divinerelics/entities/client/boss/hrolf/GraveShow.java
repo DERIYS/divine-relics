@@ -19,7 +19,10 @@ import java.util.function.Supplier;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
-/** What one sees of King Hrolf's grave besides the stone: the key turns, the runes light up, a beam rises, and the ground trembles more and more. What happens when it bursts belongs to him. */
+/**
+ * What one sees of King Hrolf's grave besides the stone: the key turns, the runes light up, a beam rises, and the ground trembles more and more. What happens when it bursts belongs to him. In the end its pieces
+ * crumble to dust.
+ */
 @OnlyIn(Dist.CLIENT)
 public final class GraveShow {
     /** How bright its runes are in each state: seconds from its beginning, and how strong they are then. */
@@ -31,8 +34,13 @@ public final class GraveShow {
     private static final double SLOT_AHEAD = 0.26D;
     private static final double[] SOULS = {1.5D, 1.85D, 2.1D, 2.3D};
 
+    /** Where its pieces lie after the burst, in blocks to its right and behind it, and the tick at which each of them begins to crumble. As in its animation. */
+    private static final double[][] PIECES = {{-3.41D, 2.17D, 4}, {3.71D, 1.85D, 8}, {-6.88D, -2.41D, 4}, {6.46D, -1.70D, 3}, {-2.86D, 4.54D, 12}, {2.13D, 5.33D, 6}, {-3.83D, -6.79D, 9}, {3.89D, -8.00D, 4},
+            {-2.02D, 0.45D, 9}, {2.15D, 0.31D, 11}, {-1.35D, 0.07D, 12}, {0.25D, 1.38D, 8}, {1.44D, 0.05D, 6}};
+    private static final int CRUMBLES = 13;
+
     private static final int LONGEST_GAP = 5;
-    /** Up to which tick of waking the effects of each grave have been shown. */
+    /** Up to which tick of waking or crumbling the effects of each grave have been shown. */
     private static final Map<HrolfGraveEntity, Integer> SHOWN = new WeakHashMap<>();
 
     private GraveShow() {
@@ -51,14 +59,20 @@ public final class GraveShow {
 
     /** Every tick of one of them on the client. */
     public static void tick(HrolfGraveEntity grave) {
-        if (grave.getState() != GraveState.WAKE || !RunicEffects.isNear(grave.getMiddle())) {
+        boolean wakes = grave.getState() == GraveState.WAKE;
+        if (!wakes && grave.getState() != GraveState.BROKEN || !RunicEffects.isNear(grave.getMiddle())) {
             SHOWN.remove(grave);
             return;
         }
         int tick = (int) grave.getAge(0.0F);
         int shown = SHOWN.getOrDefault(grave, tick <= LONGEST_GAP ? -1 : tick - 1); // what happened before it could be seen is not made up for
         while (shown < tick) { // the clock of a client sometimes jumps by a tick
-            wakes(grave, ++shown);
+            shown++;
+            if (wakes) {
+                wakes(grave, shown);
+            } else {
+                crumbles(grave, shown);
+            }
         }
         SHOWN.put(grave, shown);
     }
@@ -106,6 +120,20 @@ public final class GraveShow {
             }
             if (some() < 0.6D * part) {
                 Shapes.stones(ground.add(1.1D * both(), 0.0D, 0.8D * both()), 2, 0.05D);
+            }
+        }
+    }
+
+    /** Dust and little stones run out of every piece until nothing is left of it. */
+    private static void crumbles(HrolfGraveEntity grave, int tick) {
+        Vec3 behind = Vec3.atLowerCornerOf(grave.getFacing().getOpposite().getNormal());
+        Vec3 right = Vec3.atLowerCornerOf(grave.getFacing().getClockWise().getNormal());
+        for (double[] piece : PIECES) {
+            Vec3 place = grave.getMiddle().add(right.scale(piece[0])).add(behind.scale(piece[1]));
+            if (tick == (int) piece[2]) {
+                KingShapes.dust(place, 0.35D);
+            } else if (tick > piece[2] && tick < piece[2] + CRUMBLES && some() < 0.6D) {
+                Shapes.stones(place.add(0.3D * both(), 0.1D, 0.3D * both()), 2, 0.05D);
             }
         }
     }

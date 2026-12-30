@@ -8,16 +8,20 @@ import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.Glow;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +38,15 @@ public final class SigrunBlindness {
     private static final double GENTLE = 0.35D;
     /** She is never farther away from somebody she blinds, even if both of them move on. */
     private static final double FAR = 64.0D;
+
+    /** Minecraft lets the blind see so far. */
+    private static final double SEES = 5.0D;
+
+    /** Whom the last question was about, at which game time, and the answer: it is asked several times for every picture. */
+    private static int askedFor = -1;
+    private static long askedAt = -1L;
+    @Nullable
+    private static Blinded answer;
 
     private final Sigrun sigrun;
     private List<Blinded> blinded = List.of();
@@ -54,11 +67,12 @@ public final class SigrunBlindness {
         this.blinded = now;
     }
 
-    /** Black and white feathers whirl round their head, and in their own view everything goes white. */
+    /** Black and white feathers whirl round their head, and their own view goes white, as far as they are blind. */
     private void begins(Blinded one) {
         int id = one.whom();
         int since = one.since();
-        double lasts = one.ticks() - (this.sigrun.level.getGameTime() - since); // whoever comes later sees the rest of it
+        double late = this.sigrun.level.getGameTime() - since; // whoever comes later sees the rest of it
+        double lasts = one.ticks() - late;
         if (lasts <= 0.0D || !(this.sigrun.level.getEntity(id) instanceof LivingEntity victim)) {
             return;
         }
@@ -71,8 +85,8 @@ public final class SigrunBlindness {
             }
             if (!canvas.view.isThrough(victim)) {
                 whirl(canvas, victim.getEyePosition(canvas.partialTick), turned, now, strong);
-            } else if (victim.hasEffect(MobEffects.BLINDNESS)) { // it may have been cured
-                whiteOut(canvas, turned, now, part);
+            } else {
+                whiteOut(canvas, turned, now, strength(one, victim, since + late + now), one.from() >= 100 ? 1.0D - 0.55D * part : 1.0D);
             }
         });
         RunicEffects.after(lasts, () -> this.whirls.remove(id, since));
@@ -88,10 +102,13 @@ public final class SigrunBlindness {
         }
     }
 
-    /** Right before the eyes, because everything farther away is lost in the fog. */
-    private static void whiteOut(Canvas canvas, double turned, double age, double part) {
-        double strong = Curves.smooth((1.0D - part) * 4.0D);
-        double white = Math.min(1.0D, 1.5D * strong * (1.0D - part * 0.55D)) * brightness();
+    /**
+     * Right before the eyes, because everything farther away is lost in the fog.
+     *
+     * @param thins the white of her light gets a little thinner all the time, that of her feathers does not
+     */
+    private static void whiteOut(Canvas canvas, double turned, double age, double strong, double thins) {
+        double white = Math.min(1.0D, 1.5D * strong * thins) * brightness();
         Vec3 left = canvas.view.left.scale(0.4D);
         Vec3 up = canvas.view.up.scale(0.4D);
         Vec3 middle = canvas.view.eye.add(canvas.view.ahead.scale(0.12D));
@@ -108,21 +125,51 @@ public final class SigrunBlindness {
         return Minecraft.getInstance().options.hideLightningFlash().get() ? GENTLE : 1.0D;
     }
 
-    /** Minecraft lets whoever is blind sink into black fog, with everything that shines in it. Whoever is blinded by her light sinks into white fog. */
+    /** Minecraft lets whoever is blind sink into black fog, with everything that shines in it. Whoever is blinded by her sinks into white fog, and the less they see the whiter it is. */
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        if (event.getCamera().getEntity() instanceof LivingEntity victim && victim.hasEffect(MobEffects.BLINDNESS) && isBlindedByHer(victim)) {
-            float part = Math.min(1.0F, victim.getEffect(MobEffects.BLINDNESS).getDuration() / 20.0F); // in its last second Minecraft's fog clears as well
+        if (event.getCamera().getEntity() instanceof LivingEntity victim) {
+            float blind = (float) blindness(victim, event.getPartialTick());
             float white = (float) brightness();
-            event.setRed(Mth.lerp(part, event.getRed(), white));
-            event.setGreen(Mth.lerp(part, event.getGreen(), white));
-            event.setBlue(Mth.lerp(part, event.getBlue(), white * 0.96F));
+            event.setRed(Mth.lerp(blind, event.getRed(), white));
+            event.setGreen(Mth.lerp(blind, event.getGreen(), white));
+            event.setBlue(Mth.lerp(blind, event.getBlue(), white * 0.96F));
         }
     }
 
-    private static boolean isBlindedByHer(LivingEntity victim) {
+    /** The fog closes in as fast as they go blind. Minecraft's own would be there all at once. */
+    @SubscribeEvent
+    public static void onFog(ViewportEvent.RenderFog event) {
+        if (event.getType() != FogType.NONE || !(event.getCamera().getEntity() instanceof LivingEntity victim)) { // under water one does not see far anyway
+            return;
+        }
+        double blind = blindness(victim, event.getPartialTick());
+        boolean isMinecrafts = victim.hasEffect(MobEffects.BLINDNESS);
+        if (blind <= 0.0D || isMinecrafts && answer != null && answer.step() < Blinded.FULLY) { // whoever is blind for another reason does not see better because of her
+            return;
+        }
+        double clear = isMinecrafts ? Minecraft.getInstance().gameRenderer.getRenderDistance() : event.getFarPlaneDistance();
+        double far = clear * Math.pow(SEES / clear, blind);
+        double near = isMinecrafts || event.getMode() == FogRenderer.FogMode.FOG_SKY ? 0.0D : event.getNearPlaneDistance();
+        event.setFarPlaneDistance((float) far);
+        event.setNearPlaneDistance((float) Math.min(Mth.lerp(blind, near, 0.25D * far), 0.9D * far));
+        event.setCanceled(true); // otherwise Forge does not use these
+    }
+
+    /** How blind somebody is by her, from 0 to 1. */
+    private static double blindness(LivingEntity victim, double partialTick) {
         long now = victim.level.getGameTime();
-        return !victim.level.getEntitiesOfClass(Sigrun.class, victim.getBoundingBox().inflate(FAR),
-                sigrun -> sigrun.getBlinded().stream().anyMatch(one -> one.whom() == victim.getId() && now <= one.since() + one.ticks())).isEmpty();
+        if (askedFor != victim.getId() || askedAt != now) {
+            askedFor = victim.getId();
+            askedAt = now;
+            answer = victim.level.getEntitiesOfClass(Sigrun.class, victim.getBoundingBox().inflate(FAR)).stream().flatMap(sigrun -> sigrun.getBlinded().stream())
+                    .filter(one -> one.whom() == victim.getId() && now <= one.since() + one.ticks()).max(Comparator.comparingInt(Blinded::since)).orElse(null);
+        }
+        return answer == null ? 0.0D : strength(answer, victim, now + partialTick);
+    }
+
+    /** Whoever sees nothing has Minecraft's blindness as well, and that may have been cured. */
+    private static double strength(Blinded one, LivingEntity victim, double time) {
+        return one.step() >= Blinded.FULLY && !victim.hasEffect(MobEffects.BLINDNESS) ? 0.0D : one.strength(time);
     }
 }

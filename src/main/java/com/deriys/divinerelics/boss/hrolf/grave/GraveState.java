@@ -13,8 +13,8 @@ public enum GraveState implements StringRepresentable {
     WAKE(52, 8),
     /** The stone flies apart, and he is there. */
     BURST(32, 12),
-    /** The pieces lie around it. */
-    BROKEN(0, 0);
+    /** The pieces lie around it and crumble. Then nothing is left of it. */
+    BROKEN(30, 0);
 
     private final int ticks;
     private final int light;
@@ -24,7 +24,7 @@ public enum GraveState implements StringRepresentable {
         this.light = light;
     }
 
-    /** After so many ticks the next one follows, or 0 if it stays as it is. */
+    /** After so many ticks the next one follows, or it is gone. 0 if it stays as it is. */
     public int getTicks() {
         return this.ticks;
     }

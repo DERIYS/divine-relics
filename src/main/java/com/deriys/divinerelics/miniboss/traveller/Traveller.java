@@ -154,6 +154,11 @@ public class Traveller extends MiniBoss {
     }
 
     @Override
+    protected boolean repeats(BossMove move) {
+        return move == TravellerMoves.SLAM && this.slamsLeft > 0;
+    }
+
+    @Override
     protected double stride(BossMove move) {
         return move == TravellerMoves.SLAM ? this.leap : 1.0D;
     }

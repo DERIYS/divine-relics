@@ -228,7 +228,7 @@ public class Hateful extends MiniBoss {
         } else if (move == HatefulMoves.SPIN) {
             BossBlow.of(this, HatefulSettings.SPIN_DAMAGE.get()).from(BossBlow.From.LEFT).red().round().throwing(2.1D, 2.1D, 0.5D).swing(2.9D, -180.0D, 180.0D);
         } else if (move == HatefulMoves.WAVE) {
-            HatefulFire.Blow blow = new HatefulFire.Blow(HatefulSettings.WAVE_DAMAGE.get(), HatefulSettings.AXES_BURN.get(), 1.8D, 0.4D, false, new HashSet<>());
+            HatefulFire.Blow blow = new HatefulFire.Blow(HatefulSettings.WAVE_DAMAGE.get(), HatefulSettings.AXES_BURN.get(), 1.8D, 0.4D, false, this.isLastBlow(), new HashSet<>());
             BossSounds.play(this.level, this.place(FIRE_FROM, 0.0D, 0.0D), "hateful", "flames_start", 2.5F);
             for (float turned : new float[]{-FAN, 0.0F, FAN}) {
                 HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot() + turned, HatefulSettings.WAVE_RANGE.get(), 0, blow);
@@ -258,7 +258,7 @@ public class Hateful extends MiniBoss {
                 .forEach(victim -> struck.add(victim.getId()));
         BossSounds.play(this.level, this.place(FIRE_FROM, 0.0D, 0.0D), "hateful", "flames_start", 2.5F);
         HatefulFire.launch(this, this.place(FIRE_FROM, 0.0D, 0.0D), this.getYRot(), HatefulSettings.FIRE_LINE_RANGE.get(), BossMove.ticks(HatefulSettings.GROUND_BURNS.get()),
-                new HatefulFire.Blow(HatefulSettings.FIRE_LINE_DAMAGE.get(), HatefulSettings.SLAM_BURNS.get(), 2.2D, 0.4D, true, struck));
+                new HatefulFire.Blow(HatefulSettings.FIRE_LINE_DAMAGE.get(), HatefulSettings.SLAM_BURNS.get(), 2.2D, 0.4D, true, this.isLastBlow(), struck));
     }
 
     private static void burn(LivingEntity victim, ForgeConfigSpec.DoubleValue seconds) {

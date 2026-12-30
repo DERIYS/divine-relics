@@ -3,8 +3,11 @@ package com.deriys.divinerelics.gametest;
 import com.deriys.divinerelics.boss.GreatBoss;
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
+import com.deriys.divinerelics.boss.hrolf.HrolfSettings;
 import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.boss.sigrun.SigrunMoves;
+import com.deriys.divinerelics.boss.sigrun.SigrunSettings;
+import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.packets.GuardBreakS2CPacket;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.ClientCopy;
@@ -17,11 +20,13 @@ import com.deriys.divinerelics.miniboss.BossBody;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSweep;
+import com.deriys.divinerelics.runic.RunicSettings;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,6 +34,7 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -197,6 +203,47 @@ public class GreatBossTests {
             arena.expectNear(boss.getHealth(), boss.getMaxHealth(), 0.01D, "her health after she has come down");
             arena.succeed();
         });
+    }
+
+    /**
+     * WHAT: Both are harder than Thor. They endure almost twice as many blows as he does, at least, of whatever a player may have by then. The hardest blow of each does more than his, but not even on
+     * the highest difficulty any of them kills somebody at once who is unhurt and wears full netherite with Protection IV.
+     * WHY: GB-7.
+     * HOW: By Minecraft's own rules for armor: a critical blow with a good netherite sword, with the Leviathan Axe and with Mjölnir, and a heavy and a light runic attack against all three of them. Then
+     * every direct blow of theirs against such a player.
+     */
+    @GameTest(template = Arena.LARGE, batch = "great_bosses", timeoutTicks = 60)
+    public static void greatBosses_areHarderThanThor(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        LivingEntity thor = arena.calmThor(0, 0, 0);
+        List<LivingEntity> bosses = List.of(MiniBossTests.still(arena, DREntityTypes.HROLF.get(), -8, 0), MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 8, 0));
+        double runes = RunicSettings.STRENGTH.get();
+        double[] weapons = {15.0D, DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get() * 1.5D, DivineRelicsCommonConfig.MJOLNIR_DAMAGE.get() * 1.5D, RunicSettings.STAR_MIDDLE.get() * runes, RunicSettings.UTGARD_SECOND.get() * runes};
+        for (LivingEntity boss : bosses) {
+            for (double weapon : weapons) {
+                double more = blowsToKill(boss, weapon) / blowsToKill(thor, weapon);
+                arena.expect(more >= 1.8D && more <= 5.0D, boss.getScoreboardName() + " endures " + more + " times as many blows of " + weapon + " damage as Thor");
+            }
+        }
+        double his = hurtsInNetherite(Math.max(DivineRelicsCommonConfig.THOR_GROUND_DAMAGE.get(), DivineRelicsCommonConfig.THOR_SHOCKWAVE_DAMAGE.get()));
+        for (List<ForgeConfigSpec.DoubleValue> blows : List.of(List.of(HrolfSettings.SMOKE_FALL_DAMAGE, HrolfSettings.FIST_DAMAGE, HrolfSettings.FIRST_CUT_DAMAGE, HrolfSettings.SECOND_CUT_DAMAGE, HrolfSettings.WHIRL_DAMAGE,
+                HrolfSettings.LAST_WHIRL_DAMAGE, HrolfSettings.POISON_SLAM_DAMAGE, HrolfSettings.CLAP_DAMAGE, HrolfSettings.STORM_DAMAGE, HrolfSettings.FIRE_DAMAGE, HrolfSettings.BIFROST_DAMAGE, HrolfSettings.WRATH_DAMAGE),
+                List.of(SigrunSettings.WING_BLOW_DAMAGE, SigrunSettings.LAST_WING_BLOW_DAMAGE, SigrunSettings.WING_SPEAR_DAMAGE, SigrunSettings.LUNGE_DAMAGE, SigrunSettings.PLUNGE_DAMAGE, SigrunSettings.SWOOP_DAMAGE,
+                        SigrunSettings.PILLAR_DAMAGE, SigrunSettings.HAMMER_DAMAGE, SigrunSettings.SCYTHE_DAMAGE, SigrunSettings.LAST_SCYTHE_DAMAGE, SigrunSettings.FURY_DAMAGE))) {
+            double hardest = blows.stream().mapToDouble(ForgeConfigSpec.DoubleValue::get).max().orElse(0.0D);
+            arena.expect(hurtsInNetherite(hardest) > his * 1.2D, "the hardest blow of " + hardest + " takes " + hurtsInNetherite(hardest) + " health, and Thor's " + his);
+            arena.expect(hurtsInNetherite(hardest * 1.5D) < 20.0D, "on the highest difficulty a blow of " + hardest + " kills at once: it takes " + hurtsInNetherite(hardest * 1.5D));
+        }
+        arena.succeed();
+    }
+
+    private static double blowsToKill(LivingEntity boss, double damage) {
+        return boss.getMaxHealth() / CombatRules.getDamageAfterAbsorb((float) damage, boss.getArmorValue(), (float) boss.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+    }
+
+    /** What a blow takes from somebody in full netherite armor, all of it with Protection IV. */
+    private static double hurtsInNetherite(double damage) {
+        return CombatRules.getDamageAfterMagicAbsorb(CombatRules.getDamageAfterAbsorb((float) damage, 20.0F, 12.0F), 16.0F);
     }
 
     /**

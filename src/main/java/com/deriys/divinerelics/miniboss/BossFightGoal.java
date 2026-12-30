@@ -93,7 +93,7 @@ public final class BossFightGoal extends Goal {
             return false;
         }
         if (!streak.isAfter(target) || !this.boss.keepsStreak() || next.isTooNearInStreak(distance)) {
-            streak.end();
+            this.boss.breakOffStreak();
             return false;
         }
         if (next.reachesInStreak(distance) && this.boss.canFollow(next, target) && this.boss.getSensing().hasLineOfSight(target)) {
@@ -101,6 +101,9 @@ public final class BossFightGoal extends Goal {
             this.boss.begin(next, target);
         } else {
             streak.waits();
+            if (streak.get() == null) { // it has waited long enough
+                this.boss.breakOffStreak();
+            }
         }
         return true;
     }

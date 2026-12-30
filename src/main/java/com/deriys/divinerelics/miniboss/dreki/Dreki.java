@@ -251,7 +251,7 @@ public class Dreki extends MiniBoss {
         if (move == DrekiMoves.SNAP) { // its head goes from its left to its right
             BossBlow.of(this, DrekiSettings.SNAP_DAMAGE.get()).onShield(OnShield.HOLDS, 0.5D).throwing(0.7D, 1.3D, 0.25D).swing(3.1D, -40.0D, 50.0D);
         } else if (move == DrekiMoves.BITE) {
-            BossBlow.of(this, DrekiSettings.BITE_DAMAGE.get()).onShield(OnShield.LOWERS, 0.5D).throwing(2.2D, 0.0D, 0.3D).whenParried(player -> this.loseBalance()).strip(0.5D, 4.9D, 1.0D);
+            BossBlow.of(this, DrekiSettings.BITE_DAMAGE.get()).onShield(OnShield.LOWERS, 0.5D).throwing(2.2D, 0.0D, 0.3D).strip(0.5D, 4.9D, 1.0D);
         } else if (move == DrekiMoves.TAIL) {
             this.tail.sweep(move, hit);
         } else if (move == DrekiMoves.GRAB) {
@@ -261,13 +261,6 @@ public class Dreki extends MiniBoss {
             this.discharge(hit);
         } else if (move == DrekiMoves.SPIT) {
             DrekiSpark.spit(this, this.getMoveTarget());
-        }
-    }
-
-    /** Somebody has parried it. If that has not killed it. */
-    private void loseBalance() {
-        if (this.isAlive()) {
-            this.stagger();
         }
     }
 

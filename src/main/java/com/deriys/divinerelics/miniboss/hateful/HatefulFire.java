@@ -70,8 +70,12 @@ public class HatefulFire extends Entity {
     public record Place(Vec3 ground, int since, boolean burns) {
     }
 
-    /** What it does to those it reaches while it runs. Everybody is struck once, however many lines belong to one attack. */
-    record Blow(double damage, double seconds, double push, double lift, boolean red, Set<Integer> struck) {
+    /**
+     * What it does to those it reaches while it runs. Everybody is struck once, however many lines belong to one attack.
+     *
+     * @param last whether it is the last blow of her attack
+     */
+    record Blow(double damage, double seconds, double push, double lift, boolean red, boolean last, Set<Integer> struck) {
     }
 
     @Nullable
@@ -195,12 +199,17 @@ public class HatefulFire extends Entity {
         for (LivingEntity victim : this.near(passed)) {
             if (this.canReach(passed, victim, HEIGHT) && this.blow.struck.add(victim.getId())) {
                 if (ThorShieldKnockback.hurtAndThrow(victim, this.direction.scale(this.blow.push), this.blow.lift, 0.5D, OnShield.LOWERS,
-                        () -> victim.hurt(this.damageSource(), (float) this.blow.damage)).hurt()) {
+                        () -> this.strike(victim)).hurt()) {
                     victim.setSecondsOnFire((int) Math.round(this.blow.seconds));
                     BossSounds.play(this.level, victim.position(), "hateful", "flames_hit", 2.5F);
                 }
             }
         }
+    }
+
+    private boolean strike(LivingEntity victim) {
+        float damage = (float) this.blow.damage;
+        return this.owner == null ? victim.hurt(this.damageSource(), damage) : this.owner.strikeFromAfar(this.blow.last, () -> victim.hurt(this.damageSource(), damage));
     }
 
     /** Whoever steps into it later is only burnt, as in any fire. */

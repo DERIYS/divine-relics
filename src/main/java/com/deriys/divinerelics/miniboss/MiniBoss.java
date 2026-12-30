@@ -47,6 +47,7 @@ import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * What the four mini bosses have in common: they introduce themselves, fight with a list of {@link BossMove}s, stagger, and die with a movement of their
@@ -76,6 +77,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private final int[] ready = new int[this.getMoves().size()];
     private final StreakProgress streak = new StreakProgress();
     private final BossBalance balance = new BossBalance();
+    /** While something strikes that it has thrown before: whether that was the last blow of its attack. Otherwise null. */
+    @Nullable
+    private Boolean thrownLast;
+    /** Somebody has parried its last attack, and it only goes on because another one is to follow in its streak. */
+    private boolean fallsWithoutNext;
     /** How often it has staggered because it lost so much health. */
     private int staggers;
     private boolean killedByAnother;
@@ -273,6 +279,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.silence(before);
         }
         this.streak.begins(move);
+        this.fallsWithoutNext = false;
         this.balance.forget();
         this.entityData.set(MOVE, (byte) (place + 1));
         this.entityData.set(MOVE_START, (int) this.level.getGameTime());
@@ -411,7 +418,57 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
     }
 
-    /** Somebody has parried one of its attacks with the Guardian Shield: that ends its streak and brings it down. */
+    /** Whether it does the same attack again right after this one. */
+    protected boolean repeats(BossMove move) {
+        return false;
+    }
+
+    /** Server: whether what strikes now is the last blow of its attack. In a streak another attack may follow all the same. */
+    public final boolean isLastBlow() {
+        BossMove move = this.getMove();
+        return this.thrownLast != null ? this.thrownLast : move == null || move.isLastBlow(this.progress.getTick()) && !this.repeats(move);
+    }
+
+    /**
+     * Server: strikes with something that it has thrown before.
+     *
+     * @param last whether that was the last blow of its attack when it threw it, see {@link #isLastBlow}
+     */
+    public final <T> T strikeFromAfar(boolean last, Supplier<T> blow) {
+        this.thrownLast = last;
+        try {
+            return blow.get();
+        } finally {
+            this.thrownLast = null;
+        }
+    }
+
+    public final boolean isStrikingFromAfar() {
+        return this.thrownLast != null;
+    }
+
+    /**
+     * Server: somebody parries what strikes now. If something else follows on it, they are safe from this one blow only.
+     *
+     * @return whether it goes on for now. If the rest of its streak does not come after all, it falls then
+     */
+    public final boolean goesOnAfterParry() {
+        if (!this.isLastBlow()) {
+            return true;
+        }
+        this.fallsWithoutNext = this.streak.next() != null;
+        return this.fallsWithoutNext;
+    }
+
+    /** Server: its streak ends early, because the next attack would not get to its enemy. */
+    final void breakOffStreak() {
+        this.streak.end();
+        if (this.fallsWithoutNext) {
+            this.whenParried();
+        }
+    }
+
+    /** Somebody has parried the last thing it did with the Guardian Shield: that ends its streak and brings it down. */
     public final void whenParried() {
         this.streak.end();
         this.balance.push(BossMove.ticks(MiniBossSettings.PARRY_STAGGER.get()));

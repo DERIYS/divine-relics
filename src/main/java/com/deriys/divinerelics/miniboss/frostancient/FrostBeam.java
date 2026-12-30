@@ -135,13 +135,14 @@ public final class FrostBeam {
     private void strike(LivingEntity victim, Touch touch, double left) {
         double push = touch.count == 1 ? 1.2D : 0.9D;
         victim.invulnerableTime = 0; // every hit counts, also right after another one
-        BossBlow.of(this.ancient, FrostAncientSettings.BEAM_DAMAGE.get()).onShield(OnShield.HOLDS, 1.0D)
+        BossBlow blow = BossBlow.of(this.ancient, FrostAncientSettings.BEAM_DAMAGE.get()).onShield(OnShield.HOLDS, 1.0D)
                 .throwing(push * Math.cos(left * Mth.DEG_TO_RAD), -push * Math.sin(left * Mth.DEG_TO_RAD), 0.0D)
                 .also(hurt -> {
                     Frozen.slow(hurt, CHILLS);
                     if (touch.count == FrostAncientSettings.BEAM_MOST.get()) { // the last one, so nothing hits somebody who cannot move
                         Frozen.freeze(hurt, FrostAncientSettings.BEAM_FREEZES.get());
                     }
-                }).whenParried(parried -> touch.count = FrostAncientSettings.BEAM_MOST.get()).one(victim);
+                }).whenParried(parried -> touch.count = FrostAncientSettings.BEAM_MOST.get());
+        this.ancient.strikeFromAfar(true, () -> blow.one(victim));
     }
 }
