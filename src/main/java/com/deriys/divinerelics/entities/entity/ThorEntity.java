@@ -59,6 +59,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -713,7 +714,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     public void dropLootAt(Vec3 place, DamageSource blow, boolean beatenByPlayer) {
         Vec3 feet = this.position();
         this.setPos(place);
-        if (beatenByPlayer) {
+        if (beatenByPlayer && this.level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
             this.spawnAtLocation(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 4));
             if (RAND.nextFloat() < 0.1) {
                 this.spawnAtLocation(new ItemStack(DRItems.ASGARDIAN_STEEL_NUGGET.get(), RAND.nextInt(3, 7)));

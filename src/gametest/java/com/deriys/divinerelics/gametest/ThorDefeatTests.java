@@ -291,6 +291,29 @@ public class ThorDefeatTests {
         });
     }
 
+    /**
+     * WHAT: If the game rule "doMobLoot" is switched off, Thor leaves nothing behind: no steel, no music disc and no experience.
+     * WHY: TH-15 (Minecraft: with this rule no creature drops anything).
+     * HOW: A player beats a Thor. He owes his things until he leaves, so he is removed, with which he leaves at once, while the rule is off. Nothing may lie there.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 100)
+    public static void thorDefeat_leavesNothingWithoutMobLoot(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = victor(arena, 0, -13);
+        ThorEntity thor = puppet(arena, 0, 0);
+        arena.after(3, () -> {
+            beat(arena, player, thor);
+            arena.after(10, () -> {
+                arena.withoutMobLoot(thor::discard);
+                arena.expect(thor.isRemoved() && !thor.defeat().owesLoot(), "Set-up: Thor should be gone and owe nothing any more");
+                List<ItemEntity> left = arena.find(ItemEntity.class);
+                arena.expect(left.isEmpty(), "Thor should leave nothing behind, but there is " + left.stream().map(ItemEntity::getItem).toList());
+                arena.expect(arena.find(ExperienceOrb.class).isEmpty(), "Thor should leave no experience behind");
+                arena.succeed();
+            });
+        });
+    }
+
     /** Orbs of the same worth that lie together become one that counts several times. */
     private static int worth(ExperienceOrb orb) {
         CompoundTag tag = new CompoundTag();

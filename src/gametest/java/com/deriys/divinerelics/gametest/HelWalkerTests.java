@@ -127,6 +127,16 @@ public class HelWalkerTests {
     }
 
     /**
+     * WHAT: If the game rule "doMobLoot" is switched off, killed Hel Walkers leave nothing behind: no Hacksilver and no music disc.
+     * WHY: DR-9 (Minecraft: with this rule no creature drops anything).
+     * HOW: See {@link DraugrTests#dropNothingWithoutMobLoot}.
+     */
+    @GameTest(template = Arena.SMALL, batch = "helWalkerHurt", timeoutTicks = 200)
+    public static void helWalker_dropNothingWithoutMobLoot(GameTestHelper helper) {
+        DraugrTests.dropNothingWithoutMobLoot(helper, DREntityTypes.HEL_WALKER.get());
+    }
+
+    /**
      * WHAT: A Hel Walker that chases a player is clearly faster than a zombie.
      * WHY: HW-5 (Guide: "they are very fast").
      * HOW: A race on two lanes with a wall in between. At the end of each lane waits a player as bait. The test measures how

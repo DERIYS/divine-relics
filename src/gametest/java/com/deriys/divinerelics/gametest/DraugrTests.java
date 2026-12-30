@@ -171,6 +171,16 @@ public class DraugrTests {
     }
 
     /**
+     * WHAT: If the game rule "doMobLoot" is switched off, killed Draugr leave nothing behind: no Hacksilver and no music disc.
+     * WHY: DR-9 (Minecraft: with this rule no creature drops anything).
+     * HOW: See {@link #dropNothingWithoutMobLoot}.
+     */
+    @GameTest(template = Arena.SMALL, batch = "draugrHurt", timeoutTicks = 200)
+    public static void draugr_dropNothingWithoutMobLoot(GameTestHelper helper) {
+        dropNothingWithoutMobLoot(helper, DREntityTypes.DRAUGR.get());
+    }
+
+    /**
      * WHAT: A Draugr's blow only hits whoever is still within its reach when the weapon comes down, not everybody it was aimed at.
      * WHY: DR-5 (Changes: the damage matches the animation).
      * HOW: See {@link #hitMissesWhoeverIsOutOfReach}.
@@ -383,6 +393,26 @@ public class DraugrTests {
         }
         arena.expect(withHacksilver > kills / 20 && withHacksilver < kills * 19 / 20, "Some, but not all should drop Hacksilver: " + withHacksilver + " of " + kills + " did");
         arena.expect(most <= 4, "One of them dropped " + most + " Hacksilver, that is not a small amount");
+        arena.succeed();
+    }
+
+    /**
+     * A player kills 400 of them while the rule is off. Nothing at all may lie on the ground afterwards. All of it happens within one tick, and then the rule is as it was,
+     * so no other arena notices.
+     */
+    static void dropNothingWithoutMobLoot(GameTestHelper helper, EntityType<? extends Mob> type) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("hunter", 0, 0, 4);
+        arena.withoutMobLoot(() -> {
+            for (int i = 0; i < 400; i++) {
+                Mob mob = arena.passive(type, 0, 0, 0);
+                mob.hurt(DamageSource.playerAttack(player), 1000);
+                arena.expect(!mob.isAlive(), "Set-up: it should be dead");
+                mob.discard();
+            }
+        });
+        List<ItemEntity> left = arena.find(ItemEntity.class);
+        arena.expect(left.isEmpty(), "Nothing should lie around, but there are " + left.size() + " things, for example " + left.stream().findFirst().map(ItemEntity::getItem).orElse(null));
         arena.succeed();
     }
 

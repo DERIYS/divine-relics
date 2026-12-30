@@ -212,7 +212,7 @@ All numbers are for the default settings.
 - **TH-12** His hammer respects the mobGriefing game rule. *(Changes)*
 - **TH-13** He is relentless: he does not lose interest in a living player he fights. *(Guide)*
 - **TH-14** He leaves dead players, spectators, creative players and players who left through a portal alone. *(Minecraft, Decision)*
-- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. *(Guide, Setting, Decision)*
+- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. While the game rule `doMobLoot` is switched off, he leaves nothing. *(Guide, Setting, Decision, Minecraft)*
 - **TH-16** When he is beaten, the boss bar and the music end at once. The storm goes with him, twelve seconds later. *(Changes, Decision)*
 - **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
 - **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
@@ -407,6 +407,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **DR-6** Attacked Draugr call the others for help. *(Guide: "small groups, attacking any who dare disturb")*
 - **DR-7** Draugr live in taigas, Hel Walkers in snowy biomes, in small groups. They are rare: whoever walks there at night meets a group about once every 500 blocks. In caves they are rarer still. None on Peaceful. *(Guide, Decision)*
 - **DR-8** Neither of them can hit through walls. *(Decision)*
+- **DR-9** While the game rule `doMobLoot` is switched off, neither of them drops anything. *(Minecraft)*
 - **HW-1** A Hel Walker attacks players and villagers on sight. *(Guide)*
 - **HW-2** Its hit freezes the victim (80 ticks more), players and villagers alike. *(Guide, Setting, Decision)*
 - **HW-3** It has 25 health and 8 armor and deals 7 damage. *(Setting)*

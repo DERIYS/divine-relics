@@ -18,6 +18,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTickList;
@@ -207,6 +208,18 @@ public final class Arena {
     /** How many of an item lie on the ground in this arena. */
     public int itemsOnGround(Item item) {
         return this.find(ItemEntity.class).stream().map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(stack -> stack.getCount()).sum();
+    }
+
+    /** Does something at once while the game rule "doMobLoot" is switched off. The rule holds for the whole world, so it is back before any other arena has its turn. */
+    public void withoutMobLoot(Runnable what) {
+        GameRules.BooleanValue rule = this.level().getGameRules().getRule(GameRules.RULE_DOMOBLOOT);
+        boolean before = rule.get();
+        rule.set(false, this.level().getServer());
+        try {
+            what.run();
+        } finally {
+            rule.set(before, this.level().getServer());
+        }
     }
 
     // ---------------------------------------------------------------- time
