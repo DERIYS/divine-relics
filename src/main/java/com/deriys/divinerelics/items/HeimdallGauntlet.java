@@ -37,8 +37,8 @@ public class HeimdallGauntlet extends Item {
 
     private final int EFFECTS_DURATION = DivineRelicsCommonConfig.HEIMDALL_GAUNTLET_DURATION.get();
 
-    public HeimdallGauntlet(Properties p_41383_) {
-        super(p_41383_);
+    public HeimdallGauntlet(Properties properties) {
+        super(properties);
     }
 
     @Override

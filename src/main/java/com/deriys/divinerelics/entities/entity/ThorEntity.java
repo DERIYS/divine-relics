@@ -958,7 +958,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     @Override
-    protected PathNavigation createNavigation(Level p_21480_) {
+    protected PathNavigation createNavigation(Level level) {
         return new FireIgnoringPathNavigation(this, level);
     }
 
@@ -984,12 +984,12 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     @Override
-    public boolean hurt(DamageSource p_21016_, float p_21017_) {
+    public boolean hurt(DamageSource source, float amount) {
         if (!this.isSummoningComplete()) {
             return false;
         }
         this.healthBeforeBlow = this.getHealth();
-        return super.hurt(p_21016_, p_21017_);
+        return super.hurt(source, amount);
     }
 
     @Override

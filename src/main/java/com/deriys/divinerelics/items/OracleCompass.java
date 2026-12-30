@@ -17,8 +17,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public class OracleCompass extends Item {
-    public OracleCompass(Properties p_41383_) {
-        super(p_41383_);
+    public OracleCompass(Properties properties) {
+        super(properties);
     }
 
     @Override

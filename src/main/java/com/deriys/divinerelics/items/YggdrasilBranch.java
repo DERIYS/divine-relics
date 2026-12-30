@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 import static com.deriys.divinerelics.capabilities.teammates.TeammatesProvider.hasTeammate;
 
 public class YggdrasilBranch extends Item {
-    public YggdrasilBranch(Properties p_41383_) {
-        super(p_41383_);
+    public YggdrasilBranch(Properties properties) {
+        super(properties);
     }
 
     /** The item draws itself, because the wind moves its leaves. */
@@ -40,8 +40,8 @@ public class YggdrasilBranch extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level p_41432_, Player p_41433_, InteractionHand p_41434_) {
-        return super.use(p_41432_, p_41433_, p_41434_);
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        return super.use(level, player, hand);
     }
 
     @Override

@@ -97,7 +97,7 @@ public class BifrostProtection extends MobEffect {
     }
 
     @Override
-    public boolean isDurationEffectTick(int p_19455_, int p_19456_) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return true;
     }
 }

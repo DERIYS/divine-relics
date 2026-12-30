@@ -52,8 +52,8 @@ public class Motosignir extends Item {
     public static final int EFFECTS_DURATION = DivineRelicsCommonConfig.MOTOSIGNIR_EFFECTS_DURATION.get();
     public static final int AMPLIFIER = 2;
 
-    public Motosignir(Properties p_41383_) {
-        super(p_41383_);
+    public Motosignir(Properties properties) {
+        super(properties);
     }
 
     @Override

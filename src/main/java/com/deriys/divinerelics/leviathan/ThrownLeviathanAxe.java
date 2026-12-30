@@ -64,8 +64,8 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         super(entityType, level, new ItemStack(DRItems.LEVIATHAN_AXE.get()));
     }
 
-    public ThrownLeviathanAxe(Level p_37569_, LivingEntity p_37570_, ItemStack p_37571_) {
-        super(DREntityTypes.THROWN_LEVIATHAN.get(), p_37569_, p_37570_, p_37571_);
+    public ThrownLeviathanAxe(Level level, LivingEntity owner, ItemStack stack) {
+        super(DREntityTypes.THROWN_LEVIATHAN.get(), level, owner, stack);
     }
 
     public void tick() {

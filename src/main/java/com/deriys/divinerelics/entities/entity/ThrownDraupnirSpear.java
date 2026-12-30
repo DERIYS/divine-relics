@@ -210,8 +210,8 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     }
 
     @Nullable
-    protected EntityHitResult findHitEntity(Vec3 p_37575_, Vec3 p_37576_) {
-        return this.dealtDamage ? null : super.findHitEntity(p_37575_, p_37576_);
+    protected EntityHitResult findHitEntity(Vec3 from, Vec3 to) {
+        return this.dealtDamage ? null : super.findHitEntity(from, to);
     }
 
     @Override
@@ -307,15 +307,15 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     }
 
     @Override
-    protected void onHitBlock(BlockHitResult p_36755_) {
-        this.setSoundEvent(this.isPlanted ? RelicSound.DRAUPNIR_SPEAR_PLANTED.get() : switch (Surface.of(this.level, p_36755_)) {
+    protected void onHitBlock(BlockHitResult hit) {
+        this.setSoundEvent(this.isPlanted ? RelicSound.DRAUPNIR_SPEAR_PLANTED.get() : switch (Surface.of(this.level, hit)) {
             case GROUND -> DRSounds.DRAUPNIR_SPEAR_LANDING.get();
             case WALL -> RelicSound.DRAUPNIR_SPEAR_HIT_WALL.get();
             case CEILING -> RelicSound.DRAUPNIR_SPEAR_HIT_CEILING.get();
             case WOOD -> RelicSound.DRAUPNIR_SPEAR_HIT_WOOD.get();
         });
         this.landing = true;
-        super.onHitBlock(p_36755_);
+        super.onHitBlock(hit);
         this.landing = false;
         this.setSoundEvent(DRSounds.DRAUPNIR_SPEAR_LANDING.get());
     }
@@ -330,39 +330,39 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         return false;
     }
 
-    protected boolean tryPickup(Player p_150196_) {
-        return super.tryPickup(p_150196_) || this.isNoPhysics() && this.ownedBy(p_150196_) && p_150196_.getInventory().add(this.getPickupItem());
+    protected boolean tryPickup(Player player) {
+        return super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
     }
 
     protected SoundEvent getDefaultHitGroundSoundEvent() {
         return DRSounds.DRAUPNIR_SPEAR_LANDING.get();
     }
 
-    public void playerTouch(Player p_37580_) {
-        if (this.ownedBy(p_37580_) || this.getOwner() == null) {
-            super.playerTouch(p_37580_);
+    public void playerTouch(Player player) {
+        if (this.ownedBy(player) || this.getOwner() == null) {
+            super.playerTouch(player);
         }
 
     }
 
-    public void readAdditionalSaveData(CompoundTag p_37578_) {
-        super.readAdditionalSaveData(p_37578_);
-        if (p_37578_.contains("Spear", 10)) {
-            this.spearItem = ItemStack.of(p_37578_.getCompound("Spear"));
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Spear", 10)) {
+            this.spearItem = ItemStack.of(tag.getCompound("Spear"));
         }
 
-        this.dealtDamage = p_37578_.getBoolean("DealtDamage");
+        this.dealtDamage = tag.getBoolean("DealtDamage");
         // Not saved before: after a reload the particles of a landed spear shifted towards the world's centre (0, 0, 0).
-        this.setThrowerPos(new Vec3(p_37578_.getDouble("ThrowerX"), p_37578_.getDouble("ThrowerY"), p_37578_.getDouble("ThrowerZ")));
+        this.setThrowerPos(new Vec3(tag.getDouble("ThrowerX"), tag.getDouble("ThrowerY"), tag.getDouble("ThrowerZ")));
     }
 
-    public void addAdditionalSaveData(CompoundTag p_37582_) {
-        super.addAdditionalSaveData(p_37582_);
-        p_37582_.put("Spear", this.spearItem.save(new CompoundTag()));
-        p_37582_.putBoolean("DealtDamage", this.dealtDamage);
-        p_37582_.putDouble("ThrowerX", this.throwerX);
-        p_37582_.putDouble("ThrowerY", this.throwerY);
-        p_37582_.putDouble("ThrowerZ", this.throwerZ);
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.put("Spear", this.spearItem.save(new CompoundTag()));
+        tag.putBoolean("DealtDamage", this.dealtDamage);
+        tag.putDouble("ThrowerX", this.throwerX);
+        tag.putDouble("ThrowerY", this.throwerY);
+        tag.putDouble("ThrowerZ", this.throwerZ);
     }
 
     @Override
@@ -378,7 +378,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         return 0.99F;
     }
 
-    public boolean shouldRender(double p_37588_, double p_37589_, double p_37590_) {
+    public boolean shouldRender(double cameraX, double cameraY, double cameraZ) {
         return true;
     }
 }

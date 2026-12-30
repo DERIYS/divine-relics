@@ -251,7 +251,7 @@ public class DraugrEntity extends Monster implements IAnimatable {
     }
 
     @Override
-    protected SoundEvent getHurtSound(DamageSource p_33034_) {
+    protected SoundEvent getHurtSound(DamageSource source) {
         return SoundEvents.SKELETON_HURT;
     }
 
@@ -273,14 +273,14 @@ public class DraugrEntity extends Monster implements IAnimatable {
     }
 
     @Override
-    public void die(DamageSource p_21014_) {
+    public void die(DamageSource source) {
         if (RAND.nextFloat() > 0.5f) {
             this.spawnAtLocation(new ItemStack(DRItems.HACKSILVER.get(), RAND.nextInt(0, 2)));
         }
         if (RAND.nextFloat() < 0.01f) {
             this.spawnAtLocation(new ItemStack(DRItems.SCAPE_THEME_MUSIC_DISK.get()));
         }
-        super.die(p_21014_);
+        super.die(source);
     }
 
     @Override

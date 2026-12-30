@@ -30,16 +30,16 @@ public class DRPlacedFeatures {
                     rareOrePlacement(DivineRelicsCommonConfig.ASGARDIAN_STEEL_ORE_VEINS_PER_CHUNK.get(),
                             HeightRangePlacement.triangle(VerticalAnchor.aboveBottom(-80), VerticalAnchor.aboveBottom(80)))));
 
-    public static List<PlacementModifier> orePlacement(PlacementModifier p_195347_, PlacementModifier p_195348_) {
-        return List.of(p_195347_, InSquarePlacement.spread(), p_195348_, BiomeFilter.biome());
+    public static List<PlacementModifier> orePlacement(PlacementModifier howOften, PlacementModifier height) {
+        return List.of(howOften, InSquarePlacement.spread(), height, BiomeFilter.biome());
     }
 
-    public static List<PlacementModifier> commonOrePlacement(int p_195344_, PlacementModifier p_195345_) {
-        return orePlacement(CountPlacement.of(p_195344_), p_195345_);
+    public static List<PlacementModifier> commonOrePlacement(int veinsPerChunk, PlacementModifier height) {
+        return orePlacement(CountPlacement.of(veinsPerChunk), height);
     }
 
-    public static List<PlacementModifier> rareOrePlacement(int p_195350_, PlacementModifier p_195351_) {
-        return orePlacement(RarityFilter.onAverageOnceEvery(p_195350_), p_195351_);
+    public static List<PlacementModifier> rareOrePlacement(int chunksPerVein, PlacementModifier height) {
+        return orePlacement(RarityFilter.onAverageOnceEvery(chunksPerVein), height);
     }
 
     public static void register(IEventBus eventBus) {

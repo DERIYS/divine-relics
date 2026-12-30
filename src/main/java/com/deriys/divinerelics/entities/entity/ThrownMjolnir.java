@@ -90,9 +90,9 @@ public class ThrownMjolnir extends ReturningWeapon {
         super(entityType, level, new ItemStack(DRItems.MJOLNIR.get()));
     }
 
-    public ThrownMjolnir(Level p_37569_, LivingEntity p_37570_, ItemStack p_37571_) {
-        super(DREntityTypes.THROWN_MJOLNIR.get(), p_37569_, p_37570_, p_37571_);
-        this.thrownByThor = p_37570_ instanceof ThorEntity;
+    public ThrownMjolnir(Level level, LivingEntity owner, ItemStack stack) {
+        super(DREntityTypes.THROWN_MJOLNIR.get(), level, owner, stack);
+        this.thrownByThor = owner instanceof ThorEntity;
     }
 
     public void tick() {

@@ -124,7 +124,7 @@ public class DwarvenCompass extends Item {
     }
 
     @Override
-    public boolean isFoil(ItemStack p_40739_) {
+    public boolean isFoil(ItemStack stack) {
         return false;
     }
 

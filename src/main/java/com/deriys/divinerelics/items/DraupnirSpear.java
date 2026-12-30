@@ -68,8 +68,8 @@ public class DraupnirSpear extends SwordItem {
     private static final int THROWN_SPEARS_THRESHOLD = DivineRelicsCommonConfig.DRAUPNIR_SPEARS_COUNT.get();
     private final Multimap<Attribute, AttributeModifier> defaultModifiers;
 
-    public DraupnirSpear(Tier p_40521_, int p_40522_, float p_40523_, Properties p_40524_) {
-        super(p_40521_, p_40522_, p_40523_, p_40524_);
+    public DraupnirSpear(Tier tier, int damage, float speed, Properties properties) {
+        super(tier, damage, speed, properties);
         ImmutableMultimap.Builder<Attribute, AttributeModifier> $$1 = ImmutableMultimap.builder();
         $$1.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION));
         $$1.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
@@ -95,7 +95,7 @@ public class DraupnirSpear extends SwordItem {
         return !player.isCreative();
     }
 
-    public UseAnim getUseAnimation(ItemStack p_43417_) {
+    public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.SPEAR;
     }
 
@@ -194,7 +194,7 @@ public class DraupnirSpear extends SwordItem {
     }
 
     @Override
-    public int getUseDuration(ItemStack p_43419_) {
+    public int getUseDuration(ItemStack stack) {
         return 36000;
     }
 
@@ -213,7 +213,7 @@ public class DraupnirSpear extends SwordItem {
      * - The spear is destroyed using destroySpear, and its UUID is removed from the list of thrown spears.
      */
     @Override
-    public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int p_41407_, boolean p_41408_) {
+    public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int slot, boolean isSelected) {
         // Binding is server state; doing it on the client only produced a temporary NBT desync.
         if (!level.isClientSide && WeaponOwner.of(itemStack).isEmpty()) {
             WeaponOwner.bind(entity, itemStack);
@@ -249,7 +249,7 @@ public class DraupnirSpear extends SwordItem {
         } else if (delayTicks == 1 && !getExplosionState(itemStack)){
             setDelayTicks(itemStack, --delayTicks);
         }
-        super.inventoryTick(itemStack, level, entity, p_41407_, p_41408_);
+        super.inventoryTick(itemStack, level, entity, slot, isSelected);
     }
 
     /** A spear that is stuck in the ground vanishes, or the oldest one in somebody's body. */
@@ -358,14 +358,14 @@ public class DraupnirSpear extends SwordItem {
         return false;
     }
 
-    public boolean hurtEnemy(ItemStack itemStack, LivingEntity p_43391_, LivingEntity attacker) {
+    public boolean hurtEnemy(ItemStack itemStack, LivingEntity target, LivingEntity attacker) {
         return true;
     }
 
     public boolean mineBlock(ItemStack itemStack, Level level, BlockState blockState, BlockPos blockPos, LivingEntity livingEntity) {
         if ((double)blockState.getDestroySpeed(level, blockPos) != 0.0) {
-            itemStack.hurtAndBreak(2, livingEntity, (p_43385_) -> {
-                p_43385_.broadcastBreakEvent(EquipmentSlot.MAINHAND);
+            itemStack.hurtAndBreak(2, livingEntity, (breaker) -> {
+                breaker.broadcastBreakEvent(EquipmentSlot.MAINHAND);
             });
         }
         return true;
@@ -380,7 +380,7 @@ public class DraupnirSpear extends SwordItem {
     }
 
     @Override
-    public boolean isFoil(ItemStack p_41453_) {
+    public boolean isFoil(ItemStack stack) {
         return false;
     }
 
