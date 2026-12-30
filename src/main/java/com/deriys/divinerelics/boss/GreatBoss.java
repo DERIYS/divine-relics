@@ -240,6 +240,11 @@ public abstract class GreatBoss extends MiniBoss {
         return false;
     }
 
+    /** Whether so many blocks above it are free, for whatever it does up in the air. */
+    protected final boolean hasRoomAbove(double blocks) {
+        return this.level.noCollision(this, this.getBoundingBox().deflate(0.05D).expandTowards(0.0D, blocks, 0.0D));
+    }
+
     /** Where its enemy will be in so many ticks if they walk on: for everything it throws. */
     protected final Vec3 expect(LivingEntity enemy, double ticks) {
         return this.enemyMotion.placeIn(enemy, ticks, EXPECTS);

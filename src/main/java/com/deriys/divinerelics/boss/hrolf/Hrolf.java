@@ -195,12 +195,12 @@ public class Hrolf extends GreatBoss {
             return this.isReady(HrolfMoves.SMOKE_FALL) && this.isReady(HrolfMoves.SMOKE_FROM_AFAR);
         }
         if (move == HrolfMoves.BIFROST) {
-            return this.getPhase() >= LATE && this.hasRoomAbove();
+            return this.getPhase() >= LATE && this.hasRoomAbove(HANGS);
         }
         if (move == HrolfMoves.MACE_CLAP) {
             return this.canClapAt(target);
         }
-        return move != HrolfMoves.STORM || this.hasRoomAbove();
+        return move != HrolfMoves.STORM || this.hasRoomAbove(HANGS);
     }
 
     @Override
@@ -241,10 +241,6 @@ public class Hrolf extends GreatBoss {
     /** The falling blow is the same one, from wherever he begins it. */
     private static boolean isSame(BossMove move, @Nullable BossMove other) {
         return move == other || HrolfMoves.isSmokeFall(move) && other != null && HrolfMoves.isSmokeFall(other);
-    }
-
-    private boolean hasRoomAbove() {
-        return this.level.noCollision(this, this.getBoundingBox().expandTowards(0.0D, HANGS, 0.0D).deflate(0.05D));
     }
 
     /** Pauses, and shorter ones after his wrath. */

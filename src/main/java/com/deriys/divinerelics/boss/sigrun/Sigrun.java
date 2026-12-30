@@ -144,10 +144,6 @@ public class Sigrun extends GreatBoss {
                 && (!SigrunMoves.IN_THE_AIR.contains(move) || this.hasRoomAbove(SigrunMoves.height(move)));
     }
 
-    private boolean hasRoomAbove(double blocks) {
-        return this.level.noCollision(this, this.getBoundingBox().deflate(0.05D).expandTowards(0.0D, blocks, 0.0D));
-    }
-
     @Override
     public List<BossStreak> getStreaks() {
         return SigrunMoves.STREAKS;
