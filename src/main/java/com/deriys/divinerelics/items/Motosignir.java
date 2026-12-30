@@ -157,9 +157,9 @@ public class Motosignir extends Item {
                             () -> livingEntity.hurt(damageSource, damage));
                 } else if (thorsBlow || attacker instanceof ThrownMjolnir) {
                     // Thor's strikes and a flying Mjölnir's throw shield-blocking targets back as well.
-                    ThorShieldKnockback.knockBackAndHurt(livingEntity, attacker.position(), force, strength -> {
+                    ThorShieldKnockback.knockBackAndHurt(livingEntity, attacker.position(), () -> {
                         if (thorsBlow || !livingEntity.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
-                            livingEntity.knockback(strength, ratioX, ratioZ);
+                            livingEntity.knockback(force, ratioX, ratioZ);
                         }
                     }, () -> livingEntity.hurt(damageSource, damage));
                 } else {

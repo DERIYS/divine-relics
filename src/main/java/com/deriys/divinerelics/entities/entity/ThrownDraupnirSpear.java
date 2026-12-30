@@ -86,6 +86,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     public static ThrownDraupnirSpear create(EntityType<? extends ThrownDraupnirSpear> type, Level level) {
         return new ThrownDraupnirSpear(type, level);
     }
+
     public ThrownDraupnirSpear(EntityType<? extends ThrownDraupnirSpear> type, Level level) {
         super(type, level);
         this.spearItem = new ItemStack(DRItems.DRAUPNIR_SPEAR.get());
@@ -141,11 +142,13 @@ public class ThrownDraupnirSpear extends AbstractArrow {
                 0, 0, 0);
     }
 
+    @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(ID_FOIL, false);
     }
 
+    @Override
     public void tick() {
         if (this.inGroundTime > 4) {
             this.dealtDamage = true;
@@ -205,10 +208,12 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         return super.getBoundingBoxForCulling().inflate(FULL_LENGTH_BEHIND);
     }
 
+    @Override
     protected ItemStack getPickupItem() {
         return this.spearItem.copy();
     }
 
+    @Override
     @Nullable
     protected EntityHitResult findHitEntity(Vec3 from, Vec3 to) {
         return this.dealtDamage ? null : super.findHitEntity(from, to);
@@ -219,6 +224,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         return false;
     }
 
+    @Override
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity hurtEntity = hitResult.getEntity();
         this.spinEndsAt = Math.min(this.spinEndsAt, this.tickCount);
@@ -326,21 +332,24 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         super.playSound(sound, volume, this.landing ? DraupnirSpear.getRandomPitch() : pitch);
     }
 
+    @Override
     protected boolean tryPickup(Player player) {
         return super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
     }
 
+    @Override
     protected SoundEvent getDefaultHitGroundSoundEvent() {
         return DRSounds.DRAUPNIR_SPEAR_LANDING.get();
     }
 
+    @Override
     public void playerTouch(Player player) {
         if (this.ownedBy(player) || this.getOwner() == null) {
             super.playerTouch(player);
         }
-
     }
 
+    @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Spear", 10)) {
@@ -352,6 +361,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         this.setThrowerPos(new Vec3(tag.getDouble("ThrowerX"), tag.getDouble("ThrowerY"), tag.getDouble("ThrowerZ")));
     }
 
+    @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.put("Spear", this.spearItem.save(new CompoundTag()));
@@ -366,10 +376,12 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         return NetworkHooks.getEntitySpawningPacket(this);
     }
 
+    @Override
     protected float getWaterInertia() {
         return 0.99F;
     }
 
+    @Override
     public boolean shouldRender(double cameraX, double cameraY, double cameraZ) {
         return true;
     }

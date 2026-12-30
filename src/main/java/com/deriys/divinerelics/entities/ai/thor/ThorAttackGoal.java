@@ -5,7 +5,6 @@ import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraftforge.event.ForgeEventFactory;
 
@@ -51,9 +50,9 @@ public class ThorAttackGoal extends MeleeAttackGoal {
     /** How many of the attacks at a middle distance he makes although he does not see his enemy: he would hardly get around the wall otherwise. */
     private static final double ATTACK_WITHOUT_SEEING = 0.2D;
 
-    public ThorAttackGoal(PathfinderMob pathfinderMob, double pSpeedModifier, boolean pFollowingTargetEvenIfNotSeen) {
-        super(pathfinderMob, pSpeedModifier, pFollowingTargetEvenIfNotSeen);
-        entity = ((ThorEntity) pathfinderMob);
+    public ThorAttackGoal(ThorEntity thor) {
+        super(thor, 1.0D, true);
+        this.entity = thor;
     }
 
     /** Squared distance within which Thor's close attacks (melee, leg kick) reach {@code target}. */

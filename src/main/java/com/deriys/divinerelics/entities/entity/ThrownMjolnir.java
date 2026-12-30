@@ -36,6 +36,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -61,11 +62,11 @@ public class ThrownMjolnir extends ReturningWeapon {
     /** Client: where the server said it was while it still flew there by itself. */
     @Nullable
     private Vec3 placeOnTheServer;
-    public static final double STRIKE_DAMAGE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_DAMAGE.get();
+    private static final double STRIKE_DAMAGE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_DAMAGE.get();
     private static final int COOLDOWN = DivineRelicsCommonConfig.MJOLNIR_THROW_COOLDOWN.get();
-    public static double STRIKE_RADIUS = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_RADIUS.get();
-    public static double STRIKE_FORCE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_FORCE.get();
-    public static double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_MJOLNIR_RETURNING_SPEED.get();
+    private static final double STRIKE_RADIUS = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_RADIUS.get();
+    private static final double STRIKE_FORCE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_FORCE.get();
+    private static final double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_MJOLNIR_RETURNING_SPEED.get();
     /** In which tick after the call it sets off: when the snap, with which its sound begins, is over. */
     private static final int AFTER_THE_SNAP = 5;
     /** Server: its owner has called it, and it sets off in so many ticks. */
@@ -80,9 +81,9 @@ public class ThrownMjolnir extends ReturningWeapon {
     private static final int ORPHAN_GRACE_TICKS = 100;
     /**
      * Entities that already took the area strike (lightning, area damage, knockback) in the current flight direction;
-     * each one takes it at most once per direction. Before, every hit struck all mobs in range again, so flying through
-     * a crowd spawned thousands of lightning bolts. Each bolt checks every entity around it, other bolts included, for
-     * vanilla advancements, which froze the server until it ran out of memory.
+     * each one takes it at most once per direction. Otherwise every hit would strike all mobs in range again, and flying
+     * through a crowd would spawn thousands of lightning bolts. Each bolt checks every entity around it, other bolts
+     * included, for vanilla advancements, which freezes the server until it runs out of memory.
      */
     private final IntOpenHashSet areaStruckEntityIds = new IntOpenHashSet();
 
@@ -95,27 +96,17 @@ public class ThrownMjolnir extends ReturningWeapon {
         this.thrownByThor = owner instanceof ThorEntity;
     }
 
+    @Override
     public void tick() {
-        if (this.ticksUntilGone > 0) {
-            if (--this.ticksUntilGone == 0) {
-                this.discard();
-                return;
-            }
-        } else if (!this.level.isClientSide && this.isAbandonedThorHammer()) {
+        if (this.isOver()) {
             this.discard();
             return;
         }
-
         if (this.ticksUntilItSetsOff > 0 && --this.ticksUntilItSetsOff == 0) {
             this.comeBackByItself();
         }
         if (this.level.isClientSide) {
-            if (this.isStuck() && this.placeOnTheServer != null) {
-                this.setPos(this.placeOnTheServer);
-            }
-            this.placeOnTheServer = null;
-            this.atTheBlock = null;
-            this.inGround = this.isStuck() || this.bounce.hasLanded();
+            this.listenToTheServer();
         } else if (this.bounce.hasLanded() && !this.inGround) {
             this.bounce.cancel(); // the ground it stood on is gone
         }
@@ -162,9 +153,31 @@ public class ThrownMjolnir extends ReturningWeapon {
         } else if (bouncing) {
             this.shedInTheFall();
         }
+        this.comeToRest();
+    }
+
+    /** Whether there is no hammer here any more: Thor has caught it, or nobody waits for it. */
+    private boolean isOver() {
+        if (this.ticksUntilGone > 0) {
+            return --this.ticksUntilGone == 0;
+        }
+        return !this.level.isClientSide && this.isAbandonedThorHammer();
+    }
+
+    /** Client: where it sticks is up to the server, and so is whether it does. */
+    private void listenToTheServer() {
+        if (this.isStuck() && this.placeOnTheServer != null) {
+            this.setPos(this.placeOnTheServer);
+        }
+        this.placeOnTheServer = null;
+        this.atTheBlock = null;
+        this.inGround = this.isStuck() || this.bounce.hasLanded();
+    }
+
+    private void comeToRest() {
         if (this.isStuck()) {
-            // It has come to rest in a block. AbstractArrow keeps the last flight movement around, and a recall would
-            // otherwise carry that on in the throw direction (through the terrain) before turning back to the owner.
+            // AbstractArrow keeps the last flight movement around, and a recall would otherwise carry that on in the throw
+            // direction (through the terrain) before turning back to the owner.
             this.setDeltaMovement(Vec3.ZERO);
         }
         if (!this.level.isClientSide && !this.isReturning() && this.getDeltaMovement().lengthSqr() < 1.0E-6D) {
@@ -175,8 +188,8 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     /**
      * AbstractArrow looks for one obstacle per tick and then moves on by the whole step. Arrows stop or bounce at whatever they hit, but
-     * the hammer flies on after smashing a block or hitting a creature, up to four blocks per tick. It went right into hard
-     * ground, blast-proof blocks and walls behind a creature, and since it had never landed there, it hung in the air when it was dug out.
+     * the hammer flies on after smashing a block or hitting a creature, up to four blocks per tick. Without this it would go right into hard
+     * ground, blast-proof blocks and walls behind a creature, and since it had never landed there, hang in the air when it is dug out.
      *
      * @param start where the hammer was at the beginning of this tick
      */
@@ -203,9 +216,8 @@ public class ThrownMjolnir extends ReturningWeapon {
     }
 
     /**
-     * A hammer thrown by Thor is only valid while that Thor is alive, or beaten but still there, and still waiting for exactly this hammer. Before,
-     * only a loaded, dead Thor released his hammer; one whose Thor was unloaded (or no longer waiting for it) could
-     * linger in the world indefinitely.
+     * A hammer thrown by Thor is only valid while that Thor is alive, or beaten but still there, and still waiting for exactly this hammer. Any
+     * other, for example one whose Thor is not loaded, would linger in the world for ever.
      */
     private boolean isAbandonedThorHammer() {
         Entity owner = this.getOwner();
@@ -283,7 +295,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     }
 
     /** Thor, who has thrown it, is beaten. Until he calls it for the last time it lies where it is, and it harms nobody any more. */
-    private boolean isBeaten() {
+    private boolean isThorBeaten() {
         return this.getOwner() instanceof ThorEntity thor && thor.isDeadOrDying();
     }
 
@@ -297,12 +309,12 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     @Override
     protected boolean canHitEntity(@NotNull Entity target) {
-        return !this.isBeaten() && super.canHitEntity(target);
+        return !this.isThorBeaten() && super.canHitEntity(target);
     }
 
     @Override
     protected void smashBlocksOnTheWayBack(LivingEntity owner, Vec3 from, Vec3 to) {
-        if (!this.isBeaten()) {
+        if (!this.isThorBeaten()) {
             super.smashBlocksOnTheWayBack(owner, from, to);
         }
     }
@@ -310,7 +322,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     /** It is in the hand of a beaten Thor exactly when he reaches for it, however far it has flown. */
     @Override
     protected double returningSpeed() {
-        return this.isBeaten() && this.getOwner() instanceof ThorEntity thor ? ReturnPath.speed(this.position().distanceTo(ReturnFlight.hand(thor, 1.0F)), thor.defeat().ticksUntilCatch()) : RETURNING_SPEED;
+        return this.isThorBeaten() && this.getOwner() instanceof ThorEntity thor ? ReturnPath.speed(this.position().distanceTo(ReturnFlight.hand(thor, 1.0F)), thor.defeat().ticksUntilCatch()) : RETURNING_SPEED;
     }
 
     @Override
@@ -471,6 +483,7 @@ public class ThrownMjolnir extends ReturningWeapon {
         return this.isRemoved();
     }
 
+    @Override
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity entity = hitResult.getEntity();
         Vec3 movement = this.getDeltaMovement();
@@ -493,7 +506,7 @@ public class ThrownMjolnir extends ReturningWeapon {
                 hurt = ThorShieldKnockback.hurtWithKnockback(livingTarget, this, ThorAttackState.MJOLNIR_THROW, 0.0D,
                         () -> livingTarget.hurt(this.getDamageSource(), amount));
             } else {
-                hurt = ThorShieldKnockback.knockBackAndHurt(livingTarget, this.position(), 0.0D, strength -> {
+                hurt = ThorShieldKnockback.knockBackAndHurt(livingTarget, this.position(), () -> {
                 }, () -> livingTarget.hurt(this.getDamageSource(), amount));
             }
         } else {
@@ -536,65 +549,73 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
-        if (this.bounce.hasLanded() || this.isBeaten()) {
+        if (this.bounce.hasLanded() || this.isThorBeaten()) {
             this.land(blockHitResult, RelicSound.MJOLNIR_LAND.get()); // it only comes down, that is no second blow
             return;
         }
-        BlockPos blockPos = blockHitResult.getBlockPos();
         Vec3 prevMovement = this.getDeltaMovement();
         boolean bounces = this.bouncesOff();
         if (this.tickCount > this.lastBlockBurst + 2) { // smashing one block and landing at the next is one blow
             this.lastBlockBurst = this.tickCount;
             ImpactBurst.send(this.level, DRParticles.THUNDER_BURST.get(), blockHitResult.getLocation(), Vec3.atLowerCornerOf(blockHitResult.getDirection().getNormal()));
         }
-        // From the middle of the block, not from its corner: that shifted every crater towards the north-west and further down.
-        Vec3 position = Vec3.atCenterOf(blockPos);
-        Level level = this.level;
-
-        SoundEvent blow = switch (Surface.of(blockHitResult.getDirection())) {
-            case CEILING -> RelicSound.MJOLNIR_HIT_CEILING.get();
-            case WALL -> RelicSound.MJOLNIR_HIT_WALL.get();
-            default -> DRSounds.MJOLNIR_IMPACT.get();
-        };
-        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), blow, SoundSource.PLAYERS, 1.0F, 1.0F);
-
-        if (!level.isClientSide) {
-            boolean isBedrock = level.getBlockState(blockPos).getBlock() == Blocks.BEDROCK;
-            boolean isObsidian = level.getBlockState(blockPos).getBlock() == Blocks.OBSIDIAN;
-            Entity owner = this.getOwner();
-
-            if (owner instanceof LivingEntity livingEntity && !this.hit && !isBedrock) {
-                // Players always break blocks; mobs (Thor) follow the mobGriefing game rule like vanilla mobs do.
-                boolean canGrief = livingEntity instanceof Player || ForgeEventFactory.getMobGriefingEvent(level, livingEntity);
-                if (isObsidian && canGrief) {
-                    level.destroyBlock(blockPos, false);
-                }
-                if (!bounces) {
-                    this.playSound(this.breakSound(), 1.0F, 1.0F); // it flies on
-                }
-                mjolnirHit(livingEntity, level, blockPos, null, blockHitResult.getLocation());
-                level.explode(null, this.getDamageSource(), null, position.x, position.y, position.z, 2f, false,
-                        canGrief ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE);
-                this.setDeltaMovement(prevMovement.scale(0.8f));
-            } else {
-                if (!bounces) {
-                    // Also without an owner (the thrower logged out): the hammer used to ignore the block completely then,
-                    // and flew on through walls and terrain for hundreds of blocks.
-                    this.setNoGravity(false);
-                    super.onHitBlock(blockHitResult);
-                }
-                if (owner instanceof LivingEntity livingEntity && !this.hit) {
-                    mjolnirHit(livingEntity, level, blockPos, null, blockHitResult.getLocation());
-                }
-            }
-            this.hit = true;
-            if (bounces) {
-                this.bounceOff(blockHitResult, prevMovement);
-            }
+        this.level.playSound(null, this.getX(), this.getY(), this.getZ(), blowOn(Surface.of(blockHitResult.getDirection())), SoundSource.PLAYERS, 1.0F, 1.0F);
+        if (!this.level.isClientSide) {
+            this.strikeBlock(blockHitResult, prevMovement, bounces);
         } else if (bounces) {
             this.atTheBlock = blockHitResult.getLocation();
         }
         this.setSoundEvent(DRSounds.MJOLNIR_IMPACT.get());
+    }
+
+    private static SoundEvent blowOn(Surface surface) {
+        return switch (surface) {
+            case CEILING -> RelicSound.MJOLNIR_HIT_CEILING.get();
+            case WALL -> RelicSound.MJOLNIR_HIT_WALL.get();
+            default -> DRSounds.MJOLNIR_IMPACT.get();
+        };
+    }
+
+    /** Server: its first blow smashes what it hits. After that, and on bedrock, it only comes to rest there, or bounces off. */
+    private void strikeBlock(BlockHitResult hit, Vec3 movement, boolean bounces) {
+        BlockPos place = hit.getBlockPos();
+        Block block = this.level.getBlockState(place).getBlock();
+        LivingEntity owner = this.getOwner() instanceof LivingEntity thrower ? thrower : null;
+        boolean strikes = owner != null && !this.hit;
+        if (strikes && block != Blocks.BEDROCK) {
+            this.smash(hit, owner, bounces);
+            this.setDeltaMovement(movement.scale(0.8f));
+        } else {
+            if (!bounces) {
+                // Also without an owner (the thrower logged out), or it would fly on through walls and terrain for hundreds of blocks.
+                this.setNoGravity(false);
+                super.onHitBlock(hit);
+            }
+            if (strikes) {
+                mjolnirHit(owner, this.level, place, null, hit.getLocation());
+            }
+        }
+        this.hit = true;
+        if (bounces) {
+            this.bounceOff(hit, movement);
+        }
+    }
+
+    private void smash(BlockHitResult hit, LivingEntity owner, boolean bounces) {
+        BlockPos place = hit.getBlockPos();
+        // Players always break blocks; mobs (Thor) follow the mobGriefing game rule like vanilla mobs do.
+        boolean canGrief = owner instanceof Player || ForgeEventFactory.getMobGriefingEvent(this.level, owner);
+        if (canGrief && this.level.getBlockState(place).getBlock() == Blocks.OBSIDIAN) {
+            this.level.destroyBlock(place, false);
+        }
+        if (!bounces) {
+            this.playSound(this.breakSound(), 1.0F, 1.0F); // it flies on
+        }
+        mjolnirHit(owner, this.level, place, null, hit.getLocation());
+        // From the middle of the block, not from its corner: there every crater would lie too far north-west and too deep.
+        Vec3 middle = Vec3.atCenterOf(place);
+        this.level.explode(null, this.getDamageSource(), null, middle.x, middle.y, middle.z, 2f, false,
+                canGrief ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.NONE);
     }
 
     /**
@@ -638,10 +659,12 @@ public class ThrownMjolnir extends ReturningWeapon {
         this.shoot(direction.x, direction.y, direction.z, 3.8F, 0);
     }
 
+    @Override
     protected SoundEvent getDefaultHitGroundSoundEvent() {
         return DRSounds.MJOLNIR_IMPACT.get();
     }
 
+    @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.syncStuck();
@@ -650,6 +673,7 @@ public class ThrownMjolnir extends ReturningWeapon {
         this.thrownByThor = tag.getBoolean("ThrownByThor");
     }
 
+    @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("thisHit", this.hit);

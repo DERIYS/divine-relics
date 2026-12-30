@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.entity;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.Pace;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
@@ -256,7 +257,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         if (distance < 0.1D) {
             return;
         }
-        float yaw = Mth.approachDegrees(this.getYRot(), (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F, AIMING_SPEED);
+        float yaw = Mth.approachDegrees(this.getYRot(), Turn.minecraftYaw(x, z), AIMING_SPEED);
         this.setYRot(yaw);
         this.yBodyRot = yaw;
         this.yHeadRot = yaw;
@@ -278,7 +279,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         float yaw = this.getYRot();
         if (aim != null && aim.subtract(start).horizontalDistanceSqr() > 4.0D) {
             // It starts beside him, so it has to run at a slight angle. Not more than that: he has stopped aiming a while ago.
-            float straight = (float) (Mth.atan2(aim.z - start.z, aim.x - start.x) * Mth.RAD_TO_DEG) - 90.0F;
+            float straight = Turn.minecraftYaw(aim.x - start.x, aim.z - start.z);
             yaw += Mth.clamp(Mth.wrapDegrees(straight - yaw), -8.0F, 8.0F);
         }
         ThorShockwave.launch(this, start, yaw);
@@ -349,7 +350,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     protected void addBehaviourGoals () {
-        this.goalSelector.addGoal(1, new ThorAttackGoal(this, 1.0D, true));
+        this.goalSelector.addGoal(1, new ThorAttackGoal(this));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -432,7 +433,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void talk() {
         if (this.isAggressive() && !(this.getTarget() instanceof Mob) && this.isAlive() && this.random.nextInt(1000) < this.ambientSoundInterval++) {
             this.resetAmbientInterval();
-            // floorMod on the array length: the persisted short used to overflow into a negative index.
+            // floorMod, because the number from the saved world may be a negative one.
             this.ambientSoundCount = (short) Math.floorMod(this.ambientSoundCount + 1, AMBIENT_SOUNDS.length);
             this.playSound(AMBIENT_SOUNDS[this.ambientSoundCount], ThorSounds.VOICE, this.getVoicePitch());
         }
@@ -451,7 +452,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
         int untilLanding = INVULNERABLE_TICKS - this.tickCount;
         if (contains(LIGHTNING_TICKS, this.tickCount)) {
-            BlockPos strikePos = LightningStrike.placeAround(this.blockPosition(), 100, 100, 50);
+            BlockPos strikePos = LightningStrike.placeAround(this.blockPosition(), 50, 100);
             LightningStrike.bolt(this.level, this.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, strikePos), this);
         }
         if (untilLanding == ThorFall.TICKS + TICKS_BEFORE_FALL) {
@@ -478,7 +479,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void faceNearestPlayer() {
         Player player = this.level.getNearestPlayer(this, 64.0D);
         if (player != null) {
-            float yaw = (float) (Mth.atan2(player.getZ() - this.getZ(), player.getX() - this.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            float yaw = Turn.minecraftYaw(player.getX() - this.getX(), player.getZ() - this.getZ());
             this.setYRot(yaw);
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;
@@ -550,7 +551,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     public static boolean contains(int[] arr, int value) {
-        // Plain loop: called every tick during the summoning, a stream + lambda allocated each time.
+        // A plain loop, because this is asked in every tick of the summoning.
         for (int element : arr) {
             if (element == value) {
                 return true;
@@ -758,17 +759,9 @@ public class ThorEntity extends Monster implements IAnimatable {
             return PlayState.CONTINUE;
         }
         ThorAttackState state = this.getAttackState();
-        if (this.isAttacking() && state.getAnimationName() != null) {
-            // Where the server is in this attack. GeckoLib only runs this while Thor is drawn, so an attack that
-            // started while nobody looked at him is picked up part-way, at the same point as its server-side hit.
-            int startTime = this.getAttackStartTime();
-            double elapsed = SyncedAnimationController.ticksSince(this.level, startTime, event.getPartialTick());
-            if (elapsed < state.getDurationTicks()) {
-                if (event.getController() instanceof SyncedAnimationController<?> controller) {
-                    controller.playSynced(state.getAnimationName(), startTime, elapsed);
-                }
-                return PlayState.CONTINUE;
-            }
+        if (this.isAttacking() && state.getAnimationName() != null
+                && SyncedAnimationController.playAttack(event, this.level, state.getAnimationName(), this.getAttackStartTime(), state.getDurationTicks())) {
+            return PlayState.CONTINUE;
         }
 
         if (event.isMoving()) {
@@ -876,7 +869,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         }
     }
 
-    /** Spectators and players who left through a portal count as gone: Thor used to keep chasing them forever. */
+    /** Spectators and players who left through a portal count as gone, or Thor would chase them for ever. */
     private boolean canKeepFighting(Player player) {
         return player.isAlive() && !player.getAbilities().instabuild && !player.isSpectator() && player.level == this.level;
     }

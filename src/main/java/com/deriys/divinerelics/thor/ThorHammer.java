@@ -85,7 +85,7 @@ public final class ThorHammer {
                 this.catchIt(mjolnir);
             }
         }
-        // Without a timeout a lost hammer left Thor waiting forever: he never threw again (boss soft-lock).
+        // Without a timeout a lost hammer would leave him waiting for ever, and he would never throw again.
         if (this.thor.waitsForMjolnir() && ++this.ticksWaiting > RETURN_TIMEOUT) {
             this.catchIt(hammer);
         }

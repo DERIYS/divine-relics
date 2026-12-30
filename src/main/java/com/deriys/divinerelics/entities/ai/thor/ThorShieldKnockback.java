@@ -18,10 +18,9 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.function.BooleanSupplier;
-import java.util.function.DoubleConsumer;
 
 /**
- * Blows of Thor and of a flying Mjölnir also reach whoever blocks them with a shield: no damage, but they are thrown
+ * Blows of Thor, of the bosses and of a flying Mjölnir also reach whoever blocks them with a shield: no damage, but they are thrown
  * back several blocks. Guardian Shield parries reduce the launch speeds using the configured multiplier.
  * <p>
  * A fully blocked hit takes no damage, so vanilla never sends a player the new motion, and the knockback the attack
@@ -221,8 +220,7 @@ public final class ThorShieldKnockback {
     }
 
     private static void launchTowards(LivingEntity target, Vec3 away, double distance, double height, double multiplier) {
-        BlockPos below = new BlockPos(target.getX(), target.getBoundingBox().minY - 0.5000001D, target.getZ());
-        float friction = target.level.getBlockState(below).getFriction(target.level, below, target);
+        float friction = frictionBelow(target);
         double lift = ThorKnockbackPhysics.launchSpeed(height);
         double speed = ThorKnockbackPhysics.horizontalSpeed(distance, friction, lift);
         target.setDeltaMovement(away.x * speed * multiplier, lift * multiplier, away.z * speed * multiplier);
@@ -237,18 +235,24 @@ public final class ThorShieldKnockback {
         }
     }
 
+    /** How slippery the block it stands on is, as Minecraft looks for it when something walks. */
+    private static float frictionBelow(LivingEntity target) {
+        BlockPos below = new BlockPos(target.getX(), target.getBoundingBox().minY - 0.5000001D, target.getZ());
+        return target.level.getBlockState(below).getFriction(target.level, below, target);
+    }
+
     /**
-     * Knocks {@code target} back with {@code force} and then runs the attack's {@code hurt}. If the target blocks the
+     * Knocks {@code target} back and then runs the attack's {@code hurt}. If the target blocks the
      * hit with a shield, it is thrown back away from {@code from} instead, with reduced speeds after a parry.
      *
      * @param from      where the blow comes from
-     * @param knockBack pushes the target away with the given strength (the attack's normal knockback, if any)
+     * @param knockBack pushes the target away (the attack's normal knockback, if any)
      * @return whether the target was hurt
      */
-    public static boolean knockBackAndHurt(LivingEntity target, Vec3 from, double force, DoubleConsumer knockBack, BooleanSupplier hurt) {
+    public static boolean knockBackAndHurt(LivingEntity target, Vec3 from, Runnable knockBack, BooleanSupplier hurt) {
         Vec3 motionBefore = target.getDeltaMovement();
         Item shield = target.getUseItem().getItem();
-        knockBack.accept(force);
+        knockBack.run();
         Outcome outcome = strike(target, hurt);
         if (!outcome.hurt && outcome.blocked) {
             target.setDeltaMovement(motionBefore); // the attack's own knockback never reached a blocking player
@@ -273,8 +277,7 @@ public final class ThorShieldKnockback {
      */
     public static void throwBack(LivingEntity target, Vec3 from) {
         Vec3 away = horizontalDirection(target, from);
-        BlockPos below = new BlockPos(target.getX(), target.getBoundingBox().minY - 0.5000001D, target.getZ());
-        float friction = target.level.getBlockState(below).getFriction(target.level, below, target);
+        float friction = frictionBelow(target);
         double lift = launchSpeed(DivineRelicsCommonConfig.THOR_SHIELD_KNOCKBACK_HEIGHT.get());
         double speed = DivineRelicsCommonConfig.THOR_SHIELD_KNOCKBACK_DISTANCE.get() / distancePerSpeed(friction, lift);
         // Clients cap each axis: scale the whole push down instead, so it keeps its direction.

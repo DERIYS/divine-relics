@@ -222,7 +222,7 @@ class ThorEntityEffectsTest {
         when(thor.blockPosition()).thenReturn(elevatedPos);
         when(thor.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, randomPos)).thenReturn(groundPos);
         try (MockedStatic<LightningStrike> lightning = mockStatic(LightningStrike.class)) {
-            lightning.when(() -> LightningStrike.placeAround(elevatedPos, 100, 100, 50)).thenReturn(randomPos);
+            lightning.when(() -> LightningStrike.placeAround(elevatedPos, 50, 100)).thenReturn(randomPos);
             thor.tickSummoning();
             lightning.verify(() -> LightningStrike.bolt(thor.level, groundPos, thor));
         }

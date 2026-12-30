@@ -388,16 +388,8 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     // ---------------------------------------------------------------- animation
 
     private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
-        if (this.isAttacking()) {
-            // Played from where the server is in the attack, also if it started while the dwarf was not drawn.
-            int startTime = this.entityData.get(ATTACK_START_TIME);
-            double elapsed = SyncedAnimationController.ticksSince(this.level, startTime, event.getPartialTick());
-            if (elapsed < ATTACK_DURATION) {
-                if (event.getController() instanceof SyncedAnimationController<?> controller) {
-                    controller.playSynced(this.attackAnimation, startTime, elapsed);
-                }
-                return PlayState.CONTINUE;
-            }
+        if (this.isAttacking() && SyncedAnimationController.playAttack(event, this.level, this.attackAnimation, this.entityData.get(ATTACK_START_TIME), ATTACK_DURATION)) {
+            return PlayState.CONTINUE;
         }
         String animation = event.isMoving() ? this.walkAnimation : this.idleAnimation;
         event.getController().setAnimation(new AnimationBuilder().addAnimation(animation, ILoopType.EDefaultLoopTypes.LOOP));

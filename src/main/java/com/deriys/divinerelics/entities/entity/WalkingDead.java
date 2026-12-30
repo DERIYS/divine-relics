@@ -180,17 +180,9 @@ public abstract class WalkingDead extends Monster implements IAnimatable {
     // ---------------------------------------------------------------- animations
 
     private <E extends IAnimatable> PlayState predicate(AnimationEvent<E> event) {
-        if (this.isAttacking()) {
-            // Played from where the server is in the attack, also if it started while nobody saw it.
-            int startTime = this.entityData.get(ATTACK_START_TIME);
-            double elapsed = SyncedAnimationController.ticksSince(this.level, startTime, event.getPartialTick());
-            if (elapsed < ATTACK_DURATION) {
-                if (event.getController() instanceof SyncedAnimationController<?> controller) {
-                    int variant = Mth.clamp(this.entityData.get(ATTACK_ANIMATION), 0, this.attacks.length - 1);
-                    controller.playSynced(this.attacks[variant], startTime, elapsed);
-                }
-                return PlayState.CONTINUE;
-            }
+        int variant = Mth.clamp(this.entityData.get(ATTACK_ANIMATION), 0, this.attacks.length - 1);
+        if (this.isAttacking() && SyncedAnimationController.playAttack(event, this.level, this.attacks[variant], this.entityData.get(ATTACK_START_TIME), ATTACK_DURATION)) {
+            return PlayState.CONTINUE;
         }
         String animation = "animation." + this.name + (event.isMoving() ? ".walk" : ".idle");
         event.getController().setAnimation(new AnimationBuilder().addAnimation(animation, ILoopType.EDefaultLoopTypes.LOOP));
