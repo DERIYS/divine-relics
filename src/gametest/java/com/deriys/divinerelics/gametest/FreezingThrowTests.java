@@ -90,6 +90,7 @@ public class FreezingThrowTests {
             arena.expectNear(100 - skeleton.getHealth(), 18, 0.5, "Damage of the charged axe");
             arena.after(12, () -> { // the blow has pushed it back a little until then
                 arena.find(Arrow.class).forEach(Entity::discard);
+                arena.expect(!skeleton.isUsingItem() && skeleton.goalSelector.getRunningGoals().findAny().isEmpty(), "It should have stopped whatever it was doing");
                 Vec3 place = skeleton.position();
                 float looks = skeleton.getYHeadRot();
                 for (int i = 0; i < 4; i++) {

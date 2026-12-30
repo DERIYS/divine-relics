@@ -9,6 +9,7 @@ import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.runic.IceSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -28,6 +29,8 @@ public final class AxeFrost {
     private double hitAt = Double.NaN;
     private double freeAt = Double.NaN;
     private boolean landed;
+    /** Whether it has frozen somebody's legs. */
+    private boolean legs;
 
     private AxeFrost(ThrownLeviathanAxe axe) {
         this.axe = axe;
@@ -45,6 +48,10 @@ public final class AxeFrost {
     private void tick() {
         FrozenViews.follow(this.axe);
         IceGrip ice = this.axe.ice();
+        if (!this.legs && this.axe.level.getEntity(ice.whoseLegs()) instanceof Player player) {
+            this.legs = true;
+            FrozenViews.freezeLegs(this.axe, player);
+        }
         boolean flies = !this.axe.dealtDamage && !this.axe.isStuck() && !this.axe.isReturning() && !ice.isHolding();
         if (flies) {
             this.trail();

@@ -53,15 +53,16 @@ public final class FrozenViews {
     private FrozenViews() {
     }
 
-    /** Every tick of a charged axe. */
-    public static void follow(ThrownLeviathanAxe axe) {
-        if (axe.level != level) {
-            return;
-        }
-        if (axe.ice().isHolding() && BODIES.stream().noneMatch(body -> body.isOf(axe))) {
+    /** Every tick of a charged axe: whom it holds is seen here. */
+    static void follow(ThrownLeviathanAxe axe) {
+        if (axe.level == level && axe.ice().isHolding() && BODIES.stream().noneMatch(body -> body.isOf(axe))) {
             BODIES.add(new FrozenBody(axe, axe.ice().victim()));
         }
-        if (axe.level.getEntity(axe.ice().whoseLegs()) instanceof Player player && LEGS.stream().noneMatch(legs -> legs.isOf(axe, player))) {
+    }
+
+    /** It has frozen the legs of a player. That happens only once for each throw. */
+    static void freezeLegs(ThrownLeviathanAxe axe, Player player) {
+        if (axe.level == level) {
             LEGS.add(new FrozenLegs(axe, player, axe.ice().legsFrozenFor()));
         }
     }

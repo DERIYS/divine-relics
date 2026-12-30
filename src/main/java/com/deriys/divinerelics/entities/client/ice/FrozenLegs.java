@@ -79,10 +79,6 @@ final class FrozenLegs {
         }
     }
 
-    boolean isOf(ThrownLeviathanAxe axe, Player player) {
-        return this.axe == axe.getId() && this.player == player;
-    }
-
     private double age(float partialTick) {
         return BladesFire.now(partialTick) - this.born;
     }

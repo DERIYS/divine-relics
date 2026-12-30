@@ -15,6 +15,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
@@ -125,6 +127,10 @@ public final class IceGrip {
         victim.stopRiding();
         victim.ejectPassengers();
         victim.clearFire();
+        victim.stopUsingItem();
+        if (victim instanceof Mob mob) { // whatever it is doing, for example shooting a beam, would go on otherwise
+            mob.goalSelector.getRunningGoals().toList().forEach(WrappedGoal::stop);
+        }
         if (victim instanceof Creeper creeper) {
             creeper.setSwellDir(-1); // its fuse burns before everything that the ice stops
         }
