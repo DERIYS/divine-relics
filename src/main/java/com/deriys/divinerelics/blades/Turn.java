@@ -52,13 +52,18 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
             return NONE;
         }
         if (cos < -0.9999D) {
-            Vec3 o = from.cross(Math.abs(from.y) < 0.9D ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0)).normalize();
+            Vec3 o = from.cross(notAlong(from)).normalize();
             return new Turn(2 * o.x * o.x - 1, 2 * o.x * o.y, 2 * o.x * o.z, 2 * o.y * o.x, 2 * o.y * o.y - 1, 2 * o.y * o.z, 2 * o.z * o.x, 2 * o.z * o.y, 2 * o.z * o.z - 1);
         }
         double k = 1.0D / (1.0D + cos);
         return new Turn(v.x * v.x * k + cos, v.x * v.y * k - v.z, v.x * v.z * k + v.y,
                 v.y * v.x * k + v.z, v.y * v.y * k + cos, v.y * v.z * k - v.x,
                 v.z * v.x * k - v.y, v.z * v.y * k + v.x, v.z * v.z * k + cos);
+    }
+
+    /** Some direction that is not along this one: up, unless it goes up or down itself. */
+    static Vec3 notAlong(Vec3 direction) {
+        return Math.abs(direction.y) < 0.9D ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
     }
 
     /** The way back. */

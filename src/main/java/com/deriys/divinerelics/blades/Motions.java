@@ -10,8 +10,10 @@ import java.util.function.Supplier;
 /** Keeps the movements that have been worked out. The usual ones are made once; for pull, flight and wheel there is one for every distance and moment. */
 public final class Motions {
     private static final int KEPT = 48;
-    /** A target counts as this far away, in tenths of a block. */
-    private static final double FAR = 10.0D;
+    /** Where a target ends that is pulled, in front of the player. */
+    public static final double PULLED_TO = 2.3D;
+    /** How far away a target is counts in tenths of a block. */
+    private static final double STEPS_PER_BLOCK = 10.0D;
     private static final Map<String, Motion> READY = new LinkedHashMap<>(64, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Motion> eldest) {
@@ -60,7 +62,7 @@ public final class Motions {
     }
 
     public static double rounded(double far) {
-        return Math.round(far * FAR) / FAR;
+        return Math.round(far * STEPS_PER_BLOCK) / STEPS_PER_BLOCK;
     }
 
     /** @param letGo when the button was let go, 0 if it was not */
@@ -73,9 +75,6 @@ public final class Motions {
             return new Vec3(0.05D * dragged(stops, from, until), 1.35D + hop(stops, from, until), Mth.lerp(dragged(stops, from, until), distance, PULLED_TO) - 0.2D);
         }));
     }
-
-    /** Where a target ends that is pulled, in front of the player. */
-    public static final double PULLED_TO = 2.3D;
 
     /** How much of its way the target has made: slowly at first, then faster and faster. */
     public static double dragged(double tick, int from, int until) {

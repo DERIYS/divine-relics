@@ -135,7 +135,7 @@ final class Moves {
     /** @param letGo when the button was let go, 0 if it was not */
     static Attack pull(double far, double letGo) {
         Attack attack = new Attack();
-        attack.duration = 46.0D;
+        attack.duration = Timing.PULL_LASTS;
         attack.heat = new double[][]{{0, 0.1}, {9, 0.2}, {21.6, 0.4}, {46, 0.12}};
         attack.ahead = PULL_AHEAD;
         attack.stance = PULL_STANCE;
@@ -171,7 +171,7 @@ final class Moves {
             attack.stance = broken(attack.stance, tick + 0.4D, until, 0.0D);
             double place = Curves.at(Curves.flow(PULL_AHEAD, 300, 1, 0.8D, 0), tick);
             attack.ahead = with(before(PULL_AHEAD, tick - 0.3D), key(tick, place), key(tick + 30.0D, place));
-            attack.duration = tick + 14.0D;
+            attack.duration = tick + Timing.PULL_AFTER_LETTING_GO;
         }
         return attack.warp(Timing.clock(false, far));
     }
@@ -214,7 +214,7 @@ final class Moves {
 
     static Attack fly(double far, double letGo) {
         Attack attack = new Attack();
-        attack.duration = 54.0D;
+        attack.duration = Timing.FLY_LASTS;
         attack.heat = new double[][]{{0, 0.1}, {9, 0.2}, {22, 0.55}, {54, 0.15}};
         attack.ahead = flyAhead(far);
         attack.up = flyUp(far);
@@ -241,7 +241,7 @@ final class Moves {
             double tick = Timing.letGoInTable(true, far, letGo);
             Coast coast = Coast.of(attack.ahead, attack.up, tick, far - 1.7D);
             double land = coast.land;
-            double until = Math.max(land + 11.0D, tick + 13.0D);
+            double until = coast.until(tick);
             right.length = new double[][]{{0, 0}, {5.2, 0}, {7, length * 0.46}, {9, length}, {tick, length * 0.82}, {tick + 3, length * 0.32}, {tick + 5.4, Math.min(0.5, length * 0.2)}, {tick + 6.6, 0}};
             right.stick = new Attack.Stick(5.8D, 9.0D, tick + 0.2D, 2.6D, 0.75D);
             for (Attack.Side side : List.of(right, left)) {
@@ -257,7 +257,7 @@ final class Moves {
             left.blade = broken(FLY_LEFT_BLADE, tick - 1.0D, until, LEFT_BLADE);
             attack.ahead = coast.ahead;
             attack.up = coast.up;
-            attack.duration = until + 1.5D;
+            attack.duration = coast.duration(tick);
             double free = Math.min(tick, land - 2.0D);
             attack.turn = broken(attack.turn, free, land + 8.0D, 0.0D);
             attack.tilt = broken(attack.tilt, free, land + 8.0D, 0.0D);
@@ -278,12 +278,20 @@ final class Moves {
 
     static double coastDuration(double far, double letGo) {
         double tick = Timing.letGoInTable(true, far, letGo);
-        double land = Coast.of(flyAhead(far), flyUp(far), tick, far - 1.7D).land;
-        return Timing.clock(true, far).applyAsDouble(Math.max(land + 11.0D, tick + 13.0D) + 1.5D);
+        return Timing.clock(true, far).applyAsDouble(Coast.of(flyAhead(far), flyUp(far), tick, far - 1.7D).duration(tick));
     }
 
     /** How somebody flies on without the chain, by the game's gravity and drag, until they land. In the game the player's own movement decides; this is for the pose. */
     private record Coast(double[][] ahead, double[][] up, double land) {
+        /** When the blades are back in the hands. @param tick when the button was let go */
+        private double until(double tick) {
+            return Math.max(this.land + 11.0D, tick + 13.0D);
+        }
+
+        private double duration(double tick) {
+            return this.until(tick) + 1.5D;
+        }
+
         private static Coast of(double[][] ahead, double[][] up, double tick, double wall) {
             float[] far = Curves.flow(ahead, 400, 1, 0.8D, 0);
             float[] high = Curves.track(up, 400, 1, 0.4D);
@@ -319,7 +327,7 @@ final class Moves {
         Timing.Strike strike = Timing.Strike.after(letGo);
         DoubleUnaryOperator late = tick -> strike.late(tick, letGo);
         Attack attack = new Attack();
-        attack.duration = late.applyAsDouble(49.0D);
+        attack.duration = Timing.strikeDuration(letGo);
         attack.heat = new double[][]{{0, 0}, {letGo + 3, 0.5}, {late.applyAsDouble(33), 0.5}, {late.applyAsDouble(44), 0}};
         attack.onlyCuts = true;
         attack.cuts = new double[][]{{3, late.applyAsDouble(near ? 26 : 32)}};
@@ -341,7 +349,7 @@ final class Moves {
         chain.add(key(letGo, -9, Timing.spun(letGo)));
         for (double[] key : WHEEL_CHAIN) {
             if (key[0] > 27.0D) {
-                chain.add(key(late.applyAsDouble(key[0]), key[1], key[0] < 31.7D ? strike.end() + (key[2] + 1838.0D) * strike.turn() / 360.0D : strike.end() + key[2] + 1838.0D));
+                chain.add(key(late.applyAsDouble(key[0]), key[1], key[0] < 31.7D ? strike.end() + (key[2] - WHEEL_HITS_AT) * strike.turn() / 360.0D : strike.end() + key[2] - WHEEL_HITS_AT));
             }
         }
         right.chain = chain.toArray(double[][]::new);
@@ -368,19 +376,26 @@ final class Moves {
         return chain;
     }
 
-    /** The beginning of the table, then swaying for as long as the wheel turns, then the strike. */
+    /** The tables of the wheel begin until the first of these ticks, sway until the second one, and strike from the third one on. */
+    private static final double WHEEL_BEGUN = 6.0D;
+    private static final double WHEEL_SWAYS = 22.0D;
+    private static final double WHEEL_STRIKES = 25.0D;
+    /** The angle of the chain in the table when the blade hits the ground: it has turned five times by then. */
+    private static final double WHEEL_HITS_AT = -1838.0D;
+
+    /** The beginning of the table, then swaying for as long as the wheel turns, one of its keys every four ticks, then the strike. */
     private static double[][] joined(double[][] keys, double letGo, DoubleUnaryOperator late) {
         List<double[]> strike = new ArrayList<>();
         List<double[]> sway = new ArrayList<>();
         List<double[]> all = new ArrayList<>();
         for (double[] key : keys) {
-            if (key[0] >= 25.0D) {
+            if (key[0] >= WHEEL_STRIKES) {
                 double[] moved = key.clone();
                 moved[0] = late.applyAsDouble(key[0]);
                 strike.add(moved);
-            } else if (key[0] > 6.0D && key[0] <= 22.0D) {
+            } else if (key[0] > WHEEL_BEGUN && key[0] <= WHEEL_SWAYS) {
                 sway.add(key);
-            } else if (key[0] <= 6.0D && key[0] < letGo - 1.0D) {
+            } else if (key[0] <= WHEEL_BEGUN && key[0] < letGo - 1.0D) {
                 all.add(key);
             }
         }

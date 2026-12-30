@@ -219,7 +219,7 @@ public final class Motion {
             int before = Math.max(0, i - 1);
             int after = Math.min(n - 1, i + 1);
             if (reference == null) {
-                reference = Math.abs(blade.y) < 0.9D ? UP : new Vec3(1.0D, 0.0D, 0.0D);
+                reference = Turn.notAlong(blade);
             }
             reference = across(reference, blade).normalize();
             zero[i] = reference;
@@ -538,7 +538,7 @@ public final class Motion {
                 int entry = (int) place;
                 Vec3 facing = side.edge[entry].lerp(side.edge[entry + 1], place - entry);
                 Vec3 between = across(old == null ? facing : old.edge.lerp(facing, share), this.blade);
-                this.edge = between.lengthSqr() < 1.0E-6D ? across(Math.abs(this.blade.y) < 0.9D ? UP : new Vec3(1.0D, 0.0D, 0.0D), this.blade).normalize() : between.normalize();
+                this.edge = between.lengthSqr() < 1.0E-6D ? across(Turn.notAlong(this.blade), this.blade).normalize() : between.normalize();
                 this.speed = Curves.at(side.speed, tick);
                 this.cutting = Curves.at(side.cutting, tick);
             }
