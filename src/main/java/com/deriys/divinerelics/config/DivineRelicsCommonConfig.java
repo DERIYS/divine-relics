@@ -96,10 +96,8 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.DoubleValue THOR_FOLLOW_RANGE;
     public static final ForgeConfigSpec.DoubleValue THOR_SPEED_MODIFIER;
     public static final ForgeConfigSpec.DoubleValue THOR_CLAP_DAMAGE;
-    public static final ForgeConfigSpec.DoubleValue THOR_CLAP_FORCE;
     public static final ForgeConfigSpec.DoubleValue THOR_CLAP_RADIUS;
     public static final ForgeConfigSpec.DoubleValue THOR_GROUND_DAMAGE;
-    public static final ForgeConfigSpec.DoubleValue THOR_GROUND_FORCE;
     public static final ForgeConfigSpec.DoubleValue THOR_GROUND_RADIUS;
     public static final ForgeConfigSpec.DoubleValue THOR_SHIELD_KNOCKBACK_DISTANCE;
     public static final ForgeConfigSpec.DoubleValue THOR_SHIELD_KNOCKBACK_HEIGHT;
@@ -312,14 +310,10 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Thor Damage", 20.0f, 0f, 1000f);
         THOR_CLAP_DAMAGE = BUILDER.comment("Thor's Clap Attack Damage")
                 .defineInRange("Thor Clap Damage", 27.0f, 0f, 1000f);
-        THOR_CLAP_FORCE = BUILDER.comment("Legacy clap force. Thor's combat attacks now use the per-attack knockback distances instead.")
-                .defineInRange("Thor Clap Force", 4.5f, 0f, 100f);
         THOR_CLAP_RADIUS = BUILDER.comment("Thor's Clap Attack Radius")
                 .defineInRange("Thor Clap Radius", 6.0f, 0f, 20f);
         THOR_GROUND_DAMAGE = BUILDER.comment("Thor's Ground Attack Damage")
                 .defineInRange("Thor Ground Damage", 37.0f, 0f, 100f);
-        THOR_GROUND_FORCE = BUILDER.comment("Legacy ground force. Thor's combat attacks now use the per-attack knockback distances instead.")
-                .defineInRange("Thor Ground Force", 8.0f, 0f, 30f);
         THOR_GROUND_RADIUS = BUILDER.comment("Thor's Ground Attack Radius")
                 .defineInRange("Thor Ground Radius", 8.0f, 0f, 30f);
         THOR_SHIELD_KNOCKBACK_DISTANCE = BUILDER.comment("Shield knockback distance for player-owned Mjölnir and Thor's summoning shockwave. Thor's combat attacks use their own distances below. A Guardian Shield parry scales launch speeds by Thor Parry Knockback Multiplier.")

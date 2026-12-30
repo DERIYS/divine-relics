@@ -22,7 +22,7 @@ public class DRMessages {
      * 1.7: without the gauntlet's particles, 1.8: runic attacks, spears that go right through somebody,
      * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield, 2.3: the strike of the Motosignir,
      * 2.4: dodges with Heimdall's Gauntlet, 2.5: no spears any more that go right through somebody, 2.6: a broken guard,
-     * 2.7: the thrown Leviathan Axe says whom it has frozen). */
+     * 2.7: the thrown Leviathan Axe says whom it has frozen, and without two packets that nobody sent). */
     private static final String PROTOCOL_VERSION = "2.7";
     private static SimpleChannel INSTANCE;
 
@@ -41,11 +41,9 @@ public class DRMessages {
         // Their place in this list is the number they are sent with: a new one comes last.
         toServer(CallMjolnirC2SPacket.class, CallMjolnirC2SPacket::new, CallMjolnirC2SPacket::toBytes, CallMjolnirC2SPacket::handle);
         toServer(CallLeviathanC2SPacket.class, CallLeviathanC2SPacket::new, CallLeviathanC2SPacket::toBytes, CallLeviathanC2SPacket::handle);
-        toServer(ThorAnimationC2SPacket.class, ThorAnimationC2SPacket::new, ThorAnimationC2SPacket::toBytes, ThorAnimationC2SPacket::handle);
         toClient(MotosignirStrikeS2CPacket.class, MotosignirStrikeS2CPacket::new, MotosignirStrikeS2CPacket::toBytes, MotosignirStrikeS2CPacket::handle);
         toClient(MotosignirStunS2CPacket.class, MotosignirStunS2CPacket::new, MotosignirStunS2CPacket::toBytes, MotosignirStunS2CPacket::handle);
         toClient(SpearExplosionParticleS2CPacket.class, SpearExplosionParticleS2CPacket::new, SpearExplosionParticleS2CPacket::toBytes, SpearExplosionParticleS2CPacket::handle);
-        toClient(SpearParticleS2CPacket.class, SpearParticleS2CPacket::new, SpearParticleS2CPacket::toBytes, SpearParticleS2CPacket::handle);
         toClient(StuckSpearsS2CPacket.class, StuckSpearsS2CPacket::new, StuckSpearsS2CPacket::toBytes, StuckSpearsS2CPacket::handle);
         toClient(ThorPlayMusicS2CPacket.class, ThorPlayMusicS2CPacket::new, ThorPlayMusicS2CPacket::toBytes, ThorPlayMusicS2CPacket::handle);
         toClient(ThorStopMusicS2CPacket.class, ThorStopMusicS2CPacket::new, ThorStopMusicS2CPacket::toBytes, ThorStopMusicS2CPacket::handle);

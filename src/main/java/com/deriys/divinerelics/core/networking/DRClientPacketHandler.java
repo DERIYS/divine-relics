@@ -16,7 +16,6 @@ import com.deriys.divinerelics.entities.client.runic.RunicClient;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.entities.client.spear.SpearClient;
-import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.runic.RunicAction;
 import com.deriys.divinerelics.runic.RunicEvent;
@@ -145,13 +144,6 @@ public final class DRClientPacketHandler {
 
     public static void handleSpearStrike(int playerId) {
         withPlayer(playerId, player -> SpearClient.strikes(player));
-    }
-
-    public static void handleSpearParticles(double x, double y, double z, double throwerX, double throwerY, double throwerZ, float pitch, float height) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            ThrownDraupnirSpear.spawnSpearParticles(level, x, y, z, throwerX, throwerY, throwerZ, pitch, height);
-        }
     }
 
     public static void handleStuckSpears(int entityId, List<StuckSpear> stuckSpears) {

@@ -287,8 +287,6 @@ public class DraupnirSpear extends SwordItem {
                     thrownSpear.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, (float) SHOOT_POWER, 1.0F);
                     thrownSpear.pickup = AbstractArrow.Pickup.DISALLOWED;
 
-                    thrownSpear.setThrowerPos(player.position());
-
                     addThrownSpear(itemStack, thrownSpear.getUUID());
                     setThrownCount(itemStack, ++thrownCount);
 

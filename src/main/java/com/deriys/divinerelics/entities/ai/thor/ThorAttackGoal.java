@@ -27,9 +27,6 @@ public class ThorAttackGoal extends MeleeAttackGoal {
     /** Ticks until he thinks again about whom he goes for, if several fight him. After every attack he does so at once. */
     private int untilThought;
 
-    public static double CLAP_ATTACK_FORCE = DivineRelicsCommonConfig.THOR_CLAP_FORCE.get();
-    public static double GROUND_ATTACK_FORCE = DivineRelicsCommonConfig.THOR_GROUND_FORCE.get();
-
     /** Extra reach of Thor's close attacks on top of the usual melee reach. */
     private static final float CLOSE_ATTACK_RANGE = 2.8F;
     /** His hammer throw, his shockwave and his lightning are for enemies farther away than this many times his close range (squared): about 8 blocks. */

@@ -64,9 +64,6 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     /** Slower than this, in blocks per tick, the spear makes no wind. */
     private static final double WINDY_SPEED = 1.0D;
     private static final int NEVER = Integer.MAX_VALUE;
-    private double throwerX;
-    private double throwerY;
-    private double throwerZ;
     private ItemStack spearItem;
     private boolean dealtDamage;
     /** Only known on the client: the {@link #tickCount} at which the spear sits in a block, and at which it stops turning. */
@@ -112,26 +109,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         spear.dealtDamage = true;
         spear.isPlanted = true;
         spear.pickup = Pickup.DISALLOWED;
-        spear.setThrowerPos(owner.position());
         return spear;
-    }
-
-    public void setThrowerPos(Vec3 throwerPos) {
-        this.throwerX = throwerPos.x;
-        this.throwerY = throwerPos.y;
-        this.throwerZ = throwerPos.z;
-    }
-
-    public static void spawnSpearParticles(Level level, double x, double y, double z, double throwerX, double throwerY, double throwerZ, float pitch, float height) {
-        double pitchRadians = Math.toRadians(pitch);
-
-        Vec3 throwVec = new Vec3(throwerX - x, throwerY - y, throwerZ - z).normalize().scale(height * Math.cos(pitchRadians));
-
-        double offsetX = throwVec.x;
-        double offsetY = -height * Math.sin(pitchRadians);
-        double offsetZ = throwVec.z;
-
-        spawnSpearParticle(level, x + offsetX, y + offsetY, z + offsetZ);
     }
 
     /** The puff a Draupnir spear gives off at its back end, both landed in a block and stuck in an entity. */
@@ -358,8 +336,6 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         }
 
         this.dealtDamage = tag.getBoolean("DealtDamage");
-        // Not saved before: after a reload the particles of a landed spear shifted towards the world's centre (0, 0, 0).
-        this.setThrowerPos(new Vec3(tag.getDouble("ThrowerX"), tag.getDouble("ThrowerY"), tag.getDouble("ThrowerZ")));
     }
 
     @Override
@@ -367,9 +343,6 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         super.addAdditionalSaveData(tag);
         tag.put("Spear", this.spearItem.save(new CompoundTag()));
         tag.putBoolean("DealtDamage", this.dealtDamage);
-        tag.putDouble("ThrowerX", this.throwerX);
-        tag.putDouble("ThrowerY", this.throwerY);
-        tag.putDouble("ThrowerZ", this.throwerZ);
     }
 
     @Override

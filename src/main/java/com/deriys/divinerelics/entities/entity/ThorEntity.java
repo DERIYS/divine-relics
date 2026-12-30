@@ -307,10 +307,8 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void performAttackImpact(ThorAttackState state, int tick) {
         LivingEntity target = this.attack.getTarget();
         switch (state) {
-            case CLAP_ATTACK -> this.strikeAllAround(state, DivineRelicsCommonConfig.THOR_CLAP_DAMAGE.get(), ThorAttackGoal.CLAP_ATTACK_FORCE,
-                    DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get());
-            case GROUND_ATTACK -> this.strikeAllAround(state, DivineRelicsCommonConfig.THOR_GROUND_DAMAGE.get(), ThorAttackGoal.GROUND_ATTACK_FORCE,
-                    DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get());
+            case CLAP_ATTACK -> this.strikeAllAround(state, DivineRelicsCommonConfig.THOR_CLAP_DAMAGE.get(), DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get());
+            case GROUND_ATTACK -> this.strikeAllAround(state, DivineRelicsCommonConfig.THOR_GROUND_DAMAGE.get(), DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get());
             case SHOCKWAVE -> this.launchShockwave();
             case MELEE_ATTACK, MELEE_ATTACK_LEFT, MELEE_ATTACK_RIGHT, LEG_ATTACK -> {
                 this.swing(InteractionHand.MAIN_HAND);
@@ -333,10 +331,10 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     /** Clap and quake reach everybody around him. They need no lightning from the sky: their own effects show how far they reach. */
-    private void strikeAllAround(ThorAttackState state, double damage, double force, double radius) {
+    private void strikeAllAround(ThorAttackState state, double damage, double radius) {
         List<LivingEntity> victims = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
                 victim -> victim != this && ThorShieldKnockback.surfaceDistance(this, victim) <= radius);
-        AreaDamage.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, force, radius, state);
+        AreaDamage.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, 0.0D, radius, state); // how far his attacks push says ThorShieldKnockback
     }
 
     public void onReturningMjolnirHitPlayer(ServerPlayer player) {
