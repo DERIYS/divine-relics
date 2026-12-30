@@ -13,6 +13,7 @@ import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,6 +25,7 @@ import java.util.Map;
 public final class BossSounds {
     /** Whoever loses so much health at once cries out louder. */
     private static final float HEAVY = 15.0F;
+    private static final List<String> BOSSES = List.of("hateful", "traveller", "frost_ancient", "dreki", "sigrun", "hrolf");
     private static final Map<String, RegistryObject<SoundEvent>> SOUNDS = new HashMap<>();
 
     private BossSounds() {
@@ -55,6 +57,11 @@ public final class BossSounds {
     public static SoundEvent of(String boss, String move) {
         RegistryObject<SoundEvent> sound = SOUNDS.get(boss + "_" + move);
         return sound == null ? null : sound.get();
+    }
+
+    /** Whether an event of the mod, by its name, belongs to one of these bosses. */
+    public static boolean isOfBoss(String event) {
+        return BOSSES.stream().anyMatch(boss -> event.startsWith(boss + "_"));
     }
 
     /** What is heard at a place of something that a boss has thrown or sent off. */

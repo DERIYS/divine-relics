@@ -83,6 +83,12 @@ public final class StereoSounds {
         AL10.alSourcei(source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT, AL10.AL_TRUE);
     }
 
+    /** Whether OpenAL lets it fade with the distance: always in mono, in stereo only if it has been given a direction here. */
+    static boolean fades(int source) {
+        return AL10.alGetBufferi(AL10.alGetSourcei(source, AL10.AL_BUFFER), AL10.AL_CHANNELS) != 2
+                || AL.getCapabilities().AL_SOFT_source_spatialize && AL10.alGetSourcei(source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT) == AL10.AL_TRUE;
+    }
+
     /** From the player's ears to the sound. */
     private static float[] wayTo(int source) {
         float[] place = new float[3];

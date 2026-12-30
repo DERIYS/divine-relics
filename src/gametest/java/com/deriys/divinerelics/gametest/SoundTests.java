@@ -623,6 +623,41 @@ public class SoundTests {
     }
 
     /**
+     * WHAT: 16 blocks away one still hears at least three quarters of the loudness of a boss's attack, and of what it shouts in it.
+     * WHY: SO-22.
+     * HOW: Each of the six bosses attacks, Sigrun with her three plunges, before which she calls "Valhalla!". How far Minecraft lets a sound be heard follows from the volume it is sent with.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void sounds_ofBossesStandOutFromTheMusic(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Listener", 0, 0, 12);
+        List<MiniBoss> bosses = List.of(MiniBossTests.still(arena, DREntityTypes.HATEFUL.get(), -15, 0), MiniBossTests.still(arena, DREntityTypes.TRAVELLER.get(), -9, 0),
+                MiniBossTests.still(arena, DREntityTypes.FROST_ANCIENT.get(), -3, 0), MiniBossTests.still(arena, DREntityTypes.DREKI.get(), 3, 0),
+                MiniBossTests.still(arena, DREntityTypes.HROLF.get(), 9, 0), MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 15, 0));
+        arena.after(2, () -> bosses.forEach(boss -> boss.begin(attackOf(boss), null)));
+        arena.after(8, () -> {
+            for (MiniBoss boss : bosses) {
+                SoundEvent attack = BossSounds.of(boss.getBossName(), attackOf(boss).getName());
+                staysLoud(arena, attack, player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound() == attack && boss.position().closerThan(new Vec3(packet.getX(), packet.getY(), packet.getZ()), 5.0D))
+                        .map(ClientboundSoundPacket::getVolume).toList());
+            }
+            SoundEvent cry = BossSounds.of("sigrun", "cry_valhalla");
+            staysLoud(arena, cry, player.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == cry && packet.getId() == bosses.get(5).getId()).map(ClientboundSoundEntityPacket::getVolume).toList());
+            arena.succeed();
+        });
+    }
+
+    private static BossMove attackOf(MiniBoss boss) {
+        return boss instanceof Sigrun ? SigrunMoves.PLUNGE_THRICE : boss.getMoves().stream().filter(move -> move.getWeight() > 0).findFirst().orElseThrow();
+    }
+
+    private static void staysLoud(Arena arena, SoundEvent sound, List<Float> volumes) {
+        arena.expect(volumes.size() == 1, sound.getLocation().getPath() + " should be heard once, not " + volumes.size() + " times");
+        double left = 1.0D - 16.0D / (16.0D * volumes.get(0));
+        arena.expect(left >= 0.75D, sound.getLocation().getPath() + " keeps only " + Math.round(left * 100) + " percent of its loudness over 16 blocks");
+    }
+
+    /**
      * WHAT: The storm of King Hrolf has a longer recording after his wrath, because there are more circles in it then.
      * WHY: SO-8.
      * HOW: One hears the one before his wrath, and only the other one after it.

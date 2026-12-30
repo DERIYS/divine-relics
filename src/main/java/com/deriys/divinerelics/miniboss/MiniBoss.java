@@ -53,8 +53,8 @@ import java.util.List;
  * own. The server decides when a move begins and what it hits; the clients only know which one is on and since when, and show everything else themselves.
  */
 public abstract class MiniBoss extends Monster implements IAnimatable {
-    /** Its moves are heard 32 blocks away. */
-    private static final float FAR_SOUND = 2.0F;
+    /** Its moves are heard 64 blocks away, so that they lose little of their loudness in the fight: the music never gets quieter. */
+    public static final float FAR_SOUND = 4.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
     private static final int LAST_WORD = 4;
     /** Between these the pose of the last movement fades out, in ticks. */

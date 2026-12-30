@@ -18,8 +18,6 @@ import java.util.function.DoubleSupplier;
  * which one it is. It never shouts outside its attacks, and never two things at once.
  */
 public final class BossVoice {
-    /** Heard as far away as its attacks. */
-    private static final float FAR = 2.0F;
     private static final DoubleSupplier ALWAYS = () -> 1.0D;
 
     /**
@@ -100,7 +98,7 @@ public final class BossVoice {
     private void shout(Shout shout) {
         this.now = shout;
         this.until = this.boss.tickCount + shout.lasts();
-        this.boss.level.playSound(null, this.boss, this.sound(shout), this.boss.getSoundSource(), FAR, 0.97F + 0.06F * this.boss.getRandom().nextFloat()); // it goes along with the boss
+        this.boss.level.playSound(null, this.boss, this.sound(shout), this.boss.getSoundSource(), MiniBoss.FAR_SOUND, 0.97F + 0.06F * this.boss.getRandom().nextFloat()); // it goes along with the boss
     }
 
     private SoundEvent sound(Shout shout) {

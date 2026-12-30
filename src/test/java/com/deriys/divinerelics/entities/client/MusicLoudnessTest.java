@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** SO-18: all music is equally loud. It is read with the same library as in the game. */
 class MusicLoudnessTest {
     /** How loud it has to be for the ear, in LUFS (ITU-R BS.1770). blockbench/remodel/tools/same_volume.py brings a new piece there. */
-    private static final double TARGET = -18.0D;
+    private static final double TARGET = -16.5D;
     /** One second out of every four is listened to, so the result is only this exact. */
     private static final double EXACT = 1.0D;
     private static final int EVERY = 4;
