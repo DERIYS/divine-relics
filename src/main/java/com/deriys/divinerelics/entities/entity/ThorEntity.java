@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.ai.Pace;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.ai.thor.FireIgnoringPathNavigation;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackGoal;
@@ -76,7 +77,6 @@ import software.bernie.geckolib3.util.GeckoLibUtil;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.deriys.divinerelics.entities.entity.DraugrEntity.setChasing;
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThorEntity extends Monster implements IAnimatable {
@@ -397,7 +397,7 @@ public class ThorEntity extends Monster implements IAnimatable {
 
         this.tickSummoning();
         LivingEntity target = this.getTarget();
-        setChasing(this, FAST_SPEED_MODIFIER, SLOW_SPEED_MODIFIER, target != null && target.isAlive());
+        Pace.setChasing(this, FAST_SPEED_MODIFIER, SLOW_SPEED_MODIFIER, target != null && target.isAlive());
 
         super.tick();
 
