@@ -119,7 +119,7 @@ public final class ThorDefeat {
         this.falls = this.thor.getDeltaMovement();
         this.stance.begin(this.thor.yBodyRot);
         this.begin(kneels ? Way.KNEELING : this.thor.isOnGround() || this.isSwimming() ? Way.STANDING : Way.FALLING);
-        if (this.withoutMjolnir && this.thor.findThrownMjolnir() instanceof ThrownMjolnir hammer) {
+        if (this.withoutMjolnir && this.thor.hammer().findThrown() instanceof ThrownMjolnir hammer) {
             hammer.fallDown();
         }
     }
@@ -207,9 +207,9 @@ public final class ThorDefeat {
     }
 
     private void tickMjolnir(int tick) {
-        Entity hammer = this.thor.findThrownMjolnir();
+        Entity hammer = this.thor.hammer().findThrown();
         if (tick >= CATCHES_MJOLNIR) {
-            this.thor.catchMjolnir(hammer);
+            this.thor.hammer().catchIt(hammer);
         } else if (tick >= CALLS_MJOLNIR && hammer instanceof ThrownMjolnir mjolnir) {
             mjolnir.setReturning(true);
         }

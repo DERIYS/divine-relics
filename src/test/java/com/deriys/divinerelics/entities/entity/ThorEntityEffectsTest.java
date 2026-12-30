@@ -7,6 +7,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorDefeat;
+import com.deriys.divinerelics.thor.ThorHammer;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
@@ -405,9 +406,12 @@ class ThorEntityEffectsTest {
         return thor;
     }
 
-    /** A mock is made without its fields, but Thor reads his music and his defeat from the saved world as well. */
+    /** A mock is made without its fields, but Thor reads his hammer, his music and his defeat from the saved world as well. */
     private static void giveParts(ThorEntity thor) {
         try {
+            Field hammer = ThorEntity.class.getDeclaredField("hammer");
+            hammer.setAccessible(true);
+            hammer.set(thor, new ThorHammer(thor));
             Field music = ThorEntity.class.getDeclaredField("music");
             music.setAccessible(true);
             music.set(thor, new ThorMusic(thor));

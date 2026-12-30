@@ -141,7 +141,7 @@ public class ThorAttackGoal extends MeleeAttackGoal {
         }
         double reach = DivineRelicsCommonConfig.THOR_SHOCKWAVE_RANGE.get();
         boolean inReach = distSqr < reach * reach && Math.abs(enemy.getY() - thor.getY()) <= SHOCKWAVE_HEIGHT;
-        boolean followUp = thor.wantsToFollowUp() && inReach;
+        boolean followUp = thor.hammer().wantsToFollowUp() && inReach;
         double shockwave = !inReach ? 0.0D : followUp ? FOLLOW_UP_SHOCKWAVE : SHOCKWAVE;
         double hammerThrow = followUp ? FOLLOW_UP_THROW : THROW;
         double lightning = inReach && !followUp && this.canCallLightning() ? LIGHTNING : 0.0D;

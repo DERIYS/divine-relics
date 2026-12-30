@@ -198,7 +198,7 @@ public class ThrownMjolnir extends ReturningWeapon {
      * Thor has caught it. Clients hear at once that an entity is gone, but a moment later that he holds his hammer: without the delay there would be
      * no hammer at all in between.
      */
-    void caughtByThor() {
+    public void caughtByThor() {
         this.ticksUntilGone = 3;
     }
 
@@ -210,7 +210,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     private boolean isAbandonedThorHammer() {
         Entity owner = this.getOwner();
         if (owner instanceof ThorEntity thor) {
-            return !thor.isAlive() && !thor.defeat().isWaitingForMjolnir() || !this.getUUID().equals(thor.thrownMjolnirUUID);
+            return !thor.isAlive() && !thor.defeat().isWaitingForMjolnir() || !thor.hammer().isThrown(this);
         }
         return this.thrownByThor && this.tickCount > ORPHAN_GRACE_TICKS;
     }
