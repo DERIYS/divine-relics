@@ -3,6 +3,7 @@ package com.deriys.divinerelics.miniboss.dreki;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
+import com.deriys.divinerelics.miniboss.BossLegs;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
@@ -243,6 +244,11 @@ public class Dreki extends MiniBoss {
         if (move == DrekiMoves.GRAB && tick > move.getHit(0) && tick < move.getHit(4) && this.grip.victim() == null) {
             this.skipTo(GETS_UP); // whoever hung in its jaws is dead or gone
         }
+    }
+
+    @Override
+    protected List<String> getLegs() {
+        return BossLegs.FOUR;
     }
 
     @Override

@@ -21,6 +21,8 @@ final class PoseBlend {
     static final double MAX_ROTATION_SPEED = 0.3D;
     private static final double MAX_POSITION_SPEED = 0.6D;
 
+    /** How far the bone is turned around y in its resting pose, to which the angles here are added. */
+    private final double restingYaw;
     private final double[] value = new double[CHANNELS];
     private final double[] speed = new double[CHANNELS];
     private final double[] difference = new double[CHANNELS];
@@ -35,6 +37,14 @@ final class PoseBlend {
     private double fastest = MAX_ROTATION_SPEED;
     /** Frames until the speed of the new animation itself is known: it only shows on its second frame. */
     private int framesUntilSpeedKnown;
+
+    PoseBlend() {
+        this(0.0D);
+    }
+
+    PoseBlend(double restingYaw) {
+        this.restingYaw = restingYaw;
+    }
 
     /** Whether this bone has been in a pose to blend from. */
     boolean isKnown() {
@@ -66,6 +76,7 @@ final class PoseBlend {
     void start(double[] target, double lasts, double fastest) {
         this.lasts = lasts;
         this.fastest = fastest;
+        this.writeLike(target);
         for (int i = 0; i < CHANNELS; i++) {
             double jump = this.value[i] - target[i];
             this.difference[i] = i < ROTATIONS ? wrap(jump) : jump;
@@ -74,6 +85,24 @@ final class PoseBlend {
         }
         this.age = 0.0D;
         this.framesUntilSpeedKnown = 2;
+    }
+
+    /**
+     * Every pose can be written with two sets of angles: with half a turn more around x and z, and y counted from the other side. If the old pose is written in the other way than the new one, each angle
+     * would go its own long way round, and a whole body would turn upside down in between. After King Hrolf's whirl it did.
+     */
+    private void writeLike(double[] target) {
+        double[] other = {this.value[0] + Math.PI, Math.PI - this.value[1] - 2.0D * this.restingYaw, this.value[2] + Math.PI};
+        double far = 0.0D;
+        double otherFar = 0.0D;
+        for (int i = 0; i < ROTATIONS; i++) {
+            far += Math.abs(wrap(this.value[i] - target[i]));
+            otherFar += Math.abs(wrap(other[i] - target[i]));
+        }
+        if (otherFar < far - 1.0E-6D) {
+            System.arraycopy(other, 0, this.value, 0, ROTATIONS);
+            this.speed[1] = -this.speed[1];
+        }
     }
 
     /** Moves on by {@code ticks} to where the animation is at {@code target}; {@link #value} is the pose to show. */

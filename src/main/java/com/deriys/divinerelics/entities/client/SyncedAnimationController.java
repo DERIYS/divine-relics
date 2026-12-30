@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client;
 
+import com.deriys.divinerelics.entities.client.render.Footing;
 import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.tuple.Pair;
 import software.bernie.geckolib3.core.AnimationState;
@@ -16,10 +17,12 @@ import software.bernie.geckolib3.core.processor.IBone;
 import software.bernie.geckolib3.core.snapshot.BoneSnapshot;
 import software.bernie.geckolib3.core.util.MathUtil;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.function.ToDoubleFunction;
 
 /**
  * An animation controller that can start an animation part-way through, and blend from one animation into the next.
@@ -47,6 +50,16 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     private double lastTick = Double.NaN;
     /** How fast animations play from the next picture on, see {@link #setRate}. */
     private double rate = 1.0D;
+    /** What it stands on, if its feet have to stay out of the ground, and how high above it this creature is. */
+    private Collection<String> legs = List.of();
+    private ToDoubleFunction<Float> aboveGround = partialTick -> 0.0D;
+    private Footing footing;
+    /** Whether an old pose was still fading out in the last picture, since how many ticks, and by how many pixels the whole creature was lifted. */
+    private boolean fades;
+    private double fadesSince;
+    private double lift;
+    /** So many pixels it was too low already in the picture in which the old pose began to fade. That goes as softly as the pose itself, or the creature would jump out of the ground. */
+    private double wasTooLow;
     /** The animation whose keys lie on {@link KeyTrack}s, or {@code null}. */
     private Animation laid;
 
@@ -57,6 +70,18 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     /** Makes every change of animation blend smoothly. */
     public SyncedAnimationController<T> withBlending() {
         this.blending = true;
+        return this;
+    }
+
+    /**
+     * Keeps its feet out of the ground while an old pose fades out, see {@link Footing}.
+     *
+     * @param legs        parts of the names of the bones it stands on
+     * @param aboveGround how many blocks it is above the ground, for the part of the current tick that has passed. A creature that is drawn smaller than its model is lifted a moment too early by this
+     */
+    public SyncedAnimationController<T> standingOn(Collection<String> legs, ToDoubleFunction<Float> aboveGround) {
+        this.legs = legs;
+        this.aboveGround = aboveGround;
         return this;
     }
 
@@ -130,16 +155,28 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         super.process(tick, event, bones, snapshots, parser, crashWhenCantFindBone);
         KeyTrack.startAt(0.0D);
         if (this.blending) {
-            this.blend(tick);
+            this.blend(tick, this.footing(bones), event.getPartialTick());
         }
     }
 
+    private Footing footing(List<IBone> bones) {
+        if (this.legs.isEmpty() || bones.isEmpty()) {
+            return null;
+        }
+        if (this.footing == null || !this.footing.isOf(bones)) {
+            this.footing = new Footing(bones, this.legs);
+        }
+        return this.footing.root() == null ? null : this.footing;
+    }
+
     /** Replaces the values the animation has for this frame with the blended ones. */
-    private void blend(double tick) {
+    private void blend(double tick, Footing footing, float partialTick) {
         double ticks = tick - this.lastTick;
         this.lastTick = tick;
         if (!(ticks >= 0.0D && ticks <= MAX_FRAME_TICKS)) {
             this.poses.clear();
+            this.fades = false;
+            this.lift = 0.0D;
             ticks = 0.0D;
         }
         // On the frame an animation is chosen GeckoLib only shows its first pose; it runs from the next frame on.
@@ -149,9 +186,11 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
             this.animationChanged = false;
         }
 
+        boolean watches = footing != null && (start || this.fades);
+        boolean stillFades = false;
         double[] target = new double[PoseBlend.CHANNELS];
         for (BoneAnimationQueue queue : this.getBoneAnimationQueues().values()) {
-            PoseBlend pose = this.poses.computeIfAbsent(queue.bone().getName(), name -> new PoseBlend());
+            PoseBlend pose = this.poses.computeIfAbsent(queue.bone().getName(), name -> new PoseBlend(queue.bone().getInitialSnapshot().rotationValueY));
             if (hold && pose.isKnown()) {
                 this.show(queue, pose);
                 continue;
@@ -169,8 +208,31 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
             pose.next(target, ticks);
             if (pose.isBlending()) {
                 this.show(queue, pose);
+                stillFades = true;
+            }
+            if (watches) {
+                footing.see(queue.bone().getName(), target, pose::value);
             }
         }
+        if (!hold) {
+            this.fades = stillFades;
+            this.lift = watches && stillFades ? this.lift(footing, start, ticks, partialTick) : 0.0D;
+        }
+        if (this.lift > 0.0D) {
+            this.show(this.getBoneAnimationQueues().get(footing.root()), this.poses.get(footing.root()), this.lift);
+        }
+    }
+
+    private double lift(Footing footing, boolean starts, double ticks, float partialTick) {
+        double missing = footing.missing(this.aboveGround.applyAsDouble(partialTick));
+        if (starts) {
+            this.fadesSince = 0.0D;
+            this.wasTooLow = missing - this.lift;
+        } else {
+            this.fadesSince += ticks;
+        }
+        double gone = Math.min(1.0D, this.fadesSince / this.fading.ticks(footing.root()));
+        return Math.max(0.0D, missing - this.wasTooLow * (1.0D - gone * gone * (3.0D - 2.0D * gone)));
     }
 
     private double valueOf(Queue<AnimationPoint> queue) {
@@ -179,11 +241,15 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     }
 
     private void show(BoneAnimationQueue queue, PoseBlend pose) {
+        this.show(queue, pose, 0.0D);
+    }
+
+    private void show(BoneAnimationQueue queue, PoseBlend pose, double lift) {
         set(queue.rotationXQueue(), pose.value(0));
         set(queue.rotationYQueue(), pose.value(1));
         set(queue.rotationZQueue(), pose.value(2));
         set(queue.positionXQueue(), pose.value(3));
-        set(queue.positionYQueue(), pose.value(4));
+        set(queue.positionYQueue(), pose.value(4) + lift);
         set(queue.positionZQueue(), pose.value(5));
     }
 

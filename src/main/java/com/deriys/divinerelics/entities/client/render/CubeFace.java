@@ -3,10 +3,15 @@ package com.deriys.divinerelics.entities.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
+import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.geo.render.built.GeoCube;
 import software.bernie.geckolib3.geo.render.built.GeoQuad;
 import software.bernie.geckolib3.geo.render.built.GeoVertex;
 import software.bernie.geckolib3.util.RenderUtils;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.stream.IntStream;
 
 /**
  * One face of a GeckoLib model as it lies in its bone. How a cube is turned within its bone never changes, so that is worked out once and not in every picture.
@@ -17,6 +22,12 @@ import software.bernie.geckolib3.util.RenderUtils;
  */
 record CubeFace(float[] corners, float[] out, Vector3f normal, boolean flatX, boolean flatY, boolean flatZ) {
     static final int CORNER_SIZE = 5;
+
+    /** x, y and z of all corners of the cubes on a bone, as they lie in it. */
+    static double[] cornersOn(GeoBone bone) {
+        return bone.childCubes.stream().flatMap(cube -> Arrays.stream(cube.quads).filter(Objects::nonNull).map(face -> of(face, cube).corners)).flatMapToDouble(
+                corners -> IntStream.range(0, corners.length).filter(i -> i % CORNER_SIZE < 3).mapToDouble(i -> corners[i])).toArray();
+    }
 
     /** The face with the rotation of its cube already applied. */
     static CubeFace of(GeoQuad face, GeoCube cube) {

@@ -7,6 +7,7 @@ import com.deriys.divinerelics.entities.ai.foes.FoesGoal;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.miniboss.BossViews;
+import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -63,6 +64,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public static final float FAR_SOUND = 4.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
     private static final int TRUSTS_ITSELF = 4;
+    /** Legs do not hang down farther than so many blocks. */
+    private static final int LOOKS_DOWN = 4;
     /** Between these the pose of the last movement fades out, in ticks. */
     private static final double SHORTEST_BLEND = 4.0D;
     private static final double LONGEST_BLEND = 9.0D;
@@ -936,7 +939,22 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     @Override
     public void registerControllers(AnimationData data) {
-        data.addAnimationController(new SyncedAnimationController<>(this, "controller", 0, this::animate).withBlending());
+        data.addAnimationController(new SyncedAnimationController<>(this, "controller", 0, this::animate).withBlending().standingOn(this.getLegs(), this::aboveGround));
+    }
+
+    /** Which bones it stands on, see {@link BossLegs}. */
+    protected List<String> getLegs() {
+        return BossLegs.TWO;
+    }
+
+    /** How many blocks it is above the ground in this picture. What swims has none below it. */
+    private double aboveGround(float partialTick) {
+        double height = this.getPosition(partialTick).y;
+        if (this.onGround) { // the ground below its middle may be lower than the edge on which it stands. And that it has landed is known before one sees it arrive
+            return Math.max(0.0D, height - this.getY());
+        }
+        double ground = this.isInWater() ? GroundSurface.NONE : GroundSurface.at(this.level, this.getX(), this.getZ(), height, 0.5D, LOOKS_DOWN);
+        return ground == GroundSurface.NONE ? LOOKS_DOWN : Math.max(0.0D, height - ground);
     }
 
     @Override

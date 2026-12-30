@@ -111,6 +111,42 @@ class PoseBlendTest {
         assertTrue(Math.abs(Math.toDegrees(blend.value(0)) + 180.0D) < 15.0D, "went to " + Math.toDegrees(blend.value(0)));
     }
 
+    /** Half a turn around each axis is the same as none at all. Each angle by itself would go half a turn back, and the body with it upside down. */
+    @Test
+    void aPoseWrittenWithOtherAnglesDoesNotTurnAround() {
+        PoseBlend blend = new PoseBlend();
+        double[] target = {0.05D, 0.2D, -0.02D, 0.0D, 0.0D, 0.0D};
+        double[] same = {0.05D + Math.PI, Math.PI - 0.4D, -0.02D + Math.PI, 0.0D, 0.0D, 0.0D}; // only y differs, by 0.2
+        blend.next(same, 0.0D);
+        blend.start(target);
+        for (int i = 0; i < 40; i++) {
+            blend.next(target, FRAME);
+            assertTrue(up(blend) > 0.99D, "it tips over in picture " + i + ": " + up(blend));
+        }
+        assertEquals(0.2D, blend.value(1), 1.0E-6D);
+    }
+
+    /** The angles are added to those of the resting pose. A bone that is turned there has to be written in another way to stay the same. */
+    @Test
+    void aBoneThatIsTurnedAnywayStaysTheSame() {
+        double resting = 0.7D;
+        PoseBlend blend = new PoseBlend(resting);
+        double[] target = {0.05D, 0.2D, -0.02D, 0.0D, 0.0D, 0.0D};
+        blend.next(new double[]{0.05D + Math.PI, Math.PI - (resting + 0.2D) - resting, -0.02D + Math.PI, 0.0D, 0.0D, 0.0D}, 0.0D);
+        blend.start(target);
+        for (int i = 0; i < 40; i++) {
+            blend.next(target, FRAME);
+            for (int angle = 0; angle < 3; angle++) {
+                assertEquals(target[angle], blend.value(angle), 1.0E-9D, "it was in this pose already, but angle " + angle + " moves in picture " + i);
+            }
+        }
+    }
+
+    /** How much of what was up in the bone is still up, from 1 to -1. */
+    private static double up(PoseBlend blend) {
+        return Math.sin(blend.value(2)) * Math.sin(blend.value(1)) * Math.sin(blend.value(0)) + Math.cos(blend.value(2)) * Math.cos(blend.value(0));
+    }
+
     @Test
     void aSecondChangeDuringTheFirstDoesNotJump() {
         PoseBlend blend = new PoseBlend();
