@@ -22,8 +22,9 @@ public class DRMessages {
      * 1.7: without the gauntlet's particles, 1.8: runic attacks, spears that go right through somebody,
      * 2.1: the spear's blow on the ground, 2.2: parries with the Guardian Shield, 2.3: the strike of the Motosignir,
      * 2.4: dodges with Heimdall's Gauntlet, 2.5: no spears any more that go right through somebody, 2.6: a broken guard,
-     * 2.7: the thrown Leviathan Axe says whom it has frozen, and without two packets that nobody sent). */
-    private static final String PROTOCOL_VERSION = "2.7";
+     * 2.7: the thrown Leviathan Axe says whom it has frozen, and without two packets that nobody sent,
+     * 2.8: the player's own game tells of every step of a flight with Mjölnir). */
+    private static final String PROTOCOL_VERSION = "2.8";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
@@ -63,6 +64,7 @@ public class DRMessages {
         toClient(SpearStrikeS2CPacket.class, SpearStrikeS2CPacket::new, SpearStrikeS2CPacket::toBytes, SpearStrikeS2CPacket::handle);
         toClient(ShieldParryS2CPacket.class, ShieldParryS2CPacket::new, ShieldParryS2CPacket::toBytes, ShieldParryS2CPacket::handle);
         toClient(GuardBreakS2CPacket.class, GuardBreakS2CPacket::new, GuardBreakS2CPacket::toBytes, GuardBreakS2CPacket::handle);
+        toServer(HammerPullC2SPacket.class, HammerPullC2SPacket::new, HammerPullC2SPacket::toBytes, HammerPullC2SPacket::handle);
     }
 
     private static <MSG> void toServer(Class<MSG> type, Function<FriendlyByteBuf, MSG> decoder, BiConsumer<MSG, FriendlyByteBuf> encoder, BiConsumer<MSG, Supplier<NetworkEvent.Context>> handler) {

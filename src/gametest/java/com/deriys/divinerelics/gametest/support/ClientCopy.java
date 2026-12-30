@@ -31,14 +31,18 @@ public final class ClientCopy<E extends Entity> {
     }
 
     /** The copy on the screen of {@code viewer}, or {@code null} as long as the server has not told them about the entity. */
-    @SuppressWarnings("unchecked")
     public static <E extends Entity> ClientCopy<E> of(TestPlayer viewer, E entity) {
-        List<Packet<?>> messages = viewer.messages();
+        return of(viewer.messages(), entity.getId(), entity.level);
+    }
+
+    /** The copy in this world that somebody has who reads these messages. */
+    @SuppressWarnings("unchecked")
+    static <E extends Entity> ClientCopy<E> of(List<Packet<?>> messages, int id, Level world) {
         for (int i = messages.size() - 1; i >= 0; i--) {
-            if (messages.get(i) instanceof ClientboundAddEntityPacket added && added.getId() == entity.getId()) {
-                E copy = (E) entity.getType().create(entity.level);
+            if (messages.get(i) instanceof ClientboundAddEntityPacket added && added.getId() == id) {
+                E copy = (E) added.getType().create(world);
                 copy.recreateFromPacket(added);
-                return new ClientCopy<>(messages, i + 1, entity.getId(), copy);
+                return new ClientCopy<>(messages, i + 1, id, copy);
             }
         }
         return null;
@@ -51,6 +55,7 @@ public final class ClientCopy<E extends Entity> {
     /** One tick of the client: first the messages that came in, then the entity's own movement. */
     public void tick() {
         Level level = this.copy.level;
+        boolean before = level.isClientSide;
         Arena.Reflect.set(level, Level.class, "isClientSide", true);
         try {
             for (; this.read < this.messages.size(); this.read++) {
@@ -60,7 +65,7 @@ public final class ClientCopy<E extends Entity> {
             ++this.copy.tickCount;
             this.copy.tick();
         } finally {
-            Arena.Reflect.set(level, Level.class, "isClientSide", false);
+            Arena.Reflect.set(level, Level.class, "isClientSide", before);
         }
     }
 

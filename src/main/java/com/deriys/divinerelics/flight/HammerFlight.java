@@ -9,6 +9,8 @@ import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.Mjolnir;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerFlyableFallEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -51,9 +54,13 @@ public final class HammerFlight {
     public enum Kind {PULL, SAIL, DIVE}
 
     private static final double CATCH_DISTANCE = 2.2D;
+    /** This much farther away one can still get hold of a hammer that is stuck. */
+    private static final double STUCK_REACH = 0.6D;
     /** The blocks this close to a stuck hammer stay whole: they hold it, and its owner climbs up on them. */
     private static final double SPARED_AROUND_HAMMER = 3.2D;
     private static final int LONGEST_PULL = 200;
+    /** Farther than this, in blocks, nobody is pulled in one tick. */
+    private static final double LONGEST_STEP = 4.5D;
     /** Whoever has been pulled to the hammer and catches it in the air may throw it again, until they have been pulled this often. */
     private static final int PULLS_IN_A_ROW = 2;
     /** Up to how many blocks above a stuck hammer its owner can still get onto the ledge. */
@@ -83,6 +90,8 @@ public final class HammerFlight {
     /** How often the player has been pulled since they last stood on the ground. */
     private int pulls;
     private boolean sneaking = true;
+    /** The player's own game: the sneak key is still down since the pull, see {@link #letsSneak}. */
+    private boolean sneakKeyUsedUp;
     private Vec3 before = Vec3.ZERO;
     /** Server: whether the player stands on the ground, as their own client says. */
     private boolean standing;
@@ -97,6 +106,20 @@ public final class HammerFlight {
     private int lastCrash = -BETWEEN_CRASHES;
     /** The player let go of the hammer in a dive. Now they fall like everybody else, until they dive again. */
     private boolean fallsAsUsual;
+    /** The player's own game: which blocks it has taken away before the server did, and the way of the last step on which it did so. */
+    private final LongSet cleared = new LongOpenHashSet();
+    private Vec3 clearedWay = Vec3.ZERO;
+    /** Server: how far the player's own game is behind. */
+    private final PullDelay delay = new PullDelay();
+    /** Server: whether the pull gets the player anywhere. */
+    private final PullProgress progress = new PullProgress();
+    /** Server: how many blocks have burst in this tick. */
+    private final int[] bursts = new int[1];
+    /** Server: the player's own game says that the pull is over. */
+    private boolean overThere;
+    /** Server: how many ticks this flight has lasted here, and of how many the player's own game has told. */
+    private int ticksHere;
+    private int ticksThere;
 
     private HammerFlight(Kind kind, int duration, Vec3 heading, int hammerId) {
         this.kind = kind;
@@ -132,6 +155,12 @@ public final class HammerFlight {
     public static boolean carries(Player player) {
         HammerFlight flight = of(player);
         return flight != null && (flight.isPowered() || !player.isOnGround());
+    }
+
+    /** Whether the hammer pulls this player along right now. */
+    public static boolean isPulled(Player player) {
+        HammerFlight flight = of(player);
+        return flight != null && flight.isPowered();
     }
 
     /** Whether the hammer drags its rider through the air right now. */
@@ -222,6 +251,108 @@ public final class HammerFlight {
         HammerFlight flight = new HammerFlight(kind, duration, heading, hammerId);
         flight.hammerPlace = hammerPlace;
         flights(player).put(player, flight);
+        ThrownMjolnir hammer = flight.hammer(player);
+        if (hammer != null && hammer.isStuck()) {
+            hammer.setPos(hammerPlace); // if this game has it somewhere else, the player would wait for it there
+        }
+    }
+
+    // ---------------------------------------------------------------- between the player's own game and the server
+
+    /**
+     * The player's own game: whether the sneak key counts. Minecraft holds whoever sneaks back at every edge, also if a hammer pulls them over it, and the server and their
+     * own game see that edge in different places: the server put them back in every tick, and they hung there. So the key with which they began the pull is used up. It
+     * counts again when they have let go of it, or are back on the ground.
+     */
+    public static boolean letsSneak(Player player, boolean keyDown) {
+        HammerFlight flight = of(player);
+        if (flight == null) {
+            return keyDown;
+        }
+        flight.sneakKeyUsedUp = keyDown && (flight.sneakKeyUsedUp || flight.kind == Kind.PULL);
+        return keyDown && !flight.sneakKeyUsedUp;
+    }
+
+    /** Whether the player holds the sneak key, no matter whether it counts. */
+    public static boolean holdsSneakKey(Player player) {
+        HammerFlight flight = of(player);
+        return player.isShiftKeyDown() || flight != null && flight.sneakKeyUsedUp;
+    }
+
+    /**
+     * The server: the player's own game has moved them on by one step of the pull. Where to, Minecraft says right after this.
+     *
+     * @param hammerId which hammer pulls them there
+     * @param way      on which that game has taken all blocks away, from where the player was. Here they have to go as well, or Minecraft puts the player back in front of them: the server
+     *                 also smashes what is ahead of the player, but it cannot know their way to the last corner of a block, nor how far they have come after a pause in the line.
+     */
+    public static void hearStep(ServerPlayer player, int hammerId, Vec3 way) {
+        HammerFlight flight = of(player);
+        if (flight == null) {
+            return;
+        }
+        boolean possible = flight.isPossible(player);
+        if (flight.hammerId == hammerId && (flight.kind == Kind.PULL || flight.isUnheard())) {
+            if (flight.kind == Kind.PULL) {
+                flight.delay.step();
+            }
+            if (possible && way.lengthSqr() <= LONGEST_STEP * LONGEST_STEP) {
+                flight.smash(player, way);
+            }
+        }
+    }
+
+    /**
+     * The server: the player's own game has moved them on by one step of their flight, and there this hammer does not pull them, or not any more.
+     *
+     * @param cleared the blocks that game has taken away. Those that are still here have to come back there, or the player would run into something they do not see.
+     */
+    public static void hearFreeStep(ServerPlayer player, int hammerId, long[] cleared) {
+        BreakThrough.putBack(player, cleared);
+        HammerFlight flight = of(player);
+        if (flight != null) {
+            flight.isPossible(player);
+            flight.overThere |= flight.hammerId == hammerId && (flight.kind != Kind.PULL || flight.delay.hasBegun());
+        }
+    }
+
+    /**
+     * Server: after a pause in the line many steps come at once. Minecraft takes whoever gets that far in one tick for a cheat, so every step counts from where the last one ended.
+     * No game can tell of many more ticks than there were, though.
+     *
+     * @return whether this can be another tick
+     */
+    private boolean isPossible(ServerPlayer player) {
+        if (++this.ticksThere > this.ticksHere + PullDelay.LONGEST) {
+            return false;
+        }
+        player.connection.resetPosition();
+        return true;
+    }
+
+    int hammerId() {
+        return this.hammerId;
+    }
+
+    /** The player's own game: the way of its last step, see {@link #hearStep}. */
+    Vec3 clearedWay() {
+        return this.clearedWay;
+    }
+
+    /** The player's own game: which blocks it has taken away, see {@link #hearFreeStep}. */
+    LongSet cleared() {
+        return this.cleared;
+    }
+
+    /** Server: the pull is over, but the player's own game has not said that it knows. What it says about where they stand is still part of the pull. */
+    private boolean isUnheard() {
+        return this.kind != Kind.PULL && this.delay.hasBegun() && !this.overThere && this.age <= PullProgress.LONGEST_HANG;
+    }
+
+    /** Server: whether the player is pulled, or still is in their own game. */
+    static boolean isPulledSomewhere(ServerPlayer player) {
+        HammerFlight flight = of(player);
+        return flight != null && (flight.isPowered() || flight.isUnheard());
     }
 
     // ---------------------------------------------------------------- the flight itself, on both sides
@@ -235,10 +366,13 @@ public final class HammerFlight {
         }
         if (event.phase == TickEvent.Phase.START) {
             if (!flight.beforeMoving(player)) {
+                if (flight.kind == Kind.PULL && player instanceof ServerPlayer rider) {
+                    flight.tellEndOfPull(rider); // the others do not know everything that can end it
+                }
                 end(player);
             } else if (player instanceof ServerPlayer rider) {
                 flight.standing = rider.isOnGround();
-                if (flight.standing && flight.kind != Kind.PULL && flight.age > 2) { // it may begin with a jump from the ground
+                if (flight.standing && flight.kind != Kind.PULL && flight.age > 2 && !flight.isUnheard()) { // it may begin with a jump from the ground
                     land(rider, true);
                     return;
                 }
@@ -266,7 +400,7 @@ public final class HammerFlight {
      */
     public static boolean land(ServerPlayer player, boolean onGround) {
         HammerFlight flight = of(player);
-        if (flight == null || flight.kind == Kind.PULL) {
+        if (flight == null || flight.kind == Kind.PULL || flight.isUnheard()) {
             return false;
         }
         flight.rest(player);
@@ -280,6 +414,14 @@ public final class HammerFlight {
             }
         }
         return smashed;
+    }
+
+    /** What falls out of the smashed blocks must not get into the hand that is about to catch the hammer: it would go into some pocket then, and not protect whoever lands. */
+    @SubscribeEvent
+    public static void onItemPickup(EntityItemPickupEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getMainHandItem().isEmpty() && isPulledSomewhere(player)) {
+            event.setCanceled(true);
+        }
     }
 
     /** What {@link net.minecraftforge.event.entity.living.LivingFallEvent} is for everybody else: in creative mode nobody gets hurt. */
@@ -303,6 +445,8 @@ public final class HammerFlight {
             return false;
         }
         this.age++;
+        this.ticksHere++;
+        this.bursts[0] = 0;
         boolean fromHere = !player.level.isClientSide || player.isLocalPlayer(); // other players are moved by what the server says
         boolean pressed = player.isShiftKeyDown() && !this.sneaking;
         this.sneaking = player.isShiftKeyDown();
@@ -315,16 +459,20 @@ public final class HammerFlight {
             case SAIL -> climbs ? new Vec3(this.climbing.x, now.y, this.climbing.z) : now;
         };
         // As small as with an elytra. Minecraft draws that pose as swimming if there is no elytra, but not this one.
-        player.setForcedPose(this.isPowered() ? Pose.SPIN_ATTACK : null);
+        // The server keeps it as long as the player's own game does: somebody upright would get stuck in the tunnel that they still fly through there.
+        player.setForcedPose(this.isPowered() || this.isUnheard() ? Pose.SPIN_ATTACK : null);
         boolean hasJustLetGo = this.age == 0; // a moment ago, in pulled()
         if (fromHere && (this.kind != Kind.SAIL || climbs || hasJustLetGo)) {
             player.setDeltaMovement(movement);
         }
         this.before = player.position();
+        if (this.kind == Kind.PULL || this.isUnheard()) {
+            player.fallDistance = 0.0F; // only the last way down counts for the landing
+        } else if (this.kind == Kind.DIVE) {
+            // Minecraft holds whoever sneaks back at an edge, as long as they have hardly fallen. Nobody dives like that, see letsSneak.
+            player.fallDistance = Math.max(player.fallDistance, player.getStepHeight());
+        }
         if (player instanceof ServerPlayer serverPlayer) {
-            if (this.kind == Kind.PULL) {
-                player.fallDistance = 0.0F; // only the last way down counts for the landing
-            }
             forgetFloating(serverPlayer);
         }
         return true;
@@ -333,7 +481,7 @@ public final class HammerFlight {
     /** A player who sails dives when they press the sneak key, and falls as usual when they let go of the hammer. */
     private void beginOrEndDive(Player player, boolean pressed) {
         // Whoever charges the hammer for the second throw may already sneak for the pull that follows.
-        if (this.kind == Kind.SAIL && pressed && holdsHammer(player) && !player.isUsingItem() && !player.isOnGround()) {
+        if (this.kind == Kind.SAIL && pressed && holdsHammer(player) && !player.isUsingItem() && !player.isOnGround() && !player.isInWater()) {
             this.kind = Kind.DIVE;
             this.age = 1;
             this.momentum = player.getDeltaMovement();
@@ -363,38 +511,55 @@ public final class HammerFlight {
         // A client may not know the hammer (yet), because it is too far away. Then it flies on to where the hammer should be, until the server
         // says that the pull is over.
         boolean unseen = hammer == null && player.level.isClientSide && player.level.getEntity(this.hammerId) == null;
-        if (hammer == null && !unseen || this.age > this.duration) {
+        boolean hangs = false;
+        if (hammer != null && !player.level.isClientSide) {
+            this.delay.remember(HammerSpot.of(hammer));
+            hangs = this.progress.hangs(player.position(), this.heading);
+        }
+        if (hammer == null && !unseen || this.overThere || hangs || this.age > this.duration) {
             Vec3 next = this.letGo(player);
             if (player instanceof ServerPlayer serverPlayer) {
                 this.tellEndOfPull(serverPlayer);
+                if (hammer != null) {
+                    hammer.call(); // it cannot bring the player to it, so it comes to them
+                }
             }
             return next;
         }
         if (unseen) {
-            this.hammerMotion = FlightPath.towing(this.hammerMotion);
-            this.hammerPlace = this.hammerPlace.add(this.hammerMotion);
+            Vec3 motion = FlightPath.towing(this.hammerMotion);
+            this.goOn(player, new HammerSpot(this.hammerPlace.add(motion), motion, this.hammerStuck, false));
         } else {
-            this.hammerStuck = hammer.isStuck();
-            this.hammerPlace = hammer.position();
-            this.hammerMotion = this.hammerStuck ? Vec3.ZERO : hammer.getDeltaMovement();
+            this.goOn(player, this.delay.isSlow() ? this.delay.seen().get(0) : HammerSpot.of(hammer));
         }
+        return this.momentum;
+    }
+
+    /** One step closer to the hammer. Whatever is in the way has to go. */
+    private void goOn(Player player, HammerSpot hammer) {
+        this.hammerStuck = hammer.stuck();
+        this.hammerPlace = hammer.place();
+        this.hammerMotion = hammer.motion();
         Vec3 way = this.hammerPlace.subtract(centre(player));
         if (this.hammerStuck) {
             way = way.add(0.0D, 0.6D + Math.min(2.5D, 0.1D * way.horizontalDistance()), 0.0D); // over the edges in between
         }
         this.momentum = FlightPath.pull(this.momentum, way, this.hammerMotion);
         this.heading = way.normalize();
-        boolean comesDown = hammer != null && hammer.bounce().isFlying(); // the ground it will stand on has to stay as well
-        double farthest = this.hammerPlace.distanceTo(centre(player)) - (this.hammerStuck || comesDown ? SPARED_AROUND_HAMMER : 0.0D);
+        double farthest = this.hammerPlace.distanceTo(centre(player)) - (this.hammerStuck || hammer.comesDown() ? SPARED_AROUND_HAMMER : 0.0D);
         if (player instanceof ServerPlayer serverPlayer) {
-            if (BreakThrough.smash(serverPlayer, this.momentum, farthest) && this.age - this.lastCrash >= BETWEEN_CRASHES) {
-                this.lastCrash = this.age;
-                play(serverPlayer, RelicSound.MJOLNIR_PULL_BREAK, 1.0F);
-            }
+            this.smash(serverPlayer, BreakThrough.soon(this.momentum, farthest));
         } else if (player.isLocalPlayer()) {
-            BreakThrough.clearOnClient(player, this.momentum, farthest);
+            this.clearedWay = BreakThrough.now(this.momentum, farthest);
+            BreakThrough.clearOnClient(player, this.clearedWay, this.cleared);
         }
-        return this.momentum;
+    }
+
+    private void smash(ServerPlayer player, Vec3 way) {
+        if (BreakThrough.smash(player, way, this.bursts) && this.age - this.lastCrash >= BETWEEN_CRASHES) {
+            this.lastCrash = this.age;
+            play(player, RelicSound.MJOLNIR_PULL_BREAK, 1.0F);
+        }
     }
 
     /** The pull is over. The player goes on with the speed they have, or climbs up where the hammer stuck. */
@@ -437,12 +602,12 @@ public final class HammerFlight {
                     this.momentum = moved;
                 }
                 ThrownMjolnir hammer = this.hammer(player);
-                if (hammer != null && player instanceof ServerPlayer owner && hammer.position().distanceTo(centre(player)) < CATCH_DISTANCE + (hammer.isStuck() ? 0.6D : 0.0D)) {
+                if (hammer != null && player instanceof ServerPlayer owner && this.reaches(centre(player), hammer)) {
                     this.caught(owner, hammer);
                 }
             }
             case SAIL, DIVE -> {
-                if (player.level.isClientSide && player.isOnGround() || player.isInWater() || player.isInLava()) {
+                if (player.level.isClientSide && player.isOnGround() || (player.isInWater() || player.isInLava()) && !this.isUnheard()) {
                     return false;
                 }
                 if (this.kind == Kind.DIVE && player.horizontalCollision) {
@@ -455,6 +620,15 @@ public final class HammerFlight {
             }
         }
         return true;
+    }
+
+    /** Whether somebody here can get hold of the hammer, now or where they still see it. */
+    private boolean reaches(Vec3 place, ThrownMjolnir hammer) {
+        return isInReach(place, HammerSpot.of(hammer)) || this.delay.isSlow() && this.delay.seen().stream().anyMatch(spot -> isInReach(place, spot));
+    }
+
+    private static boolean isInReach(Vec3 place, HammerSpot hammer) {
+        return hammer.place().distanceTo(place) < CATCH_DISTANCE + (hammer.stuck() ? STUCK_REACH : 0.0D);
     }
 
     private void caught(ServerPlayer owner, ThrownMjolnir hammer) {

@@ -395,10 +395,10 @@ public class ThrownMjolnir extends ReturningWeapon {
         this.heard = false;
     }
 
-    /** Whoever has called it gets it into the hand, not into some pocket because they have run into it before it set off. */
+    /** Whoever has called it, or is pulled along by it, gets it into the hand, and not into some pocket because they have run into it before. */
     @Override
     public void playerTouch(Player player) {
-        if (!this.isCalled()) {
+        if (!this.isCalled() && !HammerFlight.isTowing(this)) {
             super.playerTouch(player);
         }
     }

@@ -16,6 +16,7 @@ import com.deriys.divinerelics.entities.entity.ThorShockwave;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.flight.HammerDive;
+import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.ShieldParry;
 import com.deriys.divinerelics.items.ShieldReactions;
@@ -195,7 +196,7 @@ public class DRGameEvents {
         // Both events fire once per hand, and the one for blocks also on the server, where sending to the server throws: on a
         // dedicated server no door, lever or chest could be used with an empty hand.
         if (player.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            DRMessages.sendToServer(new CallMjolnirC2SPacket(player.isShiftKeyDown()));
+            DRMessages.sendToServer(new CallMjolnirC2SPacket(HammerFlight.holdsSneakKey(player)));
             DRMessages.sendToServer(new CallLeviathanC2SPacket());
         }
     }
