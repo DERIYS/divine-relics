@@ -51,13 +51,8 @@ final class MeteorStones {
         }
     }
 
-    /** By their numbers. */
+    /** By their numbers. Those of the next slam take the places of these: of somebody else's slam one hears a little before or after one sees it, so its movement can not say when it begins. */
     private final Map<Player, Map<Integer, Stone>> stones = new WeakHashMap<>();
-
-    /** Another slam begins, with stones of its own. */
-    void begin(Player player) {
-        this.stones.put(player, new HashMap<>());
-    }
 
     /** A stone comes out of the ground, rises, hangs in the air and begins to glow. */
     void rise(Player player, RunicEvent event) {
