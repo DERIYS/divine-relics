@@ -11,8 +11,8 @@ import com.deriys.divinerelics.thor.ThorHammer;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
-import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.thor.ThorSounds;
+import com.deriys.divinerelics.util.AreaDamage;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -299,9 +299,9 @@ class ThorEntityEffectsTest {
                     BlockPos pos = invocation.getArgument(1);
                     return new BlockPos(pos.getX(), 64 + Math.floorMod(pos.getX(), 5), pos.getZ());
                 });
-        try (MockedStatic<Motosignir> area = mockStatic(Motosignir.class);
+        try (MockedStatic<AreaDamage> area = mockStatic(AreaDamage.class);
              MockedConstruction<LightningBolt> bolts = mockConstruction(LightningBolt.class)) {
-            area.when(() -> Motosignir.getEntitiesInArea(eq(level), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
+            area.when(() -> AreaDamage.getEntitiesInArea(eq(level), anyDouble(), anyDouble(), anyDouble(), anyDouble()))
                     .thenReturn(List.of(target));
             if (grounded) {
                 LightningStrike.strike(level, hammer, new BlockPos(0, 80, 0), owner, DamageSource.LIGHTNING_BOLT,

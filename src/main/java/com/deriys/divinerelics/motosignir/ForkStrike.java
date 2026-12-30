@@ -8,6 +8,7 @@ import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.runic.Lasting;
 import com.deriys.divinerelics.runic.Wielder;
+import com.deriys.divinerelics.util.AreaDamage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -67,9 +68,9 @@ public final class ForkStrike {
     }
 
     private void reach(double far) {
-        for (LivingEntity target : Motosignir.getEntitiesInArea(this.user.level, this.middle.x, this.middle.y, this.middle.z, far)) {
+        for (LivingEntity target : AreaDamage.getEntitiesInArea(this.user.level, this.middle.x, this.middle.y, this.middle.z, far)) {
             if (target.isAlive() && this.reached.add(target)) {
-                boolean isStunned = Motosignir.hurtAndKnockback(target, this.user, this.middle, this.weapon, Motosignir.STUN_EFFECTS, DivineRelicsCommonConfig.MOTOSIGNIR_DAMAGE.get(),
+                boolean isStunned = AreaDamage.hurtAndKnockback(target, this.user, this.middle, this.weapon, Motosignir.STUN_EFFECTS, DivineRelicsCommonConfig.MOTOSIGNIR_DAMAGE.get(),
                         DivineRelicsCommonConfig.MOTOSIGNIR_FORCE.get(), Motosignir.AMPLIFIER, Motosignir.EFFECTS_DURATION);
                 if (isStunned && !(target instanceof ArmorStand)) {
                     DRMessages.sendToTrackingEntityAndSelf(new MotosignirStunS2CPacket(target.getId(), Motosignir.EFFECTS_DURATION), target);

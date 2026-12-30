@@ -4,7 +4,7 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.init.DREntityTypes;
-import com.deriys.divinerelics.items.Motosignir;
+import com.deriys.divinerelics.util.AreaDamage;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -62,7 +62,7 @@ public final class LightningStrike {
         boolean calibratedThorAttack = owner instanceof ThorEntity && thorAttack != null;
         List<LivingEntity> entitiesInArea =
                 calibratedThorAttack ? level.getEntitiesOfClass(LivingEntity.class, hammer.getBoundingBox().inflate(strikeRadius))
-                        : Motosignir.getEntitiesInArea(level, hammer.getX(), hammer.getY(), hammer.getZ(), strikeRadius);
+                        : AreaDamage.getEntitiesInArea(level, hammer.getX(), hammer.getY(), hammer.getZ(), strikeRadius);
 
         int targetsInArea = 0;
         List<LivingEntity> struckNow = new ArrayList<>();
@@ -78,7 +78,7 @@ public final class LightningStrike {
             }
         }
 
-        Motosignir.hurtAndKnockbackEntities(struckNow, owner, hammer, damageSource, damage, force, strikeRadius, thorAttack);
+        AreaDamage.hurtAndKnockbackEntities(struckNow, owner, hammer, damageSource, damage, force, strikeRadius, thorAttack);
         for (LivingEntity entity : struckNow) {
             bolt(level, entity.getOnPos(), owner, calibratedThorAttack, groundLightning);
         }

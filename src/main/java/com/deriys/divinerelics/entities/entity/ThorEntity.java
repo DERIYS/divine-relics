@@ -12,7 +12,6 @@ import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.thor.DefeatShow;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
-import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorBlows;
@@ -22,6 +21,7 @@ import com.deriys.divinerelics.thor.ThorFall;
 import com.deriys.divinerelics.thor.ThorHammer;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.thor.ThorSounds;
+import com.deriys.divinerelics.util.AreaDamage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -317,7 +317,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void strikeAllAround(ThorAttackState state, double damage, double force, double radius) {
         List<LivingEntity> victims = this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
                 victim -> victim != this && ThorShieldKnockback.surfaceDistance(this, victim) <= radius);
-        Motosignir.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, force, radius, state);
+        AreaDamage.hurtAndKnockbackEntities(victims, this, this, this.thorDamageSource, damage, force, radius, state);
     }
 
     public void onReturningMjolnirHitPlayer(ServerPlayer player) {

@@ -13,6 +13,7 @@ import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.runic.RunicTooltip;
 import com.deriys.divinerelics.sound.RelicSound;
+import com.deriys.divinerelics.util.AreaDamage;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -62,7 +63,6 @@ public class DraupnirSpear extends SwordItem {
     public static final double SHOOT_POWER = DivineRelicsCommonConfig.DRAUPNIR_SPEAR_SHOOT_POWER.get();
 
     public static final Random RAND = new Random();
-    private static final int DELAY_TICKS_THRESHOLD = 1;
     private static final double EXPLOSION_RADIUS = DivineRelicsCommonConfig.DRAUPNIR_SPEAR_EXPLOSION_RADIUS.get();
     private static final double EXPLOSION_DAMAGE = DivineRelicsCommonConfig.DRAUPNIR_SPEAR_EXPLOSION_DAMAGE.get();
     private static final int THROWN_SPEARS_THRESHOLD = DivineRelicsCommonConfig.DRAUPNIR_SPEARS_COUNT.get();
@@ -70,10 +70,9 @@ public class DraupnirSpear extends SwordItem {
 
     public DraupnirSpear(Tier tier, int damage, float speed, Properties properties) {
         super(tier, damage, speed, properties);
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> $$1 = ImmutableMultimap.builder();
-        $$1.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION));
-        $$1.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
-        this.defaultModifiers = $$1.build();
+        this.defaultModifiers = ImmutableMultimap.of(
+                Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION),
+                Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
     }
 
     /** The item draws itself, because its cloth moves. */
@@ -198,58 +197,42 @@ public class DraupnirSpear extends SwordItem {
         return 36000;
     }
 
-    /**
-     * This method is invoked to handle ticking of an ItemStack in an entity's inventory and performs the following tasks:
-     * 1. Binds the item to an entity if it is not already owned.
-     * 2. Manages delay ticks for the item stack.
-     * 3. Resets the item stack's NBT data if there are no thrown spears and the NBT data is not reset.
-     * 4. Decrements delay ticks and handles the state of thrown spears.
-     *
-     * Spears are destroyed under the following conditions:
-     * - When delayTicks equals DELAY_TICKS_THRESHOLD.
-     * - The explosion state of the item stack is active.
-     * - The UUID for the thrown spears is retrieved.
-     * - The entity tied to the UUID is a valid spear and the current entity is an instance of Player.
-     * - The spear is destroyed using destroySpear, and its UUID is removed from the list of thrown spears.
-     */
+    /** Once its spears have been told to explode they do so one after the other, the oldest first, a few ticks apart. */
     @Override
     public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int slot, boolean isSelected) {
-        // Binding is server state; doing it on the client only produced a temporary NBT desync.
-        if (!level.isClientSide && WeaponOwner.of(itemStack).isEmpty()) {
-            WeaponOwner.bind(entity, itemStack);
-        }
-
-        int delayTicks = getDelayTicks(itemStack);
-        // The UUID list used to be parsed (twice) every tick on both sides; only the explosion step needs the values.
+        WeaponOwner.bindIfFree(level, entity, itemStack);
+        int delayTicks = getDelayTicks(itemStack); // before it is reset: this tick still counts
         if (getThrownSpearsCount(itemStack) == 0 && !isNBTReset(itemStack)) {
             resetNBT(itemStack);
         }
-        if (delayTicks > DELAY_TICKS_THRESHOLD) {
-            setDelayTicks(itemStack, --delayTicks);
-        } else if (delayTicks == DELAY_TICKS_THRESHOLD && getExplosionState(itemStack)) {
-            List<UUID> thrownSpears = getThrownSpears(itemStack);
-            UUID uuid = thrownSpears.get(0);
-            if (!level.isClientSide) {
-                ServerLevel serverLevel = ((ServerLevel) level);
-                Entity entityUUID = serverLevel.getEntity(uuid);
-
-                if (isValidSpear(entityUUID) && entity instanceof Player player) {
-                    destroySpear(level, entityUUID, player, DamageSource.trident(new ThrownDraupnirSpear(level, player, itemStack), player), thrownSpears.size() == 1 && getThrownCount(itemStack) > 1);
-                }
-                thrownSpears.remove(0);
-                setThrownSpears(itemStack, thrownSpears);
-                if (entityUUID != null) {
-                    takeOut(entityUUID);
-                    if (entityUUID instanceof LivingEntity) {
-                        entityUUID.invulnerableTime = 1;
-                    }
-                    setDelayTicks(itemStack, RAND.nextInt(2, 6));
-                }
-            }
-        } else if (delayTicks == 1 && !getExplosionState(itemStack)){
-            setDelayTicks(itemStack, --delayTicks);
+        if (delayTicks > 1) {
+            setDelayTicks(itemStack, delayTicks - 1);
+        } else if (delayTicks == 1 && !getExplosionState(itemStack)) {
+            setDelayTicks(itemStack, 0);
+        } else if (delayTicks == 1 && level instanceof ServerLevel serverLevel) {
+            explodeNext(itemStack, serverLevel, entity);
         }
         super.inventoryTick(itemStack, level, entity, slot, isSelected);
+    }
+
+    /** The oldest spear explodes. If it is not there any more, the next one follows at once. */
+    private void explodeNext(ItemStack itemStack, ServerLevel level, Entity holder) {
+        List<UUID> thrownSpears = getThrownSpears(itemStack);
+        Entity spearOrVictim = level.getEntity(thrownSpears.get(0));
+        boolean canExplode = spearOrVictim instanceof ThrownDraupnirSpear || spearOrVictim instanceof LivingEntity;
+        if (canExplode && holder instanceof Player player) {
+            boolean isLast = thrownSpears.size() == 1 && getThrownCount(itemStack) > 1;
+            destroySpear(level, spearOrVictim, player, DamageSource.trident(new ThrownDraupnirSpear(level, player, itemStack), player), isLast);
+        }
+        thrownSpears.remove(0);
+        setThrownSpears(itemStack, thrownSpears);
+        if (spearOrVictim != null) {
+            takeOut(spearOrVictim);
+            if (spearOrVictim instanceof LivingEntity) {
+                spearOrVictim.invulnerableTime = 1;
+            }
+            setDelayTicks(itemStack, RAND.nextInt(2, 6));
+        }
     }
 
     /** A spear that is stuck in the ground vanishes, or the oldest one in somebody's body. */
@@ -264,10 +247,6 @@ public class DraupnirSpear extends SwordItem {
         });
     }
 
-    private boolean isValidSpear(Entity entity) {
-        return entity instanceof ThrownDraupnirSpear || entity instanceof LivingEntity;
-    }
-
     /** @param isLast whether it is the last one of several, and sounds like it */
     private void destroySpear(Level level, Entity spear, Player player, DamageSource damageSource, boolean isLast) {
         double spearX = spear.getX();
@@ -275,9 +254,9 @@ public class DraupnirSpear extends SwordItem {
         double spearZ = spear.getZ();
 
         List<LivingEntity> entitiesInArea =
-                Motosignir.getEntitiesInArea(level, spearX, spearY, spearZ, EXPLOSION_RADIUS);
+                AreaDamage.getEntitiesInArea(level, spearX, spearY, spearZ, EXPLOSION_RADIUS);
 
-        Motosignir.hurtAndKnockbackEntities(entitiesInArea, player, spear, damageSource, EXPLOSION_DAMAGE, 0.2f);
+        AreaDamage.hurtAndKnockbackEntities(entitiesInArea, player, spear, damageSource, EXPLOSION_DAMAGE, 0.2f);
 
         SoundEvent sound = isLast ? RelicSound.DRAUPNIR_SPEAR_EXPLODE_LAST.get() : spear instanceof LivingEntity ? RelicSound.DRAUPNIR_SPEAR_EXPLODE_ENEMY.get() : DRSounds.DRAUPNIR_SPEAR_EXPLOSION.get();
         level.playSound(null, spear.getOnPos(), sound, SoundSource.PLAYERS, 2.0F, getRandomPitch());
@@ -392,11 +371,7 @@ public class DraupnirSpear extends SwordItem {
             RunicTooltip.add(stack, components);
         } else {
             components.add(Component.literal("Press SHIFT for more info").withStyle(ChatFormatting.YELLOW));
-            String ownerName = stack.hasTag() ? stack.getTag().getString("OwnerNickname") : "";
-            if (!ownerName.isEmpty()) {
-                components.add(Component.literal(""));
-                components.add(Component.literal("Loyal to: " + ownerName));
-            }
+            WeaponOwner.addTooltip(stack, components);
         }
     }
 }

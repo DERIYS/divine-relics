@@ -3,6 +3,7 @@ package com.deriys.divinerelics.items;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.thor.RedAttackDamage;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.util.AreaDamage;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -13,7 +14,6 @@ import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
 
-import java.util.List;
 import javax.annotation.Nullable;
 
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
@@ -59,7 +59,7 @@ public final class ShieldParry {
         // well, both players would parry each other forever (StackOverflowError on the server thread).
         isParrying = true;
         try {
-            Motosignir.hurtAndKnockbackEntities(List.of(attacker), player, Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
+            AreaDamage.hurtAndKnockback(attacker, player, player.position(), player.getMainHandItem(), Motosignir.STUN_EFFECTS, damage, Math.min(Math.log10(damage) / 2.5, 1.5f), 1, 100);
         } finally {
             isParrying = false;
         }

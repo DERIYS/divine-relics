@@ -47,10 +47,9 @@ public class Mjolnir extends AxeItem {
 
     public Mjolnir(Tier tier, float damage, float speed, Properties properties) {
         super(tier, damage, speed, properties);
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> $$1 = ImmutableMultimap.builder();
-        $$1.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION));
-        $$1.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
-        this.defaultModifiers = $$1.build();
+        this.defaultModifiers = ImmutableMultimap.of(
+                Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Tool modifier", BASE_DAMAGE, AttributeModifier.Operation.ADDITION),
+                Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Tool modifier", BASE_ATTACK_SPEED, AttributeModifier.Operation.ADDITION));
     }
 
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
@@ -97,10 +96,7 @@ public class Mjolnir extends AxeItem {
 
     @Override
     public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int slot, boolean isSelected) {
-        // Binding is server state; doing it on the client only produced a temporary NBT desync.
-        if (!level.isClientSide && WeaponOwner.of(itemStack).isEmpty()) {
-            WeaponOwner.bind(entity, itemStack);
-        }
+        WeaponOwner.bindIfFree(level, entity, itemStack);
         super.inventoryTick(itemStack, level, entity, slot, isSelected);
     }
 
@@ -165,11 +161,7 @@ public class Mjolnir extends AxeItem {
             RunicTooltip.add(stack, components);
         } else {
             components.add(Component.literal("Press SHIFT for more info").withStyle(ChatFormatting.YELLOW));
-            String ownerName = stack.hasTag() ? stack.getTag().getString("OwnerNickname") : "";
-            if (!ownerName.isEmpty()) {
-                components.add(Component.literal(""));
-                components.add(Component.literal("Loyal to: " + ownerName));
-            }
+            WeaponOwner.addTooltip(stack, components);
         }
     }
 }
