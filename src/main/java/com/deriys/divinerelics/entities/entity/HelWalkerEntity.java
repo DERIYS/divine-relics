@@ -100,7 +100,8 @@ public class HelWalkerEntity extends WalkingDead {
     }
 
     @Override
-    public void die(DamageSource damageSource) {
+    protected void dropCustomDeathLoot(DamageSource blow, int looting, boolean hitByPlayer) {
+        super.dropCustomDeathLoot(blow, looting, hitByPlayer);
         if (RAND.nextFloat() > 0.5f) {
             this.spawnAtLocation(new ItemStack(DRItems.HACKSILVER.get(), RAND.nextInt(0, 3)));
         }
@@ -108,6 +109,5 @@ public class HelWalkerEntity extends WalkingDead {
         if (RAND.nextFloat() < 0.02f) {
             this.spawnAtLocation(new ItemStack(DRItems.HARMONY_MUSIC_DISK.get()));
         }
-        super.die(damageSource);
     }
 }

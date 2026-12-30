@@ -24,34 +24,30 @@ final class IceCrusts {
     private static final double[][] CRUST = {{-0.30D, 0.0D, 0.16D, 0.34D}, {0.26D, 0.0D, -0.22D, 0.40D}, {0.10D, 0.0D, 0.30D, 0.30D}, {-0.18D, 0.0D, -0.30D, 0.32D}, {0.30D, 0.42D, 0.05D, 0.24D},
             {-0.28D, 0.62D, -0.06D, 0.22D}, {0.06D, 1.05D, -0.20D, 0.22D}, {-0.10D, 1.45D, 0.14D, 0.18D}};
 
-    /** Somebody in a crust of ice, until a moment on the clock of the effects. */
-    private static final class Crust {
-        private double until;
+    /** Somebody in a crust of ice, between two moments on the clock of the effects. */
+    private record Crust(double since, double until) {
     }
 
     private final Map<LivingEntity, Crust> crusts = new WeakHashMap<>();
 
-    /** Lumps of ice around the feet and on the body, as long as somebody is frozen. */
+    /** Lumps of ice around the feet and on the body, for as long as somebody is frozen. The newest message counts: with it the ice they already wear breaks later, or earlier. */
     void freeze(LivingEntity target, int ticks) {
-        Crust crust = this.crusts.get(target);
+        Crust before = this.crusts.get(target);
         double now = BladesFire.now();
-        if (crust != null && crust.until > now) {
-            crust.until = now + ticks;
-            return;
+        boolean isFresh = before == null || before.until <= now;
+        Crust crust = new Crust(isFresh ? now : before.since, now + ticks);
+        this.crusts.remove(target); // the old one may belong to somebody who only looks like this one, and would be forgotten together with them
+        this.crusts.put(target, crust);
+        if (isFresh) {
+            RunicEffects.sound(target.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.8D, 0.9D);
         }
-        Crust fresh = new Crust();
-        fresh.until = now + ticks;
-        this.crusts.put(target, fresh);
-        RunicEffects.sound(target.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.8D, 0.9D);
-        RunicEffects.solid(200.0D, 0.0D, (canvas, age, part) -> {
-            double left = fresh.until - canvas.now();
-            if (left <= 0.0D || !target.isAlive() || canvas.view.isThrough(target) || FrozenViews.isFrozen(target)) {
-                return;
+        RunicEffects.solid(ticks, 0.0D, (canvas, age, part) -> {
+            if (this.crusts.get(target) == crust && target.isAlive() && !canvas.view.isThrough(target) && !FrozenViews.isFrozen(target)) {
+                drawCrust(canvas, target, Curves.smooth((canvas.now() - crust.since) / 2.0D) * Math.min(1.0D, 0.4D + (crust.until - canvas.now()) / 3.0D));
             }
-            drawCrust(canvas, target, Curves.smooth(age / 2.0D) * Math.min(1.0D, 0.4D + left / 3.0D));
         });
-        RunicEffects.every(200, age -> {
-            if (Math.abs(fresh.until - BladesFire.now()) < 0.5D && target.isAlive()) {
+        RunicEffects.after(ticks, () -> {
+            if (this.crusts.get(target) == crust && target.isAlive()) {
                 iceBurst(middle(target), 0.6D, 2);
                 RunicEffects.sound(target.position(), SoundEvents.GLASS_BREAK, 0.6D, 1.3D);
             }

@@ -216,7 +216,7 @@ final class ShieldView {
     }
 
     private float partialTick() {
-        return drawn == this ? drawnTick : Minecraft.getInstance().getFrameTime();
+        return drawn == this ? drawnTick : Minecraft.getInstance().getPartialTick();
     }
 
     double open() {

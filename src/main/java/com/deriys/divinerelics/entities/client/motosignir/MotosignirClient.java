@@ -159,7 +159,7 @@ public final class MotosignirClient {
     /** What a fork looks like that this one holds, or nobody. */
     static ForkGlow glowOf(@Nullable LivingEntity holder) {
         Strike strike = strikeOf(holder);
-        return strike == null ? ForkGlow.READY : strike.glow(Minecraft.getInstance().getFrameTime());
+        return strike == null ? ForkGlow.READY : strike.glow(Minecraft.getInstance().getPartialTick());
     }
 
     private static boolean isFork(ItemStack stack) {

@@ -121,7 +121,7 @@ All numbers are for the default settings.
 - **RU-5** The player can walk, run, jump, turn and hit again as soon as the attack has done its work, while the weapon is still on its way back. If they have thrown it away and nothing is left in the hand, that is when they catch it. Before that they stand still or walk slowly, depending on the attack. Only the Hunt of Mjölnir never holds them (RU-27). *(Decision)*
 - **RU-6** No jumps, and the body only turns and leans a little: the weapons and the effects carry the power. Arms and weapons never flip around on their way, also not back to where the game holds them, and the player stays in one piece when they sneak right afterwards. However deep they crouch, their legs stay below the body and their feet on the ground, at every moment until the attack is over: also while they sneak, when the attack has let go of them, and when another one follows. Whoever walks off comes up out of the crouch and does not go down again when they stop. The light and the trail stay at the weapon meanwhile, also while the player swims or glides. *(Decision)*
 - **RU-7** Runic attacks hurt neither their owner nor teammates, and do not go through walls. Other players take half the damage. *(Decision, Setting)*
-- **RU-8** Whoever is frozen solid can neither walk nor hit. Whoever is held by the lightning of Mjölnir can neither walk nor jump. Thor and everybody else who is large and heavy is only slowed down. *(Decision)*
+- **RU-8** Whoever is frozen solid can neither walk nor hit. Whoever is held by the lightning of Mjölnir can neither walk nor jump. Thor and everybody else who is large and heavy is only slowed down. The crust of ice on whoever is frozen lasts exactly as long as that, and then bursts. *(Decision)*
 - **RU-9** Taking another item into the hand ends the attack at once. *(Decision)*
 - **RU-10** *Wrath of the Frost Ancient*: a beam of ice for up to three seconds, as long as the button is held. It stops at the first enemy it meets and only gets to the ones behind when that one is dead or out of the way. Teammates, and whoever only stands close behind the player, do not stop it. At its end the ice explodes. *(Decision)*
 - **RU-11** *Strike of the Utgard*: two crescents of frost in front of the player, the second one stronger. Nobody behind the player is hit. *(Decision)*
@@ -136,7 +136,7 @@ All numbers are for the default settings.
 - **RU-20** *Cyclone of Chaos*: both blades circle around the player, who can walk slowly all the time. The same enemy is hit three times at most, and once more by the last turn. *(Decision, Setting)*
 - **RU-21** *Helios Flare*: a ball of fire flies up to 24 blocks, bites into the first one it meets and explodes a moment later. *(Decision)*
 - **RU-22** *Nemean Crush*: everything between the two blades is crushed, and burning pieces come down all around. *(Decision)*
-- **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. But the blades hit whoever stands behind twice: when they come down, and once more when they are torn out again, which also throws them back. *(Decision, Setting)*
+- **RU-23** *Meteoric Slam*: the blades stick in the ground behind the player, stones rise in front, and with the slam they fall on whoever stands in a wide arc ahead, three at most on the same one. Nobody behind the player is hit by them. But the blades hit whoever stands behind twice: when they come down, and once more when they are torn out again, which also throws them back. Every stone that rises also falls, for those who only watch as well. *(Decision, Setting)*
 - **RU-24** The ice of the runic attacks breaks the grass, ferns and flowers it grows over, but no crops and no saplings. If the block under a piece of ice or a spike is broken, it falls onto the next block below and goes on there. *(Decision)*
 - **RU-25** *Thunder's Drum*: three blows on the ground, left, right and the hardest one in the middle. Each calls lightning down on up to four enemies in front of the player, the nearest ones first. *(Decision)*
 - **RU-26** *Rift of Thrúdheim*: Thor's own shockwave. It strikes everybody up to 22 blocks ahead once and then runs out like a wave on the shore. It leaves nothing behind: no crack, no broken block. *(Decision)*
@@ -189,7 +189,7 @@ All numbers are for the default settings.
 - **MO-6** Hidden: used from the off hand, the cooldown is twice as long, against overusing it. Not to be mentioned in the guidebook. *(Decision)*
 - **MO-7** It does nothing while its user is sneaking. *(Decision)*
 - **MO-8** The fork is struck a quarter of a second after the click. Its wave starts there and then, and races out to the edge of the radius in less than half a second. Everybody is hurt and stunned at the moment it reaches them, the closest first. Damage and push are measured from there too, whatever the user does meanwhile. If the user dies before the strike, there is none. *(Decision)*
-- **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. From outside the wave is a clear shell with a bright rim. Whoever is inside of it, above all the user, sees it through their own eyes as a dome: a wall of light that races away, with bands that run up on it over their head. *(Decision)*
+- **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. From outside the wave is a clear shell with a bright rim. Whoever is inside of it, above all the user, sees it through their own eyes as a dome: a wall of light that races away, with bands that run up on it over their head. Whoever is stunned also trembles for a moment, the Huldra Brothers as well. *(Decision)*
 - **MO-10** After the strike the fork goes straight back to where it is held, without a pose in between. Its runes burn while it is ready, go out while it rings, and fill up again until it can be used once more. *(Decision)*
 - **MO-11** Through one's own eyes the strike is a hard blow: both arms swing towards each other and only get faster until the fork lands on the other forearm. There the fork stops dead for a moment, the other arm is knocked away, and the view jolts a little (as much as the game's setting for distortion effects allows). Then the fork bounces off, and about 0.6 seconds after the click it is back where it is held. *(Decision)*
 - **MO-12** From close by (up to 2.5 blocks) it takes 2 to 4 of the 10 hearts from a player in full netherite armour with Protection IV. *(Decision, Setting)*
@@ -220,7 +220,7 @@ All numbers are for the default settings.
 - **TH-12** His hammer respects the mobGriefing game rule. *(Changes)*
 - **TH-13** He is relentless: he does not lose interest in a living player he fights. *(Guide)*
 - **TH-14** He leaves dead players, spectators, creative players and players who left through a portal alone. *(Minecraft, Decision)*
-- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. *(Guide, Setting, Decision)*
+- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. While the game rule `doMobLoot` is switched off, he leaves nothing. *(Guide, Setting, Decision, Minecraft)*
 - **TH-16** When he is beaten, the boss bar and the music end at once. The storm goes with him, twelve seconds later. *(Changes, Decision)*
 - **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
 - **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
@@ -415,6 +415,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **DR-6** Attacked Draugr call the others for help. *(Guide: "small groups, attacking any who dare disturb")*
 - **DR-7** Draugr live in taigas, Hel Walkers in snowy biomes, in small groups. They are rare: whoever walks there at night meets a group about once every 500 blocks. In caves they are rarer still. None on Peaceful. *(Guide, Decision)*
 - **DR-8** Neither of them can hit through walls. *(Decision)*
+- **DR-9** While the game rule `doMobLoot` is switched off, neither of them drops anything. *(Minecraft)*
 - **HW-1** A Hel Walker attacks players and villagers on sight. *(Guide)*
 - **HW-2** Its hit freezes the victim (80 ticks more), players and villagers alike. *(Guide, Setting, Decision)*
 - **HW-3** It has 25 health and 8 armor and deals 7 damage. *(Setting)*
@@ -464,6 +465,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 ## Settings (ST)
 
 - **ST-1** A setting that a player changed in `config/divinerelics-common.toml` stays that way. *(Changes: "Fixed config reset bug"; Minecraft)*
+- **ST-2** The settings file explains the veins of the two steels and the radius of Mjölnir's strike as they really work: a higher number of veins means less ore, and the radius is measured in blocks. *(Decision)*
 
 ## Sounds (SO)
 
@@ -496,6 +498,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **RS-2** How long an animation is does not matter: for every bone only the key of the moment is looked at, not all of those before it. *(Decision)*
 - **RS-3** What is over leaves nothing behind in the memory: no picture of ice that has melted, and no world that the player has left. *(Decision)*
 - **RS-4** The movements of the runic attacks are ready before the first fight. Nobody's picture stands still because one is seen for the first time. *(Decision)*
+- **RS-5** While the game is paused the picture stands still. That goes for everything that glows, dissolves or leaves a trail as well, on the bosses and on the weapons. And nobody moves, not even a beaten Thor who turns to whoever he talks to. *(Minecraft)*
 
 ## Showroom (SH)
 

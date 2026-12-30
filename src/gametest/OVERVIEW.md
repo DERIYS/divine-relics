@@ -1,6 +1,6 @@
 # All arena tests
 
-700 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+704 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -18,9 +18,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 13 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 41 |  |
-| [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 12 |  |
-| [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
-| [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
+| [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 13 |  |
+| [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 18 |  |
+| [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 18 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 36 |  |
 | [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
@@ -34,7 +34,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
-| [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
+| [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
@@ -737,6 +737,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorDefeat_callsHisHammerOnceMore` | If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more, with a snap that is heard before it sets off, and has it in his hand three and a half seconds after the last blow. It breaks no blocks on its way. | TH-32, TH-35, SO-21 |
 | ✔ | `thorDefeat_comesDownFirst` | Struck in the air, Thor first comes down, and only then his last words begin. | TH-32 |
 | ✔ | `thorDefeat_owesNothingWhenHeIsInterrupted` | If Thor is removed before he has left, or his part of the world is not loaded any more, what he owes is not lost, and it is not there twice. | TH-36 |
+| ✔ | `thorDefeat_leavesNothingWithoutMobLoot` | If the game rule "doMobLoot" is switched off, Thor leaves nothing behind: no steel, no music disc and no experience. | TH-15 |
 | ✔ | `thorDefeat_everybodyHearsItFromHim` | Everybody up to 64 blocks away is told about Thor's defeat at once. Their own game lets his voice begin then and carries it along with him; the server sends no sound of its own, which would stay behind. | TH-31 TH-34 |
 | ✔ | `thorDefeat_endsHisShockwave` | A shockwave that is on its way when Thor is beaten dies away: it hurts nobody and breaks nothing any more. | TH-29 TH-35 |
 | ✔ | `thorDefeat_newcomersHearNoFightMusic` | Whoever only comes when Thor is beaten already does not hear his fight music. | TH-16 |
@@ -756,6 +757,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `draugr_makesBurningPlayerBurnLonger` | Whoever is already on fire burns three seconds longer after a Draugr's hit. | DR-2 |
 | ✔ | `draugr_has25HealthAnd8Armor` | A Draugr has 25 health, and its hide protects it like 8 points of armor. | DR-3 |
 | ✔ | `draugr_someDropALittleHacksilver` | Some killed Draugr drop a small amount of Hacksilver, but not all of them. | DR-4 |
+| ✔ | `draugr_dropNothingWithoutMobLoot` | If the game rule "doMobLoot" is switched off, killed Draugr leave nothing behind: no Hacksilver and no music disc. | DR-9 |
 | ✔ | `draugr_hitMissesWhoeverIsOutOfReach` | A Draugr's blow only hits whoever is still within its reach when the weapon comes down, not everybody it was aimed at. | DR-5 |
 | ✔ | `draugr_canBeDodgedBySprintingAway` | A Draugr comes running and shouts. A player who sprints away as soon as he hears the cry is not hit. | DR-5 |
 | ✔ | `draugr_cannotBeDodgedByWalkingAway` | Just walking away from a Draugr is not enough to be safe from its blows. (That made fights trivial.) | DR-5 |
@@ -778,6 +780,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `helWalker_freezesVillager` | A villager hit by a Hel Walker freezes too. | HW-2 |
 | ✔ | `helWalker_has25HealthAnd8Armor` | A Hel Walker has 25 health, and its hide protects it like 8 points of armor. | HW-3 |
 | ✔ | `helWalker_someDropALittleHacksilver` | Some killed Hel Walkers drop a small amount of Hacksilver, but not all of them. | HW-4 |
+| ✔ | `helWalker_dropNothingWithoutMobLoot` | If the game rule "doMobLoot" is switched off, killed Hel Walkers leave nothing behind: no Hacksilver and no music disc. | DR-9 |
 | ✔ | `helWalker_isFasterThanZombie` | A Hel Walker that chases a player is clearly faster than a zombie. | HW-5 |
 | ✔ | `helWalker_hitMissesWhoeverIsOutOfReach` | A Hel Walker's blow only hits whoever is still within its reach when the weapon comes down, not everybody it was aimed at. | HW-6 |
 | ✔ | `helWalker_canBeDodgedBySprintingAway` | A Hel Walker comes running and shouts. A player who sprints away as soon as he hears the cry is not hit. | HW-6 |
@@ -853,6 +856,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | | Test | What should happen | Promise |
 |---|---|---|---|
 | ✔ | `settings_surviveAStartOfTheGame` | A setting that a player has changed is still there after the game was started. | ST-1 |
+| ✔ | `settings_sayWhatTheirNumbersDo` | The explanations in the settings file say what a number really does: a higher number for the veins of the two steels gives less ore, and the radius of Mjölnir's strike is measured in blocks. | ST-2 |
 
 ## Sounds
 

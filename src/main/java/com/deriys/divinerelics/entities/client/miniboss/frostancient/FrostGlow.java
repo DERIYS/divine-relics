@@ -45,7 +45,7 @@ final class FrostGlow {
 
     /** Now, in the middle of a tick. */
     double now() {
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getPartialTick();
         double clock = this.ancient.tickCount + partialTick;
         BossMove move = this.ancient.getMove();
         boolean moves = move != null && MOVES.containsKey(move.getName());

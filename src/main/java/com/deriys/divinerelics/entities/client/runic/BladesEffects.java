@@ -370,7 +370,6 @@ final class BladesEffects implements AttackEffects {
             RunicEffects.sound(feet, SoundEvents.CHAIN_PLACE, 1.0D, 0.7D);
         }
         if (time == MeteoricSlam.STICKS) {
-            this.stones.begin(performer.player());
             RunicEffects.shake(feet, 0.7D);
             lights(feet, 6.0D, FIRE, 16.0D, 0.7D);
             RunicEffects.sound(feet, SoundEvents.GENERIC_EXPLODE, 0.8D, 0.7D);

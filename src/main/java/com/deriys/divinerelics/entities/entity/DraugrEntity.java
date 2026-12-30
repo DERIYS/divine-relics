@@ -92,13 +92,13 @@ public class DraugrEntity extends WalkingDead {
     }
 
     @Override
-    public void die(DamageSource source) {
+    protected void dropCustomDeathLoot(DamageSource blow, int looting, boolean hitByPlayer) {
+        super.dropCustomDeathLoot(blow, looting, hitByPlayer);
         if (RAND.nextFloat() > 0.5f) {
             this.spawnAtLocation(new ItemStack(DRItems.HACKSILVER.get(), RAND.nextInt(0, 2)));
         }
         if (RAND.nextFloat() < 0.01f) {
             this.spawnAtLocation(new ItemStack(DRItems.SCAPE_THEME_MUSIC_DISK.get()));
         }
-        super.die(source);
     }
 }

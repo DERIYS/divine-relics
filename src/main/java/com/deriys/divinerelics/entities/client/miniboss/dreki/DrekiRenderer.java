@@ -59,7 +59,7 @@ public class DrekiRenderer extends MiniBossRenderer<Dreki> {
         if (!dreki.isCharged() || dreki.isDoing(BossMove.STAGGER) || dreki.isDoing(BossMove.DEATH)) {
             return swells;
         }
-        return Math.max(swells, BossGlow.at(BREATHES, (dreki.tickCount + Minecraft.getInstance().getFrameTime()) / 20.0D % BREATH));
+        return Math.max(swells, BossGlow.at(BREATHES, (dreki.tickCount + Minecraft.getInstance().getPartialTick()) / 20.0D % BREATH));
     }
 
     @Override

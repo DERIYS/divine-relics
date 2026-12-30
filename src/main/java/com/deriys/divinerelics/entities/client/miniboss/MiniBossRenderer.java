@@ -1,7 +1,6 @@
 package com.deriys.divinerelics.entities.client.miniboss;
 
 import com.deriys.divinerelics.DivineRelics;
-import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.render.CreatureRenderer;
 import com.deriys.divinerelics.entities.client.render.GlowLayer;
 import com.deriys.divinerelics.entities.client.render.StuckSpearLayer;
@@ -17,7 +16,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.geo.render.built.GeoModel;
 import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
@@ -84,18 +82,12 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
         if (this.dissolving == null || !boss.isDoing(BossMove.DEATH)) {
             return 0.0F;
         }
-        double tick = boss.getMoveTick(Minecraft.getInstance().getFrameTime());
+        double tick = boss.getMoveTick(Minecraft.getInstance().getPartialTick());
         return (float) Mth.clamp((tick - this.dissolving.from) / (this.dissolving.until - this.dissolving.from), 0.0D, 1.0D);
     }
 
     protected static ResourceLocation picture(String name) {
         return new ResourceLocation(DivineRelics.MODID, "textures/entity/" + name + ".png");
-    }
-
-    /** Stunned by the Motosignir they tremble, like every creature. */
-    @Override
-    public Vec3 getRenderOffset(T boss, float partialTick) {
-        return super.getRenderOffset(boss, partialTick).add(MotosignirClient.trembles(boss, partialTick));
     }
 
     @Override

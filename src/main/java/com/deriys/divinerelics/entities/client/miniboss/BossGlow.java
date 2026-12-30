@@ -14,7 +14,7 @@ public final class BossGlow {
 
     /** Seconds since its current movement began. */
     public static double seconds(MiniBoss boss) {
-        return boss.getMoveTick(Minecraft.getInstance().getFrameTime()) / 20.0D;
+        return boss.getMoveTick(Minecraft.getInstance().getPartialTick()) / 20.0D;
     }
 
     /** @param keys pairs of seconds and strength, straight lines in between. Before the first one and after the last one it stays as it is there */

@@ -211,13 +211,13 @@ public final class HammerFlightView {
 
     /** Puts the hammer in front of the player's eyes, which are the origin. */
     void transformInFront(PoseStack poseStack, float side, ItemTransform usual) {
-        float partialTick = Minecraft.getInstance().getFrameTime();
+        float partialTick = Minecraft.getInstance().getPartialTick();
         Hold.usual(usual, side).towards(this.pullingDown(partialTick, side), this.body.diving(partialTick)).apply(poseStack);
     }
 
     /** Puts the hammer into the hand, which is the origin, for everybody who sees the player. */
     void transformInHand(PoseStack poseStack) {
-        float reach = this.body.reach(Minecraft.getInstance().getFrameTime());
+        float reach = this.body.reach(Minecraft.getInstance().getPartialTick());
         // From the usual grip to one in line with the arm: the head leads the way, and its wide sides look to the left and to the right,
         // as in front of the player's own eyes.
         poseStack.translate(0.0D, 0.0D, 0.125D * (1.0F - reach));

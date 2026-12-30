@@ -47,7 +47,7 @@ final class HrolfGlow {
 
     /** Whether he looks as he does after his wrath. In the wrath itself he changes in the moment in which he bursts open. */
     static boolean isLate(Hrolf hrolf) {
-        return hrolf.getPhase() >= Hrolf.LATE || hrolf.getMove() == HrolfMoves.WRATH && hrolf.getMoveTick(Minecraft.getInstance().getFrameTime()) >= HrolfMoves.WRATH.getHit(0);
+        return hrolf.getPhase() >= Hrolf.LATE || hrolf.getMove() == HrolfMoves.WRATH && hrolf.getMoveTick(Minecraft.getInstance().getPartialTick()) >= HrolfMoves.WRATH.getHit(0);
     }
 
     /** What his current movement does with the light on the ground, or nothing. */

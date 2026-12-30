@@ -99,7 +99,7 @@ public final class ForkItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     private static double seconds() {
-        return BladesFire.now(Minecraft.getInstance().getFrameTime()) / 20.0D;
+        return BladesFire.now(Minecraft.getInstance().getPartialTick()) / 20.0D;
     }
 
     /** How bright it is around the fork, from 0 to 1. */
