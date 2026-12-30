@@ -1,8 +1,8 @@
 package com.deriys.divinerelics.gametest.support;
 
 import com.deriys.divinerelics.core.networking.DRMessages;
-import com.deriys.divinerelics.core.networking.packets.LeviathanBindingC2SPacket;
-import com.deriys.divinerelics.core.networking.packets.MjolnirBindingC2SPacket;
+import com.deriys.divinerelics.core.networking.packets.CallLeviathanC2SPacket;
+import com.deriys.divinerelics.core.networking.packets.CallMjolnirC2SPacket;
 import com.deriys.divinerelics.core.networking.packets.ThorKnockbackS2CPacket;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -291,8 +291,8 @@ public final class TestPlayer extends ServerPlayer {
      * Mjölnir instead.
      */
     public void rightClickWithEmptyHand() {
-        this.sendToServer(new MjolnirBindingC2SPacket(this.isShiftKeyDown()));
-        this.sendToServer(new LeviathanBindingC2SPacket());
+        this.sendToServer(new CallMjolnirC2SPacket(this.isShiftKeyDown()));
+        this.sendToServer(new CallLeviathanC2SPacket());
     }
 
     /** Sends one of the mod's messages from this player's client to the server, byte for byte. */

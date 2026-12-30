@@ -4,8 +4,8 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.capabilities.DRCapabilities;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.core.networking.DRMessages;
-import com.deriys.divinerelics.core.networking.packets.LeviathanBindingC2SPacket;
-import com.deriys.divinerelics.core.networking.packets.MjolnirBindingC2SPacket;
+import com.deriys.divinerelics.core.networking.packets.CallLeviathanC2SPacket;
+import com.deriys.divinerelics.core.networking.packets.CallMjolnirC2SPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
 import com.deriys.divinerelics.effects.BifrostDodge;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
@@ -201,8 +201,8 @@ public class DRGameEvents {
 
     /** With an empty hand: the thrown weapons come back, or a sneaking player goes to the hammer. */
     private static void callWeapons(Player player) {
-        DRMessages.sendToServer(new MjolnirBindingC2SPacket(player.isShiftKeyDown()));
-        DRMessages.sendToServer(new LeviathanBindingC2SPacket());
+        DRMessages.sendToServer(new CallMjolnirC2SPacket(player.isShiftKeyDown()));
+        DRMessages.sendToServer(new CallLeviathanC2SPacket());
     }
 
     @SubscribeEvent

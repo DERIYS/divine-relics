@@ -182,7 +182,7 @@ public final class HammerFlight {
     private static List<ThrownMjolnir> thrownHammers(ServerPlayer player) {
         List<ThrownMjolnir> hammers = new ArrayList<>();
         player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> {
-            for (String id : binding.getMjolnirList()) {
+            for (String id : binding.getAll()) {
                 if (((ServerLevel) player.level).getEntity(UUID.fromString(id)) instanceof ThrownMjolnir hammer && hammer.getOwner() == player) {
                     hammers.add(hammer);
                 }

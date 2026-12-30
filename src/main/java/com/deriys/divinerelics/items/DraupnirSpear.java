@@ -23,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -122,7 +123,7 @@ public class DraupnirSpear extends SwordItem {
 
     public void addThrownSpear(ItemStack stack, UUID uuid) {
         CompoundTag tag = stack.getOrCreateTag();
-        ListTag spearsTag = tag.getList("ThrownSpears", 8);
+        ListTag spearsTag = tag.getList("ThrownSpears", Tag.TAG_STRING);
         spearsTag.add(StringTag.valueOf(uuid.toString()));
         tag.put("ThrownSpears", spearsTag);
     }
@@ -139,12 +140,12 @@ public class DraupnirSpear extends SwordItem {
     /** Number of stored spear targets, without parsing the UUID strings. */
     private int getThrownSpearsCount(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        return tag == null ? 0 : tag.getList("ThrownSpears", 8).size();
+        return tag == null ? 0 : tag.getList("ThrownSpears", Tag.TAG_STRING).size();
     }
 
     public List<UUID> getThrownSpears(ItemStack stack) {
         CompoundTag tag = stack.getOrCreateTag();
-        ListTag spearsTag = tag.getList("ThrownSpears", 8);
+        ListTag spearsTag = tag.getList("ThrownSpears", Tag.TAG_STRING);
         List<UUID> uuids = new ArrayList<>();
         for (int i = 0; i < spearsTag.size(); i++) {
             uuids.add(UUID.fromString(spearsTag.getString(i)));

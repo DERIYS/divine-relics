@@ -16,6 +16,7 @@ import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.sound.Surface;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -352,7 +353,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Spear", 10)) {
+        if (tag.contains("Spear", Tag.TAG_COMPOUND)) {
             this.spearItem = ItemStack.of(tag.getCompound("Spear"));
         }
 

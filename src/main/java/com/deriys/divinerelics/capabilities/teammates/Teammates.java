@@ -3,6 +3,7 @@ package com.deriys.divinerelics.capabilities.teammates;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +29,7 @@ public class Teammates {
 
     public void saveNBTData(CompoundTag nbt) {
         if (!teammates.isEmpty()) {
-            ListTag listTag = nbt.getList("DRTeammates", 8);
+            ListTag listTag = nbt.getList("DRTeammates", Tag.TAG_STRING);
             for (String teammate: this.teammates) {
                 listTag.add(StringTag.valueOf(teammate));
             }
@@ -38,7 +39,7 @@ public class Teammates {
 
     public void loadNBTData(CompoundTag nbt) {
         if (nbt.contains("DRTeammates")) {
-            ListTag listTag = nbt.getList("DRTeammates", 8);
+            ListTag listTag = nbt.getList("DRTeammates", Tag.TAG_STRING);
             for (int i = 0; i < listTag.size(); i++) {
                 String teammate = listTag.getString(i);
                 this.teammates.add(teammate);

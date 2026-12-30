@@ -406,7 +406,7 @@ public class ThrownMjolnir extends ReturningWeapon {
 
     @Override
     protected void forgetThrow(Player owner) {
-        owner.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> binding.removeMjolnir(this.getUUID().toString()));
+        owner.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> binding.remove(this.getUUID().toString()));
     }
 
     @Override

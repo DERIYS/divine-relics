@@ -3,6 +3,7 @@ package com.deriys.divinerelics.capabilities.thor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,9 +39,9 @@ public class FightsThor {
 
     public void saveNBTData(CompoundTag nbt) {
         if (!thorList.isEmpty()) {
-            ListTag listTag = nbt.getList("fights_thor", 8);
-            for (String mjolnir: this.thorList) {
-                listTag.add(StringTag.valueOf(mjolnir));
+            ListTag listTag = nbt.getList("fights_thor", Tag.TAG_STRING);
+            for (String thor: this.thorList) {
+                listTag.add(StringTag.valueOf(thor));
             }
             nbt.put("fights_thor", listTag);
         }
@@ -49,10 +50,10 @@ public class FightsThor {
 
     public void loadNBTData(CompoundTag nbt) {
         if (nbt.contains("fights_thor")) {
-            ListTag listTag = nbt.getList("fights_thor", 8);
+            ListTag listTag = nbt.getList("fights_thor", Tag.TAG_STRING);
             for (int i = 0; i < listTag.size(); i++) {
-                String mjolnir = listTag.getString(i);
-                this.thorList.add(mjolnir);
+                String thor = listTag.getString(i);
+                this.thorList.add(thor);
             }
         }
         this.hasLoggedOut = nbt.getBoolean("has_logged_out");

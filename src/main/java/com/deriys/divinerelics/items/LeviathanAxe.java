@@ -76,7 +76,7 @@ public class LeviathanAxe extends AxeItem {
                     level.addFreshEntity(thrownLeviathanAxe);
 
                     player.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).ifPresent(binding -> {
-                        binding.addLeviathan(thrownLeviathanAxe.getUUID().toString());
+                        binding.add(thrownLeviathanAxe.getUUID().toString());
                     });
 
                     level.playSound(null, thrownLeviathanAxe.getX(), thrownLeviathanAxe.getY(), thrownLeviathanAxe.getZ(), DRSounds.LEVIATHAN_AXE_THROW.get(), SoundSource.PLAYERS, 1.0F, 1.0F);

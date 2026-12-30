@@ -80,7 +80,7 @@ public class Mjolnir extends AxeItem {
 
                     // Binding thrown Mjölnir to the player
                     player.getCapability(MjolnirBindingProvider.MJOLNIR_BINDING).ifPresent(binding -> {
-                        binding.addMjolnir(thrownMjolnir.getUUID().toString());
+                        binding.add(thrownMjolnir.getUUID().toString());
                     });
 
                     level.playSound(null, player.getOnPos(), DRSounds.MJOLNIR_THROWING.get(), SoundSource.PLAYERS, 1.0F, 1.0F);

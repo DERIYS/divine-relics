@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Client-side bodies of the S2C packets.
@@ -51,29 +52,28 @@ public final class DRClientPacketHandler {
     private DRClientPacketHandler() {
     }
 
+    /** For everything that a player does: nothing if they are not here, or no player. */
+    private static void withPlayer(int id, Consumer<Player> what) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(id) instanceof Player player) {
+            what.accept(player);
+        }
+    }
+
     public static void handleStopShieldUse() {
         DRClientGameEvents.interruptShieldUse();
     }
 
     public static void handleShieldParry(int playerId) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            ShieldClient.hearParry(player);
-        }
+        withPlayer(playerId, player -> ShieldClient.hearParry(player));
     }
 
     public static void handleGuardBreak(int playerId, BrokenGuard way) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            ShieldClient.hearBroken(player, way);
-        }
+        withPlayer(playerId, player -> ShieldClient.hearBroken(player, way));
     }
 
     public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace);
-        }
+        withPlayer(playerId, player -> HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace));
     }
 
     public static void handleBifrostDodge(int entityId, Vec3 to, Vec3 blow) {
@@ -84,17 +84,11 @@ public final class DRClientPacketHandler {
     }
 
     public static void handleBladesAction(int playerId, BladesAction action) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            BladesClient.hear(player, action);
-        }
+        withPlayer(playerId, player -> BladesClient.hear(player, action));
     }
 
     public static void handleBladesCharge(int playerId, float charge, boolean full) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            BladesClient.hearCharge(player, charge, full);
-        }
+        withPlayer(playerId, player -> BladesClient.hearCharge(player, charge, full));
     }
 
     public static void handleFireWheel(int playerId, boolean charged, Vec3 direction, List<Vec3> places) {
@@ -105,10 +99,7 @@ public final class DRClientPacketHandler {
     }
 
     public static void handleRunicAction(int playerId, RunicAction action) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            RunicClient.hear(player, action);
-        }
+        withPlayer(playerId, player -> RunicClient.hear(player, action));
     }
 
     public static void handleRunicEvent(int playerId, RunicEvent event) {
@@ -132,10 +123,7 @@ public final class DRClientPacketHandler {
     }
 
     public static void handleMotosignirStrike(MotosignirStrikeS2CPacket strike) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(strike.playerId()) instanceof Player player) {
-            MotosignirClient.hear(player, strike.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, strike.radius(), strike.cooldown());
-        }
+        withPlayer(strike.playerId(), player -> MotosignirClient.hear(player, strike.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, strike.radius(), strike.cooldown()));
     }
 
     public static void handleMotosignirStun(MotosignirStunS2CPacket stun) {
@@ -156,10 +144,7 @@ public final class DRClientPacketHandler {
     }
 
     public static void handleSpearStrike(int playerId) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(playerId) instanceof Player player) {
-            SpearClient.strikes(player);
-        }
+        withPlayer(playerId, player -> SpearClient.strikes(player));
     }
 
     public static void handleSpearParticles(double x, double y, double z, double throwerX, double throwerY, double throwerZ, float pitch, float height) {

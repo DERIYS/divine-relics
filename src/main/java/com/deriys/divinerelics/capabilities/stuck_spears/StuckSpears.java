@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.capabilities.stuck_spears;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ public class StuckSpears {
 
     public void loadNBTData(CompoundTag nbt) {
         if (nbt.contains("stuck_spears")) {
-            ListTag listTag = nbt.getList("stuck_spears", 10); // 10 is the ID for CompoundTag
+            ListTag listTag = nbt.getList("stuck_spears", Tag.TAG_COMPOUND);
             this.stuckSpears = new ArrayList<>();
             for (int i = 0; i < listTag.size(); i++) {
                 CompoundTag compound = listTag.getCompound(i);

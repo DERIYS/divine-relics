@@ -6,6 +6,7 @@ import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -312,7 +313,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         super.readAdditionalSaveData(compound);
         if (compound.contains("TradeLevel")) {
             this.tradeLevel = compound.getInt("TradeLevel");
-        } else if (compound.contains("VillagerData", 10)) {
+        } else if (compound.contains("VillagerData", Tag.TAG_COMPOUND)) {
             // Saved while they were still villagers (older versions and the shop structure itself).
             this.tradeLevel = compound.getCompound("VillagerData").getInt("level");
         }

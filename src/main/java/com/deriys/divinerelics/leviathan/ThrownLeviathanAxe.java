@@ -173,7 +173,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
 
     @Override
     protected void forgetThrow(Player owner) {
-        owner.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).ifPresent(binding -> binding.removeLeviathan(this.getUUID().toString()));
+        owner.getCapability(LeviathanBindingProvider.LEVIATHAN_BINDING).ifPresent(binding -> binding.remove(this.getUUID().toString()));
     }
 
     @Override
