@@ -4,9 +4,9 @@ import com.deriys.divinerelics.boss.BossWays;
 import com.deriys.divinerelics.miniboss.BossFlight;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossRing;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossWarning;
-import com.deriys.divinerelics.miniboss.traveller.PlantedSword;
 
 import java.util.Arrays;
 import java.util.List;
@@ -90,7 +90,7 @@ public final class SigrunMoves {
     public static final double HAMMER_RADIUS = 2.0D;
     public static final BossMark HAMMER_MARK = BossMark.of(2.10D, HAMMER_FIXED, 2.98D, HAMMER_RADIUS);
     /** The ring that runs out from there, 13 blocks a second. */
-    public static final PlantedSword.Ring HAMMER_RING = new PlantedSword.Ring(HAMMER.getHit(0), 0.5D, 14.0D, 21, 1.0D);
+    public static final BossRing HAMMER_RING = new BossRing(HAMMER.getHit(0), 0.5D, 14.0D, 21, 1.0D);
 
     private SigrunMoves() {
     }

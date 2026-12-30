@@ -13,8 +13,8 @@ import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossRing;
 import com.deriys.divinerelics.miniboss.BossSounds;
-import com.deriys.divinerelics.miniboss.traveller.PlantedSword;
 import com.deriys.divinerelics.runic.IceSheet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -496,7 +496,7 @@ final class SigrunSky {
         rubble(ground, 12, 0.2D, 0.38D, 0.15D);
         plumage(ground.add(0.0D, 0.4D, 0.0D), 18, 3.0D, 0.7D, 0.42D, Glow.GLORY, 0.0D);
         RunicEffects.sound(ground, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.9D, 1.2D);
-        PlantedSword.Ring ring = SigrunMoves.HAMMER_RING;
+        BossRing ring = SigrunMoves.HAMMER_RING;
         RunicEffects.light(ring.lasts() + 2.0D, 0.0D, (canvas, age, part) -> this.runs(canvas, ground, ring.radius(age), age, Math.min(1.0D, (1.0D - part) * 2.4D)));
         RunicEffects.every(ring.lasts(), age -> {
             for (int i = 0; i < 5; i++) {

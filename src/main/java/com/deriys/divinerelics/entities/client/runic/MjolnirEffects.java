@@ -19,7 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-
 import static com.deriys.divinerelics.entities.client.runic.Lightning.CORE;
 import static com.deriys.divinerelics.entities.client.runic.Lightning.VOLT;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;

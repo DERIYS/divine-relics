@@ -5,6 +5,7 @@ import com.deriys.divinerelics.entities.client.miniboss.BossShow;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.entities.client.runic.Shapes;
 import com.deriys.divinerelics.miniboss.BossMove;
+import com.deriys.divinerelics.miniboss.BossRing;
 import com.deriys.divinerelics.miniboss.traveller.PlantedSword;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
 import com.deriys.divinerelics.miniboss.traveller.TravellerMoves;
@@ -191,7 +192,7 @@ class TravellerShow extends BossShow<Traveller> {
             case 28 -> {
                 Vec3 middle = this.below("tip");
                 this.intoTheGround(middle, 1.05D, true, 5, 1.1D);
-                this.ring(middle, new PlantedSword.Ring(0, 0.3D, 2.3D, 9, 1.8D), 0.10D, 0.7D, 0.0D);
+                this.ring(middle, new BossRing(0, 0.3D, 2.3D, 9, 1.8D), 0.10D, 0.7D, 0.0D);
                 for (String part : List.of("guard", "blade")) { // the ground splits below the whole blade
                     Vec3 place = this.below(part);
                     this.rubble(place, 2, 0.13D, 0.24D, 0.09D);
@@ -250,7 +251,7 @@ class TravellerShow extends BossShow<Traveller> {
             this.showStruck(this.boss.position(), PlantedSword.BURST.far() + 2.0D);
         }
         Vec3 sword = this.boss.place(PlantedSword.AHEAD, 0.0D, 0.0D);
-        for (PlantedSword.Ring ring : PlantedSword.CREEPING) {
+        for (BossRing ring : PlantedSword.CREEPING) {
             if (tick == ring.start()) {
                 double seed = 90.0D * some();
                 this.whileItLasts(ring.lasts(), 0.0D, (canvas, age, part) -> SwordLight.jaggedRing(canvas, sword, ring.radius(age), seed, 1.0D - part * part));
@@ -262,7 +263,7 @@ class TravellerShow extends BossShow<Traveller> {
         } else if (tick == PlantedSword.BURST.start()) {
             this.intoTheGround(sword, 1.0D, true, 5, 1.2D);
             this.ring(sword, PlantedSword.BURST, 0.18D, 1.0D, 0.0D);
-            this.ring(sword, new PlantedSword.Ring(0, 0.3D, 4.2D, 10, 1.8D), 0.09D, 0.6D, 2.0D);
+            this.ring(sword, new BossRing(0, 0.3D, 4.2D, 10, 1.8D), 0.09D, 0.6D, 2.0D);
         } else if (tick == 70) { // out again
             this.rubble(this.below("tip"), 3, 0.12D, 0.2D, 0.06D);
             Shapes.sparkBall(this.below("tip"), 0.45D, 6, SEIDR, new Vec3(0.0D, 0.6D, 0.0D), 6.0D);
@@ -377,7 +378,7 @@ class TravellerShow extends BossShow<Traveller> {
         });
     }
 
-    private void ring(Vec3 middle, PlantedSword.Ring ring, double width, double strong, double late) {
+    private void ring(Vec3 middle, BossRing ring, double width, double strong, double late) {
         this.whileItLasts(ring.lasts(), late, (canvas, age, part) -> SwordLight.ring(canvas, middle, ring.radius(age), width, strong * Math.pow(1.0D - part, 0.8D)));
     }
 

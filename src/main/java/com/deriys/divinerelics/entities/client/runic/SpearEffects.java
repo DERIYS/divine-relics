@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 
 /** Wind and light: the runic attacks of the Draupnir Spear. */
