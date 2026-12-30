@@ -39,6 +39,11 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         return new Vec3(Math.sin(yaw * Mth.DEG_TO_RAD) * flat, Math.sin(pitch * Mth.DEG_TO_RAD), Math.cos(yaw * Mth.DEG_TO_RAD) * flat);
     }
 
+    /** Minecraft's own yaw of whoever looks so far along x and z. There more degrees are more to the right. */
+    public static float minecraftYaw(double x, double z) {
+        return (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
     /** The shortest turn from one direction to another one. */
     public static Turn between(Vec3 from, Vec3 to) {
         Vec3 v = from.cross(to);

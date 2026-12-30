@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
@@ -397,7 +398,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         double x = place.x - this.getX();
         double z = place.z - this.getZ();
         if (x * x + z * z > 0.01D) {
-            float yaw = Mth.approachDegrees(this.getYRot(), (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F, degrees);
+            float yaw = Mth.approachDegrees(this.getYRot(), Turn.minecraftYaw(x, z), degrees);
             this.setYRot(yaw);
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;

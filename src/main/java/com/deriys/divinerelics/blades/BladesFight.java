@@ -200,7 +200,7 @@ public final class BladesFight {
         /** The target moves, and the player keeps facing it. */
         public void face(Vec3 from, Vec3 to) {
             if (from.distanceToSqr(to) > 0.25D) {
-                this.yaw = (float) (Mth.atan2(to.z - from.z, to.x - from.x) * Mth.RAD_TO_DEG) - 90.0F;
+                this.yaw = Turn.minecraftYaw(to.x - from.x, to.z - from.z);
             }
         }
 

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Gradual;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
@@ -108,7 +109,7 @@ public final class HammerFlightView {
             Vec3 heading = this.body.heading();
             // Going almost straight down there is hardly a side to turn from.
             float sideways = (float) Math.min(1.0D, 2.0D * heading.horizontalDistance());
-            aside = Mth.clamp(0.7F * sideways * Mth.wrapDegrees(player.getYRot() - HeadFirst.yaw(heading)), -20.0F, 20.0F);
+            aside = Mth.clamp(0.7F * sideways * Mth.wrapDegrees(player.getYRot() - Turn.minecraftYaw(heading.x, heading.z)), -20.0F, 20.0F);
             float now = (float) Math.toDegrees(Math.asin(Mth.clamp(-heading.y, -1.0D, 1.0D)));
             down = Mth.clamp(0.6F * (Math.max(FlightPath.FLATTEST_DIVE, player.getXRot()) - now), -14.0F, 14.0F);
         }

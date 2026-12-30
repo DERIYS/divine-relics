@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss.hateful;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.miniboss.BossBlow;
 import com.deriys.divinerelics.miniboss.BossColor;
@@ -136,7 +137,7 @@ public class Hateful extends MiniBoss {
 
     private boolean canDashAt(LivingEntity target) {
         Vec3 way = target.position().subtract(this.position());
-        float aside = Mth.degreesDifferenceAbs(this.getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F);
+        float aside = Mth.degreesDifferenceAbs(this.getYRot(), Turn.minecraftYaw(way.x, way.z));
         return this.wayTo(target) >= DASH_LEAST && aside <= DASH_AIM && this.tickCount - this.steadySince >= DASH_STEADY;
     }
 

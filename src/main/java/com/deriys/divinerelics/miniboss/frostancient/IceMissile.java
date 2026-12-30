@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.miniboss.frostancient;
 
+import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.miniboss.frostancient.IceMissileView;
@@ -65,7 +66,7 @@ public class IceMissile extends BossShot {
         Vec3 place = ancient.place(from[0], from[1], from[2]);
         Vec3 aim = target == null ? ancient.place(10.0D, 0.0D, 0.0D) : target.position().add(0.0D, target.getBbHeight() * AIMED_AT, 0.0D);
         Vec3 way = aim.subtract(place).normalize();
-        float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
+        float yaw = Turn.minecraftYaw(way.x, way.z);
         float turned = Mth.wrapDegrees(yaw - ancient.getYRot());
         if (Math.abs(turned) > ASIDE) { // it comes out of his chest, not out of his back
             way = way.yRot((float) ((turned - Mth.clamp(turned, -ASIDE, ASIDE)) * Mth.DEG_TO_RAD));
