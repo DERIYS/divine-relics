@@ -66,7 +66,7 @@ public class DrekiSpark extends Projectile {
         DrekiSpark spark = new DrekiSpark(DREntityTypes.DREKI_SPARK.get(), dreki.level);
         Vec3 from = dreki.whereIs(DrekiBody.Place.LIPS, 1.0F);
         Vec3 to = dreki.place(12.0D, 0.0D, 0.5D);
-        if (target != null && target.isAlive() && dreki.isAside(target) < 45.0D) {
+        if (target != null && target.isAlive() && dreki.degreesAside(target) < 45.0D) {
             double height = target.getY() > from.y ? 0.8D : 0.4D; // over the edge of what they stand on
             to = target.position().add(0.0D, target.getBbHeight() * height, 0.0D);
         }

@@ -78,9 +78,10 @@ final class SmokeWay {
                 }
                 Vec3 place = enemy.position().add(out.scale(away));
                 double cost = ahead && runs.lengthSqr() > 1.0D ? -out.dot(runs.normalize()) : place.subtract(this.hrolf.position()).horizontalDistance();
-                if (cost < least && (place = this.onFreeGround(place, enemy)) != null) {
+                Vec3 free = cost < least ? this.onFreeGround(place, enemy) : null;
+                if (free != null) {
                     least = cost;
-                    best = place;
+                    best = free;
                 }
             }
             if (best != null) {

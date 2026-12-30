@@ -206,7 +206,7 @@ public class FrostAncient extends MiniBoss {
             this.icyGround.tick();
             LivingEntity target = this.getTarget();
             boolean close = target != null && this.distanceBetweenBodies(target) < CLOSE;
-            this.closeFor = close && !this.isDoing(FrostAncientMoves.CORE_BURST.getName()) ? this.closeFor + 1 : 0;
+            this.closeFor = close && this.getMove() != FrostAncientMoves.CORE_BURST ? this.closeFor + 1 : 0;
         }
     }
 

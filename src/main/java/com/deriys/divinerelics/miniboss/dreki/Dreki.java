@@ -158,10 +158,14 @@ public class Dreki extends MiniBoss {
         if (this.tickCount < this.restsUntil || this.isCircling()) {
             return false;
         }
-        double aside = this.isAside(target);
-        if (move == DrekiMoves.SPIT ? this.isLevelWith(target) && this.distanceBetweenBodies(target) < SPITS_FROM
-                : !this.isLevelWith(target) && !(move == DrekiMoves.DISCHARGE && this.isInWater())) {
-            return false; // it bites whoever it can bite, and spits at the others
+        double aside = this.degreesAside(target);
+        // It bites whoever it can bite, and spits at the others.
+        if (move == DrekiMoves.SPIT) {
+            if (this.isLevelWith(target) && this.distanceBetweenBodies(target) < SPITS_FROM) {
+                return false;
+            }
+        } else if (!this.isLevelWith(target) && !(move == DrekiMoves.DISCHARGE && this.isInWater())) {
+            return false;
         }
         if (this.isUnderWater() && (move == DrekiMoves.SPIT || move == DrekiMoves.GRAB)) {
             return false; // the ball would burst in its mouth, and a leap goes up
@@ -208,7 +212,7 @@ public class Dreki extends MiniBoss {
     @Override
     protected boolean canFollow(BossMove move, LivingEntity target) {
         if (move == DrekiMoves.SPIT && this.getStreak().next() == move && this.getStreak().get().first() != move) {
-            return !this.isUnderWater() && this.isAside(target) < BITES_ASIDE && !this.isCircling();
+            return !this.isUnderWater() && this.degreesAside(target) < BITES_ASIDE && !this.isCircling();
         }
         return super.canFollow(move, target);
     }
@@ -346,7 +350,7 @@ public class Dreki extends MiniBoss {
 
     /** Whether somebody stays close behind it, where nothing of it gets to them. */
     boolean isBehind(LivingEntity target) {
-        return this.isAside(target) > SWEEPS_ASIDE && this.distanceBetweenBodies(target) < BREATHES_DOWN_ITS_NECK;
+        return this.degreesAside(target) > SWEEPS_ASIDE && this.distanceBetweenBodies(target) < BREATHES_DOWN_ITS_NECK;
     }
 
     /** Whoever hangs in its jaws is within reach, wherever their head is. */
@@ -356,7 +360,7 @@ public class Dreki extends MiniBoss {
     }
 
     /** By how many degrees somebody is not straight ahead of it. */
-    double isAside(Entity target) {
+    double degreesAside(Entity target) {
         double yaw = Mth.atan2(target.getZ() - this.getZ(), target.getX() - this.getX()) * Mth.RAD_TO_DEG - 90.0D;
         return Math.abs(Mth.wrapDegrees(yaw - this.getYRot()));
     }
@@ -503,11 +507,11 @@ public class Dreki extends MiniBoss {
             this.turning = Mth.abs(Mth.wrapDegrees(this.yBodyRot - this.yBodyRotO)) > TURNS_ON_THE_SPOT;
         } else {
             this.entityData.set(CHARGED, this.getHealth() <= this.getMaxHealth() * DrekiSettings.CHARGED_FROM.get());
-            if (this.isVehicle() && (!this.isAlive() || !this.isDoing(DrekiMoves.GRAB.getName()))) {
+            if (this.isVehicle() && (!this.isAlive() || this.getMove() != DrekiMoves.GRAB)) {
                 this.grip.letGo(); // nobody ever stays in its jaws
             }
             this.grip.hold();
-            this.isFirstStorm &= this.isDoing(DrekiMoves.DISCHARGE.getName()); // or the very beginning of the next storm could not be stopped
+            this.isFirstStorm &= this.getMove() == DrekiMoves.DISCHARGE; // or the very beginning of the next storm could not be stopped
             if (this.isAlive() && this.getTarget() == null) {
                 this.hunt.rest();
             } else if (this.isAlive() && this.isCharged() && !this.stormed && this.isIntroduced() && this.isFree()) {
@@ -517,7 +521,7 @@ public class Dreki extends MiniBoss {
         this.oldNeck = this.neck;
         float looks = this.getMove() != null || !this.isAlive() ? 0.0F : Mth.clamp(Mth.wrapDegrees(this.yHeadRot - this.yBodyRot), -NECK_ASIDE, NECK_ASIDE);
         this.neck += (looks - this.neck) * 0.25F;
-        this.footing.tick(!this.swims() && !this.isDoing(BossMove.INTRO) && !this.isDoing(DrekiMoves.TAIL.getName())); // these two turn its whole body round
+        this.footing.tick(!this.swims() && !this.isDoing(BossMove.INTRO) && this.getMove() != DrekiMoves.TAIL); // these two turn its whole body round
         for (DrekiPart part : this.parts) {
             part.follow();
         }
@@ -576,7 +580,7 @@ public class Dreki extends MiniBoss {
     }
 
     private void breakGrip() {
-        if (this.isDoing(DrekiMoves.GRAB.getName())) {
+        if (this.getMove() == DrekiMoves.GRAB) {
             this.grip.letGo();
             this.stagger();
         }

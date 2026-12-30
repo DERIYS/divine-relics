@@ -369,17 +369,26 @@ public class Sigrun extends GreatBoss {
     /** Everybody once with every blow, see {@link #once}. Two of them may follow each other so quickly that Minecraft would only count a part of the second. */
     Predicate<LivingEntity> anew(int blow) {
         Predicate<LivingEntity> once = this.once(blow);
-        return victim -> once.test(victim) && countsInFull(victim);
+        return victim -> {
+            boolean isNew = once.test(victim);
+            if (isNew) {
+                countInFull(victim);
+            }
+            return isNew;
+        };
     }
 
     /** The same for what has a list of its own of those it has struck. */
     static boolean isNew(LivingEntity victim, Set<UUID> struck) {
-        return struck.add(victim.getUUID()) && countsInFull(victim);
+        boolean isNew = struck.add(victim.getUUID());
+        if (isNew) {
+            countInFull(victim);
+        }
+        return isNew;
     }
 
-    private static boolean countsInFull(LivingEntity victim) {
+    private static void countInFull(LivingEntity victim) {
         victim.invulnerableTime = 0;
-        return true;
     }
 
     @Override
@@ -432,7 +441,7 @@ public class Sigrun extends GreatBoss {
     private void dazzle() {
         double damage = SigrunSettings.FLASH_DAMAGE.get();
         for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(FLASH_RADIUS), victim -> victim != this && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(victim) && this.dazzles(victim))) {
-            countsInFull(victim);
+            countInFull(victim);
             if (BossBlow.of(this, damage).red().round().throwing(0.6D, 0.0D, 0.0D).one(victim) || damage <= 0.0D) {
                 this.blind(victim, SigrunSettings.FLASH_BLINDS.get());
             }
@@ -482,8 +491,9 @@ public class Sigrun extends GreatBoss {
                 this.setAim(number, way.length() > SHOOTS ? this.position().add(way.normalize().scale(SHOOTS)) : aim);
             } else if (tick == thrown[number]) {
                 boolean ice = move == SigrunMoves.ICE;
-                Place hand = ice ? number % 2 == 0 ? Place.RIGHT_FINGERS : Place.LEFT_FINGERS : number % 2 == 0 ? Place.RIGHT_WRIST : Place.LEFT_WRIST;
-                this.unleashed.shoot(SigrunBody.at(this, hand, move, tick), this.getAim(number), lasts, ice);
+                Place right = ice ? Place.RIGHT_FINGERS : Place.RIGHT_WRIST;
+                Place left = ice ? Place.LEFT_FINGERS : Place.LEFT_WRIST;
+                this.unleashed.shoot(SigrunBody.at(this, number % 2 == 0 ? right : left, move, tick), this.getAim(number), lasts, ice);
             }
         }
     }

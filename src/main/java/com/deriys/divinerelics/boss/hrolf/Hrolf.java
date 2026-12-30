@@ -247,7 +247,8 @@ public class Hrolf extends GreatBoss {
 
     /** As soon as he stands, and does not lie there any more if somebody has brought him down. Where he only floats, he does so when his last attack is over. */
     private void rage() {
-        if (this.isWrathDue() && this.isIntroduced() && (this.onGround || this.getMove() == null) && !this.isAloft() && !this.isOutOfReach() && !this.isDoing(BossMove.STAGGER) && this.getMove() != HrolfMoves.WRATH) {
+        boolean stands = (this.onGround || this.getMove() == null) && !this.isAloft() && !this.isOutOfReach() && !this.isDoing(BossMove.STAGGER);
+        if (stands && this.isWrathDue() && this.isIntroduced() && this.getMove() != HrolfMoves.WRATH) {
             this.begin(HrolfMoves.WRATH, this.getTarget());
         }
     }
@@ -390,7 +391,7 @@ public class Hrolf extends GreatBoss {
                     blow -> blow.throwing(goesOn ? 1.6D : 2.4D, 0.0D, 0.55D));
         } else if (move == HrolfMoves.POISON_SLAM) {
             boolean goesOn = this.getStreak().next() != null;
-            this.pool.isStruck();
+            this.pool.strike();
             this.burst(this.position(), HrolfMoves.POOL_RADIUS, HrolfSettings.POISON_SLAM_DAMAGE.get(), Hrolf::fading, blow -> blow.throwing(goesOn ? 2.2D : 3.8D, 0.0D, 0.7D)
                     .also(victim -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, BossMove.ticks(HrolfSettings.POISON.get())), this)));
         } else if (move == HrolfMoves.MACE_CLAP) {

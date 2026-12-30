@@ -47,7 +47,7 @@ public abstract class GreatBoss extends MiniBoss {
     protected static final double CLIMBS = 3.0D;
     protected static final double SINKS = 6.0D;
     /** So many ticks before a blow it does not turn any more: a late step aside gets one out of it. */
-    private static final int LAST_WORD = 3;
+    private static final int STOPS_TURNING = 3;
     private static final int SHORTEST_TURN = 5;
     /** From this height on it is in the air. */
     private static final double ALOFT = 0.01D;
@@ -123,8 +123,8 @@ public abstract class GreatBoss extends MiniBoss {
     /** A turn that would go on until a blow ends right before it: from then on it does not follow anybody any more. */
     private int lastTurn(BossMove move, int until) {
         for (int hit = 0; hit < move.getHits(); hit++) {
-            if (until > move.getHit(hit) - LAST_WORD && until <= move.getHit(hit)) {
-                return move.getHit(hit) - LAST_WORD;
+            if (until > move.getHit(hit) - STOPS_TURNING && until <= move.getHit(hit)) {
+                return move.getHit(hit) - STOPS_TURNING;
             }
         }
         return until;
@@ -172,7 +172,7 @@ public abstract class GreatBoss extends MiniBoss {
     // ---------------------------------------------------------------- flying
 
     /** Which flight this is, so that a client never goes on with an old one. */
-    private int nameOf(BossMove move, BossFlight flight) {
+    private int flightId(BossMove move, BossFlight flight) {
         return this.getMoveStart() * 8 + move.getFlights().indexOf(flight);
     }
 
@@ -184,7 +184,7 @@ public abstract class GreatBoss extends MiniBoss {
         }
         if (!this.level.isClientSide) {
             this.setCourse(move, flight, from);
-        } else if (this.entityData.get(FLIGHT) != this.nameOf(move, flight)) {
+        } else if (this.entityData.get(FLIGHT) != this.flightId(move, flight)) {
             return Vec3.ZERO; // it has not heard yet where this one goes
         }
         Vec3 course = this.entityData.get(COURSE);
@@ -201,7 +201,7 @@ public abstract class GreatBoss extends MiniBoss {
             this.flight = flight;
             this.entityData.set(TAKE_OFF, this.position());
         }
-        this.entityData.set(FLIGHT, this.nameOf(move, flight));
+        this.entityData.set(FLIGHT, this.flightId(move, flight));
         if (!begins && tick >= flight.lock()) {
             return;
         }

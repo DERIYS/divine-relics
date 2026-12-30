@@ -87,10 +87,9 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     private int tradeLevel = 1;
     private int tradeXp;
     private int levelUpTimer;
-    private boolean levelUpPending;
     private boolean tradedRecently;
     private long lastRestockTime = 0;
-    private boolean needsRestock = false;
+    private boolean waitsForGoods;
 
     protected DwarfMerchantEntity(EntityType<? extends DwarfMerchantEntity> entityType, Level level, String walkAnimation, String idleAnimation, String attackAnimation) {
         super(entityType, level);
@@ -227,7 +226,6 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         this.tradedRecently = true;
         if (VillagerData.canLevelUp(this.tradeLevel) && this.tradeXp >= VillagerData.getMaxXpPerLevel(this.tradeLevel)) {
             this.levelUpTimer = LEVEL_UP_DELAY;
-            this.levelUpPending = true;
             playerXp += 5;
         }
         if (offer.shouldRewardExp()) {
@@ -238,11 +236,8 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     @Override
     protected void customServerAiStep() {
         if (!this.isTrading() && this.levelUpTimer > 0 && --this.levelUpTimer <= 0) {
-            if (this.levelUpPending) {
-                this.levelUpPending = false;
-                this.tradeLevel++;
-                this.updateTrades();
-            }
+            this.tradeLevel++;
+            this.updateTrades();
             this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
         }
         if (this.tradedRecently) {
@@ -269,7 +264,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
                 this.entityData.set(ATTACKING, false);
             }
             long currentTime = this.level.getGameTime();
-            if (this.needsRestock() && currentTime - this.lastRestockTime >= RESTOCK_INTERVAL) {
+            if (this.isSoldOut(currentTime) && currentTime - this.lastRestockTime >= RESTOCK_INTERVAL) {
                 this.restockTrades();
                 this.lastRestockTime = currentTime;
             }
@@ -284,19 +279,20 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         }
     }
 
-    private boolean needsRestock() {
+    /** Whether something is sold out. New goods take their time from the moment at which this is first noticed. */
+    private boolean isSoldOut(long now) {
         if (this.offers != null) {
             for (MerchantOffer offer : this.offers) {
                 if (offer.isOutOfStock()) {
-                    if (!this.needsRestock) {
-                        this.lastRestockTime = this.level.getGameTime();
-                        this.needsRestock = true;
+                    if (!this.waitsForGoods) {
+                        this.lastRestockTime = now;
+                        this.waitsForGoods = true;
                     }
                     return true;
                 }
             }
         }
-        this.needsRestock = false;
+        this.waitsForGoods = false;
         return false;
     }
 
@@ -308,7 +304,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         compound.putInt("TradeLevel", this.tradeLevel);
         compound.putInt("Xp", this.tradeXp);
         compound.putLong("LastRestockTime", this.lastRestockTime);
-        compound.putBoolean("NeedsRestock", this.needsRestock);
+        compound.putBoolean("NeedsRestock", this.waitsForGoods);
     }
 
     @Override
@@ -327,7 +323,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         }
         // Says that the restock timer is already running. It was not saved, so the timer started over every time the shop
         // was reloaded, and players who came and went (or restarted the game) could wait for a restock forever.
-        this.needsRestock = compound.getBoolean("NeedsRestock");
+        this.waitsForGoods = compound.getBoolean("NeedsRestock");
         if (this.offers != null) {
             // Villagers could save reputation discounts; the brothers never give any.
             for (MerchantOffer offer : this.offers) {

@@ -151,7 +151,7 @@ final class DrekiHunt {
     private void watch(LivingEntity target) {
         this.dreki.setRunning(false);
         this.dreki.getNavigation().stop();
-        if (this.dreki.isAside(target) > ASIDE) {
+        if (this.dreki.degreesAside(target) > ASIDE) {
             this.dreki.turnTowards(target.position());
         }
     }
@@ -161,7 +161,7 @@ final class DrekiHunt {
         this.dreki.setRunning(distance > (this.dreki.isRunning() ? NEAR : FAR));
         if (distance > BITES || !this.dreki.hasLineOfSight(target) || !this.dreki.isLevelWith(target)) {
             this.way.go(target.position(), LAST_STEPS);
-            if (this.way.isDone() && this.dreki.isAside(target) > ASIDE) { // it does not get any nearer
+            if (this.way.isDone() && this.dreki.degreesAside(target) > ASIDE) { // it does not get any nearer
                 this.dreki.turnTowards(target.position());
             }
         } else {

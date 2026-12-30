@@ -175,10 +175,7 @@ public class Hateful extends MiniBoss {
             this.entityData.set(BURST, HatefulSettings.ROAR_RADIUS.get().floatValue());
         } else if (move == HatefulMoves.DASH) {
             if (tick == 0) {
-                LivingEntity target = this.getMoveTarget();
-                double longest = move.ahead(move.getDuration());
-                this.dash = target == null ? 1.0D : Mth.clamp(this.wayTo(target) - DASH_STOPS, 0.0D, longest) / longest;
-                this.runOver.clear();
+                this.beginDash();
             }
             if (tick >= DASH_STRIKES[0] && tick <= DASH_STRIKES[1]) {
                 this.runOver();
@@ -193,6 +190,13 @@ public class Hateful extends MiniBoss {
         }
         LivingEntity target = this.getMoveTarget();
         return target != null && target.isAlive() && this.distanceBetweenBodies(target) < STEPS_UP_TO ? 0.0D : 1.0D;
+    }
+
+    private void beginDash() {
+        LivingEntity target = this.getMoveTarget();
+        double longest = HatefulMoves.DASH.ahead(HatefulMoves.DASH.getDuration());
+        this.dash = target == null ? 1.0D : Mth.clamp(this.wayTo(target) - DASH_STOPS, 0.0D, longest) / longest;
+        this.runOver.clear();
     }
 
     /** Whoever stands in the way of her dash is pushed aside, to the side they stand on. */
@@ -285,6 +289,6 @@ public class Hateful extends MiniBoss {
         super.readAdditionalSaveData(tag);
         this.entityData.set(ROARS, tag.getByte("Roars"));
         this.entityData.set(BURST, HatefulSettings.ROAR_RADIUS.get().floatValue()); // she may be in the middle of a roar
-        this.hasJustRoared = this.isDoing(HatefulMoves.ROAR.getName());
+        this.hasJustRoared = this.getMove() == HatefulMoves.ROAR;
     }
 }

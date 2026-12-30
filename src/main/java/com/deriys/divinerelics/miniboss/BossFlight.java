@@ -12,7 +12,7 @@ package com.deriys.divinerelics.miniboss;
  */
 public record BossFlight(int from, int to, double stop, int looks, int lock, int meets) {
     /** So long before it arrives it does not change its way any more. */
-    private static final double LAST_WORD = 0.15D;
+    private static final double KEEPS_ITS_WAY = 0.15D;
     /** One that takes less time than that is aimed before it begins. */
     private static final double SHORT = 0.3D;
     /** Its turn is over after this part of the way. */
@@ -21,7 +21,7 @@ public record BossFlight(int from, int to, double stop, int looks, int lock, int
     /** @param from seconds, like all times of a move */
     public static BossFlight of(double from, double to, double stop) {
         int start = BossMove.ticks(from);
-        return new BossFlight(start, BossMove.ticks(to), stop, BossMove.ticks(from - 0.25D), to - from < SHORT ? start : BossMove.ticks(to - LAST_WORD), BossMove.ticks(to));
+        return new BossFlight(start, BossMove.ticks(to), stop, BossMove.ticks(from - 0.25D), to - from < SHORT ? start : BossMove.ticks(to - KEEPS_ITS_WAY), BossMove.ticks(to));
     }
 
     public BossFlight meets(double seconds) {
