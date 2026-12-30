@@ -172,7 +172,7 @@ final class KingShapes {
     }
 
     /** A jagged ring that creeps outwards. */
-    static void jaggedRing(Vec3 middle, double from, double to, double life, KingLight light) {
+    static void jaggedRing(Vec3 middle, double from, double to, double life) {
         double seed = some() * 90.0D;
         light(life, 0.0D, (brush, age, part) -> {
             double radius = Mth.lerp(part, from, to);
@@ -183,7 +183,7 @@ final class KingShapes {
                 way[i] = brush.onGround(middle.add(around(Mth.TWO_PI * i / 44.0D).scale(far)), middle.y, 0.06D + 0.10D * chance(beat, i + 90));
             }
             way[44] = way[0];
-            brush.line(way, 0.035D, 1.0D - part * part, light);
+            brush.line(way, 0.035D, 1.0D - part * part, KingLight.KING);
         });
     }
 
@@ -235,7 +235,7 @@ final class KingShapes {
         Shapes.rubble(ground, (int) Math.round(7.0D * strong), 0.24D * root, 0.33D * root, 0.13D * root);
         Shapes.stones(ground, (int) Math.round(5.0D * strong), 0.15D * root);
         Shapes.dust(ground, strong);
-        jaggedRing(ground, 0.4D, 2.9D * strong, 18.0D, KingLight.KING);
+        jaggedRing(ground, 0.4D, 2.9D * strong, 18.0D);
         ring(ground, 0.5D, 3.6D * strong, 11.0D, KingLight.KING, 0.08D, 0.8D);
         smoke(ground.add(0.0D, 0.25D, 0.0D), 12, new Cloud(0.8D * strong, 0.26D, 0.035D, 0.10D, 16.0D, 0.5D, 2.0D));
     }
@@ -337,13 +337,13 @@ final class KingShapes {
     }
 
     /** Tongues of fire on the ground. */
-    static void flames(IntFunction<Vec3> where, int count, double height, double life, KingLight light, double over) {
+    static void flames(IntFunction<Vec3> where, int count, double height, double life, KingLight light) {
         for (int i = 0; i < many(count); i++) {
             Vec3 foot = where.apply(i);
             double tall = height * (0.6D + 0.8D * some());
             double seed = some() * 99.0D;
             boolean shines = i % 3 == 0;
-            light(life * (0.6D + 0.6D * some()), some() * over, (brush, age, part) -> {
+            light(life * (0.6D + 0.6D * some()), some() * 6.0D, (brush, age, part) -> {
                 double beat = Math.floor(brush.canvas().now() / 2.0D);
                 double high = tall * Math.min(1.0D, age / 2.5D) * Math.pow(1.0D - part, 0.6D) * (0.75D + 0.5D * chance(beat, seed));
                 if (high < 0.05D) {

@@ -64,15 +64,15 @@ public final class SigrunBlindness {
         }
         boolean goesOn = this.whirls.put(id, since) != null; // blinded once more before it was over
         double turned = some() * Mth.TWO_PI;
-        RunicEffects.light(lasts, 0.0D, (canvas, now, part) -> {
-            double strong = (goesOn ? 1.0D : Curves.smooth(now / 3.0D)) * Curves.smooth((1.0D - part) * 4.0D);
+        RunicEffects.light(lasts, 0.0D, (canvas, age, part) -> {
+            double strong = (goesOn ? 1.0D : Curves.smooth(age / 3.0D)) * Curves.smooth((1.0D - part) * 4.0D);
             if (this.whirls.getOrDefault(id, since) != since || !victim.isAlive()) {
                 return; // another whirl has taken its place
             }
             if (!canvas.view.isThrough(victim)) {
-                whirl(canvas, victim.getEyePosition(canvas.partialTick), turned, now, strong);
+                whirl(canvas, victim.getEyePosition(canvas.partialTick), turned, age, strong);
             } else if (victim.hasEffect(MobEffects.BLINDNESS)) { // it may have been cured
-                whiteOut(canvas, turned, now, part);
+                whiteOut(canvas, turned, age, part);
             }
         });
         RunicEffects.after(lasts, () -> this.whirls.remove(id, since));

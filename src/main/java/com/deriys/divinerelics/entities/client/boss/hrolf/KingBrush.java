@@ -154,7 +154,7 @@ record KingBrush(Canvas canvas) {
     }
 
     private void fadingCorner(VertexConsumer buffer, Vec3 seen, int color, double strong) {
-        this.corner(buffer, seen, color, this.canvas.view.firstPerson ? strong * this.near(seen.length(), 0.6D, 0.9D) : strong);
+        this.corner(buffer, seen, color, strong * this.near(seen.length(), 0.6D, 0.9D));
     }
 
     /** A bright line through many points, as wide at its end as at its beginning. */

@@ -48,6 +48,7 @@ import static com.deriys.divinerelics.miniboss.BossMove.isBetween;
 @OnlyIn(Dist.CLIENT)
 class HatefulShow extends BossShow<Hateful> {
     private static final String[] SIDES = {"right", "left"};
+    /** Where she burns. It is twice as often her chest. */
     private static final String[] BURNING = {"chest", "chest", "body", "right_arm", "left_arm"};
     private static final String[] CHARRED = {"right_arm", "left_forearm", "chest", "head", "right_forearm"};
     private static final String[] CRUMBLING = {"head", "chest", "waist", "left_leg", "right_leg", "left_arm"};

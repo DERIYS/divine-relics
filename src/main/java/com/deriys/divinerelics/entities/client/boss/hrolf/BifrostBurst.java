@@ -25,7 +25,7 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 final class BifrostBurst {
     private static final int BANDS = 7;
     private static final double RADIUS = HrolfMoves.BIFROST_RADIUS;
-    private static final KingLight[] TINTS = {KingLight.BIFROST, KingLight.BIFROST, KingLight.CYAN, KingLight.ROSE};
+    private static final KingLight[] TINTS = {KingLight.BIFROST, KingLight.CYAN, KingLight.ROSE};
 
     private BifrostBurst() {
     }
@@ -209,7 +209,7 @@ final class BifrostBurst {
             Vec3 out = around((i + some()) / all * Mth.TWO_PI);
             double steep = 0.10D + 0.55D * some();
             Vec3 lands = ground.add(out.scale(RADIUS * (0.35D + 0.65D * some()))).add(0.0D, 0.12D, 0.0D);
-            KingLight light = some() < 0.55D ? KingLight.BIFROST : TINTS[1 + (int) (3.0D * some())];
+            KingLight light = some() < 0.55D ? KingLight.BIFROST : TINTS[(int) (3.0D * some())];
             double length = 0.55D + 0.7D * some();
             double flies = 5.0D + 3.0D * some();
             double life = flies + 14.0D + 26.0D * some();

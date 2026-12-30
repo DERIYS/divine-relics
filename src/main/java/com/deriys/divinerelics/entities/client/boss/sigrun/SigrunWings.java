@@ -56,7 +56,7 @@ final class SigrunWings {
         Vec3 victim = this.show.victimAt(this.show.ahead(ahead, 0.0D, 1.2D));
         if (victim != null) {
             strike(victim, strong, glow);
-            fan(victim, this.show.way(0.0D, 0.2D, 1.0D), wide, feathers, far, 0.1D, 0.42D, glow, 0.0D);
+            fan(victim, this.show.way(0.0D, 0.2D, 1.0D), wide, feathers, far, 0.42D, glow);
         }
     }
 
@@ -79,7 +79,7 @@ final class SigrunWings {
         } else if (isAt(tick, 2.36D)) {
             ring(this.show.here(), 0.8D, 3.6D, 9.0D, 0.10D, 0.6D, Glow.BLAZE);
             rubble(this.show.ahead(2.2D, 0.0D, 0.0D), 5, 0.15D, 0.2D, 0.12D);
-            fan(this.show.ahead(2.0D, 0.0D, 1.2D), this.show.way(-1.0D, 0.0D, 0.5D), 40.0D, 7, 2.0D, 0.1D, 0.42D, Glow.BLAZE, 0.0D);
+            fan(this.show.ahead(2.0D, 0.0D, 1.2D), this.show.way(-1.0D, 0.0D, 0.5D), 40.0D, 7, 2.0D, 0.42D, Glow.BLAZE);
         }
     }
 
@@ -293,7 +293,7 @@ final class SigrunWings {
             for (double aside : new double[]{-34.0D, 0.0D, 34.0D}) {
                 sickle(chest, this.show.way(Math.sin(aside * Mth.DEG_TO_RAD), 0.0D, Math.cos(aside * Mth.DEG_TO_RAD)), 90.0D, new Sickle(0.8D, 1.9D, 3.2D, 0.40D, 78.0D, 9.0D), Glow.GLORY);
             }
-            fan(chest, this.show.way(0.0D, 0.05D, 1.0D), 88.0D, 20, 3.6D, 0.1D, 0.55D, Glow.GLORY, 0.0D);
+            fan(chest, this.show.way(0.0D, 0.05D, 1.0D), 88.0D, 20, 3.6D, 0.55D, Glow.GLORY);
             windRing(chest, this.show.way(0.0D, 0.0D, 1.0D), 0.4D, 3.2D, 9.0D, 0.0D, AIR);
             ring(ground, 0.6D, 4.2D, 10.0D, 0.15D, 0.8D, Glow.GLORY);
             RunicEffects.shake(ground, 0.5D);

@@ -47,8 +47,11 @@ class HrolfShow extends HrolfStage {
     private static final List<Part> DISSOLVES = List.of(new Part(0.0D, 0.30D, "right_antler", "left_antler", "right_toe", "left_toe"), new Part(0.12D, 0.5D, "right_hem", "left_hem", "right_fist", "right_knee", "left_knee"),
             new Part(0.25D, 0.62D, "right_scales", "left_scales", "left_fist", "top"), new Part(0.45D, 0.85D, "middle", "spine", "shoulder"), new Part(0.6D, 0.97D, "chest", "heart"), new Part(0.3D, 0.6D, "hilt"),
             new Part(0.55D, 0.9D, "blade"));
-    private static final double DISSOLVES_FROM = 4.25D;
-    private static final double DISSOLVES_UNTIL = 6.50D;
+    private static final double DISSOLVES_FROM = HrolfRenderer.DISSOLVES_FROM / 20.0D;
+    private static final double DISSOLVES_UNTIL = HrolfRenderer.DISSOLVES_UNTIL / 20.0D;
+    /** When he throws one ball of fire and then the other. */
+    private static final double THROWS = 1.32D;
+    private static final double THROWS_AGAIN = 1.74D;
 
     /** Parts of him that dissolve at the same time. */
     private record Part(double from, double to, String... places) {
@@ -117,7 +120,7 @@ class HrolfShow extends HrolfStage {
             }
         }
         if (this.isNow(1.56D)) {
-            this.images(4, 0.34D, 7.0D, 0.75D);
+            this.images.leave(4, 0.34D, 7.0D, 0.75D);
         }
         if (this.isNow(1.875D)) {
             this.sweep("right_mace", 0.125D, 5.2D, 0.055D, true);
@@ -151,7 +154,7 @@ class HrolfShow extends HrolfStage {
             dust(ground, 1.5D);
             wall(ground, 0.3D, 1.9D, 0.5D, 8.0D);
             GroundCracks.open(ground, 1.2D, 6, GroundCracks.NO_GLOW);
-            this.images(5, 0.23D, 8.0D, 0.75D);
+            this.images.leave(5, 0.23D, 8.0D, 0.75D);
         }
         if (this.isNow(1.10D)) {
             this.sweep("fist", 0.30D, 5.0D, 0.09D, true);
@@ -194,7 +197,7 @@ class HrolfShow extends HrolfStage {
             Vec3 ground = this.ground();
             dust(ground, 1.4D);
             wall(ground, 0.3D, 1.8D, 0.45D, 8.0D);
-            this.images(5, 0.38D, 8.0D, 0.75D);
+            this.images.leave(5, 0.38D, 8.0D, 0.75D);
         }
         if (this.isNow(1.25D)) {
             this.sweep("sword", 0.55D, 5.5D, 0.055D, false);
@@ -236,7 +239,7 @@ class HrolfShow extends HrolfStage {
             dust(ground, 1.3D);
             wall(ground, 0.3D, 2.0D, 0.5D, 8.0D);
             smoke(ground.add(0.0D, 0.4D, 0.0D), 8, Cloud.of(0.7D, 0.24D));
-            this.images(4, 0.42D, 8.0D, 0.6D);
+            this.images.leave(4, 0.42D, 8.0D, 0.6D);
         }
         if (this.isNow(0.70D)) {
             Vec3 ground = this.ground();
@@ -485,17 +488,17 @@ class HrolfShow extends HrolfStage {
             flash(middle, 1.5D, 1.0D, 5.0D, KingLight.FIRE);
             KingShapes.pushRings(middle, this.ahead(), 0.4D, 1.3D, KingLight.FIRE, 2);
             KingShapes.burst(middle, 1.3D, 14, KingLight.FIRE, new Vec3(0.0D, 0.2D, 0.0D), 7.0D);
-            this.hovers("right_fist", ticks(1.32D - 0.66D));
-            this.hovers("left_fist", ticks(1.74D - 0.66D));
+            this.hovers("right_fist", ticks(THROWS - 0.66D));
+            this.hovers("left_fist", ticks(THROWS_AGAIN - 0.66D));
         }
-        if (this.during(0.72D, 1.32D)) {
+        if (this.during(0.72D, THROWS)) {
             HrolfFireView.embers(this.at("right_fist").add(0.0D, 0.5D, 0.0D), 1);
         }
-        if (this.during(0.72D, 1.74D)) {
+        if (this.during(0.72D, THROWS_AGAIN)) {
             HrolfFireView.embers(this.at("left_fist").add(0.0D, 0.5D, 0.0D), 1);
         }
-        if (this.isNow(1.32D) || this.isNow(1.74D)) {
-            Vec3 fist = this.at(this.isNow(1.32D) ? "right_fist" : "left_fist").add(0.0D, 0.5D, 0.0D);
+        if (this.isNow(THROWS) || this.isNow(THROWS_AGAIN)) {
+            Vec3 fist = this.at(this.isNow(THROWS) ? "right_fist" : "left_fist").add(0.0D, 0.5D, 0.0D);
             KingShapes.pushRings(fist, this.ahead(), 0.7D, 0.8D, KingLight.FIRE, 2);
         }
         this.conjured(3.62D, "blade");
@@ -709,7 +712,7 @@ class HrolfShow extends HrolfStage {
         Vec3 middle = ground.add(0.0D, 1.2D, 0.0D);
         flash(middle, 3.2D, 1.0D, 8.0D);
         wall(ground, 0.6D, 6.2D, 1.5D, 14.0D);
-        KingShapes.jaggedRing(ground, 0.6D, 4.2D, 22.0D, KingLight.KING);
+        KingShapes.jaggedRing(ground, 0.6D, 4.2D, 22.0D);
         dust(ground, 2.0D);
         cracks(ground, 3.2D);
         smoke(middle, 40, new Cloud(1.3D, 0.40D, 0.045D, 0.10D, 20.0D, 0.62D, 3.0D));

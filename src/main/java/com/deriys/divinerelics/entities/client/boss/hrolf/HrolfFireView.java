@@ -35,7 +35,8 @@ public final class HrolfFireView {
     public static void tick(HrolfFire fire) {
         Boolean burst = SEEN.get(fire);
         if (burst == null) {
-            SEEN.put(fire, burst = false);
+            burst = false;
+            SEEN.put(fire, burst);
             fly(fire);
         }
         if (!fire.hasBurst()) {
@@ -115,6 +116,6 @@ public final class HrolfFireView {
         FireWheelEffects.burn(level, foot, false);
         KingShapes.shines(foot, 4.0D, 1.0D, 12.0D, KingLight.FIRE);
         KingShapes.wall(foot, 0.4D, 2.4D, 0.7D, 9.0D, KingLight.FIRE, 1.0D, 0.0D);
-        KingShapes.flames(i -> KingShapes.nearby(foot, 1.5D), 11, 0.7D, 34.0D, KingLight.FIRE, 6.0D);
+        KingShapes.flames(i -> KingShapes.nearby(foot, 1.5D), 11, 0.7D, 34.0D, KingLight.FIRE);
     }
 }

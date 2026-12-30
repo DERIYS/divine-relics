@@ -345,7 +345,7 @@ final class SigrunLight {
             double rests = age > time ? (age - time) / Math.max(1.0D, look.stays) : 0.0D;
             double strong = age > time ? Math.pow(1.0D - rests, 0.8D) : Curves.smooth(age / 1.2D + 0.3D);
             quill(canvas, place.subtract(ahead.scale(look.size * 0.8D)), ahead, axes[0].scale(Math.cos(angle)).add(axes[1].scale(Math.sin(angle))), look.size * (look.shrinks ? 1.0D - 0.6D * rests : 1.0D), strong, look.glow, look.dark);
-            if (look.trail > 0.0D && age < time + 3.0D) {
+            if (age < time + 3.0D) {
                 double left = age > time ? 1.0D - (age - time) / 3.0D : 1.0D;
                 Vec3[] points = new Vec3[8];
                 for (int i = 0; i < points.length; i++) {
@@ -366,13 +366,13 @@ final class SigrunLight {
     }
 
     /** The same in a fan ahead, {@code half} of it so many degrees wide. */
-    static void fan(Vec3 place, Vec3 ahead, double half, int count, double far, double up, double size, Glow glow, double dark) {
+    static void fan(Vec3 place, Vec3 ahead, double half, int count, double far, double size, Glow glow) {
         int feathers = many(count);
         Vec3 middle = ahead.normalize();
         Vec3 side = UP.cross(middle).normalize();
         for (int i = 0; i < feathers; i++) {
             double angle = ((i + 0.5D) / feathers * 2.0D - 1.0D) * half * Mth.DEG_TO_RAD;
-            burst(place, middle.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).add(0.0D, up + both() * 0.22D, 0.0D).normalize(), far, size, glow, dark);
+            burst(place, middle.scale(Math.cos(angle)).add(side.scale(Math.sin(angle))).add(0.0D, 0.1D + both() * 0.22D, 0.0D).normalize(), far, size, glow, 0.0D);
         }
     }
 

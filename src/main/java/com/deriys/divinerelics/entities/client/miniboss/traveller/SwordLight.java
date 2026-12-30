@@ -25,7 +25,6 @@ final class SwordLight {
     private static final FireColors.Palette GOLD = new FireColors.Palette(new int[]{0xFFFBE0, 0xFFE89A, 0xFFC94A, 0xF09A22}, new double[]{0.62D, 0.34D, 0.20D}, 0.55D);
     private static final int EMBER = 0xFF9E1F;
     private static final int HOT_EMBER = 0xFFDB59;
-    private static final int[] SCRATCH = {0xFFDB80, 0xFF8524, 0xFF570F};
     /** So high above the ground lies what must not sink into it. */
     private static final double ABOVE = 0.045D;
 
@@ -94,13 +93,9 @@ final class SwordLight {
 
     /** The glowing line that the point of his sword has scratched into the ground. */
     static void groove(Canvas canvas, Vec3[] points, double strong) {
-        canvas.ribbon(points, 0.055D, SCRATCH[2], 0.30D * strong, false);
-        canvas.ribbon(points, 0.032D, SCRATCH[1], 0.55D * strong, false);
-        canvas.ribbon(points, 0.016D, SCRATCH[0], strong, false);
-    }
-
-    static int scratchColor(int number) {
-        return SCRATCH[Math.floorMod(number, SCRATCH.length)];
+        canvas.ribbon(points, 0.055D, Shapes.Tone.FIRE.color(2), 0.30D * strong, false);
+        canvas.ribbon(points, 0.032D, Shapes.Tone.FIRE.color(1), 0.55D * strong, false);
+        canvas.ribbon(points, 0.016D, Shapes.Tone.FIRE.color(0), strong, false);
     }
 
     // ---------------------------------------------------------------- the charge

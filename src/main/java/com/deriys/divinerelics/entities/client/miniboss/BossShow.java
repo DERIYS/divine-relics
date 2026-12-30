@@ -200,13 +200,16 @@ public abstract class BossShow<T extends MiniBoss> {
         double from = this.boss.tickCount;
         double seed = this.boss.getId() * 7.0D + from;
         RunicEffects.light(lasts + life, 0.0D, (canvas, age, part) -> {
+            if (this.places.at(outer) == null) {
+                return; // it was never drawn, so nobody knows where the blade is
+            }
             double clock = this.boss.tickCount + Minecraft.getInstance().getFrameTime(); // the time its places are remembered with, or the sheet would lag behind the blade
             double end = Math.min(from + lasts, clock);
             int pieces = Math.max(1, (int) Math.ceil((end - Math.max(from, clock - life)) / PIECE));
             Canvas.Edge last = null;
             Vec3 tip = null;
             double along = 0.0D;
-            for (int piece = pieces; this.places.at(outer) != null && piece >= 0; piece--) {
+            for (int piece = pieces; piece >= 0; piece--) {
                 double tick = Math.max(from, end - piece * PIECE);
                 Vec3 a = this.places.when(inner, tick);
                 Vec3 b = this.places.when(outer, tick);

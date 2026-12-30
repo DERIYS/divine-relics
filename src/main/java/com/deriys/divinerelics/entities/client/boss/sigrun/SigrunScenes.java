@@ -26,6 +26,7 @@ final class SigrunScenes {
     private static final Tone VIOLET = new Tone(FireColors.WIND, 0xFFF2FF, 0xD1A3FF, 0x8552E0);
     /** The middle of the rift lies so high above the place where she waits behind it. */
     private static final double RIFT = 1.8D;
+    /** From there it reaches so far up and down. */
     private static final double RIFT_HIGH = 1.7D;
 
     private final SigrunShow show;

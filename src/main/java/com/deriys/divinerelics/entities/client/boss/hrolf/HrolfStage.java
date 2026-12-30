@@ -44,21 +44,17 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
     private static final double BEFORE = 1.6D;
     protected static final int EMERALD = KingLight.KING.bright();
 
+    protected final HrolfImages images;
     private final boolean[] footLifted = new boolean[2];
     /** The tick of his movement that is being shown. */
     protected int now;
     /** The movement whose place on the ground was shown last. */
     private int warnedMove = Integer.MIN_VALUE;
-    /** When after-images of him are due, by the clock of his age, and what they are like. */
-    private double nextImage;
-    private double lastImage = -1.0D;
-    private double imagesApart;
-    private double imageLife;
-    private double imageStrong;
     private boolean wasSmoke;
 
     protected HrolfStage(Hrolf boss) {
         super(boss);
+        this.images = new HrolfImages(boss);
         this.watch("right_fist", "right_hand", 14.0D, 32.0D, 0.0D);
         this.watch("left_fist", "left_hand", -14.0D, 32.0D, 0.0D);
         this.watch("maul", "maul", 14.0D, 32.0D, -36.0D);
@@ -141,7 +137,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         return Mth.clamp((this.now - from * 20.0D) / ((to - from) * 20.0D), 0.0D, 1.0D);
     }
 
-    protected static double ticks(double seconds) {
+    static double ticks(double seconds) {
         return seconds * 20.0D;
     }
 
@@ -276,7 +272,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
         }
     }
 
-    /** In two of his attacks he needs both arms, and his shoulder is whole for a while. */
+    /** In two of his attacks he needs both arms, and his shoulder is whole for a while. At the beginning of his introduction he is smoke altogether. */
     private static boolean hasShoulder(BossMove move, double second) {
         return HrolfMoves.isSmokeFall(move) && second > 0.16D && second < 2.8D || move == HrolfMoves.MACE_CLAP && second > 0.8D && second < 3.8D || move != null && move.getName().equals(BossMove.INTRO) && second < 0.3D;
     }
@@ -293,32 +289,6 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
                 dust(this.under(toe), 0.35D);
             }
         }
-    }
-
-    // ---------------------------------------------------------------- after-images
-
-    /** Pictures of him between now and so many seconds later, each fading. */
-    protected final void images(int count, double lasts, double life, double strong) {
-        double from = this.boss.tickCount;
-        this.nextImage = from + 0.5D;
-        this.lastImage = from + ticks(lasts) + 0.5D;
-        this.imagesApart = ticks(lasts) / Math.max(1, count - 1);
-        this.imageLife = life;
-        this.imageStrong = strong;
-    }
-
-    /** Whether the renderer should take one now. He is in the pose of this moment then. */
-    boolean takesImage(float partialTick) {
-        double clock = this.boss.tickCount + partialTick;
-        if (clock < this.nextImage || clock > this.lastImage + this.imagesApart) {
-            return false;
-        }
-        this.nextImage = Math.max(this.nextImage + this.imagesApart, clock);
-        return this.nextImage <= this.lastImage + this.imagesApart;
-    }
-
-    void imageTaken(AfterImages image, Vec3 place) {
-        image.shines(place, this.imageLife, this.imageStrong);
     }
 
     // ---------------------------------------------------------------- what comes again and again
@@ -497,7 +467,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
     /** After his wrath it burns for a while where he strikes. */
     protected final void burns(Vec3 ground, double radius, int count) {
         if (this.isLate()) {
-            KingShapes.flames(i -> this.below(nearby(ground, radius)), count, 0.75D, 26.0D, KingLight.KING, 6.0D);
+            KingShapes.flames(i -> this.below(nearby(ground, radius)), count, 0.75D, 26.0D, KingLight.KING);
         }
     }
 

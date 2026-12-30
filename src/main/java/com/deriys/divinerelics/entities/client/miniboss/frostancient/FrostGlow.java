@@ -14,7 +14,7 @@ import java.util.Map;
 /** How brightly his core shines: it swells before he strikes and nearly goes out when he is spent. */
 @OnlyIn(Dist.CLIENT)
 final class FrostGlow {
-    /** For every move: pairs of seconds and brightness, straight lines between them. 0 is out, 1 is normal, more is a flash. */
+    /** For every move: pairs of seconds and brightness, straight lines between them. 0 is out, 1 is as bright as it gets. More than that is a flash: it comes at once, without any passage from what was before. */
     private static final Map<String, double[][]> MOVES = Map.of(
             "intro", new double[][]{{0.0D, 0.1D}, {0.03D, 1.1D}, {0.3D, 0.45D}, {0.8D, 0.0D}, {1.6D, 0.0D}, {1.75D, 0.35D}, {2.0D, 0.5D}, {2.8D, 0.45D}, {2.9D, 1.5D}, {3.1D, 1.3D}, {3.55D, 1.15D}, {4.3D, 0.8D}, {5.1D, 0.88D}},
             "core_burst", new double[][]{{0.0D, 0.88D}, {0.12D, 0.5D}, {0.41D, 1.0D}, {0.74D, 1.0D}, {0.81D, 1.5D}, {0.95D, 0.9D}, {1.12D, 0.12D}, {1.45D, 0.15D}, {1.8D, 0.4D}},

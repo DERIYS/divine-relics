@@ -26,7 +26,6 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
  */
 @OnlyIn(Dist.CLIENT)
 class SigrunShow extends GreatBossShow<Sigrun> {
-    /** The wing tips of both sides. */
     static final String[] SIDES = {"right", "left"};
 
     private final SigrunWings wings = new SigrunWings(this);

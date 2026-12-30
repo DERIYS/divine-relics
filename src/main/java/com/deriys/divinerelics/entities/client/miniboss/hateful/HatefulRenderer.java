@@ -30,14 +30,20 @@ public class HatefulRenderer extends MiniBossRenderer<Hateful> {
         return hateful.getMoveTick(this.partialTick) / 20.0D;
     }
 
+    /** How much of her throws a shadow: from half a second on she rises out of the ground, and after her death nothing of her is left at 1.8 seconds. */
+    private double isThere(Hateful hateful) {
+        if (hateful.isDoing(BossMove.INTRO)) {
+            return (this.seconds(hateful) - 0.5D) / 0.6D;
+        }
+        return hateful.isDoing(BossMove.DEATH) ? (1.8D - this.seconds(hateful)) / 0.45D : 1.0D;
+    }
+
     @Override
     public void render(Hateful hateful, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
         this.partialTick = partialTick;
         BossMove move = hateful.getMove();
         boolean hidden = move == null && !hateful.isIntroduced(); // in her very first tick she would stand there before she comes out of the ground
-        double seconds = this.seconds(hateful);
-        double there = hidden ? 0.0D : move == null ? 1.0D : move.getName().equals(BossMove.INTRO) ? (seconds - 0.5D) / 0.6D : move.getName().equals(BossMove.DEATH) ? (1.8D - seconds) / 0.45D : 1.0D;
-        this.shadowRadius = SHADOW * (float) Mth.clamp(there, 0.0D, 1.0D);
+        this.shadowRadius = hidden ? 0.0F : SHADOW * (float) Mth.clamp(this.isThere(hateful), 0.0D, 1.0D);
         if (!hidden) {
             super.render(hateful, yaw, partialTick, poseStack, buffers, packedLight);
         }

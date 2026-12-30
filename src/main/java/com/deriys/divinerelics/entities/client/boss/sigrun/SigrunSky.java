@@ -39,15 +39,15 @@ import static com.deriys.divinerelics.miniboss.BossMove.isBetween;
 /** What one sees of the attacks that she makes out of the air. The seconds are those of her demo. */
 @OnlyIn(Dist.CLIENT)
 final class SigrunSky {
-    /** When she leaves the ground, when she is highest, and when she lands. */
-    private static final double[][] PLUNGE = {{0.38D, 0.90D, 1.36D}};
-    private static final double[][] PLUNGE_THRICE = {{0.38D, 0.90D, 1.36D}, {1.72D, 2.14D, 2.54D}, {3.02D, 3.56D, 4.02D}};
-    /** How strong each landing is. */
-    private static final double[] ONCE = {1.0D};
-    private static final double[] THRICE = {0.75D, 0.95D, 1.5D};
-    /** So many of the nine feathers of a wing find their enemy; the others stick in the ground around them. */
+    /** When she leaves the ground, when she is highest, when she lands, and how strong the landing is. */
+    private record Leap(double up, double top, double hit, double strong) {
+    }
+
+    private static final Leap[] PLUNGE = {new Leap(0.38D, 0.90D, 1.36D, 1.0D)};
+    private static final Leap[] PLUNGE_THRICE = {new Leap(0.38D, 0.90D, 1.36D, 0.75D), new Leap(1.72D, 2.14D, 2.54D, 0.95D), new Leap(3.02D, 3.56D, 4.02D, 1.5D)};
+    /** So many feathers she throws with each wing. Most of them find their enemy, the others stick in the ground around them. */
     private static final int FEATHERS = 9;
-    /** When each pillar breaks out of the sky, and which hand pulls it down. */
+    /** When each pillar breaks out of the sky. */
     private static final double[] PILLARS_FALL = {1.02D, 1.50D};
     private static final double SKY = 13.0D;
     /** Out of so many puffs her mist is made. */
@@ -61,9 +61,9 @@ final class SigrunSky {
 
     void show(BossMove move, int tick) {
         if (move == SigrunMoves.PLUNGE) {
-            this.plunge(tick, PLUNGE, ONCE);
+            this.plunge(tick, PLUNGE);
         } else if (move == SigrunMoves.PLUNGE_THRICE) {
-            this.plunge(tick, PLUNGE_THRICE, THRICE);
+            this.plunge(tick, PLUNGE_THRICE);
         } else if (move == SigrunMoves.FEATHERS) {
             this.feathers(tick);
         } else if (move == SigrunMoves.PILLARS) {
@@ -79,13 +79,13 @@ final class SigrunSky {
 
     // ---------------------------------------------------------------- plunges
 
-    private void plunge(int tick, double[][] leaps, double[] strength) {
+    private void plunge(int tick, Leap[] leaps) {
         for (int i = 0; i < leaps.length; i++) {
-            double up = leaps[i][0];
-            double top = leaps[i][1];
-            double hit = leaps[i][2];
+            double up = leaps[i].up;
+            double top = leaps[i].top;
+            double hit = leaps[i].hit;
             Glow glow = i == leaps.length - 1 && leaps.length > 1 ? Glow.BLAZE : Glow.GLORY;
-            double strong = strength[i];
+            double strong = leaps[i].strong;
             if (isAt(tick, up + 0.03D)) {
                 this.show.liftOff(0.9D + 0.15D * strong);
                 rubble(this.show.here(), 5, 0.16D, 0.24D, 0.12D);
@@ -385,30 +385,40 @@ final class SigrunSky {
         });
     }
 
+    /**
+     * One puff of her bank of mist.
+     *
+     * @param right where it is, seen from her
+     * @param sways where in its swaying it begins
+     * @param late  so many ticks after the others it grows
+     */
+    private record Puff(double right, double up, double ahead, double size, double sways, double late) {
+    }
+
     /** A bank of frozen mist, wide and flat, that gathers before her until only her shadow is left. It is darker by night, and drifts apart when somebody brings her down. */
     private void bank(double lasts) {
-        double[][] puffs = new double[BANK][];
+        Puff[] puffs = new Puff[BANK];
         for (int i = 0; i < puffs.length; i++) {
             double aside = both();
-            puffs[i] = new double[]{aside * 2.9D, 1.55D + both() * 0.75D * (1.0D - Math.abs(aside) * 0.6D), 1.05D + 0.55D * both(), 0.75D + 0.45D * some(), some() * Mth.TWO_PI, 26.0D * Math.abs(aside) * some()};
+            puffs[i] = new Puff(aside * 2.9D, 1.55D + both() * 0.75D * (1.0D - Math.abs(aside) * 0.6D), 1.05D + 0.55D * both(), 0.75D + 0.45D * some(), some() * Mth.TWO_PI, 26.0D * Math.abs(aside) * some());
         }
         int move = this.show.sigrun().getMoveStart();
-        double[] left = {-1.0D};
+        double[] brokenOffAt = {-1.0D};
         RunicEffects.light(lasts, 0.0D, (canvas, age, part) -> {
             Sigrun sigrun = this.show.sigrun();
-            if (left[0] < 0.0D && sigrun.getMoveStart() != move) {
-                left[0] = age;
+            if (brokenOffAt[0] < 0.0D && sigrun.getMoveStart() != move) {
+                brokenOffAt[0] = age;
             }
-            double fades = Math.min(1.0D, (lasts - age) / 10.0D) * (left[0] < 0.0D ? 1.0D : Math.max(0.0D, 1.0D - (age - left[0]) / 10.0D));
+            double fades = Math.min(1.0D, (lasts - age) / 10.0D) * (brokenOffAt[0] < 0.0D ? 1.0D : Math.max(0.0D, 1.0D - (age - brokenOffAt[0]) / 10.0D));
             if (sigrun.isRemoved() || fades <= 0.0D) {
                 return;
             }
             Vec3 feet = sigrun.getPosition(canvas.partialTick);
             int light = Canvas.icy(canvas.lightAt(feet.add(0.0D, 1.5D, 0.0D)));
-            for (double[] puff : puffs) {
-                double grown = Curves.smooth((age - puff[5]) / 14.0D);
-                Vec3 place = feet.add(this.show.way(puff[0] + 0.12D * Math.sin(age * 0.06D + puff[4]), puff[1] + 0.09D * Math.sin(age * 0.08D + puff[4] * 1.7D), puff[2]));
-                cloud(canvas, place, puff[3] * (0.5D + 0.5D * grown), 0.75D * grown * fades, 0xE6F0FF, light);
+            for (Puff puff : puffs) {
+                double grown = Curves.smooth((age - puff.late) / 14.0D);
+                Vec3 place = feet.add(this.show.way(puff.right + 0.12D * Math.sin(age * 0.06D + puff.sways), puff.up + 0.09D * Math.sin(age * 0.08D + puff.sways * 1.7D), puff.ahead));
+                cloud(canvas, place, puff.size * (0.5D + 0.5D * grown), 0.75D * grown * fades, 0xE6F0FF, light);
             }
         });
     }

@@ -35,7 +35,7 @@ final class StormLight {
     /** Chance that stays the same for the same bolt until it takes another shape. */
     private static Random shape(Canvas canvas, long seed) {
         Random random = new Random(seed * 31L + Mth.lfloor(canvas.now() / 2.0D) * 7919L);
-        random.nextLong();
+        random.nextLong(); // seeds that are close to one another begin with nearly the same number
         return random;
     }
 

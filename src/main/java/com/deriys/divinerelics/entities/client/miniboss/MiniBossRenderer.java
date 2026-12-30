@@ -59,13 +59,18 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
 
     /** A picture of the same layout as the texture that glows in the dark, as strongly as it says. */
     protected final void glows(String picture, ToDoubleFunction<T> strength) {
-        this.addLayer(new GlowLayer<>(this, picture(picture)).withStrength(boss -> this.dissolved(boss) > 0.0F ? 0.0D : strength.applyAsDouble(boss)).onEverySide());
+        this.addLayer(new GlowLayer<>(this, picture(picture)).withStrength(this.whileWhole(strength)).onEverySide());
         this.glows.add(new Glow<>(Dissolve.glow(picture(picture)), strength));
+    }
+
+    /** What dissolves has its glow from {@link Dissolve}. */
+    private ToDoubleFunction<T> whileWhole(ToDoubleFunction<T> strength) {
+        return boss -> this.dissolved(boss) > 0.0F ? 0.0D : strength.applyAsDouble(boss);
     }
 
     /** The same with several pictures on one sheet, shown one after the other. */
     protected final void glows(String sheet, int columns, int rows, int ticksPerPicture, ToDoubleFunction<T> strength) {
-        this.addLayer(new GlowLayer<>(this, picture(sheet), columns, rows, ticksPerPicture).withStrength(boss -> this.dissolved(boss) > 0.0F ? 0.0D : strength.applyAsDouble(boss)).onEverySide());
+        this.addLayer(new GlowLayer<>(this, picture(sheet), columns, rows, ticksPerPicture).withStrength(this.whileWhole(strength)).onEverySide());
     }
 
     /** When it dies it dissolves, see {@link Dissolving} for the numbers. {@code picture} says when which pixel goes, see {@link Dissolve}. */

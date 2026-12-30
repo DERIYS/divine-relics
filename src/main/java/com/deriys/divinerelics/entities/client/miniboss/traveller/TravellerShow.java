@@ -152,7 +152,7 @@ class TravellerShow extends BossShow<Traveller> {
             for (int i = 0; i < 4; i++) {
                 if (some() < 0.7D) {
                     spark(this.below("tip").subtract(this.tipWay.multiply(0.5D * (i % 2), 0.0D, 0.5D * (i % 2))).add(0.0D, 0.03D, 0.0D),
-                            new Vec3(0.05D * both(), 0.05D + 0.08D * some(), 0.05D * both()), SwordLight.scratchColor(i), 5.0D + 5.0D * some(), 0.018D, 0.86D, 1.5D, 0.014D);
+                            new Vec3(0.05D * both(), 0.05D + 0.08D * some(), 0.05D * both()), Shapes.Tone.FIRE.color(i), 5.0D + 5.0D * some(), 0.018D, 0.86D, 1.5D, 0.014D);
                 }
             }
         }
