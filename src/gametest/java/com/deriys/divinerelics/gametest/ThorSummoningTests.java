@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.capabilities.thor.FightsThorProvider;
 import com.deriys.divinerelics.core.networking.packets.ThorPlayMusicS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.ThorStopMusicS2CPacket;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
@@ -423,6 +424,43 @@ public class ThorSummoningTests {
                 arena.expect(startedMusic(farAway).isEmpty() && !BossBar.seenBy(farAway).visible(), "300 blocks away there should be neither music nor boss bar");
                 arena.succeed();
             });
+        });
+    }
+
+    /**
+     * WHAT: Whoever hears the music from his arrival on hears it to its end. Only then it goes on, and again when that is over.
+     * WHY: TH-20 (Decision).
+     * HOW: The summoner has once left the fight with another Thor, who still lives, and a second player stands 58 blocks away. After the landing neither may have been told to play anything new. Then Thor
+     * is suddenly as old as he is at the end of the music: both have to hear the loop, once, and the same again when that has come to its end.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorMusic", timeoutTicks = 900)
+    public static void thor_musicIsNotReplayedBeforeItsEnd(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer summoner = arena.player("summoner", 0, 0, -4);
+        TestPlayer listener = arena.player("listener", 0, 58, -4);
+        listener.setNoGravity(true);
+        List<TestPlayer> audience = List.of(summoner, listener);
+        audience.forEach(ThorSummoningTests::tough);
+        summoner.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fights -> {
+            fights.addThor(UUID.randomUUID().toString());
+            fights.leaveAll();
+        });
+        summoner.hold(DRItems.DIVINE_MEAD.get());
+        useMead(arena, summoner);
+        arena.after(600, () -> {
+            ThorEntity thor = arena.find(ThorEntity.class).get(0);
+            arena.expect(thor.isSummoningComplete(), "Set-up: Thor should have arrived");
+            audience.forEach(player -> {
+                arena.expect(!startedMusic(player).isEmpty(), "Set-up: " + player.getScoreboardName() + " should have heard the music begin");
+                arena.expect(player.messages(ThorPlayMusicS2CPacket.class).isEmpty(), "Thor's landing should not start the music again for the " + player.getScoreboardName());
+            });
+            for (int round = 1; round <= 2; round++) {
+                int loops = round;
+                arena.after(10 * round, () -> thor.tickCount += 11000); // longer than either recording
+                arena.after(10 * round + 8, () -> audience.forEach(player -> arena.expect(player.messages(ThorPlayMusicS2CPacket.class).size() == loops,
+                        "After the end of " + loops + " recordings the " + player.getScoreboardName() + " was told to play " + player.messages(ThorPlayMusicS2CPacket.class).size() + " new ones")));
+            }
+            arena.after(30, arena::succeed);
         });
     }
 

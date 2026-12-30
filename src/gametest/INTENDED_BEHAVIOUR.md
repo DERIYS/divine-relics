@@ -227,7 +227,7 @@ All numbers are for the default settings.
 - **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
 - **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
 - **TH-19** He has 600 health and never despawns, not even on Peaceful. *(Setting; he can only be summoned)*
-- **TH-20** Players near him hear his fight music and see his boss bar; players who come later as well. *(Changes)*
+- **TH-20** Players near him hear his fight music and see his boss bar; players who come later as well. Whoever hears it from his arrival on hears it to its end: neither his landing nor a fight with another Thor that they left before starts it again. When it is over it goes on, as often as it has to. *(Changes, Decision: "which is only needed when the last music has ended")*
 - **TH-21** Beating him grants the "God-Killer" advancement. *(Text)*
 - **TH-22** His shockwave does big damage and throws its victims far away. It is a red attack: no shield can block or parry it, not even the Guardian Shield. Whoever steps aside is not hit. *(Decision)*
 - **TH-23** The shockwave runs over uneven ground, one block up at a time. At a wall it bursts and breaks a hole into it like an explosion, if mobGriefing is on. *(Decision)*

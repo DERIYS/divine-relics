@@ -19,34 +19,39 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 import static com.deriys.divinerelics.entities.entity.ThrownMjolnir.*;
 
 /**
- * The music of a fight with Thor. It begins with his arrival for everybody around, and goes on in a loop for whoever comes later or comes
- * back. Every player remembers which Thors they are fighting (see {@link FightsThor}).
+ * The music of a fight with Thor. It begins with his arrival for everybody around. Whoever comes later or comes back hears its loop, and so does everybody whose music has come to its end.
+ * Every player remembers which Thors they are fighting (see {@link FightsThor}).
  */
 public final class ThorMusic {
-    /** How long the beginning plays, in ticks. The loop fits onto its end. */
-    private static final int BEGINNING = 549;
+    /** How long the two recordings are, in ticks: the one that begins with his arrival, and the loop, which fits onto the end of both. */
+    static final int WHOLE = 10147;
+    static final int LOOP = 9065;
     /** Whoever comes back to life farther away than this (squared) is out of the fight and does not hear the music any more. */
     private static final double FAR_AWAY = 70000.0D;
-    /** So many blocks around him everybody hears his fight begin. */
-    private static final double HEARD = 50.0D;
+    /** So many blocks around him Minecraft tells everybody that a music disc begins. */
+    private static final double HEARD = 64.0D;
     private static final String DEATH_POSITION = "DRdeathPosition";
 
     private final ThorEntity thor;
-    /** Who is to hear the loop as soon as the beginning is over. */
+    /** Who is to hear the loop as soon as he has arrived. */
     private List<UUID> waiting = new ArrayList<>();
     /** Who has been in this fight. */
     private List<UUID> fighters = new ArrayList<>();
+    /** How old he is when their music comes to its end. */
+    private final Map<UUID, Integer> endsAt = new HashMap<>();
 
     public ThorMusic(ThorEntity thor) {
         this.thor = thor;
@@ -54,24 +59,28 @@ public final class ThorMusic {
 
     /** He is being summoned: the music starts for everybody around him. */
     public void begin() {
-        AABB around = new AABB(this.thor.getX() - HEARD, this.thor.getY() - HEARD, this.thor.getZ() - HEARD, this.thor.getX() + HEARD, this.thor.getY() + HEARD, this.thor.getZ() + HEARD);
-        for (Player player : this.thor.level.getEntitiesOfClass(Player.class, around)) {
-            this.addFighter(player);
+        BlockPos place = this.thor.getOnPos();
+        for (Player player : this.thor.level.players()) {
+            if (place.distToLowCornerSqr(player.getX(), player.getY(), player.getZ()) < HEARD * HEARD) {
+                this.hears(player, WHOLE);
+            }
         }
-        this.thor.level.levelEvent(null, 1010, this.thor.getOnPos(), Item.getId(DRItems.THOR_FIGHT_MUSIC_DISC.get()));
+        this.thor.level.levelEvent(null, LevelEvent.SOUND_PLAY_RECORDING, place, Item.getId(DRItems.THOR_FIGHT_MUSIC_DISC.get()));
     }
 
     /** Every tick on the server, once he has arrived. */
     public void tick() {
-        if (this.thor.tickCount < BEGINNING || this.waiting.isEmpty()) {
-            return;
-        }
+        this.endsAt.forEach((uuid, end) -> {
+            if (this.thor.tickCount >= end && !this.waiting.contains(uuid)) {
+                this.waiting.add(uuid);
+            }
+        });
         for (UUID uuid : List.copyOf(this.waiting)) {
             if (this.find(uuid) instanceof ServerPlayer player) {
                 stop(player);
                 BlockPos place = this.thor.getOnPos();
                 DRMessages.sendToPlayer(new ThorPlayMusicS2CPacket(DRSounds.THOR_FIGHT_MUSIC_LOOP.get().getLocation(), place.getX(), place.getY(), place.getZ()), player);
-                this.addFighter(player);
+                this.hears(player, LOOP);
                 this.waiting.remove(uuid);
             }
         }
@@ -89,9 +98,8 @@ public final class ThorMusic {
         }
         // Somebody who has fought him before, and then logged out or came back to life far away.
         player.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fightsThor -> {
-            if (fightsThor.hasLoggedOut() && fightsThor.getThorList().contains(this.thor.getStringUUID())) {
+            if (fightsThor.hasLeft(this.thor.getStringUUID())) {
                 this.waiting.add(uuid);
-                fightsThor.setHasLoggedOut(false);
             }
         });
     }
@@ -106,12 +114,13 @@ public final class ThorMusic {
         }
     }
 
-    private void addFighter(Player player) {
-        if (this.fighters.contains(player.getUUID())) {
-            return; // the arrival restarts when the world is reloaded during it, which listed the same players again
-        }
+    /** From now on this player hears a recording that lasts for so many ticks. Nothing may start another one before its end. */
+    private void hears(Player player, int ticks) {
         player.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fightsThor -> fightsThor.addThor(this.thor.getStringUUID()));
-        this.fighters.add(player.getUUID());
+        if (!this.fighters.contains(player.getUUID())) { // the arrival begins again when the world is loaded in the middle of it
+            this.fighters.add(player.getUUID());
+        }
+        this.endsAt.put(player.getUUID(), this.thor.tickCount + ticks);
     }
 
     @Nullable
@@ -128,11 +137,7 @@ public final class ThorMusic {
 
     /** The player's game does not play the music any more, so it has to start again when they come back to him. */
     public static void leave(Player player) {
-        player.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fightsThor -> {
-            if (!fightsThor.getThorList().isEmpty()) {
-                fightsThor.setHasLoggedOut(true);
-            }
-        });
+        player.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(FightsThor::leaveAll);
     }
 
     public static void rememberDeath(Player player) {
@@ -163,11 +168,18 @@ public final class ThorMusic {
     public void save(CompoundTag tag) {
         tag.put("NeedMusicReplay", toTag(this.waiting));
         tag.put("initialPlayersNearby", toTag(this.fighters));
+        CompoundTag ends = new CompoundTag();
+        this.endsAt.forEach((uuid, end) -> ends.putInt(uuid.toString(), end));
+        tag.put("MusicEnds", ends);
     }
 
     public void load(CompoundTag tag) {
         this.waiting = fromTag(tag.getList("NeedMusicReplay", Tag.TAG_STRING));
         this.fighters = fromTag(tag.getList("initialPlayersNearby", Tag.TAG_STRING));
+        CompoundTag ends = tag.getCompound("MusicEnds");
+        for (UUID uuid : this.fighters) { // the last one is for a world from an older version
+            this.endsAt.put(uuid, ends.contains(uuid.toString()) ? ends.getInt(uuid.toString()) : this.thor.tickCount + WHOLE);
+        }
     }
 
     private static ListTag toTag(List<UUID> players) {
