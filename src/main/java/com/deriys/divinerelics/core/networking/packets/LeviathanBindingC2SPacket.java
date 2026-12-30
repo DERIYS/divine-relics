@@ -2,11 +2,9 @@ package com.deriys.divinerelics.core.networking.packets;
 
 import com.deriys.divinerelics.capabilities.leviathan.LeviathanBindingProvider;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
-import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -40,11 +38,7 @@ public class LeviathanBindingC2SPacket {
                     for (String leviathan: copyList) {
                         Entity thrownLeviathanEntity = serverLevel.getEntity(UUID.fromString(leviathan));
                         if (thrownLeviathanEntity instanceof ThrownLeviathanAxe thrownLeviathanAxe) {
-                            if (!thrownLeviathanAxe.isReturning()) {
-                                serverLevel.playSound(null, player, RelicSound.LEVIATHAN_CALL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-                            }
-                            thrownLeviathanAxe.setReturning(true);
-                            thrownLeviathanAxe.relaxed = false;
+                            thrownLeviathanAxe.call();
                         }
                     }
                 }

@@ -2380,6 +2380,57 @@
         }
       ]
     },
+    "blades_cut_second": {
+      "subtitle": "sounds.divinerelics.blades_cut_second",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_second_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_second_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_second_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_cut_third": {
+      "subtitle": "sounds.divinerelics.blades_cut_third",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_third_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_third_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_third_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "blades_cut_fourth": {
+      "subtitle": "sounds.divinerelics.blades_cut_fourth",
+      "sounds": [
+        {
+          "name": "divinerelics:blades_cut_fourth_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_fourth_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:blades_cut_fourth_3",
+          "weight": 1000000
+        }
+      ]
+    },
     "blades_cut_last": {
       "subtitle": "sounds.divinerelics.blades_cut_last",
       "sounds": [

@@ -124,6 +124,42 @@ class StereoSoundsTest {
         }
     }
 
+    /** SO-12: also a shout that goes along with the boss, whose volume Minecraft sets anew in every tick, and an attack in stereo right beside the player, where that does not fade. */
+    @Test
+    void whatABossDoesIsLouderAtEveryDistance() {
+        for (int channels = 1; channels <= 2; channels++) {
+            for (float distance : new float[]{1.0F, 4.0F, 8.0F, 14.0F}) {
+                for (boolean moves : new boolean[]{true, false}) {
+                    Change asUsual = moves ? StereoSounds::follow : source -> StereoSounds.place(source, SoundSource.HOSTILE);
+                    double before = play(channels, 0, -distance, 1.0F, asUsual).loudness();
+                    double after = play(channels, 0, -distance, 1.0F, source -> {
+                        asUsual.apply(source);
+                        LouderSounds.raiseAllTheWay(source, LouderSounds.BOSS);
+                        if (moves) {
+                            AL10.alSourcef(source, AL10.AL_GAIN, 1.0F);
+                        }
+                    }).loudness();
+                    assertEquals(LouderSounds.BOSS, after / before, 0.05D, channels + " channels, " + distance + " blocks away, " + (moves ? "a shout" : "an attack"));
+                }
+            }
+            assertEquals(0.0D, play(channels, 0, -REACH - 1.0F, 1.0F, source -> {
+                StereoSounds.place(source, SoundSource.HOSTILE);
+                LouderSounds.raiseAllTheWay(source, LouderSounds.BOSS);
+            }).loudness(), 1.0E-4D, channels + " channels: nobody hears it from farther away than before");
+        }
+    }
+
+    /** SO-12 */
+    @Test
+    void onlyWhatBossesDoIsRaisedForThem() {
+        for (String name : new String[]{"sigrun_plunge", "hrolf_shout", "frost_ancient_missile_hit", "thor_melee_attack", "thor_ambient_3", "mjolnir_call"}) {
+            assertTrue(LouderSounds.isOfBoss(new ResourceLocation("divinerelics", name), SoundSource.HOSTILE), name);
+        }
+        assertFalse(LouderSounds.isOfBoss(new ResourceLocation("divinerelics", "thor_death_sound"), SoundSource.HOSTILE), "his last words are loud enough");
+        assertFalse(LouderSounds.isOfBoss(new ResourceLocation("divinerelics", "sigrun_fight_music"), SoundSource.RECORDS), "the music");
+        assertFalse(LouderSounds.isOfBoss(new ResourceLocation("divinerelics", "mjolnir_call"), SoundSource.PLAYERS), "the player's own snap");
+    }
+
     /** SO-11, in mono and in stereo: as loud as recorded nearby, half as loud after 24 blocks, a seventh after 100, wherever the sound was when it began. In stereo a little quieter nearby. */
     @Test
     void theFlyingHammerFadesAsInNature() {

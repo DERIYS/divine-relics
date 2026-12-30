@@ -561,7 +561,7 @@ public class ThorEntity extends Monster implements IAnimatable {
             Entity thrownEntity = this.findThrownMjolnir();
             if (thrownEntity instanceof ThrownMjolnir thrownMjolnir) {
                 if (thrownMjolnir.isOnGround() || thrownMjolnir.hasHit()) {
-                    thrownMjolnir.setReturning(true);
+                    thrownMjolnir.call();
                 }
                 if (thrownMjolnir.isReturning() && thrownMjolnir.returnFlight().hasArrived()) {
                     this.catchMjolnir(thrownMjolnir);
@@ -1029,6 +1029,11 @@ public class ThorEntity extends Monster implements IAnimatable {
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return (BossSounds.isHeavy(this.healthBeforeBlow - this.getHealth()) ? RelicSound.THOR_HURT_HEAVY : RelicSound.THOR_HURT).get();
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return BossSounds.CRIES;
     }
 
     @Override

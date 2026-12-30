@@ -3,6 +3,7 @@ package com.deriys.divinerelics.blades;
 import com.deriys.divinerelics.blades.BladesControl.Aim;
 import com.deriys.divinerelics.blades.BladesControl.Buttons;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.sound.RelicSound;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -228,6 +230,12 @@ class BladesRulesTest {
         assertTrue(play.sent.contains(BladesAction.Type.LET_GO));
         assertEquals(0.0F, play.fight.charge());
         assertEquals(40, play.fight.hookWait());
+    }
+
+    /** SO-14 */
+    @Test
+    void eachOfTheFiveCutsHasASoundOfItsOwn() {
+        assertEquals(List.of("blades_cut", "blades_cut_second", "blades_cut_third", "blades_cut_fourth", "blades_cut_last"), IntStream.rangeClosed(1, Timing.CUTS).mapToObj(cut -> RelicSound.ofCut(cut).id()).toList());
     }
 
     /** SO-14: while a finished cut waits for the next click, the time already goes on a little. */

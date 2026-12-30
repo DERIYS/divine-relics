@@ -53,8 +53,10 @@ public final class ThorDefeat {
     /** So long everybody stays on his knee. */
     private static final double GETS_UP = 36.8D;
     /** If it was flying, he calls it once more, and catches it when the music is loudest. */
-    private static final int CALLS_MJOLNIR = 53;
+    private static final int MJOLNIR_SETS_OFF = 53;
     private static final int CATCHES_MJOLNIR = 70;
+    /** Then his snap is heard: it sets off when that is over. */
+    private static final int CALLS_MJOLNIR = MJOLNIR_SETS_OFF - ThrownMjolnir.AFTER_THE_SNAP + 1;
     /** He jumps off, and is gone in the clouds. */
     public static final int LEAVES = 242;
     public static final int GONE = 258;
@@ -211,13 +213,13 @@ public final class ThorDefeat {
         if (tick >= CATCHES_MJOLNIR) {
             this.thor.catchMjolnir(hammer);
         } else if (tick >= CALLS_MJOLNIR && hammer instanceof ThrownMjolnir mjolnir) {
-            mjolnir.setReturning(true);
+            mjolnir.call();
         }
     }
 
-    /** How many ticks Mjölnir has to come back, once he has called it. */
+    /** How many ticks Mjölnir has to come back, once it has set off. */
     public int ticksUntilCatch() {
-        return CATCHES_MJOLNIR - CALLS_MJOLNIR - 1;
+        return CATCHES_MJOLNIR - MJOLNIR_SETS_OFF - 1;
     }
 
     /** Whether his hammer lies there because he is beaten, or is on its way to him for the last time. */

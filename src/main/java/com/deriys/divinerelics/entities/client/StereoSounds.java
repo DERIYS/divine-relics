@@ -4,6 +4,7 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.sound.HeldSound;
 import com.mojang.blaze3d.audio.Channel;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.api.distmarker.Dist;
@@ -37,7 +38,8 @@ public final class StereoSounds {
         if (sound.isRelative() || !isInTheWorld(sound.getLocation(), sound.getSource())) {
             return; // in the player's ears it has no place
         }
-        if (sound instanceof HeldSound || DistantSounds.isMeant(sound)) {
+        boolean shouts = sound instanceof TickableSoundInstance && sound.getSource() == SoundSource.HOSTILE; // it goes along with whoever shouts
+        if (sound instanceof HeldSound || shouts || DistantSounds.isMeant(sound)) {
             follow(source(event.getChannel()));
         } else {
             place(source(event.getChannel()), sound.getSource());
@@ -81,6 +83,12 @@ public final class StereoSounds {
         // Fades from IN_FRONT, right beside the listener, to nothing at the end of its reach.
         AL10.alSourcef(source, AL10.AL_REFERENCE_DISTANCE, reach * (1.0F - 1.0F / IN_FRONT));
         AL10.alSourcei(source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT, AL10.AL_TRUE);
+    }
+
+    /** Whether OpenAL lets it fade with the distance: always in mono, in stereo only if it has been given a direction here. */
+    static boolean fades(int source) {
+        return AL10.alGetBufferi(AL10.alGetSourcei(source, AL10.AL_BUFFER), AL10.AL_CHANNELS) != 2
+                || AL.getCapabilities().AL_SOFT_source_spatialize && AL10.alGetSourcei(source, SOFTSourceSpatialize.AL_SOURCE_SPATIALIZE_SOFT) == AL10.AL_TRUE;
     }
 
     /** From the player's ears to the sound. */

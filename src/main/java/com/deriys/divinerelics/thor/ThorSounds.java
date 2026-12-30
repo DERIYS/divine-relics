@@ -23,7 +23,7 @@ public final class ThorSounds {
     static final double CLOSE = 16.0D;
     /** From how far away he attacks at most, in blocks, unless the settings say something else. */
     static final double FARTHEST = 50.0D;
-    /** What he says is as loud everywhere in the fight. */
+    /** What he says, and the snap with which he calls his hammer, is as loud everywhere in the fight. */
     public static final float VOICE = reaching(FARTHEST);
 
     private ThorSounds() {

@@ -1,6 +1,6 @@
 # All arena tests
 
-678 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+681 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -34,7 +34,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
-| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 16 |  |
+| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 19 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
 
@@ -711,7 +711,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorDefeat_leavesHisThingsWhereHeShootsUp` | The last blow does not kill Thor at once: he stays for his last words, and is gone after 13 seconds. What he owes only lies there once he shoots up into the sky, right where he does. | TH-15 TH-32 |
 | ✔ | `thorDefeat_looksAtWhoeverHasBeatenHim` | When Thor talks he looks at whoever has beaten him, also while they walk around him. | TH-33 |
 | ✔ | `thorDefeat_nobodyCanTouchHimAnyMore` | Once Thor is beaten nobody can strike, push or stop him any more, and he hurts nobody, although he was beaten in the middle of a blow. | TH-29 TH-35 |
-| ✔ | `thorDefeat_callsHisHammerOnceMore` | If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more and has it in his hand three and a half seconds after the last blow. It breaks no blocks on its way. | TH-32 TH-35 |
+| ✔ | `thorDefeat_callsHisHammerOnceMore` | If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more, with a snap that is heard before it sets off, and has it in his hand three and a half seconds after the last blow. It breaks no blocks on its way. | TH-32, TH-35, SO-21 |
 | ✔ | `thorDefeat_comesDownFirst` | Struck in the air, Thor first comes down, and only then his last words begin. | TH-32 |
 | ✔ | `thorDefeat_owesNothingWhenHeIsInterrupted` | If Thor is removed before he has left, or his part of the world is not loaded any more, what he owes is not lost, and it is not there twice. | TH-36 |
 | ✔ | `thorDefeat_everybodyHearsItFromHim` | Everybody up to 64 blocks away is told about Thor's defeat at once. Their own game lets his voice begin then and carries it along with him; the server sends no sound of its own, which would stay behind. | TH-31 TH-34 |
@@ -841,15 +841,18 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_spearTellsWhatItHits` | One hears whether the spear sticks in the ground, a wall, a ceiling or wood. | SO-7 |
 | ✔ | `sounds_ofAHammerThatIsCalled` | The hammer bounces off, lands, is called with a snap at its owner's hand, breaks loose a moment later and is caught, and each of that is heard once. | SO-7, MJ-22 |
 | ✔ | `sounds_ofAnAxeThatIsCalled` | The axe is called at its owner's hand, breaks loose, breaks a block that is in its way and hits somebody on its way back, and each of that is heard. | SO-7, LA-11 |
+| ✔ | `sounds_ofWeaponsThatComeBackByThemselves` | A weapon that comes back by itself, because its owner is too far away, is called like any other: one hears it once at their hand, and the hammer waits for the snap. | SO-21, MJ-22 |
+| ✔ | `sounds_ofThorWhoCallsHisHammer` | Every time Thor calls his hammer back one hears his snap, once for each throw, in the moment in which it turns back, and from far away as well. | SO-21 |
 | ✔ | `sounds_ofBadlyHurtBosses` | The Hateful and Thor cry out louder when they lose much health at once. | SO-9 |
 | ✔ | `sounds_ofThorsAttacksStayLoudWithinHisReach` | As far as an attack of Thor reaches, and always within 16 blocks, at least 60 percent of its loudness is left. | TH-27 |
 | ✔ | `sounds_ofHammerAndAxeLastOverTheirWholeWay` | Players are told about the hammer and the axe over the whole way they fly. | SO-11 |
-| ✔ | `sounds_ofADodgeReachTheAttackerClearly` | Whoever attacks somebody who slips aside hears that with at least three quarters of its loudness, near or far. | SO-13 |
+| ✔ | `sounds_ofADodgeReachTheAttackerClearly` | Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly, once. Others hear it as well. | SO-13 |
 | ✔ | `sounds_ofAnOpeningShieldDoNotStayBehind` | The server does not tie the sound of a Guardian Shield that opens to a place, where it would stay behind. | SO-16 |
 | ✔ | `sounds_ofAMiniBossInPain` | Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more. | SO-8, SO-9 |
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 | ✔ | `sounds_ofAKingWhoShouts` | King Hrolf shouts with his blows and is silent otherwise. Sometimes he shouts words before a great attack, never the same ones twice in a row. Whoever breaks his attack off does not hear the end of his shout. | SO-19, SO-20, SO-8 |
 | ✔ | `sounds_ofSigrun` | Sigrun calls "Valhalla!" every time before her three plunges, and shouts with her blows. A blow that her shut wings stop sounds like that, and not as if she were hurt. | SO-19, SO-20, SO-5 |
+| ✔ | `sounds_ofBossesStandOutFromTheMusic` | 16 blocks away one still hears at least three quarters of the loudness of a boss's attack, and of what it shouts in it, and 60 percent of its cries of pain. | SO-22 |
 | ✔ | `sounds_ofALongerStorm` | The storm of King Hrolf has a longer recording after his wrath, because there are more circles in it then. | SO-8 |
 
 ## Showroom (to watch)

@@ -402,7 +402,7 @@ final class BladesView {
     private void cut(Player player, BladesFight.Act act) {
         for (int cut = 1; cut <= act.cut(); cut++) {
             boolean last = cut == Timing.CUTS;
-            RelicSound sound = last ? RelicSound.BLADES_CUT_LAST : RelicSound.BLADES_CUT;
+            RelicSound sound = last || Recordings.has(RelicSound.ofCut(cut).get()) ? RelicSound.ofCut(cut) : RelicSound.BLADES_CUT;
             boolean isDue = cut > this.heardCut && Timing.cutIsHeard(cut, act.time(), Recordings.has(sound.get()) ? Timing.WHOOSH_COMES : 1.0D);
             if (isDue) {
                 this.heardCut = cut;

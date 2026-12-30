@@ -18,6 +18,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.flight.FlightPath;
 import com.deriys.divinerelics.flight.HammerFlight;
+import com.deriys.divinerelics.thor.ThorSounds;
 import com.deriys.divinerelics.init.DRParticles;
 import com.deriys.divinerelics.init.DRSounds;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -67,7 +68,7 @@ public class ThrownMjolnir extends ReturningWeapon {
     public static double STRIKE_FORCE = DivineRelicsCommonConfig.THROWN_MJOLNIR_STRIKE_FORCE.get();
     public static double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_MJOLNIR_RETURNING_SPEED.get();
     /** In which tick after the call it sets off: when the snap, with which its sound begins, is over. */
-    private static final int AFTER_THE_SNAP = 5;
+    public static final int AFTER_THE_SNAP = 5;
     /** Server: its owner has called it, and it sets off in so many ticks. */
     private int ticksUntilItSetsOff;
     /** Server: its sound began with the call. */
@@ -107,7 +108,7 @@ public class ThrownMjolnir extends ReturningWeapon {
         }
 
         if (this.ticksUntilItSetsOff > 0 && --this.ticksUntilItSetsOff == 0) {
-            this.comeBackByItself();
+            this.setOff();
         }
         if (this.level.isClientSide) {
             if (this.isStuck() && this.placeOnTheServer != null) {
@@ -319,6 +320,17 @@ public class ThrownMjolnir extends ReturningWeapon {
     }
 
     @Override
+    protected SoundEvent callSound() {
+        return RelicSound.MJOLNIR_CALL.get();
+    }
+
+    /** Whoever fights Thor hears his snap from everywhere. */
+    @Override
+    protected float callVolume() {
+        return this.getOwner() instanceof ThorEntity ? ThorSounds.VOICE : super.callVolume();
+    }
+
+    @Override
     protected SoundEvent looseSound() {
         return RelicSound.MJOLNIR_LOOSE.get();
     }
@@ -336,29 +348,33 @@ public class ThrownMjolnir extends ReturningWeapon {
         super.setReturning(returning);
     }
 
-    /** Its owner calls it with a snap. That is heard at once; the hammer goes on as before until the snap is over, and only then flies back. */
+    /**
+     * Its owner calls it with a snap. That is heard at once; the hammer goes on as before until the snap is over, and only then flies back. Only in the
+     * fight against Thor it turns back at once: it would fly on through whoever it has hit, and hit those who stand farther behind.
+     */
+    @Override
     public void call() {
-        if (!this.isCalled()) {
+        if (this.getOwner() instanceof ThorEntity && !this.isBeaten()) {
+            super.call();
+        } else if (!this.isCalled()) {
             this.ticksUntilItSetsOff = AFTER_THE_SNAP;
             this.heard = true;
             super.playReturning();
-            if (this.getOwner() instanceof Player owner) {
-                this.level.playSound(null, owner, RelicSound.MJOLNIR_CALL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-            }
+            this.playCall();
         }
     }
 
     @Override
     protected void playReturning() {
         if (!this.heard) {
-            super.playReturning(); // nobody has called it: it comes back by itself, or to Thor
+            super.playReturning(); // it has set off without waiting
         }
         this.heard = false;
     }
 
-    /** Whether it is on its way back, or about to be. */
+    @Override
     public boolean isCalled() {
-        return this.isReturning() || this.ticksUntilItSetsOff > 0;
+        return super.isCalled() || this.ticksUntilItSetsOff > 0;
     }
 
     /** Nothing is left of a call: the next one is heard again. */

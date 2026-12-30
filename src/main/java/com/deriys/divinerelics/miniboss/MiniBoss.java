@@ -58,8 +58,8 @@ import java.util.function.Supplier;
 public abstract class MiniBoss extends Monster implements IAnimatable {
     /** An attack also strikes somebody who stands so many degrees aside. */
     private static final double LITTLE_ASIDE = 20.0D;
-    /** Its moves are heard 32 blocks away. */
-    private static final float FAR_SOUND = 2.0F;
+    /** Its moves are heard 64 blocks away, so that they lose little of their loudness in the fight: the music never gets quieter. */
+    public static final float FAR_SOUND = 4.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
     private static final int LAST_WORD = 4;
     /** Between these the pose of the last movement fades out, in ticks. */
@@ -713,6 +713,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     protected SoundEvent getHurtSound(@NotNull DamageSource source) {
         SoundEvent heavy = BossSounds.isHeavy(this.healthBeforeBlow - this.getHealth()) ? BossSounds.of(this.getBossName(), "hurt_heavy") : null;
         return heavy == null ? BossSounds.of(this.getBossName(), "hurt") : heavy;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return BossSounds.CRIES;
     }
 
     /** Its death is a move, with a sound that lasts as long. */
