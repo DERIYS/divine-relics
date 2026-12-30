@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.boss.hrolf;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
@@ -123,7 +124,7 @@ public final class KingPieces {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
             KingBrush.BUFFERS.endBatch(UnshadedRenderType.LIGHTNING); // his after-images, before anybody is drawn
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            BladesFire.View view = new BladesFire.View(event.getPoseStack(), event.getCamera(), BladesFire.now(event.getPartialTick()));
+            CameraView view = new CameraView(event.getPoseStack(), event.getCamera(), BladesFire.now(event.getPartialTick()));
             KingBrush brush = new KingBrush(new Canvas(view, level, KingBrush.BUFFERS, event.getPartialTick(), false));
             for (Spark spark : SPARKS) {
                 draw(brush, spark, view.now - spark.born);
@@ -143,7 +144,7 @@ public final class KingPieces {
     }
 
     /** The farthest first: it is half see-through. */
-    private static void drawSmoke(KingBrush brush, BladesFire.View view) {
+    private static void drawSmoke(KingBrush brush, CameraView view) {
         List<Seen> seen = new ArrayList<>();
         for (Puff puff : PUFFS) {
             double age = view.now - puff.born;

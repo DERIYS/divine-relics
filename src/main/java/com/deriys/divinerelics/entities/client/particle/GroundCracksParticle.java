@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Fine cracks in the ground where something struck it. They glow faintly for a moment and then fade. Only a hint: the user did not want large ones. The blocks
+ * Fine cracks in the ground where something struck it. They glow faintly for a moment and then fade. Only a hint: large ones were tried out and not wanted. The blocks
  * themselves are not changed.
  */
 @OnlyIn(Dist.CLIENT)
@@ -122,7 +122,7 @@ class GroundCracksParticle extends Particle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return LightningParticle.UNSHADED;
+        return UnshadedParticles.LIGHTNING;
     }
 
     @Override

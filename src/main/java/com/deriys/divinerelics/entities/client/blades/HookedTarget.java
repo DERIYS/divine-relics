@@ -90,4 +90,11 @@ final class HookedTarget {
             this.pulledFrom = null;
         }
     }
+
+    /** Where the hook sticks in somebody: in the upper half of the body, on the side of the player. */
+    static Vec3 stuckAt(Vec3 player, LivingEntity target, float partialTick) {
+        Vec3 place = target.getPosition(partialTick);
+        Vec3 back = player.subtract(place).multiply(1.0D, 0.0D, 1.0D);
+        return place.add(0.0D, target.getBbHeight() * 0.6D, 0.0D).add(back.lengthSqr() < 0.01D ? Vec3.ZERO : back.normalize().scale(target.getBbWidth() * 0.35D));
+    }
 }

@@ -24,7 +24,7 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 @OnlyIn(Dist.CLIENT)
 final class SpearEffects implements AttackEffects {
     static final SpearEffects INSTANCE = new SpearEffects();
-    private static final double TIP = 1.3D;
+    private static final double TIP = Performer.SPEAR_TIP;
     private static final int WARM = 0xFFF2CC;
 
     /** Where spears will fall. */
@@ -293,15 +293,21 @@ final class SpearEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- every frame
 
-    @Override
-    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double time) {
-        double strong = switch (attack) {
-            case HULDRA_CHARGE -> time < 15.0D ? Curves.smooth(time / 14.0D) * 0.9D : Curves.smooth((34.0D - time) / 14.0D);
-            case THRUST_OF_A_THOUSAND_SOLDIERS -> time < 9.0D ? Curves.smooth(time / 9.0D) * 0.5D : time < 35.0D ? 0.5D + 0.02D * (time - 9.0D) : time < 46.0D ? 0.6D + 0.4D * Curves.smooth((time - 35.0D) / 9.0D) : Curves.smooth((62.0D - time) / 12.0D);
-            case ARTILLERY_OF_THE_ANCIENTS -> time < 19.3D ? Curves.smooth(time / 17.0D) : time >= 34.0D ? Curves.smooth((44.0D - time) / 10.0D) : 0.0D;
-            case FINGER_OF_RUIN -> time < 41.0D ? 0.25D + 0.55D * Curves.smooth((time - 8.0D) / 26.0D) : Curves.smooth((62.0D - time) / 16.0D);
+    /** How strongly the spear glows, from 0 to 1. */
+    private static double glow(RunicAttack attack, double time) {
+        return switch (attack) {
+            case HULDRA_CHARGE -> time < HuldraCharge.LEAVES ? Curves.smooth(time / 14.0D) * 0.9D : Curves.smooth((34.0D - time) / 14.0D);
+            case THRUST_OF_A_THOUSAND_SOLDIERS -> time < 9.0D ? Curves.smooth(time / 9.0D) * 0.5D : time < 35.0D ? 0.5D + 0.02D * (time - 9.0D)
+                    : time < ThrustOfAThousandSoldiers.LAST ? 0.6D + 0.4D * Curves.smooth((time - 35.0D) / 9.0D) : Curves.smooth((62.0D - time) / 12.0D);
+            case ARTILLERY_OF_THE_ANCIENTS -> time < ArtilleryOfTheAncients.THROWS + 0.3D ? Curves.smooth(time / 17.0D) : time >= ArtilleryOfTheAncients.IS_BACK ? Curves.smooth((44.0D - time) / 10.0D) : 0.0D;
+            case FINGER_OF_RUIN -> time < FingerOfRuin.STABS ? 0.25D + 0.55D * Curves.smooth((time - 8.0D) / 26.0D) : Curves.smooth((62.0D - time) / 16.0D);
             default -> 0.0D;
         };
+    }
+
+    @Override
+    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double time) {
+        double strong = glow(attack, time);
         Performer.Held spear = performer.shown(canvas, true);
         boolean own = performer.isSeenByThemself(canvas);
         if (!canvas.isSolid() && strong >= 0.05D) { // the spear glows white and gold from its tip

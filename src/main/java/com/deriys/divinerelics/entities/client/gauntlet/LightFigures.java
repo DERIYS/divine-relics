@@ -1,7 +1,7 @@
 package com.deriys.divinerelics.entities.client.gauntlet;
 
 import com.deriys.divinerelics.blades.Curves;
-import com.deriys.divinerelics.entities.client.blades.BladesFire;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -42,7 +42,7 @@ final class LightFigures {
         }
     }
 
-    static void draw(BladesFire.View view, List<Ghost> ghosts) {
+    static void draw(CameraView view, List<Ghost> ghosts) {
         RenderSystem.enableDepthTest();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
@@ -71,7 +71,7 @@ final class LightFigures {
         RenderSystem.disableBlend();
     }
 
-    private static void draw(BladesFire.View view, Ghost ghost, Figure.Part part, DynamicTexture picture, float alpha) {
+    private static void draw(CameraView view, Ghost ghost, Figure.Part part, DynamicTexture picture, float alpha) {
         RenderSystem.setShaderTexture(0, picture.getId());
         Vec3 from = ghost.figure.origin().subtract(view.eye).add(ghost.aside);
         double feet = ghost.feet.y - ghost.figure.origin().y;

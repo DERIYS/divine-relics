@@ -27,7 +27,7 @@ final class WhirlwindView {
         private Vec3 place;
         private Vec3 before;
         private final Vec3 ahead;
-        private double pace = 0.05D;
+        private double pace = Whirlwind.SLOW_START;
 
         private Whirl(Vec3 place, Vec3 ahead) {
             this.place = place;
@@ -162,7 +162,7 @@ final class WhirlwindView {
         });
         RunicEffects.every(LASTS, age -> {
             whirl.before = whirl.place;
-            whirl.pace = Mth.lerp(0.2D, whirl.pace, age < 8 ? 0.05D : Whirlwind.FAST);
+            whirl.pace = Mth.lerp(0.2D, whirl.pace, age < 8 ? Whirlwind.SLOW_START : Whirlwind.FAST);
             whirl.place = RunicEffects.onGround(whirl.place.add(whirl.ahead.scale(whirl.pace)));
             Vec3 middle = whirl.place;
             if (age < LASTS - 10) {

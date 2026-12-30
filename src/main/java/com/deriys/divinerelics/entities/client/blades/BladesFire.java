@@ -2,11 +2,11 @@ package com.deriys.divinerelics.entities.client.blades;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.Curves;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -37,7 +37,7 @@ import java.util.List;
 
 /**
  * Everything of the Blades of Chaos that burns in the world: sparks, explosions, burnt ground. A piece knows where and when it starts and works out its place from that,
- * so nothing has to be moved from tick to tick, and all pieces together are drawn in three batches.
+ * so nothing has to be moved from tick to tick, and all pieces together are drawn in four batches.
  */
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
@@ -225,7 +225,7 @@ public final class BladesFire {
         }
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         float partialTick = event.getPartialTick();
-        View view = new View(event.getPoseStack(), event.getCamera(), now(partialTick));
+        CameraView view = new CameraView(event.getPoseStack(), event.getCamera(), now(partialTick));
         if (solid) {
             BladesClient.renderInWorld(view, buffers, partialTick);
         }
@@ -241,7 +241,7 @@ public final class BladesFire {
         }
     }
 
-    private static void render(View view, MultiBufferSource buffers, Frustum frustum, boolean solid) {
+    private static void render(CameraView view, MultiBufferSource buffers, Frustum frustum, boolean solid) {
         List<Group> seen = new ArrayList<>();
         for (Group group : GROUPS) {
             if (group.room == null || frustum.isVisible(group.room)) {
@@ -277,53 +277,15 @@ public final class BladesFire {
         }
     }
 
-    /** From where everything is looked at in one frame. */
-    public static final class View {
-        public final PoseStack poseStack;
-        public final Matrix4f pose;
-        public final Camera camera;
-        public final Vec3 eye;
-        public final Vec3 left;
-        public final Vec3 up;
-        public final Vec3 ahead;
-        public final double now;
-        public final boolean firstPerson;
-
-        public View(PoseStack poseStack, Camera camera, double now) {
-            this.poseStack = poseStack;
-            this.pose = poseStack.last().pose();
-            this.camera = camera;
-            this.eye = camera.getPosition();
-            this.left = vector(camera.getLeftVector());
-            this.up = vector(camera.getUpVector());
-            this.ahead = vector(camera.getLookVector());
-            this.now = now;
-            this.firstPerson = !camera.isDetached();
-        }
-
-        private static Vec3 vector(Vector3f v) {
-            return new Vec3(v.x(), v.y(), v.z());
-        }
-
-        public boolean isThrough(@Nullable Entity entity) {
-            return this.firstPerson && entity != null && this.camera.getEntity() == entity;
-        }
-
-        /** Near things in front of the own eyes are drawn smaller: 0 right there, 1 a little farther away. */
-        public double near(Vec3 fromEye, double from, double over) {
-            return this.firstPerson ? Curves.smooth((fromEye.length() - from) / over) : 1.0D;
-        }
-    }
-
     // ---------------------------------------------------------------- drawing the pieces
 
-    private static void square(View view, VertexConsumer buffer, Vec3 middle, double half, int color) {
+    private static void square(CameraView view, VertexConsumer buffer, Vec3 middle, double half, int color) {
         Vec3 a = view.left.scale(half);
         Vec3 b = view.up.scale(half);
         FireRenderType.plain(buffer, view.pose, middle.add(a).add(b), middle.add(a).subtract(b), middle.subtract(a).subtract(b), middle.subtract(a).add(b), color);
     }
 
-    private static void piece(View view, VertexConsumer buffer, Piece piece, boolean own) {
+    private static void piece(CameraView view, VertexConsumer buffer, Piece piece, boolean own) {
         double age = view.now - piece.born;
         double part = age / piece.life;
         if (age < 0.0D || part >= 1.0D) {
@@ -366,7 +328,7 @@ public final class BladesFire {
         FireRenderType.picture(buffer, view.pose, tile, place.add(a).add(b), place.add(a).subtract(b), place.subtract(a).subtract(b), place.subtract(a).add(b), 0xFFFFFF, 1.0F, LightTexture.FULL_BRIGHT);
     }
 
-    private static void flaming(View view, VertexConsumer buffer, Piece piece, double age, double part) {
+    private static void flaming(CameraView view, VertexConsumer buffer, Piece piece, double age, double part) {
         double lands = piece.lands();
         double left = age > lands ? Math.max(0.0D, 1.0D - (age - lands) / 5.0D) : 1.0D;
         for (int i = 0; i < 6 && left > 0.0D; i++) {
@@ -382,7 +344,7 @@ public final class BladesFire {
         }
     }
 
-    private static void earth(View view, VertexConsumer buffer, Piece piece, TextureAtlasSprite picture) {
+    private static void earth(CameraView view, VertexConsumer buffer, Piece piece, TextureAtlasSprite picture) {
         double age = view.now - piece.born;
         double part = age / piece.life;
         if (piece.kind != Kind.EARTH || age < 0.0D || part >= 1.0D) {
@@ -421,7 +383,7 @@ public final class BladesFire {
         poseStack.popPose();
     }
 
-    private static void flash(View view, VertexConsumer buffer, Flash flash) {
+    private static void flash(CameraView view, VertexConsumer buffer, Flash flash) {
         double part = (view.now - flash.born) / 2.6D;
         if (part < 0.0D || part >= 1.0D) {
             return;
@@ -436,7 +398,7 @@ public final class BladesFire {
         }
     }
 
-    private static void ring(View view, VertexConsumer buffer, Ring ring) {
+    private static void ring(CameraView view, VertexConsumer buffer, Ring ring) {
         double part = (view.now - ring.born) / ring.life;
         if (part < 0.0D || part >= 1.0D) {
             return;
@@ -457,7 +419,7 @@ public final class BladesFire {
         return middle.add(Math.cos(angle) * ring.radius * part, ring.heights[corner] * part, Math.sin(angle) * ring.radius * part);
     }
 
-    private static void light(View view, VertexConsumer buffer, Light light) {
+    private static void light(CameraView view, VertexConsumer buffer, Light light) {
         double part = (view.now - light.born) / light.life;
         if (part <= 0.0D || part >= 1.0D) {
             return;

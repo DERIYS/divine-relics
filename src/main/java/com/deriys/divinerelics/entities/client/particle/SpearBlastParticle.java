@@ -1,15 +1,10 @@
 package com.deriys.divinerelics.entities.client.particle;
 
-import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,28 +16,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  */
 @OnlyIn(Dist.CLIENT)
 class SpearBlastParticle extends Particle {
-    private static final ParticleRenderType GLOWING = new ParticleRenderType() {
-        @Override
-        public void begin(BufferBuilder builder, TextureManager textureManager) {
-            RenderSystem.depthMask(false);
-            UnshadedRenderType.LIGHTNING.setupRenderState();
-            builder.begin(UnshadedRenderType.LIGHTNING.mode(), UnshadedRenderType.LIGHTNING.format());
-        }
-
-        @Override
-        public void end(Tesselator tesselator) {
-            tesselator.end();
-            UnshadedRenderType.LIGHTNING.clearRenderState();
-            // The render type switches the depth test off when it is done, but the particles drawn after these need it.
-            RenderSystem.enableDepthTest();
-        }
-
-        @Override
-        public String toString() {
-            return "DIVINERELICS_SPEAR_BLAST";
-        }
-    };
-
     /** The gold of the spear, from the shadow to the shine. */
     private static final int[] GOLD = {0x6E4F20, 0xB28E45, 0xE0C274, 0xFFF3C8};
     private static final int WHITE = 0xFFFFFF;
@@ -194,7 +167,7 @@ class SpearBlastParticle extends Particle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return GLOWING;
+        return UnshadedParticles.SPEAR_BLAST;
     }
 
     @Override

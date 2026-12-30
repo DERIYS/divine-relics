@@ -26,7 +26,7 @@ public final class RunicHud {
     private static final int SIGN = 16;
     private static final int LETTERS = 26;
     private static final int APART = 3;
-    private static final int STONE = 0xE0202228;
+    private static final int STONE = 0xFF202228;
     private static final int RIM = 0xFF4A4D56;
     private static final int RIM_HEAVY = 0xFF8C8F99;
     private static final int RESTING = 0xFF5A5C62;
@@ -71,7 +71,7 @@ public final class RunicHud {
         int rim = refused ? REFUSED : attack.heavy ? RIM_HEAVY : RIM;
         GuiComponent.fill(poseStack, x + 1, y, x + SIGN - 1, y + SIGN, rim); // a stone has no sharp corners
         GuiComponent.fill(poseStack, x, y + 1, x + SIGN, y + SIGN - 1, rim);
-        GuiComponent.fill(poseStack, x + 1, y + 1, x + SIGN - 1, y + SIGN - 1, STONE | 0xFF000000);
+        GuiComponent.fill(poseStack, x + 1, y + 1, x + SIGN - 1, y + SIGN - 1, STONE);
         int full = (int) Math.round((SIGN - 2) * (1.0D - left));
         if (left > 0.0D) {
             GuiComponent.fill(poseStack, x + 1, y + SIGN - 1 - full, x + SIGN - 1, y + SIGN - 1, 0xFF33363F);

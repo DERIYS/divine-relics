@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.gauntlet;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
@@ -285,7 +286,7 @@ public final class GauntletClient {
         }
         drawsWorld = false;
         float partialTick = event.getPartialTick();
-        BladesFire.View view = new BladesFire.View(event.getPoseStack(), event.getCamera(), BladesFire.now(partialTick));
+        CameraView view = new CameraView(event.getPoseStack(), event.getCamera(), BladesFire.now(partialTick));
         BifrostBrush brush = BifrostBrush.inWorld(new Canvas(view, level, BUFFERS, partialTick, false));
         for (AbstractClientPlayer player : level.players()) {
             Wearer wearer = wearerOf(player);

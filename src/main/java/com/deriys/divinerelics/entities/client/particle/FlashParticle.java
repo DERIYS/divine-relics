@@ -63,7 +63,7 @@ class FlashParticle extends Particle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return LightningParticle.UNSHADED;
+        return UnshadedParticles.LIGHTNING;
     }
 
     @Override

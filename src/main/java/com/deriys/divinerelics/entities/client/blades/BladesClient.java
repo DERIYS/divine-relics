@@ -8,6 +8,7 @@ import com.deriys.divinerelics.blades.BladesFlight;
 import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.BladesActionC2SPacket;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.items.BladesOfChaos;
@@ -207,7 +208,7 @@ public final class BladesClient {
             controlled = player;
             control = new BladesControl(view.fight, action -> {
                 DRMessages.sendToServer(new BladesActionC2SPacket(action));
-                view.begins(player, action);
+                view.blows.begins(action);
             });
         }
         if (!BladesOfChaos.isReadyIn(player) || !player.isAlive()) {
@@ -255,7 +256,7 @@ public final class BladesClient {
     }
 
     /** Everything that is in the world and not on somebody: the fire behind the blades, and one's own blade on its chain. */
-    static void renderInWorld(BladesFire.View view, MultiBufferSource buffers, float partialTick) {
+    static void renderInWorld(CameraView view, MultiBufferSource buffers, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         for (Player player : mc.level == null ? List.<Player>of() : mc.level.players()) {
             BladesView blades = VIEWS.get(player);

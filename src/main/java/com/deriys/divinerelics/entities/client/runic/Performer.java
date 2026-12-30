@@ -22,7 +22,7 @@ record Performer(Player player, RunicAct act, RunicView view) {
     /** From the fist to the head of the axe and of the hammer, and to the tip of the spear. */
     private static final double AXE_HEAD = 0.64D;
     private static final double HAMMER_HEAD = 0.54D;
-    private static final double SPEAR_TIP = 1.3D;
+    static final double SPEAR_TIP = 1.3D;
 
     /** A weapon in the world: where the fist holds it, where its tip and its edge point, and a link of its chain, from 0 at the hand to 1 at the blade. */
     record Held(Vec3 grip, Vec3 way, Vec3 edge, DoubleFunction<Vec3> chain) {

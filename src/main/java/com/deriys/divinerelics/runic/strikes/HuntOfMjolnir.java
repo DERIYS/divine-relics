@@ -26,9 +26,9 @@ public final class HuntOfMjolnir extends Strike {
     private static final double NEXT = 10.0D;
     private static final double TALL = 5.0D;
     /** Without an enemy it flies through the air: this far ahead at first, then in a circle of this size. */
-    private static final double FREE_AHEAD = 7.0D;
+    public static final double FREE_AHEAD = 7.0D;
     private static final double FREE_AROUND = 2.6D;
-    private static final double FREE_HIGH = 1.5D;
+    public static final double FREE_HIGH = 1.5D;
     /** Whoever is suddenly farther away than this from where they were has got away. */
     private static final double GONE = 8.0D;
     private static final int HOLDS = 18;

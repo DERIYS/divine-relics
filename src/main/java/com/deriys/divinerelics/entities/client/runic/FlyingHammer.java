@@ -44,8 +44,6 @@ final class FlyingHammer {
     private static final double STAR_BEHIND = 7.0D;
     /** So long it lies where it fell before it comes back. */
     private static final double LIES = 5.0D;
-    private static final double AHEAD = 7.0D;
-    private static final double HIGH = 1.5D;
 
     /** On the hunt. It keeps to the clock of the attack, and only learns from the server whom it goes for next. */
     private static final class Hunt {
@@ -53,7 +51,8 @@ final class FlyingHammer {
         /** Where it was in every tick since it left the hand. */
         private final List<Vec3> path = new ArrayList<>();
         private Vec3 from;
-        private Vec3 free;
+        /** Where it flies as long as it has no target. */
+        private Vec3 aim;
         @Nullable
         private LivingEntity target;
         @Nullable
@@ -64,10 +63,10 @@ final class FlyingHammer {
         private int bow = 1;
         private boolean comesBack;
 
-        private Hunt(ItemStack hammer, Vec3 from, Vec3 free) {
+        private Hunt(ItemStack hammer, Vec3 from, Vec3 aim) {
             this.hammer = hammer;
             this.from = from;
-            this.free = free;
+            this.aim = aim;
             this.path.add(from);
         }
 
@@ -80,13 +79,13 @@ final class FlyingHammer {
             return HuntOfMjolnir.LEAVES + this.path.size() - 1.0D;
         }
 
-        private void fly(int blow, @Nullable LivingEntity target, Vec3 free) {
+        private void fly(int blow, @Nullable LivingEntity target, Vec3 aim) {
             this.from = this.now();
             this.began = this.time();
             this.blow = blow;
             this.arrives = Math.max(HuntOfMjolnir.BLOWS[Mth.clamp(blow, 0, HuntOfMjolnir.BLOWS.length - 1)], this.began + 2.0D);
             this.target = target;
-            this.free = free;
+            this.aim = aim;
             this.bow = -this.bow;
         }
 
@@ -98,9 +97,9 @@ final class FlyingHammer {
                 this.arrives = Math.max(HuntOfMjolnir.IS_BACK, this.began + 1.0D);
             }
             if (this.target != null && this.target.isAlive()) {
-                this.free = middle(this.target);
+                this.aim = middle(this.target);
             }
-            Vec3 to = this.comesBack ? hand : this.free;
+            Vec3 to = this.comesBack ? hand : this.aim;
             double part = Mth.clamp((this.time() + 1.0D - this.began) / (this.arrives - this.began), 0.0D, 1.0D);
             double bent = Math.sin(Math.PI * part);
             Vec3 way = to.subtract(this.from).multiply(1.0D, 0.0D, 1.0D).normalize();
@@ -174,7 +173,7 @@ final class FlyingHammer {
         Vec3 hand = performer.weapon(true).grip();
         if (time == HuntOfMjolnir.LEAVES) {
             Vec3 ahead = performer.ahead();
-            Hunt hunt = new Hunt(player.getMainHandItem().copy(), hand, performer.feet().add(ahead.scale(AHEAD)).add(0.0D, HIGH, 0.0D));
+            Hunt hunt = new Hunt(player.getMainHandItem().copy(), hand, performer.feet().add(ahead.scale(HuntOfMjolnir.FREE_AHEAD)).add(0.0D, HuntOfMjolnir.FREE_HIGH, 0.0D));
             this.hunts.put(player, hunt);
             Consumer<Hunt> first = this.early.remove(player);
             if (first != null) {

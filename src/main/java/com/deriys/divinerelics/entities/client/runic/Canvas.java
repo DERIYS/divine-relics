@@ -2,6 +2,7 @@ package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
@@ -49,13 +50,13 @@ public final class Canvas {
     private static final int ICE_SHIMMERS = 11;
     private static final List<Side> SIDES = Arrays.stream(Direction.values()).map(Side::of).toList();
 
-    public final BladesFire.View view;
+    public final CameraView view;
     public final ClientLevel level;
     public final float partialTick;
     private final MultiBufferSource buffers;
     private final boolean solid;
 
-    public Canvas(BladesFire.View view, ClientLevel level, MultiBufferSource buffers, float partialTick, boolean solid) {
+    public Canvas(CameraView view, ClientLevel level, MultiBufferSource buffers, float partialTick, boolean solid) {
         this.view = view;
         this.level = level;
         this.buffers = buffers;

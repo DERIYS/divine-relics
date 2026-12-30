@@ -216,18 +216,15 @@ public final class BladeModel {
         }
         TextureAtlasSprite picture = picture();
         PoseStack.Pose pose = poseStack.last();
-        int part = last;
-        int glowing = 0;
+        boolean anyGlows = false;
         for (int pass = 0; pass < 2; pass++) { // first the cold ones, then the glowing ones, so that it is one batch each
             VertexConsumer buffer = buffers.getBuffer(pass == 0 ? Sheets.cutoutBlockSheet() : UnshadedRenderType.ITEM);
-            part = last;
+            int part = last;
             double along = upTo[last] - 0.05D;
             for (int i = 0; along > 0.02D && i < MOST_LINKS; i++, along -= LINK_GAP) {
                 double hot = heat - (upTo[last] - along) * cooler - 0.05D * (i % 2);
                 boolean glows = hot > 0.08D;
-                if (glows) {
-                    glowing++;
-                }
+                anyGlows |= glows;
                 if (glows != (pass == 1)) {
                     continue;
                 }
@@ -242,7 +239,7 @@ public final class BladeModel {
                 Vec3 middle = points[part - 1].add(way.scale((along - upTo[part - 1]) / length));
                 link(buffer, pose, picture, middle, i % 2 == 0 ? front : side, up, i % 2 == 0 ? side.scale(-1.0D) : front, glows ? FireColors.ember(0.18D + Math.min(1.0D, hot) * 0.8D) : -1, light);
             }
-            if (glowing == 0) {
+            if (!anyGlows) {
                 return;
             }
         }

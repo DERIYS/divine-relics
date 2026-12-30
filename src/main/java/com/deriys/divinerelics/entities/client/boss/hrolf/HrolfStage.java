@@ -3,7 +3,7 @@ package com.deriys.divinerelics.entities.client.boss.hrolf;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
-import com.deriys.divinerelics.entities.client.blades.BladesFire;
+import com.deriys.divinerelics.entities.client.CameraView;
 import com.deriys.divinerelics.entities.client.boss.GreatBossShow;
 import com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.Cloud;
 import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
@@ -431,7 +431,7 @@ abstract class HrolfStage extends GreatBossShow<Hrolf> {
 
     /** Through the eyes of whoever is struck, light close to them must not cover the picture. */
     private static double ofView(KingBrush brush, Vec3 inner, Vec3 outer) {
-        BladesFire.View view = brush.canvas().view;
+        CameraView view = brush.canvas().view;
         return view.firstPerson ? Curves.smooth((Math.min(inner.distanceTo(view.eye), outer.distanceTo(view.eye)) - 1.2D) / 2.4D) : 1.0D;
     }
 
