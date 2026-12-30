@@ -340,13 +340,7 @@ final class SigrunSky {
                 this.show.gathers(hand, Tone.FROST, 2, 0.8D);
             }
             if (tick == thrown[i] - 6) { // each one is seen growing at her hand before it flies
-                RunicEffects.light(6.0D, 0.0D, (canvas, age, part) -> {
-                    Vec3 place = this.show.of(hand).add(this.show.way(0.0D, 0.0D, 0.35D));
-                    glimmer(canvas, place, 0.3D + 0.5D * part, 0.8D * part, Glow.RIME);
-                    for (int k = -1; k <= 1; k++) {
-                        quill(canvas, place.add(this.show.way(k * 0.16D, 0.0D, -0.3D)), this.show.way(k * 0.25D, 0.04D, 1.0D), UP, (0.9D - 0.2D * Math.abs(k)) * part, 0.95D, Glow.RIME, false);
-                    }
-                });
+                this.iceGrows(hand);
             } else if (tick == thrown[i]) {
                 this.splinters(this.show.of(hand).add(this.show.way(0.0D, 0.0D, 0.35D)), this.show.sigrun().getAim(i), hit - tick);
             } else if (tick == hit) {
@@ -362,6 +356,17 @@ final class SigrunSky {
                 RunicEffects.sound(place, SoundEvents.GLASS_BREAK, 0.8D, 1.3D);
             }
         }
+    }
+
+    /** Three feathers of ice grow at her hand before they fly. */
+    private void iceGrows(String hand) {
+        RunicEffects.light(6.0D, 0.0D, (canvas, age, part) -> {
+            Vec3 place = this.show.of(hand).add(this.show.way(0.0D, 0.0D, 0.35D));
+            glimmer(canvas, place, 0.3D + 0.5D * part, 0.8D * part, Glow.RIME);
+            for (int k = -1; k <= 1; k++) {
+                quill(canvas, place.add(this.show.way(k * 0.16D, 0.0D, -0.3D)), this.show.way(k * 0.25D, 0.04D, 1.0D), UP, (0.9D - 0.2D * Math.abs(k)) * part, 0.95D, Glow.RIME, false);
+            }
+        });
     }
 
     /** Three feathers of ice: the middle one finds its enemy, the others stick in the ground beside them. */
@@ -450,21 +455,8 @@ final class SigrunSky {
             this.show.marks(SigrunMoves.HAMMER_MARK, sigrun::getHammerPlace);
         } else if (isAt(tick, 2.84D)) {
             this.show.sheet("hammer_in", "hammer_out", span(2.84D, 3.08D), 4.0D);
-        } else if (isAt(tick, 2.90D)) { // the light leaves the mace, runs down before it and stays tied to it while it goes out
-            RunicEffects.light(8.0D, 0.0D, (canvas, age, part) -> {
-                Vec3 from = this.show.of("hammer");
-                Vec3 to = sigrun.getHammerPlace();
-                double runs = Mth.clamp((age + 0.2D) / 1.6D, 0.0D, 1.0D);
-                double left = age < 3.0D ? 1.0D : Math.max(0.0D, 1.0D - (age - 3.0D) / 4.4D);
-                Vec3[] points = new Vec3[13];
-                for (int i = 0; i < points.length; i++) {
-                    double along = i / 12.0D * runs;
-                    double bends = Math.sin(along * Math.PI);
-                    points[i] = from.lerp(to, along).add(Math.sin(along * 6.6D) * 0.34D * bends, 0.0D, Math.cos(along * 5.1D) * 0.22D * bends);
-                }
-                ray(canvas, points, 0.22D * left, Math.sqrt(left), Glow.GLORY, 1.0D);
-                ray(canvas, points, 0.08D, left, Glow.GLORY, 1.0D);
-            });
+        } else if (isAt(tick, 2.90D)) {
+            this.lightFalls(sigrun);
         } else if (isAt(tick, 2.98D)) {
             this.lightStrikes(sigrun.getHammerPlace());
         }
@@ -474,6 +466,24 @@ final class SigrunSky {
         if (isBetween(tick, 2.05D, 2.80D)) {
             this.show.gathers("hammer", PALE, 3, 1.4D);
         }
+    }
+
+    /** The light leaves her mace, runs down to the ground before it and stays tied to it while it goes out. */
+    private void lightFalls(Sigrun sigrun) {
+        RunicEffects.light(8.0D, 0.0D, (canvas, age, part) -> {
+            Vec3 from = this.show.of("hammer");
+            Vec3 to = sigrun.getHammerPlace();
+            double runs = Mth.clamp((age + 0.2D) / 1.6D, 0.0D, 1.0D);
+            double left = age < 3.0D ? 1.0D : Math.max(0.0D, 1.0D - (age - 3.0D) / 4.4D);
+            Vec3[] points = new Vec3[13];
+            for (int i = 0; i < points.length; i++) {
+                double along = i / 12.0D * runs;
+                double bends = Math.sin(along * Math.PI);
+                points[i] = from.lerp(to, along).add(Math.sin(along * 6.6D) * 0.34D * bends, 0.0D, Math.cos(along * 5.1D) * 0.22D * bends);
+            }
+            ray(canvas, points, 0.22D * left, Math.sqrt(left), Glow.GLORY, 1.0D);
+            ray(canvas, points, 0.08D, left, Glow.GLORY, 1.0D);
+        });
     }
 
     private void lightStrikes(Vec3 ground) {

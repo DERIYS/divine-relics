@@ -177,18 +177,8 @@ class HrolfShow extends HrolfStage {
     }
 
     private void swordLeap() {
-        if (this.isNow(0.40D)) { // light runs up along the blade
-            Supplier<Boolean> alive = this.asLongAsItLasts();
-            KingShapes.light(20.0D, 0.0D, (brush, age, part) -> {
-                if (alive.get()) {
-                    Vec3 hilt = this.at("hilt");
-                    Vec3 tip = this.at("tip");
-                    double runs = Curves.smooth(part * 1.25D);
-                    brush.line(new Vec3[]{hilt, hilt.lerp(tip, 0.5D * runs), hilt.lerp(tip, runs)}, 0.05D + 0.03D * part, at -> (0.4D + 0.6D * part) * (part > 0.92D ? (1.0D - part) / 0.08D : 1.0D), KingLight.KING, 0.8D);
-                    brush.haze(hilt.lerp(tip, runs), 0.30D + 0.15D * part, 0.8D * (1.0D - part * 0.4D), KingLight.KING);
-                    brush.field(this.below(hilt), 2.4D, 0.4D * part, KingLight.KING);
-                }
-            });
+        if (this.isNow(0.40D)) {
+            this.lightRunsUpTheBlade();
         }
         if (this.during(0.45D, 0.92D) && some() < 0.5D + 0.4D * this.part(0.45D, 0.92D)) {
             glint(this.at("hilt").lerp(this.at("tip"), some() * this.part(0.45D, 0.92D)), 1, 0.10D, 0.05D);
@@ -231,6 +221,21 @@ class HrolfShow extends HrolfStage {
             this.burns(this.below(blade), 1.6D, 9);
             dust(this.below(blade.add(ahead)), 0.7D);
         }
+    }
+
+    /** Light runs from the hilt of his sword to its tip. */
+    private void lightRunsUpTheBlade() {
+        Supplier<Boolean> alive = this.asLongAsItLasts();
+        KingShapes.light(20.0D, 0.0D, (brush, age, part) -> {
+            if (alive.get()) {
+                Vec3 hilt = this.at("hilt");
+                Vec3 tip = this.at("tip");
+                double runs = Curves.smooth(part * 1.25D);
+                brush.line(new Vec3[]{hilt, hilt.lerp(tip, 0.5D * runs), hilt.lerp(tip, runs)}, 0.05D + 0.03D * part, at -> (0.4D + 0.6D * part) * (part > 0.92D ? (1.0D - part) / 0.08D : 1.0D), KingLight.KING, 0.8D);
+                brush.haze(hilt.lerp(tip, runs), 0.30D + 0.15D * part, 0.8D * (1.0D - part * 0.4D), KingLight.KING);
+                brush.field(this.below(hilt), 2.4D, 0.4D * part, KingLight.KING);
+            }
+        });
     }
 
     private void leapBack() {
@@ -460,25 +465,8 @@ class HrolfShow extends HrolfStage {
 
     private void fireOrbs() {
         this.gone(0.02D, "blade", "hilt");
-        if (this.isNow(0.18D)) { // it grows between his hands
-            Supplier<Boolean> alive = this.asLongAsItLasts();
-            KingShapes.light(ticks(0.48D), 0.0D, (brush, age, part) -> {
-                if (!alive.get()) {
-                    return;
-                }
-                Vec3 middle = this.betweenHands();
-                brush.ball(middle, Mth.lerp(Curves.smooth(part * 1.2D), 0.10D, 0.44D), 1.0D, KingLight.FIRE);
-                brush.field(this.below(middle), 3.4D, 0.5D * part, KingLight.FIRE);
-                for (int i = 0; i < 3; i++) {
-                    Vec3[] way = new Vec3[8];
-                    for (int j = 0; j < way.length; j++) {
-                        double angle = age * 0.5D + i * 2.1D - j * 0.28D;
-                        double radius = 0.95D * (1.0D - part * 0.55D) + 0.03D * j;
-                        way[j] = middle.add(brush.canvas().view.left.scale(Math.cos(angle) * radius)).add(brush.canvas().view.up.scale(Math.sin(angle) * radius));
-                    }
-                    brush.line(way, 0.035D, at -> 0.8D * (1.0D - at), KingLight.FIRE, 0.2D);
-                }
-            });
+        if (this.isNow(0.18D)) {
+            this.ballGrows();
         }
         if (this.during(0.18D, 0.60D)) {
             KingShapes.drawIn(this.betweenHands(), KingLight.FIRE, 2, 1.2D);
@@ -502,6 +490,28 @@ class HrolfShow extends HrolfStage {
             KingShapes.pushRings(fist, this.ahead(), 0.7D, 0.8D, KingLight.FIRE, 2);
         }
         this.conjured(3.62D, "blade");
+    }
+
+    /** A ball of fire grows between his hands, and light is drawn into it. */
+    private void ballGrows() {
+        Supplier<Boolean> alive = this.asLongAsItLasts();
+        KingShapes.light(ticks(0.48D), 0.0D, (brush, age, part) -> {
+            if (!alive.get()) {
+                return;
+            }
+            Vec3 middle = this.betweenHands();
+            brush.ball(middle, Mth.lerp(Curves.smooth(part * 1.2D), 0.10D, 0.44D), 1.0D, KingLight.FIRE);
+            brush.field(this.below(middle), 3.4D, 0.5D * part, KingLight.FIRE);
+            for (int i = 0; i < 3; i++) {
+                Vec3[] way = new Vec3[8];
+                for (int j = 0; j < way.length; j++) {
+                    double angle = age * 0.5D + i * 2.1D - j * 0.28D;
+                    double radius = 0.95D * (1.0D - part * 0.55D) + 0.03D * j;
+                    way[j] = middle.add(brush.canvas().view.left.scale(Math.cos(angle) * radius)).add(brush.canvas().view.up.scale(Math.sin(angle) * radius));
+                }
+                brush.line(way, 0.035D, at -> 0.8D * (1.0D - at), KingLight.FIRE, 0.2D);
+            }
+        });
     }
 
     private Vec3 betweenHands() {

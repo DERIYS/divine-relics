@@ -109,12 +109,7 @@ final class SigrunWings {
         } else if (isAt(tick, 0.98D)) {
             Vec3 tip = this.show.of("left_tip");
             Vec3 ahead = this.show.way(0.0D, 0.0D, 1.0D);
-            RunicEffects.light(8.0D, 0.0D, (canvas, age, part) -> { // the thrust goes on through the air
-                double flown = 1.0D - Math.pow(1.0D - Math.min(1.0D, (age + 1.0D) / 3.0D), 2.0D);
-                Vec3 end = tip.add(ahead.scale(4.6D * flown * Math.max(0.0D, part - 0.25D)));
-                Vec3 head = tip.add(ahead.scale(0.4D + 4.6D * flown));
-                ray(canvas, new Vec3[]{head, end.lerp(head, 0.66D), end.lerp(head, 0.33D), end}, 0.17D * (1.0D - part * 0.7D), along -> (1.0D - part) * (1.0D - along * 0.8D), Glow.GLORY, 0.1D);
-            });
+            thrustGoesOn(tip, ahead);
             for (int i = 0; i < 4; i++) {
                 windRing(tip.add(ahead.scale(0.3D + i * 0.95D)), ahead, 0.12D, 1.15D - 0.16D * i, 8.0D, i * 1.1D, AIR);
             }
@@ -124,6 +119,16 @@ final class SigrunWings {
             rubble(foot, 4, 0.14D, 0.18D, 0.12D);
             rift(foot, 1.2D, Glow.GLORY);
         }
+    }
+
+    /** The thrust goes on through the air, farther than her wing reaches. */
+    private static void thrustGoesOn(Vec3 tip, Vec3 ahead) {
+        RunicEffects.light(8.0D, 0.0D, (canvas, age, part) -> {
+            double flown = 1.0D - Math.pow(1.0D - Math.min(1.0D, (age + 1.0D) / 3.0D), 2.0D);
+            Vec3 end = tip.add(ahead.scale(4.6D * flown * Math.max(0.0D, part - 0.25D)));
+            Vec3 head = tip.add(ahead.scale(0.4D + 4.6D * flown));
+            ray(canvas, new Vec3[]{head, end.lerp(head, 0.66D), end.lerp(head, 0.33D), end}, 0.17D * (1.0D - part * 0.7D), along -> (1.0D - part) * (1.0D - along * 0.8D), Glow.GLORY, 0.1D);
+        });
     }
 
     // ---------------------------------------------------------------- flying at somebody
@@ -203,19 +208,8 @@ final class SigrunWings {
     // ---------------------------------------------------------------- the scythe
 
     private void scythe(int tick) {
-        if (isAt(tick, 0.08D)) { // it grows out of a line of light
-            RunicEffects.light(9.0D, 0.0D, (canvas, age, part) -> {
-                Vec3 foot = this.show.of("scythe_foot");
-                Vec3 head = this.show.of("scythe_head");
-                Vec3 middle = foot.lerp(head, 0.5D);
-                double grown = Curves.smooth(age / 5.0D);
-                Vec3[] points = new Vec3[5];
-                for (int i = 0; i < points.length; i++) {
-                    points[i] = middle.add(head.subtract(foot).scale((i / 2.0D - 1.0D) * 0.5D * grown));
-                }
-                ray(canvas, points, 0.09D * (1.0D - part), 1.0D - part * part, Glow.MOON, 1.0D);
-                glimmer(canvas, middle, 0.9D * (1.0D - part) + 0.2D, 0.8D * (1.0D - part), Glow.MOON);
-            });
+        if (isAt(tick, 0.08D)) {
+            this.scytheGrows();
             Vec3 hand = this.show.of("right_fingers");
             sparkBall(hand, 0.7D, 14, PALE, new Vec3(0.0D, 0.2D, 0.0D), 8.0D);
             moult(hand, 5, 0.7D, 0.05D, Glow.MOON);
@@ -252,6 +246,22 @@ final class SigrunWings {
             sparkBall(this.show.of("right_fingers"), 0.7D, 14, PALE, new Vec3(0.0D, 0.1D, 0.0D), 9.0D);
             moult(this.show.of("scythe_edge"), 9, 0.9D, 0.05D, 0.02D, 26.0D, 0.24D, 2.0D, Glow.MOON, 0.0D);
         }
+    }
+
+    /** Her scythe grows out of a line of light. */
+    private void scytheGrows() {
+        RunicEffects.light(9.0D, 0.0D, (canvas, age, part) -> {
+            Vec3 foot = this.show.of("scythe_foot");
+            Vec3 head = this.show.of("scythe_head");
+            Vec3 middle = foot.lerp(head, 0.5D);
+            double grown = Curves.smooth(age / 5.0D);
+            Vec3[] points = new Vec3[5];
+            for (int i = 0; i < points.length; i++) {
+                points[i] = middle.add(head.subtract(foot).scale((i / 2.0D - 1.0D) * 0.5D * grown));
+            }
+            ray(canvas, points, 0.09D * (1.0D - part), 1.0D - part * part, Glow.MOON, 1.0D);
+            glimmer(canvas, middle, 0.9D * (1.0D - part) + 0.2D, 0.8D * (1.0D - part), Glow.MOON);
+        });
     }
 
     /** Point and edge leave a narrow, clean cut. */

@@ -203,6 +203,11 @@ final class SigrunScenes {
         RunicEffects.shake(ground, 1.0D);
         RunicEffects.sound(chest, SoundEvents.GENERIC_EXPLODE, 1.2D, 0.7D);
         RunicEffects.sound(chest, SoundEvents.ENDER_DRAGON_GROWL, 0.8D, 1.5D);
+        this.wingsOfFire();
+    }
+
+    /** Two wings of fire open behind her for a moment. */
+    private void wingsOfFire() {
         Vec3 right = this.show.way(1.0D, 0.0D, 0.0D);
         Vec3 ahead = this.show.way(0.0D, 0.0D, 1.0D);
         RunicEffects.light(24.0D, 0.0D, (canvas, age, part) -> {
