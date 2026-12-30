@@ -216,7 +216,8 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         DamageSource damageSource = DamageSource.trident(this, (Entity)(owner == null ? this : owner));
         this.dealtDamage = true;
         SoundEvent soundEvent = RelicSound.DRAUPNIR_SPEAR_HIT_ENEMY.get();
-        if (hurtEntity.hurt(damageSource, (float) damage)) {
+        // Only the server knows whether a shield has stopped it. The game of whoever watches says of every other player that the blow has hurt them, and the spear would vanish there.
+        if (!this.level.isClientSide && hurtEntity.hurt(damageSource, (float) damage)) {
             if (hurtEntity.getType() == EntityType.ENDERMAN) {
                 return;
             }
@@ -227,7 +228,7 @@ public class ThrownDraupnirSpear extends AbstractArrow {
                     EnchantmentHelper.doPostDamageEffects((LivingEntity)owner, livingEntityHurt);
                 }
 
-                if (this.spearItem.getItem() instanceof DraupnirSpear draupnirSpear && !this.level.isClientSide) {
+                if (this.spearItem.getItem() instanceof DraupnirSpear draupnirSpear) {
                     draupnirSpear.addThrownSpear(this.spearItem, hurtEntity.getUUID());
                     hurtEntity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> {
                         Vec3 entry = this.stickInto(livingEntityHurt, cap);

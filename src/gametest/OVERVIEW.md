@@ -215,6 +215,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `draupnirSpear_explodesInTheCreatureThatCarriesIt` | A spear sticks in the creature it hits, goes along with it and explodes wherever the creature is then. | DS-9 DS-3 |
 | ✔ | `draupnirSpear_everybodySeesSpearsInACreature` | Everybody nearby sees the spears that stick in a creature, also players who join or arrive later. After the detonation nobody sees them any more. | DS-9 |
 | ✔ | `draupnirSpear_sticksInPlayers` | Spears stick in players just as well: everybody sees it, the hit player included, and they explode there. | DS-9 |
+| ✔ | `draupnirSpear_isSeenWhenAShieldHasStoppedIt` | A spear that a Guardian Shield has stopped lies on the ground there, and whoever has thrown it sees it too. | DS-15 |
 | ✔ | `draupnirSpear_stillExplodesAfterReloadingTheWorld` | Spears in the ground and in creatures are still there after the world was closed and opened again, and still explode. | DS-9 DS-3 |
 | ✔ | `draupnirSpear_strikeMovesWielderCloser` | Every melee strike moves the wielder closer to the target. | DS-5 |
 | ✔ | `draupnirSpear_strikesFasterThanHammerAndAxe` | The spear can strike again sooner than Mjolnir and the Leviathan Axe. | DS-6 |

@@ -1,7 +1,9 @@
 package com.deriys.divinerelics.gametest.support;
 
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -9,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PlayMessages;
 
 import java.util.List;
 
@@ -40,8 +43,23 @@ public final class ClientCopy<E extends Entity> {
                 copy.recreateFromPacket(added);
                 return new ClientCopy<>(messages, i + 1, entity.getId(), copy);
             }
+            PlayMessages.SpawnEntity spawned = messages.get(i) instanceof ClientboundCustomPayloadPacket custom ? spawnedByForge(custom) : null;
+            if (spawned != null && spawned.getEntityId() == entity.getId()) {
+                E copy = (E) entity.getType().create(entity.level);
+                copy.setId(spawned.getEntityId());
+                copy.syncPacketPositionCodec(spawned.getPosX(), spawned.getPosY(), spawned.getPosZ());
+                copy.absMoveTo(spawned.getPosX(), spawned.getPosY(), spawned.getPosZ(), spawned.getYaw() * 360 / 256.0F, spawned.getPitch() * 360 / 256.0F);
+                copy.lerpMotion(spawned.getVelX() / 8000.0D, spawned.getVelY() / 8000.0D, spawned.getVelZ() / 8000.0D);
+                return new ClientCopy<>(messages, i + 1, entity.getId(), copy);
+            }
         }
         return null;
+    }
+
+    /** Some entities of the mod are announced by a message of Forge, the first of its kinds, instead of Minecraft's own. */
+    private static PlayMessages.SpawnEntity spawnedByForge(ClientboundCustomPayloadPacket custom) {
+        FriendlyByteBuf data = new FriendlyByteBuf(custom.getData().copy());
+        return custom.getIdentifier().toString().equals("fml:play") && data.readUnsignedByte() == 0 ? PlayMessages.SpawnEntity.decode(data) : null;
     }
 
     public E entity() {

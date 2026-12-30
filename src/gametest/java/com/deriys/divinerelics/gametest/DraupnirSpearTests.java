@@ -4,6 +4,7 @@ import com.deriys.divinerelics.core.networking.packets.SpearStrikeS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.StuckSpearsS2CPacket;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.gametest.support.Arena;
+import com.deriys.divinerelics.gametest.support.ClientCopy;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRItems;
 import io.netty.buffer.Unpooled;
@@ -12,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +29,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The Draupnir Spear: throwing copies of it, at most five at a time, blowing them up with shift + right-click, spears that
@@ -480,6 +483,53 @@ public class DraupnirSpearTests {
                 arena.succeed();
             });
         }));
+    }
+
+    /**
+     * WHAT: A spear that a Guardian Shield has stopped lies on the ground there, and whoever has thrown it sees it too.
+     * WHY: DS-15 (Decision).
+     * HOW: A spear is thrown at a player behind a raised Guardian Shield, and one at a husk that nothing hurts, but of which every client believes that it is hurt, as every client does of all other players. Both
+     * spears have to end up in the ground, and the one before the husk has to do so on the screen of its thrower as well.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void draupnirSpear_isSeenWhenAShieldHasStoppedIt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer wielder = wielder(arena, -5, -5);
+        TestPlayer blocks = arena.player("blocks", -5, 0, 3);
+        blocks.look(180.0F, 0.0F);
+        blocks.hold(DRItems.GUARDIAN_SHIELD.get());
+        arena.after(1, blocks::rightClick);
+        TestPlayer other = wielder(arena, 5, -5);
+        Husk seemsHurt = new Husk(EntityType.HUSK, arena.level()) {
+            @Override
+            public boolean hurt(DamageSource source, float amount) {
+                return this.level.isClientSide;
+            }
+        };
+        seemsHurt.setNoAi(true);
+        seemsHurt.setPos(arena.at(5, 0, 3));
+        arena.add(seemsHurt);
+        throwSpears(arena, wielder, blocks.position().add(0, 1, 0), 1, () -> { });
+        throwSpears(arena, other, seemsHurt.position().add(0, 1, 0), 1, () -> { });
+        List<ClientCopy<ThrownDraupnirSpear>> screen = new ArrayList<>();
+        arena.everyTick(() -> {
+            if (screen.isEmpty()) {
+                thrownSpears(arena).stream().filter(spear -> spear.getOwner() == other).map(spear -> ClientCopy.of(other, spear)).filter(Objects::nonNull).forEach(screen::add);
+            } else {
+                screen.get(0).tick();
+            }
+        });
+        arena.after(3 + CHARGED + 40, () -> {
+            arena.expectNear(blocks.getHealth(), 20.0D, 0.01D, "health of the player behind the shield");
+            arena.expect(thrownSpears(arena).size() == 2, "two spears should lie there, but there are " + thrownSpears(arena).size());
+            for (ThrownDraupnirSpear spear : thrownSpears(arena)) {
+                arena.expectNear(arena.relative(spear.position()).z, 2.4D, 0.8D, "where a stopped spear lies");
+                arena.expectNear(arena.relative(spear.position()).y, 0.0D, 0.3D, "how high a stopped spear lies");
+            }
+            arena.expect(!screen.isEmpty(), "Set-up: whoever has thrown the spear was never told about it");
+            arena.expect(!screen.get(0).entity().isRemoved(), "the spear has vanished on the screen of whoever has thrown it");
+            arena.succeed();
+        });
     }
 
     /**
