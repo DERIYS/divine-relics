@@ -24,7 +24,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
@@ -42,6 +41,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
+
+import static com.deriys.divinerelics.gametest.support.TestPlayer.lost;
 
 /** Sigrun's attacks, her shield of wings and her fury. What she shares with King Hrolf is in {@link GreatBossTests}. */
 @GameTestHolder("divinerelics")
@@ -73,10 +74,6 @@ public class SigrunTests {
         tag.putInt("Phase", 1);
         sigrun.load(tag);
         return sigrun;
-    }
-
-    private static double lost(LivingEntity victim) {
-        return victim.getMaxHealth() - victim.getHealth();
     }
 
     private static TestPlayer strong(Arena arena, String name, double x, double z) {

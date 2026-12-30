@@ -24,7 +24,6 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -919,12 +918,12 @@ public class LeviathanAxeTests {
         owner.hold(axe());
         throwAt(arena, owner, arena.at(0, 0, 3), () -> arena.after(20, () -> {
             Vec3 place = thrownAxes(arena).get(0).position();
-            standAt(thief, place);
+            thief.standAt(place);
             thief.rightClickWithEmptyHand();
             arena.after(20, () -> {
                 arena.expect(axesOwnedBy(thief) == 0 && axesOwnedBy(owner) == 0 && thrownAxes(arena).size() == 1, "Another player should not be able to take the thrown axe");
-                standAt(thief, arena.at(5, 0, -5));
-                standAt(owner, place);
+                thief.standAt(arena.at(5, 0, -5));
+                owner.standAt(place);
                 arena.after(10, () -> {
                     expectOneAxe(arena, owner, "After its owner walked over it");
                     arena.succeed();
@@ -946,7 +945,7 @@ public class LeviathanAxeTests {
         owner.hold(axe());
         throwAt(arena, owner, arena.at(0, 0, 3), () -> arena.after(20, () -> {
             owner.leave();
-            standAt(thief, thrownAxes(arena).get(0).position());
+            thief.standAt(thrownAxes(arena).get(0).position());
             arena.after(20, () -> {
                 arena.expect(axesOwnedBy(thief) == 0 && thrownAxes(arena).size() == 1, "The thief took the thrown axe while its owner was offline");
                 arena.succeed();
@@ -974,14 +973,14 @@ public class LeviathanAxeTests {
         });
         arena.after(20, () -> {
             Vec3 place = owner.position().add(0, 0, 0.5);
-            standAt(owner, arena.at(-5, 0, -5));
-            standAt(thief, place);
+            owner.standAt(arena.at(-5, 0, -5));
+            thief.standAt(place);
             // 60 ticks: more than the two seconds a dropped item cannot be picked up by anybody.
             arena.after(60, () -> {
                 arena.expect(thief.getInventory().countItem(Items.APPLE) == 1, "Set-up: the thief should have picked up the apple");
                 arena.expect(axesOwnedBy(thief) == 0 && arena.itemsOnGround(axe()) == 1, "Another player should not be able to take the dropped axe");
-                standAt(thief, arena.at(5, 0, -5));
-                standAt(owner, place);
+                thief.standAt(arena.at(5, 0, -5));
+                owner.standAt(place);
                 arena.after(10, () -> {
                     expectOneAxe(arena, owner, "After its owner walked over it");
                     arena.succeed();
@@ -1120,10 +1119,10 @@ public class LeviathanAxeTests {
             Vec3 place = thrownAxes(arena).get(0).position();
             owner.setNoGravity(true); // hovers, so the ground there does not matter
             arena.loadWay(place, place.add(0, 30, -111));
-            standAt(owner, place.add(0, 30, -74)); // 80 blocks away
+            owner.standAt(place.add(0, 30, -74)); // 80 blocks away
             arena.after(80, () -> {
                 arena.expect(axesOwnedBy(owner) == 0 && thrownAxes(arena).size() == 1, "80 blocks away the axe should still wait to be called");
-                standAt(owner, place.add(0, 30, -111)); // 115 blocks away
+                owner.standAt(place.add(0, 30, -111)); // 115 blocks away
                 int left = arena.time();
                 arena.when(() -> axesOwnedBy(owner) == 1, () -> {
                     expectOneAxe(arena, owner, "After coming back by itself");
@@ -1234,11 +1233,6 @@ public class LeviathanAxeTests {
             count += arena.level().getBlockState(pos).is(block) ? 1 : 0;
         }
         return count;
-    }
-
-    private static void standAt(TestPlayer player, Vec3 place) {
-        player.teleportTo(place.x, place.y, place.z);
-        player.setDeltaMovement(Vec3.ZERO);
     }
 
     /** Counts the ticks from now until the entity is warm again. */

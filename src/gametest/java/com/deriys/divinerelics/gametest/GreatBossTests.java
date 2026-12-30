@@ -41,7 +41,8 @@ import java.util.UUID;
 public class GreatBossTests {
     private static final String BATCH = "great_bosses";
 
-    private static double middles(LivingEntity a, LivingEntity b) {
+    /** How far apart their middles are, seen from above. */
+    static double middles(LivingEntity a, LivingEntity b) {
         return a.position().subtract(b.position()).horizontalDistance();
     }
 

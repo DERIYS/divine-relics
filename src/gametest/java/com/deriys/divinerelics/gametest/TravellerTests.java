@@ -15,7 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Items;
@@ -28,6 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
+import static com.deriys.divinerelics.gametest.support.TestPlayer.lost;
+
 /** The Traveller's attacks and his armour. What he shares with the other mini bosses is in {@link MiniBossTests}. */
 @GameTestHolder("divinerelics")
 @PrefixGameTestTemplate(false)
@@ -37,10 +38,6 @@ public class TravellerTests {
 
     private static Traveller traveller(Arena arena) {
         return MiniBossTests.still(arena, DREntityTypes.TRAVELLER.get(), 0, HERE);
-    }
-
-    private static double lost(LivingEntity husk) {
-        return husk.getMaxHealth() - husk.getHealth();
     }
 
     /** Lets him do something at a husk so many blocks ahead, and looks at it a second after the blow. */

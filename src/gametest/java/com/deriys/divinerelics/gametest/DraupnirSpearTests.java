@@ -435,7 +435,7 @@ public class DraupnirSpearTests {
             arena.expect(stuckSpears(traveller, victim) <= 0, "Set-up: the traveller should be too far away to know");
             TestPlayer newcomer = arena.player("newcomer", -8, 0, -6);
             traveller.setNoGravity(false);
-            standAt(traveller, arena.at(-4, 0, -6));
+            traveller.standAt(arena.at(-4, 0, -6));
             arena.after(40, () -> {
                 List<TestPlayer> all = List.of(wielder, onlooker, newcomer, traveller);
                 for (TestPlayer player : all) {
@@ -535,7 +535,7 @@ public class DraupnirSpearTests {
         double distance = wielder.distanceTo(target);
         for (int strike = 1; strike <= 2; strike++) {
             int number = strike;
-            arena.after(25 * strike - 2, () -> standAt(wielder, arena.at(-4, 0, -2)));
+            arena.after(25 * strike - 2, () -> wielder.standAt(arena.at(-4, 0, -2)));
             arena.after(25 * strike, () -> {
                 wielder.face(target.getEyePosition());
                 fencer.face(other.getEyePosition());
@@ -597,8 +597,8 @@ public class DraupnirSpearTests {
         throwSpears(arena, owner, arena.at(0, 0, 3), 1, () -> arena.after(10, () -> {
             arena.expect(thrownSpears(arena).size() == 1, "Set-up: the spear should stick in the floor");
             Vec3 place = thrownSpears(arena).get(0).position();
-            standAt(owner, place);
-            standAt(thief, place);
+            owner.standAt(place);
+            thief.standAt(place);
             arena.after(40, () -> {
                 arena.expect(spearsOwnedBy(owner) == 1, "The owner should still have exactly one spear, not " + spearsOwnedBy(owner));
                 arena.expect(spearsOwnedBy(thief) == 0, "A stranger should not get a spear");
@@ -627,14 +627,14 @@ public class DraupnirSpearTests {
         });
         arena.after(20, () -> {
             Vec3 place = owner.position().add(0, 0, 0.5);
-            standAt(owner, arena.at(-5, 0, -5));
-            standAt(thief, place);
+            owner.standAt(arena.at(-5, 0, -5));
+            thief.standAt(place);
             // 60 ticks: more than the two seconds a dropped item cannot be picked up by anybody.
             arena.after(60, () -> {
                 arena.expect(thief.getInventory().countItem(Items.APPLE) == 1, "Set-up: the thief should have picked up the apple");
                 arena.expect(spearsOwnedBy(thief) == 0 && arena.itemsOnGround(spear()) == 1, "Another player should not be able to take the dropped spear");
-                standAt(thief, arena.at(5, 0, -5));
-                standAt(owner, place);
+                thief.standAt(arena.at(5, 0, -5));
+                owner.standAt(place);
                 arena.after(10, () -> {
                     arena.expect(spearsOwnedBy(owner) == 1, "The owner should be able to pick up the spear");
                     arena.succeed();
@@ -704,11 +704,6 @@ public class DraupnirSpearTests {
     /** Within the reach of a blast: hurt, but not by more than the 9 damage a blast has. */
     private static void expectBlastDamage(Arena arena, double damage, String who) {
         arena.expect(damage > 0 && damage <= 9.01, "The blast should hurt " + who + " with up to 9 damage, but it did " + damage);
-    }
-
-    private static void standAt(TestPlayer player, Vec3 place) {
-        player.teleportTo(place.x, place.y, place.z);
-        player.setDeltaMovement(Vec3.ZERO);
     }
 
     /** What happens to an entity when the world is closed and opened again. */

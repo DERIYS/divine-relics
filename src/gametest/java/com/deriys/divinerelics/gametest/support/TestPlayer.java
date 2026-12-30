@@ -191,6 +191,12 @@ public final class TestPlayer extends ServerPlayer {
         this.clientMotion = Vec3.ZERO;
     }
 
+    /** Teleports the player, who stands still there. Its own game is told, unlike with {@link #moveTo}. */
+    public void standAt(Vec3 place) {
+        this.teleportTo(place.x, place.y, place.z);
+        this.setDeltaMovement(Vec3.ZERO);
+    }
+
     // ---------------------------------------------------------------- things a player does
 
     /** Puts an item into the main hand. Weapon damage and attack speed apply one or two ticks later, as in the game. */
@@ -469,6 +475,11 @@ public final class TestPlayer extends ServerPlayer {
         public boolean isConnected() {
             return true;
         }
+    }
+
+    /** Health lost since it was at its full health. */
+    public static double lost(LivingEntity entity) {
+        return entity.getMaxHealth() - entity.getHealth();
     }
 
     /** Health lost since {@code before}; a small helper that reads well in tests. */
