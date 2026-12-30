@@ -9,18 +9,13 @@ import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.thor.ThorDefeat;
 import com.deriys.divinerelics.thor.ThorFall;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 public class ThorRenderer extends CreatureRenderer<ThorEntity> {
-    // Asked for on every drawn frame, so created once instead of each time.
-    private static final ResourceLocation TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/thor.png");
     private static final ResourceLocation GLOW_TEXTURE = new ResourceLocation(DivineRelics.MODID, "textures/entity/thor_glow.png");
     private static final float SCALE = 0.7F;
     private static final float SHADOW = 1.0F;
@@ -30,28 +25,14 @@ public class ThorRenderer extends CreatureRenderer<ThorEntity> {
     public ThorRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new ThorModel());
         this.shadowRadius = SHADOW;
+        this.drawnAt(SCALE);
         this.addLayer(new StuckSpearLayer<>(this));
         this.addLayer(new GlowLayer<>(this, GLOW_TEXTURE).withStrength(DefeatShow::runes)); // the runes of Mjölnir
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ThorEntity animatable) {
-        return TEXTURE;
-    }
-
-    @Override
     public Vec3 getRenderOffset(ThorEntity thor, float partialTick) {
         return super.getRenderOffset(thor, partialTick).add(MotosignirClient.trembles(thor, partialTick));
-    }
-
-    @Override
-    public RenderType getRenderType(ThorEntity animatable, float partialTick, PoseStack poseStack,
-                                    @Nullable MultiBufferSource bufferSource,
-                                    @Nullable VertexConsumer buffer, int packedLight, ResourceLocation texture) {
-
-        poseStack.scale(SCALE, SCALE, SCALE);
-
-        return super.getRenderType(animatable, partialTick, poseStack, bufferSource, buffer, packedLight, texture);
     }
 
     @Override

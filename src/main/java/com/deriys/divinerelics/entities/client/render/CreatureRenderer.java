@@ -1,11 +1,14 @@
 package com.deriys.divinerelics.entities.client.render;
 
+import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
@@ -22,9 +25,24 @@ public abstract class CreatureRenderer<T extends LivingEntity & IAnimatable> ext
     /** Only there to be used over and over again. */
     private final Vector4f direction = new Vector4f();
     private final Vector3f normal = new Vector3f();
+    private float size = 1.0F;
 
     protected CreatureRenderer(EntityRendererProvider.Context context, AnimatedGeoModel<T> model) {
         super(context, model);
+    }
+
+    /** How much larger or smaller it is drawn than its model is. */
+    protected final void drawnAt(float size) {
+        this.size = size;
+    }
+
+    /** GeckoLib asks for it once in every picture, right before it draws the body. So this is where its size belongs. */
+    @Override
+    public RenderType getRenderType(T creature, float partialTick, PoseStack poseStack, @Nullable MultiBufferSource buffers, @Nullable VertexConsumer buffer, int packedLight, ResourceLocation texture) {
+        if (this.size != 1.0F) {
+            poseStack.scale(this.size, this.size, this.size);
+        }
+        return super.getRenderType(creature, partialTick, poseStack, buffers, buffer, packedLight, texture);
     }
 
     @Override

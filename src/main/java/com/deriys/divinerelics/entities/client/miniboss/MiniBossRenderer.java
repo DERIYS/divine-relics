@@ -52,6 +52,7 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
     protected MiniBossRenderer(EntityRendererProvider.Context context, EntityType<T> type, String name, float scale, float shadow, Function<T, BossShow<T>> show) {
         super(context, new MiniBossModel<>(name));
         this.scale = scale;
+        this.drawnAt(scale);
         this.shadowRadius = shadow;
         this.addLayer(new StuckSpearLayer<>(this));
         BossViews.register(type, show);
@@ -89,18 +90,6 @@ public abstract class MiniBossRenderer<T extends MiniBoss> extends CreatureRende
 
     protected static ResourceLocation picture(String name) {
         return new ResourceLocation(DivineRelics.MODID, "textures/entity/" + name + ".png");
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(T boss) {
-        return this.modelProvider.getTextureResource(boss);
-    }
-
-    @Override
-    public RenderType getRenderType(T boss, float partialTick, PoseStack poseStack, @Nullable MultiBufferSource buffers,
-                                    @Nullable VertexConsumer buffer, int packedLight, ResourceLocation texture) {
-        poseStack.scale(this.scale, this.scale, this.scale);
-        return super.getRenderType(boss, partialTick, poseStack, buffers, buffer, packedLight, texture);
     }
 
     /** Stunned by the Motosignir they tremble, like every creature. */
