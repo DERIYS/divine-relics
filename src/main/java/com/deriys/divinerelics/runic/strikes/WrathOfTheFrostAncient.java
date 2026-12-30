@@ -37,16 +37,14 @@ public final class WrathOfTheFrostAncient extends Strike {
     private static final int COLD_ENOUGH = 34;
     private static final int FREEZES = 45;
 
-    private static final int NOBODY = -1;
-
     private final Map<Integer, Integer> cold = new HashMap<>();
-    private int met = NOBODY;
+    private int met = RunicEvent.NOBODY;
 
     /** Whom the beam meets first. */
     @Nullable
     private LivingEntity target() {
         LivingEntity target = BladesTargets.aim(this.player, REACH, WIDE);
-        int id = target == null ? NOBODY : target.getId();
+        int id = target == null ? RunicEvent.NOBODY : target.getId();
         if (id != this.met) {
             this.met = id;
             this.wielder.tell(new RunicEvent(RunicEvent.Kind.BEAM_MEETS, id, this.feet(), Vec3.ZERO, 0));

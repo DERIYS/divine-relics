@@ -83,7 +83,7 @@ public final class Wielder {
     }
 
     public void tell(RunicEvent.Kind kind, Vec3 place, Vec3 way, int number) {
-        this.tell(new RunicEvent(kind, -1, place, way, number));
+        this.tell(new RunicEvent(kind, RunicEvent.NOBODY, place, way, number));
     }
 
     // ---------------------------------------------------------------- whom
@@ -113,9 +113,12 @@ public final class Wielder {
         return way.lengthSqr() < 0.0025D ? otherwise : way.normalize();
     }
 
+    /** So many blocks above the ground one looks for walls: a step or a slab is none. */
+    static final double LOOKS_FROM = 0.8D;
+
     /** Not through walls. */
     public boolean reaches(Vec3 place, LivingEntity target) {
-        Vec3 from = place.add(0.0D, 0.8D, 0.0D);
+        Vec3 from = place.add(0.0D, LOOKS_FROM, 0.0D);
         return this.isOpen(from, target.getBoundingBox().getCenter()) || this.isOpen(from, target.getEyePosition());
     }
 
@@ -125,7 +128,7 @@ public final class Wielder {
 
     /** From one place on the ground to another one, but not farther than to a wall. */
     public Vec3 untilWall(Vec3 from, Vec3 to) {
-        Vec3 above = new Vec3(0.0D, 0.8D, 0.0D);
+        Vec3 above = new Vec3(0.0D, LOOKS_FROM, 0.0D);
         HitResult hit = this.level().clip(new ClipContext(from.add(above), to.add(above), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.player));
         return hit.getType() == HitResult.Type.MISS ? to : hit.getLocation().subtract(above).lerp(from, 0.1D);
     }

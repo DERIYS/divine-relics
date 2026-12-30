@@ -65,10 +65,10 @@ public abstract class Strike {
     }
 
     private static Vec3 untilWall(Player player, Vec3 way) {
-        Vec3 from = player.position().add(0.0D, 0.8D, 0.0D);
+        Vec3 from = player.position().add(0.0D, Wielder.LOOKS_FROM, 0.0D);
         HitResult hit = player.level.clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 there = hit.getType() == HitResult.Type.MISS ? hit.getLocation() : hit.getLocation().subtract(way.normalize().scale(BEFORE_WALLS)); // or it would count as inside
-        return there.subtract(0.0D, 0.8D, 0.0D);
+        return there.subtract(0.0D, Wielder.LOOKS_FROM, 0.0D);
     }
 
     /** Everybody in front of the player, the nearest first. Whoever stands right next to them counts as well. */

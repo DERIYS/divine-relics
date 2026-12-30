@@ -75,7 +75,7 @@ public final class HuntOfMjolnir extends Strike {
             Vec3 there = blow == 0 ? this.feet().add(this.ahead().scale(FREE_AHEAD)) : this.from.add(Math.sin(angle) * FREE_AROUND, 0.0D, Math.cos(angle) * FREE_AROUND);
             this.place = this.wielder.untilWall(this.from, there);
         }
-        this.wielder.tell(new RunicEvent(RunicEvent.Kind.HUNT_FLIES, this.target == null ? -1 : this.target.getId(), this.place.add(0.0D, FREE_HIGH, 0.0D), Vec3.ZERO, blow));
+        this.wielder.tell(new RunicEvent(RunicEvent.Kind.HUNT_FLIES, this.target == null ? RunicEvent.NOBODY : this.target.getId(), this.place.add(0.0D, FREE_HIGH, 0.0D), Vec3.ZERO, blow));
     }
 
     private void arrive(int blow) {

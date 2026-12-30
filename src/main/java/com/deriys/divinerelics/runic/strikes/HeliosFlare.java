@@ -83,7 +83,7 @@ public final class HeliosFlare extends Strike {
     }
 
     private void bite(@Nullable LivingEntity target, Vec3 place, Vec3 way) {
-        this.wielder.tell(new RunicEvent(RunicEvent.Kind.FLARE_BITES, target == null ? -1 : target.getId(), place, way, 0));
+        this.wielder.tell(new RunicEvent(RunicEvent.Kind.FLARE_BITES, target == null ? RunicEvent.NOBODY : target.getId(), place, way, 0));
         Vec3 inside = target == null ? Vec3.ZERO : place.subtract(target.position());
         if (target != null && this.wielder.blast(target, RunicSettings.HELIOS_BITE.get(), Wielder.Element.FIRE, new Vec3(way.x * 0.22D, 0.14D, way.z * 0.22D))) {
             target.setSecondsOnFire(4);

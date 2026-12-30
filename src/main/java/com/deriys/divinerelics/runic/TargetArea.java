@@ -63,7 +63,7 @@ public final class TargetArea {
     }
 
     private void tell() {
-        this.strike.wielder.tell(new RunicEvent(this.moves, this.target == null ? -1 : this.target.getId(), this.place, Vec3.ZERO, 0));
+        this.strike.wielder.tell(new RunicEvent(this.moves, this.target == null ? RunicEvent.NOBODY : this.target.getId(), this.place, Vec3.ZERO, 0));
     }
 
     /** Without an enemy the area is where the player looks. */
