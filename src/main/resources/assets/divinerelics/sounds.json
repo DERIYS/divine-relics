@@ -1936,6 +1936,253 @@
         }
       ]
     },
+    "leviathan_frost_ready": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_ready",
+      "sounds": [
+        {
+          "name": "minecraft:block.amethyst_cluster.break",
+          "type": "event",
+          "volume": 1.25,
+          "pitch": 1.3
+        },
+        {
+          "name": "divinerelics:leviathan_frost_ready_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_frost_ready_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:leviathan_frost_ready_3",
+          "weight": 1000000
+        }
+      ]
+    },
+    "leviathan_frost_ready_loop": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_ready_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_frost_ready_loop",
+          "weight": 1000000
+        }
+      ]
+    },
+    "leviathan_frost_hit": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_hit",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_ground_impact",
+          "volume": 0.35
+        },
+        {
+          "name": "divinerelics:leviathan_frost_hit_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_hit_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_hit_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_grow": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_grow",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.hurt_freeze",
+          "type": "event",
+          "volume": 2.0,
+          "pitch": 0.8
+        },
+        {
+          "name": "divinerelics:leviathan_frost_grow_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_grow_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_grow_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_frozen_loop": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_frozen_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:leviathan_frost_frozen_loop",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_struck": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_struck",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.break",
+          "type": "event",
+          "volume": 0.6,
+          "pitch": 1.5
+        },
+        {
+          "name": "divinerelics:leviathan_frost_struck_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_struck_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_struck_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_break": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_break",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.break",
+          "type": "event",
+          "volume": 2.0,
+          "pitch": 0.7
+        },
+        {
+          "name": "divinerelics:leviathan_frost_break_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_break_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_break_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_shatter": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_shatter",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.break",
+          "type": "event",
+          "volume": 2.0,
+          "pitch": 0.5
+        },
+        {
+          "name": "divinerelics:leviathan_frost_shatter_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_shatter_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_shatter_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_melt": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_melt",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.break",
+          "type": "event",
+          "volume": 1.0,
+          "pitch": 1.1
+        },
+        {
+          "name": "divinerelics:leviathan_frost_melt_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_melt_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_melt_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_legs": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_legs",
+      "sounds": [
+        {
+          "name": "minecraft:entity.player.hurt_freeze",
+          "type": "event",
+          "pitch": 1.2
+        },
+        {
+          "name": "divinerelics:leviathan_frost_legs_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_legs_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_legs_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
+    "leviathan_frost_legs_break": {
+      "subtitle": "sounds.divinerelics.leviathan_frost_legs_break",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.break",
+          "type": "event",
+          "volume": 0.5,
+          "pitch": 1.3
+        },
+        {
+          "name": "divinerelics:leviathan_frost_legs_break_1",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_legs_break_2",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        },
+        {
+          "name": "divinerelics:leviathan_frost_legs_break_3",
+          "weight": 1000000,
+          "attenuation_distance": 250
+        }
+      ]
+    },
     "draupnir_spear_stab": {
       "subtitle": "sounds.divinerelics.draupnir_spear_stab",
       "sounds": [

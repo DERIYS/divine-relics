@@ -452,18 +452,21 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         boolean bounceOff = !this.isReturning();
         SoundEvent soundEvent = bounceOff ? RelicSound.LEVIATHAN_HIT_ENEMY.get() : RelicSound.LEVIATHAN_HIT_BACK.get();
         boolean freezes = bounceOff && this.isCharged();
+        boolean frozenSolid = false; // what freezes has sounds of its own, see FrostSounds
+        boolean frozenLegs = false;
         if (this.strike(entity, victim, 0.0D)) {
             if (victim != null && victim.isAlive() && !victim.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 if (freezes && IceGrip.canFreeze(victim)) {
                     this.ice.begin(victim, whereItHits(entity, this.position(), movement), movement);
                     bounceOff = false;
+                    frozenSolid = true;
                 } else {
                     victim.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
-                    if (freezes && victim instanceof Player player) {
-                        this.ice.freezeLegs(player);
-                    }
+                    frozenLegs = freezes && victim instanceof Player player && this.ice.freezeLegs(player);
                 }
-                this.playSound(RelicSound.LEVIATHAN_FREEZE.get(), 1.0F, 1.0F);
+                if (!frozenSolid && !frozenLegs) {
+                    this.playSound(RelicSound.LEVIATHAN_FREEZE.get(), 1.0F, 1.0F);
+                }
             }
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
@@ -472,7 +475,9 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         if (bounceOff) {
             this.bounceOff(entity, movement);
         }
-        this.playSound(soundEvent, 1.0F, RAND.nextFloat() * 0.15F + 0.925F);
+        if (!frozenSolid) {
+            this.playSound(soundEvent, 1.0F, RAND.nextFloat() * 0.15F + 0.925F);
+        }
     }
 
     /**

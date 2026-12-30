@@ -36,12 +36,16 @@ public final class WeaponSounds {
     private final AbstractArrow weapon;
     private final LoopTrack loops = new LoopTrack();
     private final FlyPast past = new FlyPast();
+    /** Only the axe has it. */
+    @Nullable
+    private final FrostSounds frost;
     private Way way = Way.RESTS;
     private boolean arrives;
     private boolean slid;
 
     private WeaponSounds(AbstractArrow weapon) {
         this.weapon = weapon;
+        this.frost = weapon instanceof ThrownLeviathanAxe axe ? new FrostSounds(axe) : null;
     }
 
     /** Every tick of a thrown weapon. @param sounds what this has returned for it the last time */
@@ -52,6 +56,9 @@ public final class WeaponSounds {
     }
 
     private void tick() {
+        if (this.frost != null) {
+            this.frost.tick();
+        }
         Way before = this.way;
         this.way = this.wayNow();
         boolean isThors = this.weapon.getOwner() instanceof ThorEntity; // the sound of his attack has everything in it but the way back
@@ -144,6 +151,9 @@ public final class WeaponSounds {
 
     @Nullable
     private RelicSound loop(Way way) {
+        if (way == Way.RESTS && this.frost != null && this.frost.crackles()) {
+            return RelicSound.LEVIATHAN_FROST_FROZEN_LOOP;
+        }
         return this.weapon instanceof ThrownMjolnir ? hammerLoop(way) : this.weapon instanceof ThrownLeviathanAxe ? axeLoop(way) : way == Way.FLIES ? RelicSound.DRAUPNIR_SPEAR_FLY_LOOP : null;
     }
 

@@ -181,8 +181,8 @@ public final class IceGrip {
         return this.isHolding();
     }
 
-    /** The axe bounces off another player, but their legs freeze to the ground. The clients hear of that with the axe. */
-    void freezeLegs(Player player) {
+    /** The axe bounces off another player, but their legs freeze to the ground. The clients hear of that with the axe. @return whether they do */
+    boolean freezeLegs(Player player) {
         int ticks = IcedLegs.freeze(player);
         if (ticks > 0) {
             CompoundTag tag = new CompoundTag();
@@ -191,6 +191,7 @@ public final class IceGrip {
             tag.putLong("Since", this.axe.level.getGameTime());
             this.axe.getEntityData().set(this.synced, tag);
         }
+        return ticks > 0;
     }
 
     private void watch() {

@@ -56,8 +56,13 @@ public final class Recordings {
         if (!has(event)) {
             return false;
         }
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(event, source, (float) volume, pitch(), SoundInstance.createUnseededRandom(), place.x, place.y, place.z));
+        playAnyway(event, source, place, volume);
         return true;
+    }
+
+    /** The same, also if there is only something that stands in for a recording. */
+    static void playAnyway(SoundEvent event, SoundSource source, Vec3 place, double volume) {
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(event, source, (float) volume, pitch(), SoundInstance.createUnseededRandom(), place.x, place.y, place.z));
     }
 
     /** Plays the loop made for this event at a place, for so many ticks at most. */

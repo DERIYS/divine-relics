@@ -40,6 +40,7 @@ public final class PlayerSounds {
     private final LoopTrack flight = new LoopTrack();
     @Nullable
     private Item holdsReady;
+    private boolean isCharged;
     private boolean isProtected;
     private boolean gauntletRests;
     private boolean forkRests;
@@ -92,17 +93,26 @@ public final class PlayerSounds {
         return player.position().add(0.0D, player.getBbHeight() * 0.6D, 0.0D);
     }
 
-    /** First it is raised, then it is held for as long as the player likes. */
+    /** First it is raised, then it is held for as long as the player likes. After a while the axe is charged. */
     private void holdReady(Player player) {
         Item before = this.holdsReady;
         this.holdsReady = player.isUsingItem() && player.isAlive() ? player.getUseItem().getItem() : null;
         RelicSound start = raised(this.holdsReady);
         if (start != null && before != this.holdsReady && Recordings.has(start.get())) {
-            Item weapon = this.holdsReady;
-            Minecraft.getInstance().getSoundManager().play(HeldSound.once(start.get(), SoundSource.PLAYERS, () -> this.holdsReady == weapon && !player.isRemoved()).at(() -> middle(player)));
+            this.playWhileHeld(player, start);
         }
-        RelicSound loop = held(this.holdsReady);
+        boolean wasCharged = this.isCharged;
+        this.isCharged = this.holdsReady instanceof LeviathanAxe && player.getTicksUsingItem() >= LeviathanAxe.CHARGED_AFTER;
+        if (this.isCharged && !wasCharged) {
+            this.playWhileHeld(player, RelicSound.LEVIATHAN_FROST_READY);
+        }
+        RelicSound loop = held(this.holdsReady, this.isCharged && Recordings.has(RelicSound.LEVIATHAN_FROST_READY_LOOP.get()));
         this.ready.play(loop == null ? null : loop.get(), event -> around(player, event));
+    }
+
+    private void playWhileHeld(Player player, RelicSound sound) {
+        Item weapon = this.holdsReady;
+        Minecraft.getInstance().getSoundManager().play(HeldSound.once(sound.get(), SoundSource.PLAYERS, () -> this.holdsReady == weapon && !player.isRemoved()).at(() -> middle(player)));
     }
 
     @Nullable
@@ -112,8 +122,8 @@ public final class PlayerSounds {
     }
 
     @Nullable
-    static RelicSound held(@Nullable Item weapon) {
-        return weapon instanceof Mjolnir ? RelicSound.MJOLNIR_READY_LOOP : weapon instanceof LeviathanAxe ? RelicSound.LEVIATHAN_READY_LOOP
+    static RelicSound held(@Nullable Item weapon, boolean frost) {
+        return weapon instanceof Mjolnir ? RelicSound.MJOLNIR_READY_LOOP : weapon instanceof LeviathanAxe ? frost ? RelicSound.LEVIATHAN_FROST_READY_LOOP : RelicSound.LEVIATHAN_READY_LOOP
                 : weapon instanceof DraupnirSpear ? RelicSound.DRAUPNIR_SPEAR_READY_LOOP : null;
     }
 
