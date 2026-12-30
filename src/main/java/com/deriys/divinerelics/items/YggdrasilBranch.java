@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -40,13 +39,8 @@ public class YggdrasilBranch extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        return super.use(level, player, hand);
-    }
-
-    @Override
     public InteractionResult interactLivingEntity(ItemStack itemStack, Player player, LivingEntity livingEntity, InteractionHand hand) {
-        if (livingEntity instanceof LivingEntity && !player.getLevel().isClientSide) {
+        if (!player.getLevel().isClientSide) {
             player.getCapability(TeammatesProvider.TEAMMATES).ifPresent(teammates -> {
                 if (hasTeammate(player, livingEntity)) {
                     player.sendSystemMessage(Component.literal("Removed " + livingEntity.getDisplayName().getString() + " from your team!"));

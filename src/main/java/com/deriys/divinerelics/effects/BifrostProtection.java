@@ -8,7 +8,6 @@ import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,7 +15,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
@@ -57,28 +55,6 @@ public class BifrostProtection extends MobEffect {
         if (livingEntity.getLevel() instanceof ServerLevel level) {
             level.getChunkSource().broadcast(livingEntity, packet);
         }
-    }
-
-    /**
-     * Unit vector perpendicular to the horizontal vector {@code (x, z)} (stored as {@code Vec2(x, y=z)}).
-     * <p>
-     * Same result as before for {@code x != 0}; the old form divided by {@code x}, so an attack vector without an X
-     * component (attacker exactly north or south of the target) produced NaN, which propagated into the dodge target.
-     */
-    public static Vec2 findNormVec(Vec2 vector) {
-        float x = vector.x;
-        float z = vector.y;
-
-        float length = Mth.sqrt(x * x + z * z);
-        if (length < 1.0E-6F) {
-            return new Vec2(1.0F, 0.0F); // no horizontal direction (attacker straight above/below): any is fine
-        }
-        return new Vec2(-z / length, x / length);
-    }
-
-    public static Vec2 findNormVec(Vec3 vector) {
-        // Horizontal components: this passed the vertical y component as z, so the result depended on the pitch.
-        return findNormVec(new Vec2((float) vector.x, (float) vector.z));
     }
 
     /** Whether the whole body fits there, not just its middle, without touching a wall, lava or fire. */

@@ -53,8 +53,6 @@ public final class Motion {
 
     /** One side of the movement. */
     private static final class Side {
-        /** 1 for the left one, which is at +x. */
-        private final double sign;
         private final Attack.Side keys;
         private final float[] armYaw;
         private final float[] armPitch;
@@ -71,8 +69,7 @@ public final class Motion {
         @Nullable
         private Own own;
 
-        private Side(Attack.Side keys, boolean isRight, int entries) {
-            this.sign = isRight ? -1.0D : 1.0D;
+        private Side(Attack.Side keys, int entries) {
             this.keys = keys;
             this.armYaw = Curves.flow(keys.arm, entries, 1, 0.62D, 2);
             this.armPitch = Curves.flow(keys.arm, entries, 2, 0.62D, 2);
@@ -131,8 +128,8 @@ public final class Motion {
             feet.follow(0.0D, this.ahead[i], 0.0D, this.stance[i], STEP);
             this.drop[i] = (float) this.dropAt(i * STEP, feet.sink());
         }
-        this.right = new Side(attack.right, true, n);
-        this.left = new Side(attack.left, false, n);
+        this.right = new Side(attack.right, n);
+        this.left = new Side(attack.left, n);
         this.turnEdges(this.right);
         this.turnEdges(this.left);
     }

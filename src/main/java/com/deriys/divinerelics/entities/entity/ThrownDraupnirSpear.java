@@ -326,10 +326,6 @@ public class ThrownDraupnirSpear extends AbstractArrow {
         super.playSound(sound, volume, this.landing ? DraupnirSpear.getRandomPitch() : pitch);
     }
 
-    public boolean isFoil() {
-        return false;
-    }
-
     protected boolean tryPickup(Player player) {
         return super.tryPickup(player) || this.isNoPhysics() && this.ownedBy(player) && player.getInventory().add(this.getPickupItem());
     }
@@ -368,10 +364,6 @@ public class ThrownDraupnirSpear extends AbstractArrow {
     @Override
     public Packet<?> getAddEntityPacket() {
         return NetworkHooks.getEntitySpawningPacket(this);
-    }
-
-    public void tickDespawn() {
-        super.tickDespawn();
     }
 
     protected float getWaterInertia() {

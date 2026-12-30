@@ -2,7 +2,6 @@ package com.deriys.divinerelics.entities.client.boss.hrolf;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
-import com.deriys.divinerelics.boss.hrolf.PoisonPool;
 import com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.Cloud;
 import com.deriys.divinerelics.entities.client.particle.GroundCracks;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
