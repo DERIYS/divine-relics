@@ -606,6 +606,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return heavy == null ? BossSounds.of(this.getBossName(), "hurt") : heavy;
     }
 
+    @Override
+    protected float getSoundVolume() {
+        return BossSounds.CRIES;
+    }
+
     /** Its death is a move, with a sound that lasts as long. */
     @Override
     protected SoundEvent getDeathSound() {

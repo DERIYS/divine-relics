@@ -998,6 +998,11 @@ public class ThorEntity extends Monster implements IAnimatable {
     }
 
     @Override
+    protected float getSoundVolume() {
+        return BossSounds.CRIES;
+    }
+
+    @Override
     public boolean fireImmune() {
         return true;
     }

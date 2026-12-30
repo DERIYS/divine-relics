@@ -822,7 +822,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 | ✔ | `sounds_ofAKingWhoShouts` | King Hrolf shouts with his blows and is silent otherwise. Sometimes he shouts words before a great attack, never the same ones twice in a row. Whoever breaks his attack off does not hear the end of his shout. | SO-19, SO-20, SO-8 |
 | ✔ | `sounds_ofSigrun` | Sigrun calls "Valhalla!" every time before her three plunges, and shouts with her blows. A blow that her shut wings stop sounds like that, and not as if she were hurt. | SO-19, SO-20, SO-5 |
-| ✔ | `sounds_ofBossesStandOutFromTheMusic` | 16 blocks away one still hears at least three quarters of the loudness of a boss's attack, and of what it shouts in it. | SO-22 |
+| ✔ | `sounds_ofBossesStandOutFromTheMusic` | 16 blocks away one still hears at least three quarters of the loudness of a boss's attack, and of what it shouts in it, and 60 percent of its cries of pain. | SO-22 |
 | ✔ | `sounds_ofALongerStorm` | The storm of King Hrolf has a longer recording after his wrath, because there are more circles in it then. | SO-8 |
 
 ## Showroom (to watch)

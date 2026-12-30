@@ -623,9 +623,9 @@ public class SoundTests {
     }
 
     /**
-     * WHAT: 16 blocks away one still hears at least three quarters of the loudness of a boss's attack, and of what it shouts in it.
+     * WHAT: 16 blocks away one still hears at least three quarters of the loudness of a boss's attack, and of what it shouts in it, and 60 percent of its cries of pain.
      * WHY: SO-22.
-     * HOW: Each of the six bosses attacks, Sigrun with her three plunges, before which she calls "Valhalla!". How far Minecraft lets a sound be heard follows from the volume it is sent with.
+     * HOW: Each of the six bosses is struck and attacks, Sigrun with her three plunges, before which she calls "Valhalla!". How far Minecraft lets a sound be heard follows from the volume it is sent with.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
     public static void sounds_ofBossesStandOutFromTheMusic(GameTestHelper helper) {
@@ -634,15 +634,19 @@ public class SoundTests {
         List<MiniBoss> bosses = List.of(MiniBossTests.still(arena, DREntityTypes.HATEFUL.get(), -15, 0), MiniBossTests.still(arena, DREntityTypes.TRAVELLER.get(), -9, 0),
                 MiniBossTests.still(arena, DREntityTypes.FROST_ANCIENT.get(), -3, 0), MiniBossTests.still(arena, DREntityTypes.DREKI.get(), 3, 0),
                 MiniBossTests.still(arena, DREntityTypes.HROLF.get(), 9, 0), MiniBossTests.still(arena, DREntityTypes.SIGRUN.get(), 15, 0));
-        arena.after(2, () -> bosses.forEach(boss -> boss.begin(attackOf(boss), null)));
+        arena.after(2, () -> bosses.forEach(boss -> {
+            boss.hurt(DamageSource.OUT_OF_WORLD, 2.0F);
+            SoundEvent pain = BossSounds.of(boss.getBossName(), boss instanceof FrostAncient ? "hurt_stone" : "hurt"); // his core is shut
+            staysLoud(arena, pain, 0.6D, soundsAt(player, boss, pain));
+            boss.begin(attackOf(boss), null);
+        }));
         arena.after(8, () -> {
             for (MiniBoss boss : bosses) {
                 SoundEvent attack = BossSounds.of(boss.getBossName(), attackOf(boss).getName());
-                staysLoud(arena, attack, player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound() == attack && boss.position().closerThan(new Vec3(packet.getX(), packet.getY(), packet.getZ()), 5.0D))
-                        .map(ClientboundSoundPacket::getVolume).toList());
+                staysLoud(arena, attack, 0.75D, soundsAt(player, boss, attack));
             }
             SoundEvent cry = BossSounds.of("sigrun", "cry_valhalla");
-            staysLoud(arena, cry, player.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == cry && packet.getId() == bosses.get(5).getId()).map(ClientboundSoundEntityPacket::getVolume).toList());
+            staysLoud(arena, cry, 0.75D, player.packets(ClientboundSoundEntityPacket.class).stream().filter(packet -> packet.getSound() == cry && packet.getId() == bosses.get(5).getId()).map(ClientboundSoundEntityPacket::getVolume).toList());
             arena.succeed();
         });
     }
@@ -651,10 +655,16 @@ public class SoundTests {
         return boss instanceof Sigrun ? SigrunMoves.PLUNGE_THRICE : boss.getMoves().stream().filter(move -> move.getWeight() > 0).findFirst().orElseThrow();
     }
 
-    private static void staysLoud(Arena arena, SoundEvent sound, List<Float> volumes) {
+    /** The volumes with which the player was told about this sound at this boss. */
+    private static List<Float> soundsAt(TestPlayer player, MiniBoss boss, SoundEvent sound) {
+        return player.packets(ClientboundSoundPacket.class).stream().filter(packet -> packet.getSound() == sound && boss.position().closerThan(new Vec3(packet.getX(), packet.getY(), packet.getZ()), 5.0D))
+                .map(ClientboundSoundPacket::getVolume).toList();
+    }
+
+    private static void staysLoud(Arena arena, SoundEvent sound, double share, List<Float> volumes) {
         arena.expect(volumes.size() == 1, sound.getLocation().getPath() + " should be heard once, not " + volumes.size() + " times");
         double left = 1.0D - 16.0D / (16.0D * volumes.get(0));
-        arena.expect(left >= 0.75D, sound.getLocation().getPath() + " keeps only " + Math.round(left * 100) + " percent of its loudness over 16 blocks");
+        arena.expect(left >= share - 1.0E-3D, sound.getLocation().getPath() + " keeps only " + Math.round(left * 100) + " percent of its loudness over 16 blocks");
     }
 
     /**

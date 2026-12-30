@@ -25,6 +25,8 @@ import java.util.Map;
 public final class BossSounds {
     /** Whoever loses so much health at once cries out louder. */
     private static final float HEAVY = 15.0F;
+    /** The volume of a cry of pain: 16 blocks away 60 percent of it are left, as of what bosses throw. */
+    public static final float CRIES = 2.5F;
     private static final List<String> BOSSES = List.of("hateful", "traveller", "frost_ancient", "dreki", "sigrun", "hrolf");
     private static final Map<String, RegistryObject<SoundEvent>> SOUNDS = new HashMap<>();
 

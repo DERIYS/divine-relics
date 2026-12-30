@@ -54,10 +54,10 @@ public final class LouderSounds {
         return 1.0F;
     }
 
-    /** Whether a boss makes this sound, or something that it has thrown. Their music is a "record" for Minecraft. */
+    /** Whether a boss makes this sound, or something that it has thrown. Their music is a "record" for Minecraft. Thor calls his hammer with the same snap as a player, but it comes from an enemy then. */
     static boolean isOfBoss(ResourceLocation sound, SoundSource kind) {
         String name = sound.getPath();
-        return kind == SoundSource.HOSTILE && DivineRelics.MODID.equals(sound.getNamespace()) && (name.startsWith("thor_") && !name.equals(LAST_WORDS) || BossSounds.isOfBoss(name));
+        return kind == SoundSource.HOSTILE && DivineRelics.MODID.equals(sound.getNamespace()) && (name.startsWith("thor_") && !name.equals(LAST_WORDS) || name.equals(RelicSound.MJOLNIR_CALL.id()) || BossSounds.isOfBoss(name));
     }
 
     /**
