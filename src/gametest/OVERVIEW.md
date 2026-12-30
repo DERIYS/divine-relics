@@ -149,7 +149,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `freezingThrow_frozenCreaturesDoNothing` | The charged axe deals 18 damage and stays in the creature, which does nothing at all any more: it neither walks nor shoots, and nothing pushes it. | LA-16 |
 | ✔ | `freezingThrow_leavesHalfAHeart` | Whoever is too weak for the blow keeps half a heart, so that they can be frozen. | LA-16 |
 | ✔ | `freezingThrow_whatFliesDropsToTheGround` | What flies drops like a stone, and takes no harm from the fall. Not even a vex, which usually goes through walls, falls through the ground. | LA-16 |
-| ✔ | `freezingThrow_creepersDoNotExplodeInTheIce` | A creeper that has already begun to hiss does not explode in the ice. | LA-16 |
+| ✔ | `freezingThrow_creepersDoNotExplodeInTheIce` | A creeper that has already begun to hiss does not explode in the ice, not even if somebody has lit it with flint and steel. | LA-16 |
 | ✔ | `freezingThrow_iceFloats` | In water the ice floats up to the surface and stays there. | LA-16 |
 | ✔ | `freezingThrow_callingBreaksTheIce` | Called back, the axe breaks the ice open: 28 damage in one blow, and the creature is free. The axe comes back into the hand. | LA-17 |
 | ✔ | `freezingThrow_theWeakGoToPieces` | Whoever dies of the breaking ice is gone at once, in as many pieces as the ice, and leaves behind what they usually do. | LA-17 |

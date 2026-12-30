@@ -2,13 +2,13 @@ package com.deriys.divinerelics.leviathan;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.flight.HammerFlight;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -25,20 +25,18 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID)
 public final class IcedLegs {
     private static final UUID STANDS_STILL = UUID.fromString("7d1c3c52-3f0a-4a4f-9c1b-6f7b2f0f9a31");
-    /** Whoever gets so many blocks away all the same, with a hammer or an ender pearl for example, has torn themselves loose. */
-    public static final double TEARS = 1.5D;
     private static final Map<UUID, IcedLegs> ALL = new HashMap<>();
 
     /** The player as this one: after dying it is a new one. */
     private final int id;
     private final int until;
-    private final Vec3 place;
+    private final Foothold foothold;
     private boolean holds = true;
 
     private IcedLegs(Player player, int until) {
         this.id = player.getId();
         this.until = until;
-        this.place = player.position();
+        this.foothold = new Foothold(player.position());
     }
 
     private static int now(Player player) {
@@ -87,14 +85,15 @@ public final class IcedLegs {
         if (legs == null || !legs.holds) {
             return;
         }
-        if (now(event.player) >= legs.until || !event.player.isAlive() || legs.id != event.player.getId() || legs.place.subtract(event.player.position()).horizontalDistance() > TEARS) {
+        if (now(event.player) >= legs.until || !event.player.isAlive() || legs.id != event.player.getId() || legs.foothold.isLost(event.player.position())) {
             legs.holds = false;
             change(event.player, Attributes.MOVEMENT_SPEED, 0.0D, AttributeModifier.Operation.ADDITION);
             change(event.player, Attributes.KNOCKBACK_RESISTANCE, 0.0D, AttributeModifier.Operation.ADDITION);
             return;
         }
-        Vec3 movement = event.player.getDeltaMovement();
-        event.player.setDeltaMovement(0.0D, Math.min(0.0D, movement.y), 0.0D);
+        if (!HammerFlight.carries(event.player)) {
+            event.player.setDeltaMovement(0.0D, Math.min(0.0D, event.player.getDeltaMovement().y), 0.0D);
+        }
     }
 
     @SubscribeEvent

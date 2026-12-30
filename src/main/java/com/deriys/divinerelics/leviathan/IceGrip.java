@@ -83,6 +83,9 @@ public final class IceGrip {
     private Vec3 movement = Vec3.ZERO;
     private float yaw;
     private boolean flew;
+    /** How wide and how large the creature is. That still counts for its ice when it is gone itself. */
+    private double wide = 0.6D;
+    private double size = 1.0D;
     @Nullable
     private IceDrift drift;
 
@@ -123,16 +126,17 @@ public final class IceGrip {
         this.movement = movement;
         this.yaw = (float) (Mth.atan2(movement.x, movement.z) * Mth.RAD_TO_DEG);
         this.flew = !victim.isOnGround();
+        this.measure(victim);
         this.drift = new IceDrift(victim, Stance.ahead(this.yaw));
         victim.stopRiding();
         victim.ejectPassengers();
         victim.clearFire();
-        victim.stopUsingItem();
         if (victim instanceof Mob mob) { // whatever it is doing, for example shooting a beam, would go on otherwise
             mob.goalSelector.getRunningGoals().toList().forEach(WrappedGoal::stop);
         }
+        victim.stopUsingItem();
         if (victim instanceof Creeper creeper) {
-            creeper.setSwellDir(-1); // its fuse burns before everything that the ice stops
+            CreeperFuse.putOut(creeper);
         }
         victim.setSharedFlagOnFire(false); // usually its next tick would tell the players
         HELD.put(victim, this);
@@ -146,6 +150,11 @@ public final class IceGrip {
         tag.putLong("Since", this.axe.level.getGameTime());
         this.axe.getEntityData().set(this.synced, tag);
         this.moveAxe();
+    }
+
+    private void measure(LivingEntity creature) {
+        this.wide = creature.getBbWidth();
+        this.size = size(creature);
     }
 
     private static int longest() {
@@ -286,6 +295,9 @@ public final class IceGrip {
         if (!frozen.level.isClientSide) {
             event.setCanceled(true);
             grip.drift.tick();
+            if (frozen instanceof Creeper creeper) {
+                CreeperFuse.putOut(creeper); // somebody may light it in the ice
+            }
         } else if (grip.age >= 0.0D) {
             event.setCanceled(true); // no smoke and no sparks come out of the ice either
             grip.drift.follow();
@@ -351,6 +363,7 @@ public final class IceGrip {
         this.movement = ReturnPath.get(tag, "Movement");
         this.yaw = (float) (Mth.atan2(this.movement.x, this.movement.z) * Mth.RAD_TO_DEG);
         this.flew = tag.getBoolean("Flew");
+        this.measure(found);
         this.drift = new IceDrift(found, Stance.ahead(this.yaw));
         int elapsed = (int) (this.axe.level.getGameTime() - tag.getLong("Since"));
         if (elapsed > LATE && (this.axe.tickCount <= 1 || elapsed > NEWS)) {
@@ -415,10 +428,9 @@ public final class IceGrip {
 
     /** How the creature stands so long after the hit. */
     public Stance stance(Vec3 feet, double age, double sinceCall) {
-        double wide = this.victim == null ? 0.6D : this.victim.getBbWidth();
-        double most = this.flew ? 9.0D : 8.0D / Math.max(0.8D, wide * 1.25D);
+        double most = this.flew ? 9.0D : 8.0D / Math.max(0.8D, this.wide * 1.25D);
         double lean = most * (1.0D - Math.exp(-Math.max(0.0D, age) / 2.2D)) - 1.2D * Curves.smooth(Math.max(0.0D, sinceCall) / BREAKS_AFTER);
-        return Stance.leaning(feet, this.yaw, lean, this.flew ? 0.0D : wide * 0.35D);
+        return Stance.leaning(feet, this.yaw, lean, this.flew ? 0.0D : this.wide * 0.35D);
     }
 
     /** How the axe sticks in somebody who stands like this: its edge goes in, the handle swings on a little and quivers. Before that it flies there, edge first. */
@@ -427,14 +439,13 @@ public final class IceGrip {
         if (age < 0.0D) {
             return AxeBounce.withEdgeAt(edge.add(this.movement.scale(age)), this.yaw, (float) (AxeBounce.EDGE_FIRST - SPIN * age));
         }
-        double size = size(this.victim);
         double angle = RESTS + (AxeBounce.EDGE_FIRST - RESTS) * Math.exp(-age / 1.1D) - 9.0D * Math.exp(-age / 3.4D) * Math.sin(age * Mth.TWO_PI / 4.4D);
-        Vec3 deeper = Stance.ahead(this.yaw).scale(0.9D).add(0.0D, -0.30D, 0.0D).scale((0.27D + 0.08D * size) * Curves.smooth(age / 0.7D));
+        Vec3 deeper = Stance.ahead(this.yaw).scale(0.9D).add(0.0D, -0.30D, 0.0D).scale((0.27D + 0.08D * this.size) * Curves.smooth(age / 0.7D));
         return AxeBounce.withEdgeAt(edge.add(deeper), this.yaw, (float) (angle - 0.8D * stance.lean()));
     }
 
     /** How large somebody is, compared with a zombie: from half to one and a half times. */
-    public static double size(@Nullable LivingEntity somebody) {
-        return somebody == null ? 1.0D : Mth.clamp((somebody.getBbWidth() + somebody.getBbHeight()) / 2.5D, 0.5D, 1.5D);
+    public static double size(LivingEntity somebody) {
+        return Mth.clamp((somebody.getBbWidth() + somebody.getBbHeight()) / 2.5D, 0.5D, 1.5D);
     }
 }

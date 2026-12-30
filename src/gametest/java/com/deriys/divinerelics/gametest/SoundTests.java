@@ -289,7 +289,7 @@ public class SoundTests {
         arena.add(axe);
         arena.when(() -> axe.ice().isHolding(), () -> arena.after(5, () -> {
             Husk beside = arena.dummy(0, 0, 1.5, 100);
-            owner.rightClickWithEmptyHand();
+            axe.call();
             arena.after(15, () -> {
                 arena.expect(beside.getHealth() < beside.getMaxHealth(), "Set-up: the axe should have hit the other husk on its way back");
                 expectHeard(arena, owner, RelicSound.LEVIATHAN_HIT_BACK.get(), beside.position(), 1);

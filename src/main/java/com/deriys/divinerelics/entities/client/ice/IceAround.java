@@ -51,7 +51,7 @@ final class IceAround {
     /** When the cast was ready: with a slow computer the ice comes later, but it never skips its growing. */
     private double readyAt;
     private final List<Blow> blows = new ArrayList<>();
-    private List<FlyingIce> flying = List.of();
+    private final List<FlyingIce> flying = new ArrayList<>();
 
     IceAround(List<Skin> skin, Vec3 wound, Vec3 blow, IceShape shape, double grows) {
         this.grows = grows;
@@ -121,7 +121,6 @@ final class IceAround {
         if (this.cast == null) {
             return;
         }
-        this.flying = new ArrayList<>();
         for (IceCast.Piece piece : withBody ? this.cast.piecesWithBody : this.cast.pieces) {
             this.flying.add(new FlyingIce(this.cast, piece, null, stance, force, blow, body, level));
         }

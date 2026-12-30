@@ -6,7 +6,8 @@ import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.FrostGround;
 import com.deriys.divinerelics.entities.client.sound.FrostSounds;
-import com.deriys.divinerelics.leviathan.IcedLegs;
+import com.deriys.divinerelics.flight.HammerFlight;
+import com.deriys.divinerelics.leviathan.Foothold;
 import com.deriys.divinerelics.leviathan.Stance;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
 import com.deriys.divinerelics.runic.IceSheet;
@@ -48,7 +49,7 @@ final class FrozenLegs {
     private final int lasts;
     private final double born = BladesFire.now();
     private final float turned;
-    private final Vec3 place;
+    private final Foothold foothold;
     @Nullable
     private IceAround ice;
     @Nullable
@@ -66,7 +67,7 @@ final class FrozenLegs {
         this.lasts = lasts;
         this.feet = player.position();
         this.turned = player.yBodyRot;
-        this.place = this.feet;
+        this.foothold = new Foothold(this.feet);
         Vec3 chest = this.feet.add(0.0D, 1.1D, 0.0D);
         for (int i = 0; i < many(26.0D); i++) {
             Vec3 out = around(some() * Mth.TWO_PI);
@@ -88,11 +89,14 @@ final class FrozenLegs {
         return !this.over && this.player == somebody;
     }
 
-    /** They can do everything but walk, jump and crouch, and no blow or explosion moves them. This comes right before they move. */
+    /** They can neither walk nor jump, and no blow or explosion moves them, only a hammer that pulls them. This comes right before they move. Many weapons do something else for whoever sneaks. */
     void hold(Input input) {
+        boolean sneaks = input.shiftKeyDown;
         Zapped.ZappedKeys.letGo(input);
-        Vec3 movement = this.player.getDeltaMovement();
-        this.player.setDeltaMovement(0.0D, Math.min(0.0D, movement.y), 0.0D);
+        input.shiftKeyDown = sneaks;
+        if (!HammerFlight.carries(this.player)) {
+            this.player.setDeltaMovement(0.0D, Math.min(0.0D, this.player.getDeltaMovement().y), 0.0D);
+        }
     }
 
     // ---------------------------------------------------------------- every tick
@@ -106,7 +110,7 @@ final class FrozenLegs {
         if (!this.player.isRemoved()) {
             this.feet = this.player.position();
         }
-        if (age >= this.lasts || this.player.isRemoved() || !this.player.isAlive() || this.place.subtract(this.feet).horizontalDistance() > IcedLegs.TEARS) {
+        if (age >= this.lasts || this.player.isRemoved() || !this.player.isAlive() || this.foothold.isLost(this.feet)) {
             this.tearLoose(level);
             return true;
         }

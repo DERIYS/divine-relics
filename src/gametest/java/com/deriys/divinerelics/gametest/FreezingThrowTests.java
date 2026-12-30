@@ -160,22 +160,36 @@ public class FreezingThrowTests {
     }
 
     /**
-     * WHAT: A creeper that has already begun to hiss does not explode in the ice.
+     * WHAT: A creeper that has already begun to hiss does not explode in the ice, not even if somebody has lit it with flint and steel.
      * WHY: LA-16 (Decision).
-     * HOW: It is hit a moment after its fuse has begun to burn. The test waits for twice the time that the fuse needs.
+     * HOW: Two of them are hit a moment after their fuses have begun to burn. One was lit, and is lit again in the ice. The test waits for twice the time that a fuse needs.
      */
-    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void freezingThrow_creepersDoNotExplodeInTheIce(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        TestPlayer owner = arena.player("kratos", 0, 0, -4);
-        Creeper creeper = arena.passive(EntityType.CREEPER, 0, 0, 4);
-        throwAt(arena, owner, creeper, CHARGED, axe -> {
-            creeper.setSwellDir(1);
-            arena.when(() -> Frozen.isFrozen(creeper), () -> arena.after(60, () -> {
-                arena.expect(creeper.isAlive() && Frozen.isFrozen(creeper), "The creeper should still be in the ice");
-                arena.succeed();
-            }));
-        });
+        int[] quiet = {0};
+        for (int x : new int[]{-9, 9}) {
+            boolean lit = x > 0;
+            TestPlayer owner = arena.player("kratos", x, 0, -4);
+            Creeper creeper = arena.passive(EntityType.CREEPER, x, 0, 4);
+            throwAt(arena, owner, creeper, CHARGED, axe -> {
+                if (lit) {
+                    creeper.ignite();
+                } else {
+                    creeper.setSwellDir(1);
+                }
+                arena.when(() -> Frozen.isFrozen(creeper), () -> {
+                    if (lit) {
+                        arena.after(10, creeper::ignite);
+                    }
+                    arena.after(60, () -> {
+                        arena.expect(creeper.isAlive() && Frozen.isFrozen(creeper), "The creeper that " + (lit ? "was lit" : "hissed") + " should still be in the ice");
+                        quiet[0]++;
+                    });
+                });
+            });
+        }
+        arena.when(() -> quiet[0] == 2, arena::succeed);
     }
 
     /**
