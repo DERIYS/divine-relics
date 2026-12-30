@@ -40,13 +40,13 @@ public final class TargetArea {
     }
 
     /** One tick. Whoever dies makes room for somebody else. */
-    public void follow(int x) {
+    public void follow(int time) {
         if (this.target != null && !this.target.isAlive()) {
             this.find();
             this.tell();
         }
         this.place = this.place.lerp(this.target == null ? this.lookedAt() : this.target.position(), FOLLOWS);
-        if (this.target == null && x % 4 == 0) {
+        if (this.target == null && time % 4 == 0) {
             this.tell();
         }
     }

@@ -76,12 +76,12 @@ public final class WrathOfTheFrostAncient extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        if (x >= BEGINS && x <= RunicAct.BEAM_ENDS) {
-            boolean pulse = x > BEGINS + 1 && (x - BEGINS) % PULSE == 0;
+    public void tick(int time) {
+        if (time >= BEGINS && time <= RunicAct.BEAM_ENDS) {
+            boolean pulse = time > BEGINS + 1 && (time - BEGINS) % PULSE == 0;
             Vec3 look = this.player.getLookAngle();
             LivingEntity target = this.target();
-            if (x % FREEZES_GROUND == 2) {
+            if (time % FREEZES_GROUND == 2) {
                 this.freezeGround(this.player.getEyePosition().add(look.scale(reach(this.player, target))), ICE_AT_THE_END, CLOSE_TO_GROUND);
             }
             if (target == null) {
@@ -99,7 +99,7 @@ public final class WrathOfTheFrostAncient extends Strike {
                     ICE_AT_FEET.lay(this.wielder, this.wielder.onGround(target.position()), look);
                 }
             }
-        } else if (x == RunicAct.BEAM_ENDS + 1) {
+        } else if (time == RunicAct.BEAM_ENDS + 1) {
             this.blast();
         }
     }

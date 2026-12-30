@@ -25,8 +25,8 @@ public final class ThundersDrum extends Strike {
     private static final double[][] FREE = {{14.0D, 3.2D}, {-16.0D, 5.6D}, {4.0D, 8.0D}, {26.0D, 6.8D}};
 
     /** Which blow comes in this tick, or a number below 0. */
-    public static int blow(int x) {
-        return Arrays.binarySearch(BLOWS, x);
+    public static int blow(int time) {
+        return Arrays.binarySearch(BLOWS, time);
     }
 
     /** Where the hammer hits the ground. */
@@ -39,8 +39,8 @@ public final class ThundersDrum extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        int blow = blow(x);
+    public void tick(int time) {
+        int blow = blow(time);
         if (blow < 0) {
             return;
         }

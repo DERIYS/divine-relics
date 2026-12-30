@@ -29,8 +29,8 @@ public final class HeliosFlare extends Strike {
     private Vec3 at = Vec3.ZERO;
 
     @Override
-    public void tick(int x) {
-        if (x != FIRES) {
+    public void tick(int time) {
+        if (time != FIRES) {
             return;
         }
         Vec3 eye = this.player.getEyePosition();

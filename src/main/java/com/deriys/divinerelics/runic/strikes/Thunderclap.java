@@ -18,8 +18,8 @@ public final class Thunderclap extends Strike {
     private static final int BURNS = 30;
 
     @Override
-    public void tick(int x) {
-        if (x == CLAPS) {
+    public void tick(int time) {
+        if (time == CLAPS) {
             Wave.start(this.wielder, this.feet(), this.ahead(), WAVE, (target, away) -> {
                 if (this.wielder.hit(target, RunicSettings.CLAP.get(), Wielder.Element.LIGHTNING, away.scale(0.26D).add(0.0D, 0.16D, 0.0D))) {
                     this.wielder.zap(target, HOLDS, 0);

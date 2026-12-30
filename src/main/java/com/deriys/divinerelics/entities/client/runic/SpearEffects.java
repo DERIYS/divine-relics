@@ -32,12 +32,12 @@ final class SpearEffects implements AttackEffects {
     private final WhirlwindView whirlwinds = new WhirlwindView();
 
     @Override
-    public void tick(Performer performer, RunicAttack attack, int x) {
+    public void tick(Performer performer, RunicAttack attack, int time) {
         switch (attack) {
-            case HULDRA_CHARGE -> huldra(performer, x);
-            case THRUST_OF_A_THOUSAND_SOLDIERS -> thrust(performer, x);
-            case ARTILLERY_OF_THE_ANCIENTS -> artillery(performer, x);
-            case FINGER_OF_RUIN -> finger(performer, x);
+            case HULDRA_CHARGE -> huldra(performer, time);
+            case THRUST_OF_A_THOUSAND_SOLDIERS -> thrust(performer, time);
+            case ARTILLERY_OF_THE_ANCIENTS -> artillery(performer, time);
+            case FINGER_OF_RUIN -> finger(performer, time);
             default -> {
             }
         }
@@ -62,28 +62,28 @@ final class SpearEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Huldra Charge
 
-    private static void huldra(Performer performer, int x) {
+    private static void huldra(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Vec3 ahead = performer.ahead();
         Vec3 tip = performer.point();
         Vec3 side = ahead.cross(UP).normalize();
-        if (x > 1 && x < HuldraCharge.LEAVES) {
-            double strong = x / 14.0D;
+        if (time > 1 && time < HuldraCharge.LEAVES) {
+            double strong = time / 14.0D;
             double start = some() * Mth.TWO_PI;
             gather(tip, Tone.WIND, 2 + (int) Math.round(3.0D * strong), 1.0D + 0.4D * strong);
             streak(way -> tip.add(ahead.scale(-1.0D + way * 0.36D)).add(side.scale(Math.cos(start + way * 2.4D) * (0.72D - way * 0.17D))).add(0.0D, Math.sin(start + way * 2.4D) * (0.72D - way * 0.17D), 0.0D),
-                    7.0D, 0.5D, 1.7D, 0.022D, x % 2 == 1 ? AIR : GOLD, 0.8D);
-            if (x % 3 == 0) {
+                    7.0D, 0.5D, 1.7D, 0.022D, time % 2 == 1 ? AIR : GOLD, 0.8D);
+            if (time % 3 == 0) {
                 puffs(feet.subtract(ahead.scale(0.3D)), 1, 0.07D);
             }
-            if (x == 2) {
+            if (time == 2) {
                 RunicEffects.sound(feet, SoundEvents.TRIDENT_RIPTIDE_1, 0.35D, 1.4D);
             }
         }
-        if (x == HuldraCharge.LEAVES - 1) {
+        if (time == HuldraCharge.LEAVES - 1) {
             flare(tip, 0.95D, SUN, 4.0D, 1.0D);
         }
-        if (x == HuldraCharge.LEAVES) {
+        if (time == HuldraCharge.LEAVES) {
             Vec3 behind = feet.subtract(ahead.scale(0.3D));
             puffs(behind, 14, 0.18D);
             stones(behind, 8, 0.16D);
@@ -93,10 +93,10 @@ final class SpearEffects implements AttackEffects {
             RunicEffects.sound(feet, SoundEvents.TRIDENT_RIPTIDE_3, 0.7D, 1.3D);
             RunicEffects.sound(feet, DRSounds.DRAUPNIR_SPEAR_THROWING.get(), 1.0D, 0.8D);
         }
-        if (x >= HuldraCharge.LEAVES && x < HuldraCharge.LEAVES + 4 && !performer.act().isFree()) {
+        if (time >= HuldraCharge.LEAVES && time < HuldraCharge.LEAVES + 4 && !performer.act().isFree()) {
             Vec3 middle = feet.add(ahead.scale(0.6D)).add(0.0D, 1.05D, 0.0D);
             windRing(middle, ahead, 0.45D, 1.5D, 7.0D, 0.0D, AIR);
-            if (x % 2 == 1) {
+            if (time % 2 == 1) {
                 wheel(middle, ahead, 1.0D, Tone.WIND, 5.0D, 16);
             }
             puffs(feet, 3, 0.10D);
@@ -108,35 +108,35 @@ final class SpearEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Thrust of a Thousand Soldiers
 
-    private static void thrust(Performer performer, int x) {
+    private static void thrust(Performer performer, int time) {
         Vec3 look = performer.look();
         Vec3 tip = performer.point();
-        if (x < 10) {
+        if (time < 10) {
             gather(tip, Tone.WIND, 2, 0.9D);
         }
-        if (x > 35 && x < 45) {
-            double strong = (x - 35.0D) / 10.0D;
+        if (time > 35 && time < 45) {
+            double strong = (time - 35.0D) / 10.0D;
             gather(tip, Tone.WIND, 3 + (int) Math.round(4.0D * strong), 1.2D + 0.5D * strong);
-            if (x % 3 == 0) {
+            if (time % 3 == 0) {
                 windRing(tip, look, 1.0D, 0.12D, 6.0D, 0.0D, AIR);
             }
             puffs(performer.feet(), 1, 0.06D);
         }
-        if (x == 37) {
+        if (time == 37) {
             RunicEffects.sound(performer.feet(), SoundEvents.TRIDENT_RIPTIDE_1, 0.4D, 1.3D);
         }
-        if (x == 44) {
+        if (time == 44) {
             flare(tip, 1.2D, PURE, 4.0D, 1.0D);
         }
-        boolean last = x == ThrustOfAThousandSoldiers.LAST;
-        if (!last && ThrustOfAThousandSoldiers.stab(x) < 0) {
+        boolean last = time == ThrustOfAThousandSoldiers.LAST;
+        if (!last && ThrustOfAThousandSoldiers.stab(time) < 0) {
             return;
         }
         for (int i = 0; i < many(last ? 14.0D : 5.0D); i++) {
             dash(tip.add(any(0.18D)), look.scale(0.5D + 0.4D * some()).add(any(0.06D)), Tone.WIND.color(i), 6.0D + 4.0D * some(), 0.01D, 2.4D);
         }
         windRing(tip.subtract(look.scale(0.45D)), look, 0.10D, last ? 2.0D : 0.8D, last ? 9.0D : 6.0D, 0.0D, AIR);
-        RunicEffects.sound(tip, SoundEvents.PLAYER_ATTACK_SWEEP, last ? 1.0D : 0.45D, last ? 0.6D : 1.3D + 0.05D * ThrustOfAThousandSoldiers.stab(x));
+        RunicEffects.sound(tip, SoundEvents.PLAYER_ATTACK_SWEEP, last ? 1.0D : 0.45D, last ? 0.6D : 1.3D + 0.05D * ThrustOfAThousandSoldiers.stab(time));
         if (last) {
             wheel(tip, look, 1.6D, Tone.WIND, 8.0D, 26);
             puffs(performer.feet(), 10, 0.15D);
@@ -145,25 +145,25 @@ final class SpearEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Artillery of the Ancients
 
-    private static void artillery(Performer performer, int x) {
+    private static void artillery(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Performer.Held spear = performer.weapon(true);
-        if (x > 1 && x < ArtilleryOfTheAncients.THROWS) {
-            double strong = x / 18.0D;
+        if (time > 1 && time < ArtilleryOfTheAncients.THROWS) {
+            double strong = time / 18.0D;
             double start = some() * Mth.TWO_PI;
             gather(spear.along(0.6D), Tone.WIND, 2 + (int) Math.round(3.0D * strong), 1.3D);
-            if (x % 4 == 1) {
+            if (time % 4 == 1) {
                 windRing(feet.add(0.0D, 0.4D + 1.2D * some(), 0.0D), UP, 1.5D, 0.3D, 8.0D, 0.0D, AIR);
             }
-            streak(way -> feet.add(around(start + way * 1.3D).scale(1.3D - 0.2D * way)).add(0.0D, 0.1D + 0.42D * way, 0.0D), 9.0D, 0.38D, 1.8D, 0.024D, x % 2 == 1 ? AIR : GOLD, 0.7D);
-            if (x % 3 == 0) {
+            streak(way -> feet.add(around(start + way * 1.3D).scale(1.3D - 0.2D * way)).add(0.0D, 0.1D + 0.42D * way, 0.0D), 9.0D, 0.38D, 1.8D, 0.024D, time % 2 == 1 ? AIR : GOLD, 0.7D);
+            if (time % 3 == 0) {
                 puffs(feet, 2, 0.07D);
             }
         }
-        if (x == ArtilleryOfTheAncients.THROWS) {
+        if (time == ArtilleryOfTheAncients.THROWS) {
             hurl(performer, spear.grip().add(0.0D, 0.3D, 0.0D));
         }
-        if (x == ArtilleryOfTheAncients.IS_BACK) {
+        if (time == ArtilleryOfTheAncients.IS_BACK) {
             sparkBall(spear.along(0.4D), 1.1D, 36, Tone.WIND, spear.way(), 8.0D);
             windRing(spear.grip(), spear.way(), 0.1D, 0.9D, 7.0D, 0.0D, AIR);
             flare(spear.along(0.6D), 1.1D, SUN, 6.0D, 0.9D);
@@ -242,15 +242,15 @@ final class SpearEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- The Finger of Ruin
 
-    private static void finger(Performer performer, int x) {
+    private static void finger(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Vec3 ahead = performer.ahead();
-        if (x > 7 && x < 37) {
-            double strong = Curves.smooth((x - 6.0D) / 18.0D);
+        if (time > 7 && time < 37) {
+            double strong = Curves.smooth((time - 6.0D) / 18.0D);
             Vec3 above = feet.add(0.0D, 2.0D, 0.0D);
             Vec3 pointing = performer.weapon(true).way();
             double angle = Mth.atan2(pointing.z, pointing.x);
-            for (int i = 0; i < (x % 2 == 1 ? 1 : 2); i++) {
+            for (int i = 0; i < (time % 2 == 1 ? 1 : 2); i++) {
                 double radius = 1.4D + 2.4D * some() * strong;
                 double height = both() * 0.75D;
                 double start = angle + i * 2.6D;
@@ -260,19 +260,19 @@ final class SpearEffects implements AttackEffects {
                 Vec3 out = around(some() * Mth.TWO_PI);
                 streams(feet.add(out.scale(1.0D + 2.6D * some())).add(0.0D, 0.3D + 2.2D * some(), 0.0D), new Vec3(out.z * 0.3D * strong, 0.03D, -out.x * 0.3D * strong), Tone.WIND.color(i), 9.0D, 2.0D);
             }
-            if (x % 2 == 1) {
+            if (time % 2 == 1) {
                 Vec3 out = around(some() * Mth.TWO_PI);
                 mist(feet.add(out.scale(1.2D + 1.6D * some() * strong)).add(0.0D, 0.1D, 0.0D), new Vec3(out.z, 0.06D, -out.x).scale(0.18D * strong), 0.34D);
             }
-            if (x % 6 == 2) {
+            if (time % 6 == 2) {
                 RunicEffects.sound(feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.4D + 0.4D * strong, 0.6D + 0.5D * strong);
             }
-            if (x == 28) {
+            if (time == 28) {
                 lights(feet, 3.0D, SUN, 14.0D, 0.5D);
             }
         }
         Vec3 place = RunicEffects.onGround(feet.add(ahead.scale(1.75D)));
-        if (x == FingerOfRuin.STABS) { // driven into the ground, dragged for a moment, and torn up
+        if (time == FingerOfRuin.STABS) { // driven into the ground, dragged for a moment, and torn up
             RunicEffects.shake(place, 0.65D);
             RunicEffects.sound(place, SoundEvents.TRIDENT_HIT_GROUND, 1.2D, 0.5D);
             RunicEffects.sound(place, SoundEvents.GENERIC_EXPLODE, 0.4D, 1.3D);
@@ -282,8 +282,8 @@ final class SpearEffects implements AttackEffects {
             puffs(place, 14, 0.17D);
             stones(place, 12, 0.17D);
             lumps(place, 7, 0.22D, 0.34D, 0.13D, 0.6D, earthAt(place));
-        } else if (x > FingerOfRuin.STABS && x < FingerOfRuin.BREAKS_OUT) {
-            stones(place.add(ahead.scale(0.2D * (x - FingerOfRuin.STABS))), 3, 0.14D);
+        } else if (time > FingerOfRuin.STABS && time < FingerOfRuin.BREAKS_OUT) {
+            stones(place.add(ahead.scale(0.2D * (time - FingerOfRuin.STABS))), 3, 0.14D);
             for (int i = 0; i < many(5.0D); i++) {
                 Vec3 out = around(some() * Mth.TWO_PI);
                 streams(place.add(out.scale(1.4D)).add(0.0D, 0.1D, 0.0D), new Vec3(-out.x * 0.12D - out.z * 0.2D, 0.05D, -out.z * 0.12D + out.x * 0.2D), Tone.WIND.color(i), 8.0D, 2.0D);
@@ -294,12 +294,12 @@ final class SpearEffects implements AttackEffects {
     // ---------------------------------------------------------------- every frame
 
     @Override
-    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double x) {
+    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double time) {
         double strong = switch (attack) {
-            case HULDRA_CHARGE -> x < 15.0D ? Curves.smooth(x / 14.0D) * 0.9D : Curves.smooth((34.0D - x) / 14.0D);
-            case THRUST_OF_A_THOUSAND_SOLDIERS -> x < 9.0D ? Curves.smooth(x / 9.0D) * 0.5D : x < 35.0D ? 0.5D + 0.02D * (x - 9.0D) : x < 46.0D ? 0.6D + 0.4D * Curves.smooth((x - 35.0D) / 9.0D) : Curves.smooth((62.0D - x) / 12.0D);
-            case ARTILLERY_OF_THE_ANCIENTS -> x < 19.3D ? Curves.smooth(x / 17.0D) : x >= 34.0D ? Curves.smooth((44.0D - x) / 10.0D) : 0.0D;
-            case FINGER_OF_RUIN -> x < 41.0D ? 0.25D + 0.55D * Curves.smooth((x - 8.0D) / 26.0D) : Curves.smooth((62.0D - x) / 16.0D);
+            case HULDRA_CHARGE -> time < 15.0D ? Curves.smooth(time / 14.0D) * 0.9D : Curves.smooth((34.0D - time) / 14.0D);
+            case THRUST_OF_A_THOUSAND_SOLDIERS -> time < 9.0D ? Curves.smooth(time / 9.0D) * 0.5D : time < 35.0D ? 0.5D + 0.02D * (time - 9.0D) : time < 46.0D ? 0.6D + 0.4D * Curves.smooth((time - 35.0D) / 9.0D) : Curves.smooth((62.0D - time) / 12.0D);
+            case ARTILLERY_OF_THE_ANCIENTS -> time < 19.3D ? Curves.smooth(time / 17.0D) : time >= 34.0D ? Curves.smooth((44.0D - time) / 10.0D) : 0.0D;
+            case FINGER_OF_RUIN -> time < 41.0D ? 0.25D + 0.55D * Curves.smooth((time - 8.0D) / 26.0D) : Curves.smooth((62.0D - time) / 16.0D);
             default -> 0.0D;
         };
         Performer.Held spear = performer.shown(canvas, true);
@@ -312,8 +312,8 @@ final class SpearEffects implements AttackEffects {
             }
             canvas.glow(spear.along(TIP), 0.50D + 0.35D * strong, SUN, strong);
         }
-        if (attack == RunicAttack.HULDRA_CHARGE && x > 13.6D && x < 25.0D) {
-            whirlAround(canvas, spear, own, Curves.smooth((x - 13.6D) / 2.0D) * Curves.smooth((25.0D - x) / 5.0D));
+        if (attack == RunicAttack.HULDRA_CHARGE && time > 13.6D && time < 25.0D) {
+            whirlAround(canvas, spear, own, Curves.smooth((time - 13.6D) / 2.0D) * Curves.smooth((25.0D - time) / 5.0D));
         }
     }
 

@@ -29,12 +29,12 @@ public final class FallenStar extends Strike {
     private final TargetArea area = new TargetArea(this, RunicEvent.Kind.STAR_AREA, RunicEvent.Kind.STAR_FALLS);
 
     @Override
-    public void tick(int x) {
-        if (x == LOCKS) {
+    public void tick(int time) {
+        if (time == LOCKS) {
             this.area.lock();
-        } else if (x > LOCKS && x < STAYS) {
-            this.area.follow(x);
-        } else if (x == STAYS) {
+        } else if (time > LOCKS && time < STAYS) {
+            this.area.follow(time);
+        } else if (time == STAYS) {
             Vec3 place = this.area.stay();
             Vec3 ahead = this.ahead();
             Lasting.after(this.wielder, LANDS, () -> this.land(place, ahead)); // it is on its way now, whatever the player takes into the hand

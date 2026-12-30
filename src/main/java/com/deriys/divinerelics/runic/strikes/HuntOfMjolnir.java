@@ -42,12 +42,12 @@ public final class HuntOfMjolnir extends Strike {
     private Vec3 place = Vec3.ZERO;
 
     @Override
-    public void tick(int x) {
-        if (x == LEAVES) {
+    public void tick(int time) {
+        if (time == LEAVES) {
             this.from = this.feet();
             this.choose(0);
         }
-        int blow = Arrays.binarySearch(BLOWS, x);
+        int blow = Arrays.binarySearch(BLOWS, time);
         if (blow >= 0) {
             this.arrive(blow);
             if (blow + 1 < BLOWS.length) {

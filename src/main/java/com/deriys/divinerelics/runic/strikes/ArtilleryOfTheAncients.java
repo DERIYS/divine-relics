@@ -37,12 +37,12 @@ public final class ArtilleryOfTheAncients extends Strike {
     private final Map<Integer, Integer> hits = new HashMap<>();
 
     @Override
-    public void tick(int x) {
-        if (x == LOCKS) {
+    public void tick(int time) {
+        if (time == LOCKS) {
             this.area.lock();
-        } else if (x > LOCKS && x < STAYS) {
-            this.area.follow(x);
-        } else if (x == STAYS) {
+        } else if (time > LOCKS && time < STAYS) {
+            this.area.follow(time);
+        } else if (time == STAYS) {
             this.place = this.area.stay();
             this.rain(this.weapon);
         }

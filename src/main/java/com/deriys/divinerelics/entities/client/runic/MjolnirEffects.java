@@ -37,43 +37,43 @@ final class MjolnirEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- the hammer in the hand
 
-    private static double swell(double x, double from, double full, double until, double over) {
-        return Curves.smooth((x - from) / (full - from)) * (1.0D - Curves.smooth((x - until) / (over - until)));
+    private static double swell(double time, double from, double full, double until, double over) {
+        return Curves.smooth((time - from) / (full - from)) * (1.0D - Curves.smooth((time - until) / (over - until)));
     }
 
-    private static double fades(double x, double from, double ticks) {
-        return Mth.clamp(1.0D - (x - from) / ticks, 0.0D, 1.0D);
+    private static double fades(double time, double from, double ticks) {
+        return Mth.clamp(1.0D - (time - from) / ticks, 0.0D, 1.0D);
     }
 
     /** How much lightning licks round the hammer, from 0 to 1. */
-    private static double charge(RunicAttack attack, double x) {
+    private static double charge(RunicAttack attack, double time) {
         return switch (attack) {
-            case THUNDERS_DRUM -> x < 40.0D ? 0.35D + 0.65D * Math.max(swell(x, 2.0D, 11.0D, 12.0D, 16.0D), Math.max(swell(x, 15.0D, 22.0D, 23.0D, 27.0D), swell(x, 26.0D, 36.0D, 37.0D, 42.0D)))
-                    : 0.35D * fades(x, 40.0D, 10.0D);
-            case RIFT_OF_THRUDHEIM -> x < RiftOfThrudheim.RIPS ? 0.15D + 0.85D * Curves.smooth(x / 20.0D) : fades(x, RiftOfThrudheim.RIPS, 9.0D);
-            case HUNT_OF_MJOLNIR -> x < HuntOfMjolnir.LEAVES ? 0.2D + 0.8D * Curves.smooth(x / 9.0D) : x < HuntOfMjolnir.IS_BACK ? 0.0D : 0.9D * fades(x, HuntOfMjolnir.IS_BACK, 8.0D);
-            case FALLEN_STAR -> x < FallenStar.THROWS ? 0.2D + 0.8D * Curves.smooth(x / 12.0D) : x < FallenStar.IS_BACK ? 0.0D : fades(x, FallenStar.IS_BACK, 10.0D);
-            case THUNDERCLAP -> x < Thunderclap.CLAPS ? 0.25D + 0.75D * Curves.smooth(x / 12.0D) : fades(x, Thunderclap.CLAPS, 9.0D);
-            case EYE_OF_THE_STORM -> x < EyeOfTheStorm.CALLS ? 0.2D + 0.4D * x / EyeOfTheStorm.CALLS : fades(x, EyeOfTheStorm.SLAMS + 2.0D, 8.0D);
+            case THUNDERS_DRUM -> time < 40.0D ? 0.35D + 0.65D * Math.max(swell(time, 2.0D, 11.0D, 12.0D, 16.0D), Math.max(swell(time, 15.0D, 22.0D, 23.0D, 27.0D), swell(time, 26.0D, 36.0D, 37.0D, 42.0D)))
+                    : 0.35D * fades(time, 40.0D, 10.0D);
+            case RIFT_OF_THRUDHEIM -> time < RiftOfThrudheim.RIPS ? 0.15D + 0.85D * Curves.smooth(time / 20.0D) : fades(time, RiftOfThrudheim.RIPS, 9.0D);
+            case HUNT_OF_MJOLNIR -> time < HuntOfMjolnir.LEAVES ? 0.2D + 0.8D * Curves.smooth(time / 9.0D) : time < HuntOfMjolnir.IS_BACK ? 0.0D : 0.9D * fades(time, HuntOfMjolnir.IS_BACK, 8.0D);
+            case FALLEN_STAR -> time < FallenStar.THROWS ? 0.2D + 0.8D * Curves.smooth(time / 12.0D) : time < FallenStar.IS_BACK ? 0.0D : fades(time, FallenStar.IS_BACK, 10.0D);
+            case THUNDERCLAP -> time < Thunderclap.CLAPS ? 0.25D + 0.75D * Curves.smooth(time / 12.0D) : fades(time, Thunderclap.CLAPS, 9.0D);
+            case EYE_OF_THE_STORM -> time < EyeOfTheStorm.CALLS ? 0.2D + 0.4D * time / EyeOfTheStorm.CALLS : fades(time, EyeOfTheStorm.SLAMS + 2.0D, 8.0D);
             default -> 0.0D;
         };
     }
 
     @Override
-    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double x) {
+    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double time) {
         if (!canvas.isSolid()) {
-            Lightning.lick(canvas, performer.shownPoint(canvas), charge(attack, x), performer.isSeenByThemself(canvas) ? 0.62D : 1.0D);
+            Lightning.lick(canvas, performer.shownPoint(canvas), charge(attack, time), performer.isSeenByThemself(canvas) ? 0.62D : 1.0D);
         }
         if (attack == RunicAttack.HUNT_OF_MJOLNIR) {
-            this.flying.drawHunt(performer, canvas, x);
+            this.flying.drawHunt(performer, canvas, time);
         } else if (attack == RunicAttack.FALLEN_STAR) {
-            this.flying.drawStar(performer, canvas, x);
+            this.flying.drawStar(performer, canvas, time);
         }
     }
 
     @Override
-    public void tick(Performer performer, RunicAttack attack, int x) {
-        double charge = charge(attack, x);
+    public void tick(Performer performer, RunicAttack attack, int time) {
+        double charge = charge(attack, time);
         if (charge > DRAWS_SPARKS) {
             Vec3 head = performer.point();
             gather(head, Tone.LIGHTNING, 1 + (int) Math.round(3.0D * charge), 0.9D + 0.7D * charge);
@@ -82,12 +82,12 @@ final class MjolnirEffects implements AttackEffects {
             }
         }
         switch (attack) {
-            case THUNDERS_DRUM -> drum(performer, x);
-            case RIFT_OF_THRUDHEIM -> rift(performer, x);
-            case HUNT_OF_MJOLNIR -> this.flying.hunt(performer, x);
-            case FALLEN_STAR -> this.flying.star(performer, x);
-            case THUNDERCLAP -> clap(performer, x);
-            case EYE_OF_THE_STORM -> eye(performer, x);
+            case THUNDERS_DRUM -> drum(performer, time);
+            case RIFT_OF_THRUDHEIM -> rift(performer, time);
+            case HUNT_OF_MJOLNIR -> this.flying.hunt(performer, time);
+            case FALLEN_STAR -> this.flying.star(performer, time);
+            case THUNDERCLAP -> clap(performer, time);
+            case EYE_OF_THE_STORM -> eye(performer, time);
             default -> {
             }
         }
@@ -95,8 +95,8 @@ final class MjolnirEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Thunder's Drum
 
-    private static void drum(Performer performer, int x) {
-        int blow = ThundersDrum.blow(x);
+    private static void drum(Performer performer, int time) {
+        int blow = ThundersDrum.blow(time);
         if (blow < 0) {
             return;
         }
@@ -122,15 +122,15 @@ final class MjolnirEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Rift of Thrúdheim
 
-    private static void rift(Performer performer, int x) {
+    private static void rift(Performer performer, int time) {
         Vec3 ahead = performer.ahead();
-        if (x > 16 && x < RiftOfThrudheim.RIPS && x % 3 == 0) {
+        if (time > 16 && time < RiftOfThrudheim.RIPS && time % 3 == 0) {
             Vec3 behind = RunicEffects.onGround(performer.point());
-            Lightning.arcs(behind, 3, 0.9D + 0.05D * x, 5.0D, 0.022D);
-            lights(behind, 1.4D + 0.06D * x, VOLT, 5.0D, 0.45D);
+            Lightning.arcs(behind, 3, 0.9D + 0.05D * time, 5.0D, 0.022D);
+            lights(behind, 1.4D + 0.06D * time, VOLT, 5.0D, 0.45D);
             stones(behind, 2, 0.08D);
         }
-        if (x == RiftOfThrudheim.RIPS) {
+        if (time == RiftOfThrudheim.RIPS) {
             Vec3 place = RiftOfThrudheim.place(performer.player(), performer.act().yaw());
             Lightning.quake(place, 1.15D, false);
             lumps(place.add(ahead.scale(0.9D)), 16, 0.24D, 0.36D, 0.16D, 1.0D, earthAt(place));
@@ -143,8 +143,8 @@ final class MjolnirEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Thunderclap
 
-    private static void clap(Performer performer, int x) {
-        if (x != Thunderclap.CLAPS) {
+    private static void clap(Performer performer, int time) {
+        if (time != Thunderclap.CLAPS) {
             return;
         }
         Vec3 feet = performer.feet();
@@ -203,13 +203,13 @@ final class MjolnirEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Eye of the Storm
 
-    private static void eye(Performer performer, int x) {
+    private static void eye(Performer performer, int time) {
         Vec3 feet = performer.feet();
-        if (x == EyeOfTheStorm.CALLS) {
+        if (time == EyeOfTheStorm.CALLS) {
             calls(performer);
         }
-        if (x > EyeOfTheStorm.CALLS + 3 && x < EyeOfTheStorm.SLAMS - 4) {
-            int since = x - EyeOfTheStorm.CALLS - 3;
+        if (time > EyeOfTheStorm.CALLS + 3 && time < EyeOfTheStorm.SLAMS - 4) {
+            int since = time - EyeOfTheStorm.CALLS - 3;
             if (since % 3 == 0) { // round the player in wider and wider circles
                 double far = 1.9D + 5.4D * since / (EyeOfTheStorm.SLAMS - EyeOfTheStorm.CALLS - 8.0D);
                 Vec3 place = RunicEffects.onGround(feet.add(around(0.80D * since + performer.act().yaw() * Mth.DEG_TO_RAD).scale(far)));
@@ -218,7 +218,7 @@ final class MjolnirEffects implements AttackEffects {
                 RunicEffects.shake(place, 0.3D);
                 RunicEffects.sound(place, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.4D, 1.3D);
             }
-            if (x % 2 == 0) {
+            if (time % 2 == 0) {
                 Vec3 up = around(some() * Mth.TWO_PI).scale(2.6D).add(0.0D, 2.4D + 3.0D * some(), 0.0D);
                 long seed = random().nextLong();
                 RunicEffects.light(3.0D, 0.0D, (canvas, age, part) -> {
@@ -227,7 +227,7 @@ final class MjolnirEffects implements AttackEffects {
                 });
             }
         }
-        if (x == EyeOfTheStorm.SLAMS) {
+        if (time == EyeOfTheStorm.SLAMS) {
             Vec3 place = RunicEffects.onGround(feet.add(performer.ahead().scale(EyeOfTheStorm.AHEAD)));
             Lightning.quake(place, 1.9D, true);
             Lightning.sky(place, 0.22D, 5, 12.0D);

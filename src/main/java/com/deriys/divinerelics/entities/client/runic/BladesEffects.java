@@ -44,12 +44,12 @@ final class BladesEffects implements AttackEffects {
     private final Map<Player, boolean[]> flying = new WeakHashMap<>();
 
     @Override
-    public void tick(Performer performer, RunicAttack attack, int x) {
+    public void tick(Performer performer, RunicAttack attack, int time) {
         switch (attack) {
-            case CYCLONE_OF_CHAOS -> cyclone(performer, x);
-            case HELIOS_FLARE -> helios(performer, x);
-            case NEMEAN_CRUSH -> nemean(performer, x);
-            case METEORIC_SLAM -> meteoric(performer, x);
+            case CYCLONE_OF_CHAOS -> cyclone(performer, time);
+            case HELIOS_FLARE -> helios(performer, time);
+            case NEMEAN_CRUSH -> nemean(performer, time);
+            case METEORIC_SLAM -> meteoric(performer, time);
             default -> {
             }
         }
@@ -79,40 +79,40 @@ final class BladesEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Cyclone of Chaos
 
-    private static void cyclone(Performer performer, int x) {
+    private static void cyclone(Performer performer, int time) {
         Vec3 feet = performer.feet();
         double far = CycloneOfChaos.FAR;
-        if (x > 1 && x < 16) {
-            kindle(performer, x / 15.0D, 2);
-            if (x % 3 == 0) {
-                lights(feet, 1.6D + 0.12D * x, FIRE, 8.0D, 0.3D + 0.02D * x);
+        if (time > 1 && time < 16) {
+            kindle(performer, time / 15.0D, 2);
+            if (time % 3 == 0) {
+                lights(feet, 1.6D + 0.12D * time, FIRE, 8.0D, 0.3D + 0.02D * time);
                 puffs(feet, 1, 0.06D);
             }
         }
-        if (x == 4) {
+        if (time == 4) {
             RunicEffects.sound(feet, SoundEvents.CHAIN_PLACE, 1.0D, 0.7D);
         }
-        if (x == 16) {
+        if (time == 16) {
             puffs(feet, 12, 0.16D);
             stones(feet, 6, 0.14D);
             lights(feet, 5.0D, FIRE, 14.0D, 0.8D);
             RunicEffects.sound(feet, SoundEvents.FIRECHARGE_USE, 0.8D, 0.6D);
         }
-        if (x < CycloneOfChaos.BEGINS || x > CycloneOfChaos.ENDS) {
+        if (time < CycloneOfChaos.BEGINS || time > CycloneOfChaos.ENDS) {
             return;
         }
-        double pace = Curves.smooth((x - 17.0D) / 12.0D) * Curves.smooth((62.0D - x) / 6.0D);
-        if (x % 4 == 0) {
+        double pace = Curves.smooth((time - 17.0D) / 12.0D) * Curves.smooth((62.0D - time) / 6.0D);
+        if (time % 4 == 0) {
             lights(feet, far + 2.2D, FIRE, 8.0D, 0.55D * pace);
         }
-        if (x % 4 == 1) {
+        if (time % 4 == 1) {
             RunicEffects.sound(feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5D + 0.3D * pace, 0.55D + 0.35D * pace);
             RunicEffects.sound(feet, SoundEvents.CHAIN_HIT, 0.4D, 0.8D + 0.4D * pace);
         }
         double yaw = performer.act().yaw();
         double side = CycloneOfChaos.side(performer.player());
         for (int blade = 0; blade < 2; blade++) {
-            double angle = (side * (CycloneOfChaos.angle(x - 1.2D) + blade * 180.0D) - yaw) * Mth.DEG_TO_RAD;
+            double angle = (side * (CycloneOfChaos.angle(time - 1.2D) + blade * 180.0D) - yaw) * Mth.DEG_TO_RAD;
             Vec3 out = new Vec3(Math.sin(angle), 0.0D, Math.cos(angle));
             Vec3 along = Wielder.left(out).scale(side);
             for (int i = 0; i < 2; i++) {
@@ -127,7 +127,7 @@ final class BladesEffects implements AttackEffects {
             ember(feet.add(out.scale(far * (0.4D + 0.7D * some()))).add(0.0D, 0.7D + 0.6D * some(), 0.0D), along.scale(0.12D).add(0.0D, 0.03D, 0.0D), 9.0D + 6.0D * some(), 0.06D + 0.04D * some());
             flare(feet.add(out.scale(far + 0.3D)).add(0.0D, 0.95D, 0.0D), 0.95D, FIRE, 3.0D, 0.55D * pace);
         }
-        if (x == CycloneOfChaos.LAST_TURN) { // the last turn lets the fire go
+        if (time == CycloneOfChaos.LAST_TURN) { // the last turn lets the fire go
             RunicEffects.shake(feet, 0.4D);
             RunicEffects.sound(feet, SoundEvents.GENERIC_EXPLODE, 0.6D, 1.2D);
             RunicEffects.sound(feet, SoundEvents.FIRECHARGE_USE, 1.0D, 0.5D);
@@ -143,16 +143,16 @@ final class BladesEffects implements AttackEffects {
         return performer.weapon(true).grip().add(performer.weapon(false).grip()).scale(0.5D).add(performer.look().scale(0.34D));
     }
 
-    private static void helios(Performer performer, int x) {
+    private static void helios(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Vec3 look = performer.look();
-        if (x <= 1 || x >= HeliosFlare.FIRES) {
+        if (time <= 1 || time >= HeliosFlare.FIRES) {
             return;
         }
         Vec3 middle = between(performer);
-        if (x < HeliosFlare.BANGS) {
-            kindle(performer, 0.35D + 0.5D * x / HeliosFlare.BANGS, 1);
-        } else if (x == HeliosFlare.BANGS) { // the blades are banged together
+        if (time < HeliosFlare.BANGS) {
+            kindle(performer, 0.35D + 0.5D * time / HeliosFlare.BANGS, 1);
+        } else if (time == HeliosFlare.BANGS) { // the blades are banged together
             RunicEffects.shake(feet, 0.4D);
             RunicEffects.sound(feet, SoundEvents.ANVIL_PLACE, 0.7D, 1.3D);
             RunicEffects.sound(feet, SoundEvents.FIRECHARGE_USE, 1.0D, 0.9D);
@@ -165,24 +165,24 @@ final class BladesEffects implements AttackEffects {
                 dash(middle, new Vec3(both(), both() * 0.8D + 0.25D, both()).normalize().scale(0.22D + 0.42D * some()), Tone.FIRE.color(i), 12.0D + 12.0D * some(), 0.034D, 1.9D);
             }
             BladesFire.sparks(middle, look.scale(0.5D), 20);
-        } else if (x <= 24) { // they press on each other, and the fire grows
-            double strong = Curves.smooth((x - HeliosFlare.BANGS) / 11.0D);
+        } else if (time <= 24) { // they press on each other, and the fire grows
+            double strong = Curves.smooth((time - HeliosFlare.BANGS) / 11.0D);
             for (int i = 0; i < many(4.0D + 4.0D * strong); i++) {
                 Vec3 out = around(some() * Mth.TWO_PI);
                 dash(middle.add(out.scale(0.08D)), out.scale(0.05D + 0.13D * some()).add(0.0D, -0.02D - 0.10D * some(), 0.0D), Tone.FIRE.color(i), 10.0D + 8.0D * some(), 0.020D, 1.7D);
             }
-            dash(middle, new Vec3(both() * 0.12D, 0.14D + 0.16D * some(), both() * 0.12D), Tone.FIRE.color(x), 9.0D + 7.0D * some(), 0.03D, 1.5D);
+            dash(middle, new Vec3(both() * 0.12D, 0.14D + 0.16D * some(), both() * 0.12D), Tone.FIRE.color(time), 9.0D + 7.0D * some(), 0.03D, 1.5D);
             gather(middle, Tone.FIRE, 2, 0.8D);
-            if (x % 2 == 1) {
+            if (time % 2 == 1) {
                 lights(feet, 1.8D + 1.6D * strong, FIRE, 6.0D, 0.35D + 0.35D * strong);
             }
-            if (x % 4 == 0) {
+            if (time % 4 == 0) {
                 RunicEffects.sound(feet, SoundEvents.FIRE_AMBIENT, 1.0D, 0.8D + 0.5D * strong);
                 RunicEffects.sound(feet, SoundEvents.GRINDSTONE_USE, 0.25D, 1.5D);
             }
         } else {
             gather(middle, Tone.FIRE, 3, 1.1D);
-            if (x == 29) {
+            if (time == 29) {
                 flare(feet.add(0.0D, 1.0D, 0.0D), 1.5D, HOT, 4.0D, 0.8D);
             }
         }
@@ -277,18 +277,18 @@ final class BladesEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Nemean Crush
 
-    private static void nemean(Performer performer, int x) {
+    private static void nemean(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Vec3 ahead = performer.ahead();
         Vec3 left = Wielder.left(ahead);
-        if (x > 1 && x < 9) {
-            kindle(performer, x / 8.0D, 2);
+        if (time > 1 && time < 9) {
+            kindle(performer, time / 8.0D, 2);
         }
-        if (x == 9) {
+        if (time == 9) {
             RunicEffects.sound(feet, SoundEvents.TRIDENT_THROW, 0.9D, 0.7D);
             RunicEffects.sound(feet, SoundEvents.CHAIN_PLACE, 1.0D, 0.7D);
         }
-        if (x == NemeanCrush.SPREAD) {
+        if (time == NemeanCrush.SPREAD) {
             for (boolean right : BOTH) {
                 Vec3 place = RunicEffects.onGround(performer.weapon(right).along(0.5D));
                 BladesFire.sparks(place, new Vec3(0.0D, 0.5D, 0.0D), 14);
@@ -297,8 +297,8 @@ final class BladesEffects implements AttackEffects {
                 lights(place, 2.0D, FIRE, 12.0D, 0.8D);
             }
         }
-        if (x > 12 && x < 30) { // the chains are taut and glow hotter and hotter, the ground under them begins to smoke
-            double strong = (x - 12.0D) / 18.0D;
+        if (time > 12 && time < 30) { // the chains are taut and glow hotter and hotter, the ground under them begins to smoke
+            double strong = (time - 12.0D) / 18.0D;
             for (boolean right : BOTH) {
                 Performer.Held blade = performer.weapon(right);
                 for (int i = 0; i < many(1.0D + 2.0D * strong); i++) {
@@ -308,19 +308,19 @@ final class BladesEffects implements AttackEffects {
                         dash(place, new Vec3(both() * 0.10D, 0.08D + 0.12D * some(), both() * 0.10D), Tone.FIRE.color(i), 8.0D, 0.018D, 1.5D);
                     }
                 }
-                if (x % 4 == 0) {
+                if (time % 4 == 0) {
                     lights(feet.add(left.scale(right ? -4.0D : 4.0D)), 2.4D, FIRE, 8.0D, 0.18D + 0.4D * strong);
                 }
             }
-            if (x % 3 == 0) {
+            if (time % 3 == 0) {
                 puffs(feet, 1, 0.05D);
                 lights(feet, 1.5D + 1.5D * strong, FIRE, 7.0D, 0.2D + 0.3D * strong);
             }
-            if (x % 5 == 0) {
+            if (time % 5 == 0) {
                 RunicEffects.sound(feet, SoundEvents.CHAIN_STEP, 1.0D, 0.6D + 0.4D * strong);
             }
         }
-        if (x > 28 && x < NemeanCrush.CRUSHES) {
+        if (time > 28 && time < NemeanCrush.CRUSHES) {
             for (boolean right : BOTH) {
                 Performer.Held blade = performer.weapon(right);
                 for (int i = 0; i < many(4.0D); i++) {
@@ -330,7 +330,7 @@ final class BladesEffects implements AttackEffects {
                 flame(blade.grip().add(0.0D, -0.3D, 0.0D), 7.0D, 0.9D, 0.6D);
             }
         }
-        if (x == NemeanCrush.CRUSHES) {
+        if (time == NemeanCrush.CRUSHES) {
             Vec3 place = RunicEffects.onGround(feet.add(ahead.scale(NemeanCrush.AHEAD)));
             double size = 2.9D;
             impact(place, true);
@@ -356,33 +356,33 @@ final class BladesEffects implements AttackEffects {
 
     // ---------------------------------------------------------------- Meteoric Slam
 
-    private void meteoric(Performer performer, int x) {
+    private void meteoric(Performer performer, int time) {
         Vec3 feet = performer.feet();
         Vec3 ahead = performer.ahead();
-        if (x > 1 && x < 9) {
-            kindle(performer, x / 8.0D, 3);
-            if (x % 3 == 0) {
-                lights(feet, 1.6D + 0.15D * x, FIRE, 8.0D, 0.3D + 0.03D * x);
+        if (time > 1 && time < 9) {
+            kindle(performer, time / 8.0D, 3);
+            if (time % 3 == 0) {
+                lights(feet, 1.6D + 0.15D * time, FIRE, 8.0D, 0.3D + 0.03D * time);
             }
         }
-        if (x == 10) {
+        if (time == 10) {
             RunicEffects.sound(feet, SoundEvents.TRIDENT_THROW, 0.9D, 0.6D);
             RunicEffects.sound(feet, SoundEvents.CHAIN_PLACE, 1.0D, 0.7D);
         }
-        if (x == MeteoricSlam.STICKS) {
+        if (time == MeteoricSlam.STICKS) {
             this.stones.begin(performer.player());
             RunicEffects.shake(feet, 0.7D);
             lights(feet, 6.0D, FIRE, 16.0D, 0.7D);
             RunicEffects.sound(feet, SoundEvents.GENERIC_EXPLODE, 0.8D, 0.7D);
         }
-        if (x >= MeteoricSlam.STICKS && x <= MeteoricSlam.HEAVES) {
-            double strong = (double) (x - MeteoricSlam.STICKS) / (MeteoricSlam.HEAVES - MeteoricSlam.STICKS);
+        if (time >= MeteoricSlam.STICKS && time <= MeteoricSlam.HEAVES) {
+            double strong = (double) (time - MeteoricSlam.STICKS) / (MeteoricSlam.HEAVES - MeteoricSlam.STICKS);
             for (boolean right : BOTH) {
                 Vec3 stuck = RunicEffects.onGround(MeteoricSlam.bladeBehind(feet, ahead, right ? -1 : 1));
-                this.behind(performer, right, stuck, x, strong);
+                this.behind(performer, right, stuck, time, strong);
             }
         }
-        if (x > MeteoricSlam.HEAVES && x < MeteoricSlam.SLAMS - 2) {
+        if (time > MeteoricSlam.HEAVES && time < MeteoricSlam.SLAMS - 2) {
             for (boolean right : BOTH) {
                 Performer.Held blade = performer.weapon(right);
                 for (int i = 0; i < many(3.0D); i++) {
@@ -391,9 +391,9 @@ final class BladesEffects implements AttackEffects {
                 flare(blade.along(0.5D), 1.2D, FIRE, 4.0D, 0.7D);
             }
         }
-        if (x > MeteoricSlam.STICKS && x < MeteoricSlam.SLAMS) { // the ground keeps shaking while the stones hang in the air
-            double strong = (double) (x - MeteoricSlam.STICKS) / (MeteoricSlam.SLAMS - MeteoricSlam.STICKS);
-            if (x % 5 == 0) {
+        if (time > MeteoricSlam.STICKS && time < MeteoricSlam.SLAMS) { // the ground keeps shaking while the stones hang in the air
+            double strong = (double) (time - MeteoricSlam.STICKS) / (MeteoricSlam.SLAMS - MeteoricSlam.STICKS);
+            if (time % 5 == 0) {
                 lights(feet.add(ahead.scale(3.0D)), 4.0D + 3.0D * strong, FIRE, 9.0D, 0.18D + 0.42D * strong);
                 RunicEffects.shake(feet, 0.12D + 0.15D * strong);
                 RunicEffects.sound(feet.add(ahead.scale(4.0D)), SoundEvents.GENERIC_EXPLODE, 0.25D + 0.2D * strong, 0.5D);
@@ -405,7 +405,7 @@ final class BladesEffects implements AttackEffects {
                 ember(place.add(0.0D, 0.05D, 0.0D), new Vec3(0.0D, 0.06D + 0.08D * some(), 0.0D), 18.0D + 10.0D * some(), 0.04D + 0.03D * some());
             }
         }
-        if (x == MeteoricSlam.SLAMS) {
+        if (time == MeteoricSlam.SLAMS) {
             Vec3 place = RunicEffects.onGround(feet.add(ahead.scale(MeteoricSlam.SLAMS_AHEAD)));
             impact(place, true);
             FireWheelEffects.blast(RunicEffects.level(), performer.player(), place, 1.5D, 0.9D, ahead);
@@ -422,8 +422,8 @@ final class BladesEffects implements AttackEffects {
     }
 
     /** One of the blades sticks in the ground behind the player, and the chain is under strain. */
-    private void behind(Performer performer, boolean right, Vec3 place, int x, double strong) {
-        if (x == MeteoricSlam.STICKS) {
+    private void behind(Performer performer, boolean right, Vec3 place, int time, double strong) {
+        if (time == MeteoricSlam.STICKS) {
             impact(place, false);
             crown(place, Tone.FIRE, 30, 2.0D, 0.8D, 0.2D, 0.038D, 0.8D, 10.0D);
             flare(place.add(0.0D, 0.3D, 0.0D), 1.6D, FIRE, 7.0D, 1.0D);
@@ -432,7 +432,7 @@ final class BladesEffects implements AttackEffects {
             lumps(place, 4, 0.24D, 0.34D, 0.13D, 0.6D, BURNT);
             return;
         }
-        if (x == MeteoricSlam.HEAVES) {
+        if (time == MeteoricSlam.HEAVES) {
             crown(place, Tone.FIRE, 44, 3.0D, 1.0D, 0.25D, 0.045D, 1.1D, 11.0D);
             flare(place.add(0.0D, 0.4D, 0.0D), 2.1D, FIRE, 8.0D, 1.0D);
             lights(place, 3.6D, FIRE, 16.0D, 1.0D);
@@ -450,11 +450,11 @@ final class BladesEffects implements AttackEffects {
                 dash(link, new Vec3(both() * 0.12D, 0.06D + 0.14D * some(), both() * 0.12D), Tone.FIRE.color(i), 8.0D + 6.0D * some(), 0.018D, 1.5D);
             }
         }
-        if (x % 2 == 0) {
+        if (time % 2 == 0) {
             flare(place.add(0.0D, 0.2D, 0.0D), 0.7D + 0.8D * strong, FIRE, 3.0D, 0.3D + 0.5D * strong);
             stones(place, 1, 0.06D + 0.08D * strong);
         }
-        if (x % 4 == 0) {
+        if (time % 4 == 0) {
             lights(place, 1.8D + 1.6D * strong, FIRE, 8.0D, 0.25D + 0.45D * strong);
             if (right) {
                 RunicEffects.sound(performer.feet(), SoundEvents.CHAIN_STEP, 1.0D, 0.6D + 0.4D * strong);
@@ -468,12 +468,12 @@ final class BladesEffects implements AttackEffects {
     // ---------------------------------------------------------------- every frame
 
     @Override
-    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double x) {
-        if (attack != RunicAttack.HELIOS_FLARE || x < HeliosFlare.BANGS || x > HeliosFlare.FIRES + 0.2D) {
+    public void draw(Performer performer, RunicAttack attack, Canvas canvas, double time) {
+        if (attack != RunicAttack.HELIOS_FLARE || time < HeliosFlare.BANGS || time > HeliosFlare.FIRES + 0.2D) {
             return;
         }
         boolean own = performer.isSeenByThemself(canvas);
-        double grown = Curves.smooth((x - HeliosFlare.BANGS) / 12.0D);
+        double grown = Curves.smooth((time - HeliosFlare.BANGS) / 12.0D);
         Vec3 middle = performer.shown(canvas, true).grip().add(performer.shown(canvas, false).grip()).scale(0.5D).add(performer.player().getViewVector(canvas.partialTick).scale(own ? 0.62D : 0.26D));
         middle = own ? middle.add(0.0D, 0.17D, 0.0D) : middle;
         double size = (0.06D + 0.17D * grown) * (own ? 0.8D : 1.0D) * (1.0D + 0.08D * Math.sin(canvas.now() * 2.1D));

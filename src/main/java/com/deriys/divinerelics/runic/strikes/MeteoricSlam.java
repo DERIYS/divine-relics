@@ -43,18 +43,18 @@ public final class MeteoricSlam extends Strike {
     }
 
     @Override
-    public void tick(int x) {
+    public void tick(int time) {
         Vec3 ahead = this.ahead();
-        if (x == STICKS) {
+        if (time == STICKS) {
             for (int side = -1; side <= 1; side += 2) {
                 for (LivingEntity target : this.wielder.around(this.behind(side), 1.5D)) { // they do not get far: the blades are still there
                     this.blade(target, Wielder.away(this.behind(side), target, ahead).scale(0.08D).add(0.0D, 0.16D, 0.0D));
                 }
             }
             this.loosen(ahead);
-        } else if (x == TEARS_OUT) {
+        } else if (time == TEARS_OUT) {
             this.tearOut(ahead);
-        } else if (x == SLAMS) {
+        } else if (time == SLAMS) {
             Vec3 place = this.groundAhead(SLAMS_AHEAD);
             for (LivingEntity target : this.wielder.around(place, 2.4D)) {
                 this.blade(target, Wielder.away(place, target, ahead).scale(0.3D).add(0.0D, 0.26D, 0.0D));

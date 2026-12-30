@@ -36,8 +36,8 @@ public abstract class Strike {
         return this.player != now || this.wielder.isGone();
     }
 
-    /** @param x how many ticks ago the attack began */
-    public abstract void tick(int x);
+    /** @param time how many ticks ago the attack began */
+    public abstract void tick(int time);
 
     /** Where the player stands. */
     protected Vec3 feet() {

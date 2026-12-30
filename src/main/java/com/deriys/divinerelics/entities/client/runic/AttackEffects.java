@@ -13,11 +13,11 @@ import javax.annotation.Nullable;
 /** What the runic attacks of one weapon look and sound like. */
 @OnlyIn(Dist.CLIENT)
 interface AttackEffects {
-    /** @param x how many ticks ago the attack began */
-    void tick(Performer performer, RunicAttack attack, int x);
+    /** @param time how many ticks ago the attack began */
+    void tick(Performer performer, RunicAttack attack, int time);
 
     /** What is fixed to the weapon or the hands, in every frame. */
-    void draw(Performer performer, RunicAttack attack, Canvas canvas, double x);
+    void draw(Performer performer, RunicAttack attack, Canvas canvas, double time);
 
     /** Something that only the server knew. */
     void hear(Player player, RunicEvent event);

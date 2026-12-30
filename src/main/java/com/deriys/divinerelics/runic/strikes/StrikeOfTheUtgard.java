@@ -22,10 +22,10 @@ public final class StrikeOfTheUtgard extends Strike {
     }
 
     @Override
-    public void tick(int x) {
-        if (x == FIRST) {
+    public void tick(int time) {
+        if (time == FIRST) {
             this.crescent(FIRST_WAVE, RunicSettings.UTGARD_FIRST.get(), 0.9D);
-        } else if (x == SECOND) {
+        } else if (time == SECOND) {
             this.crescent(SECOND_WAVE, RunicSettings.UTGARD_SECOND.get(), 1.05D);
         }
     }

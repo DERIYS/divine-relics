@@ -165,14 +165,14 @@ final class FlyingHammer {
 
     // ---------------------------------------------------------------- Hunt of Mjölnir
 
-    void hunt(Performer performer, int x) {
+    void hunt(Performer performer, int time) {
         Player player = performer.player();
-        if (x < HuntOfMjolnir.LEAVES / 2) { // what is left of the last one
+        if (time < HuntOfMjolnir.LEAVES / 2) { // what is left of the last one
             this.hunts.remove(player);
             this.early.remove(player);
         }
         Vec3 hand = performer.weapon(true).grip();
-        if (x == HuntOfMjolnir.LEAVES) {
+        if (time == HuntOfMjolnir.LEAVES) {
             Vec3 ahead = performer.ahead();
             Hunt hunt = new Hunt(player.getMainHandItem().copy(), hand, performer.feet().add(ahead.scale(AHEAD)).add(0.0D, HIGH, 0.0D));
             this.hunts.put(player, hunt);
@@ -184,7 +184,7 @@ final class FlyingHammer {
             flare(hand, 1.4D, VOLT, 5.0D, 0.9D);
             windRing(hand.add(ahead.scale(0.4D)), ahead, 0.2D, 1.1D, 7.0D, 0.0D, VOLT);
             RunicEffects.sound(hand, DRSounds.MJOLNIR_THROWING.get(), 1.0D, 1.15D);
-        } else if (x > HuntOfMjolnir.LEAVES && x <= HuntOfMjolnir.IS_BACK) {
+        } else if (time > HuntOfMjolnir.LEAVES && time <= HuntOfMjolnir.IS_BACK) {
             Hunt hunt = this.hunts.get(player);
             if (hunt != null) {
                 boolean wasOut = !hunt.comesBack;
@@ -194,7 +194,7 @@ final class FlyingHammer {
                 }
             }
         }
-        if (x == HuntOfMjolnir.IS_BACK) {
+        if (time == HuntOfMjolnir.IS_BACK) {
             this.caught(performer, 1.0D);
         }
     }
@@ -239,12 +239,12 @@ final class FlyingHammer {
         }
     }
 
-    void drawHunt(Performer performer, Canvas canvas, double x) {
+    void drawHunt(Performer performer, Canvas canvas, double time) {
         Hunt hunt = this.hunts.get(performer.player());
-        if (hunt == null || x < HuntOfMjolnir.LEAVES || x >= HuntOfMjolnir.IS_BACK) {
+        if (hunt == null || time < HuntOfMjolnir.LEAVES || time >= HuntOfMjolnir.IS_BACK) {
             return;
         }
-        double age = x - HuntOfMjolnir.LEAVES;
+        double age = time - HuntOfMjolnir.LEAVES;
         Vec3 now = hunt.at(age);
         Vec3[] tail = new Vec3[Mth.clamp((int) (age / 0.34D), 0, 16)];
         for (int i = 0; i < tail.length; i++) {
@@ -267,21 +267,21 @@ final class FlyingHammer {
 
     // ---------------------------------------------------------------- Fallen Star
 
-    void star(Performer performer, int x) {
+    void star(Performer performer, int time) {
         Player player = performer.player();
-        if (x == FallenStar.THROWS) {
+        if (time == FallenStar.THROWS) {
             this.hurl(performer);
-        } else if (x > FallenStar.THROWS + 6 && x < FallenStar.STAYS + FallenStar.LANDS) {
+        } else if (time > FallenStar.THROWS + 6 && time < FallenStar.STAYS + FallenStar.LANDS) {
             Vec3 place = this.areas.of(player);
             if (place != null) {
-                if (x % 4 == 0) {
+                if (time % 4 == 0) {
                     Lightning.arcs(place, 4, 2.2D, 6.0D, 0.026D);
                 }
-                if (x % 3 == 0) {
+                if (time % 3 == 0) {
                     streams(place.add(around(some() * Mth.TWO_PI).scale(2.2D * some())).add(0.0D, 0.05D, 0.0D), new Vec3(0.0D, 0.16D + 0.14D * some(), 0.0D), VOLT, 14.0D, 2.4D);
                 }
             }
-        } else if (x == FallenStar.IS_BACK) {
+        } else if (time == FallenStar.IS_BACK) {
             this.caught(performer, 1.1D);
         }
     }
@@ -377,16 +377,16 @@ final class FlyingHammer {
     }
 
     /** It lies in the ground for a moment and flies back into the hand. */
-    void drawStar(Performer performer, Canvas canvas, double x) {
+    void drawStar(Performer performer, Canvas canvas, double time) {
         Star star = this.stars.get(performer.player());
-        if (star == null || star.place == null || x < FallenStar.STAYS || x >= FallenStar.IS_BACK) {
+        if (star == null || star.place == null || time < FallenStar.STAYS || time >= FallenStar.IS_BACK) {
             return;
         }
         double age = canvas.now() - star.lands;
         if (age < 0.0D) {
             return;
         }
-        double whole = Math.max(2.0D, age + FallenStar.IS_BACK - x - LIES);
+        double whole = Math.max(2.0D, age + FallenStar.IS_BACK - time - LIES);
         double back = Curves.smooth((age - LIES) / whole);
         Vec3 now = star.place.add(0.0D, 0.15D, 0.0D).lerp(performer.shown(canvas, true).grip(), Math.pow(back, 1.4D)).add(0.0D, 1.2D * Math.sin(Math.PI * back), 0.0D);
         if (canvas.isSolid()) {

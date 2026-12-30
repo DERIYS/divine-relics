@@ -28,8 +28,8 @@ public final class HuldraCharge extends Strike {
     private boolean struck;
 
     /** How far the charge takes the player in this tick, if nobody is in the way. */
-    public static double speed(int x) {
-        return x < LEAVES || x >= LEAVES + SPEED.length ? 0.0D : SPEED[x - LEAVES];
+    public static double speed(int time) {
+        return time < LEAVES || time >= LEAVES + SPEED.length ? 0.0D : SPEED[time - LEAVES];
     }
 
     /** The first one in the way, up to a distance from the edge of their body. */
@@ -54,13 +54,13 @@ public final class HuldraCharge extends Strike {
         return Math.max(0.0D, target.position().subtract(player.position()).dot(ahead) - target.getBbWidth() / 2.0D - STOPS_BEFORE);
     }
 
-    public static double reach(int x) {
-        return REACH + speed(x);
+    public static double reach(int time) {
+        return REACH + speed(time);
     }
 
     @Override
-    public void tick(int x) {
-        if (this.struck || x < LEAVES || x > LATEST) {
+    public void tick(int time) {
+        if (this.struck || time < LEAVES || time > LATEST) {
             return;
         }
         Vec3 ahead = this.ahead();
