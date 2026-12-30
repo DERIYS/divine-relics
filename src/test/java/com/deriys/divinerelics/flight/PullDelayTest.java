@@ -49,10 +49,10 @@ class PullDelayTest {
     }
 
     @Test
-    void moreThanASecondOfDelayDoesNotCount() {
+    void moreThanTwoSecondsOfDelayDoNotCount() {
         PullDelay delay = after(60, 5);
-        assertEquals(PullDelay.LONGEST, delay.ticks());
-        assertEquals(40.0D, seen(delay).get(0));
+        assertEquals(40, delay.ticks());
+        assertEquals(20.0D, seen(delay).get(0));
     }
 
     @Test

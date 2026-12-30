@@ -13,8 +13,8 @@ import java.util.List;
 final class PullDelay {
     /** In ticks. With so much of it, everything goes as if there was none. */
     static final int USUAL = 2;
-    /** More than this does not count: for that long somebody can really hold on to where the hammer has been. */
-    static final int LONGEST = 20;
+    /** More than this does not count. Whoever is that far behind is given up anyway. */
+    static final int LONGEST = PullProgress.LONGEST_HANG;
 
     private final List<HammerSpot> spots = new ArrayList<>();
     private int steps;
