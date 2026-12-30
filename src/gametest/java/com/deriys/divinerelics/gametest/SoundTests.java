@@ -245,6 +245,60 @@ public class SoundTests {
     }
 
     /**
+     * WHAT: Whom the charged axe freezes solid is heard to freeze on the players' own computers, together with the ice they see there; the sounds of an ordinary hit are not heard as well. If only the legs of a player freeze, one hears the
+     * axe hit and bounce off as usual, but not the frost of an ordinary throw. Whoever cannot be frozen sounds as always.
+     * WHY: LA-22.
+     * HOW: Three charged axes are thrown at a husk, a player and an iron golem.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void sounds_ofAChargedAxe(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("Thrower", 0, 0, -8);
+        LivingEntity[] targets = {arena.dummy(-8, 0, 2, 100), arena.player("Target", 0, 0, 2), arena.passive(EntityType.IRON_GOLEM, 8, 0, 2)};
+        for (LivingEntity target : targets) {
+            ThrownLeviathanAxe axe = new ThrownLeviathanAxe(owner.level, owner, new ItemStack(DRItems.LEVIATHAN_AXE.get()));
+            axe.setCharged(true);
+            axe.setPos(target.position().add(0, 1, -4));
+            axe.shoot(0, 0, 1, 1.5F, 0.0F);
+            arena.add(axe);
+        }
+        arena.after(12, () -> {
+            for (int i = 0; i < targets.length; i++) {
+                arena.expect(targets[i].getHealth() < targets[i].getMaxHealth(), "Set-up: the axe should have hit " + targets[i].getName().getString());
+                expectHeard(arena, owner, RelicSound.LEVIATHAN_HIT_ENEMY.get(), targets[i].position(), i == 0 ? 0 : 1);
+                expectHeard(arena, owner, RelicSound.LEVIATHAN_FREEZE.get(), targets[i].position(), i == 2 ? 1 : 0);
+            }
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Called out of the ice, the axe is heard to hit whoever else stands in its way, also right beside the frozen creature.
+     * WHY: LA-22, SO-7.
+     * HOW: As soon as one husk is frozen, another one is put right in front of it, so that the axe goes through it in its first moment.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void sounds_ofAnAxeCalledOutOfTheIce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("Thrower", 0, 0, -8);
+        Husk frozen = arena.dummy(0, 0, 2, 100);
+        ThrownLeviathanAxe axe = new ThrownLeviathanAxe(owner.level, owner, new ItemStack(DRItems.LEVIATHAN_AXE.get()));
+        axe.setCharged(true);
+        axe.setPos(frozen.position().add(0, 1, -4));
+        axe.shoot(0, 0, 1, 1.5F, 0.0F);
+        arena.add(axe);
+        arena.when(() -> axe.ice().isHolding(), () -> arena.after(5, () -> {
+            Husk beside = arena.dummy(0, 0, 1.5, 100);
+            owner.rightClickWithEmptyHand();
+            arena.after(15, () -> {
+                arena.expect(beside.getHealth() < beside.getMaxHealth(), "Set-up: the axe should have hit the other husk on its way back");
+                expectHeard(arena, owner, RelicSound.LEVIATHAN_HIT_BACK.get(), beside.position(), 1);
+                arena.succeed();
+            });
+        }));
+    }
+
+    /**
      * WHAT: A weapon that comes back by itself, because its owner is too far away, is called like any other: one hears it once at their hand, and the hammer waits for the snap.
      * WHY: SO-21, MJ-22.
      * HOW: Two players throw the hammer and the axe at a wall and are put 90 blocks above it, then 110. Neither of them calls. Up there nothing must be heard at first, then the call, and three ticks later the hammer

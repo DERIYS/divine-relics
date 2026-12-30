@@ -5,6 +5,7 @@ import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.runic.Canvas;
 import com.deriys.divinerelics.entities.client.runic.FrostGround;
+import com.deriys.divinerelics.entities.client.sound.FrostSounds;
 import com.deriys.divinerelics.leviathan.IcedLegs;
 import com.deriys.divinerelics.leviathan.Stance;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
@@ -150,6 +151,7 @@ final class FrozenLegs {
     private void tearLoose(ClientLevel level) {
         this.last = this.stance();
         this.over = true;
+        FrostSounds.legsComeLoose(this.feet);
         if (this.ground != null) {
             this.ground.melt(40.0D);
         }

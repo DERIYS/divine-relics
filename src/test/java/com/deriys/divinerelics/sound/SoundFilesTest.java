@@ -134,10 +134,21 @@ class SoundFilesTest {
     void hammerAndAxeAreHeardOverTheirWholeWay() throws Exception {
         JsonObject sounds = read("sounds.json");
         for (String event : List.of("mjolnir_fly_loop", "mjolnir_back_loop", "mjolnir_back_end", "mjolnir_hit_wall", "mjolnir_ground_impact", "leviathan_fly_loop", "leviathan_back_loop",
-                "leviathan_back_end", "leviathan_hit_enemy", "leviathan_ground_impact")) {
+                "leviathan_back_end", "leviathan_hit_enemy", "leviathan_ground_impact", "leviathan_frost_hit", "leviathan_frost_grow", "leviathan_frost_break", "leviathan_frost_shatter", "leviathan_frost_melt")) {
             assertTrue(reach(sounds, event) >= 2.0D * ReturningWeapon.FARTHEST, event + " is only heard " + reach(sounds, event) + " blocks away");
         }
         assertTrue(5.0D * reach(sounds, "mjolnir_thunder") >= 2.0D * ReturningWeapon.FARTHEST, "it is sent with the volume 5");
+    }
+
+    /** LA-22: also before anybody has made a recording one hears what happens to the ice. Only what lasts is silent until then. */
+    @Test
+    void somethingStandsInForTheIceOfTheAxe() throws Exception {
+        JsonObject sounds = read("sounds.json");
+        for (RelicSound sound : RelicSound.values()) {
+            if (sound.id().startsWith("leviathan_frost_") && !sound.id().endsWith("_loop")) {
+                assertFalse(Choice.of(sounds.getAsJsonObject(sound.id())).get(0).isOwn(), sound.id() + " would not be heard without a recording");
+            }
+        }
     }
 
     /** SO-14: the explosions run on away from the player, and get much farther with charged blades. */

@@ -1,6 +1,6 @@
 # All arena tests
 
-698 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+700 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -35,7 +35,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 1 |  |
-| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 19 |  |
+| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
 
@@ -864,6 +864,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_spearTellsWhatItHits` | One hears whether the spear sticks in the ground, a wall, a ceiling or wood. | SO-7 |
 | ✔ | `sounds_ofAHammerThatIsCalled` | The hammer bounces off, lands, is called with a snap at its owner's hand, breaks loose a moment later and is caught, and each of that is heard once. | SO-7, MJ-22 |
 | ✔ | `sounds_ofAnAxeThatIsCalled` | The axe is called at its owner's hand, breaks loose, breaks a block that is in its way and hits somebody on its way back, and each of that is heard. | SO-7, LA-11 |
+| ✔ | `sounds_ofAChargedAxe` | Whom the charged axe freezes solid is heard to freeze on the players' own computers, without the sounds of an ordinary hit. If only the legs of a player freeze, one hears the axe hit and bounce off, but not the frost of an ordinary throw. Whoever cannot be frozen sounds as always. | LA-22 |
+| ✔ | `sounds_ofAnAxeCalledOutOfTheIce` | Called out of the ice, the axe is heard to hit whoever else stands in its way, also right beside the frozen creature. | LA-22, SO-7 |
 | ✔ | `sounds_ofWeaponsThatComeBackByThemselves` | A weapon that comes back by itself, because its owner is too far away, is called like any other: one hears it once at their hand, and the hammer waits for the snap. | SO-21, MJ-22 |
 | ✔ | `sounds_ofThorWhoCallsHisHammer` | Every time Thor calls his hammer back one hears his snap, once for each throw, in the moment in which it turns back, and from far away as well. | SO-21 |
 | ✔ | `sounds_ofBadlyHurtBosses` | The Hateful and Thor cry out louder when they lose much health at once. | SO-9 |
