@@ -182,7 +182,7 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Thrown Mjölnir Damage", 25.0f, 0f, 1000f);
         THROWN_MJOLNIR_STRIKE_DAMAGE = BUILDER.comment("Damage dealt by the strike effect of a thrown Mjölnir right at the impact. It gets weaker with distance: about three quarters of it four blocks away.")
                 .defineInRange("Thrown Mjölnir Strike Damage", 10.0f, 0f, 100f);
-        THROWN_MJOLNIR_STRIKE_RADIUS = BUILDER.comment("Radius of the strike effect caused by a thrown Mjölnir (in ticks).")
+        THROWN_MJOLNIR_STRIKE_RADIUS = BUILDER.comment("Radius of the strike effect caused by a thrown Mjölnir (in blocks).")
                 .defineInRange("Thrown Mjölnir Strike Radius", 5f, 0f, 50f);
         THROWN_MJOLNIR_STRIKE_FORCE = BUILDER.comment("Knockback force applied by the strike effect of a thrown Mjölnir.")
                 .defineInRange("Thrown Mjölnir Strike Force", 1.5f, 0f, 100f);
@@ -390,12 +390,12 @@ public class DivineRelicsCommonConfig {
         HACKSILVER_ORE_VEIN_SIZE = BUILDER.comment("How many Hacksilver Ore blocks spawn in one vein")
                 .define("Hacksilver Vein Size", 7);
 
-        SVARTALFHEIM_STEEL_ORE_VEINS_PER_CHUNK = BUILDER.comment("How many Svartalfheim Steel Ore Veins spawns in one chunk (this uses rareOrePlacement)")
+        SVARTALFHEIM_STEEL_ORE_VEINS_PER_CHUNK = BUILDER.comment("How rare Svartalfheim Steel Ore is: on average there is one vein in this many chunks, so a higher number means less ore (this uses rareOrePlacement)")
                 .define("Svartalfheim Steel Veins", 6);
         SVARTALFHEIM_STEEL_ORE_VEIN_SIZE = BUILDER.comment("How many Svartalfheim Steel Ore blocks spawn in one vein")
                 .define("Svartalfheim Steel Vein Size", 7);
 
-        ASGARDIAN_STEEL_ORE_VEINS_PER_CHUNK = BUILDER.comment("How many Asgardian Steel Ore Veins spawns in one chunk (this uses rareOrePlacement)")
+        ASGARDIAN_STEEL_ORE_VEINS_PER_CHUNK = BUILDER.comment("How rare Asgardian Steel Ore is: on average there is one vein in this many chunks, so a higher number means less ore (this uses rareOrePlacement)")
                 .define("Asgardian Steel Veins", 3);
         ASGARDIAN_STEEL_ORE_VEIN_SIZE = BUILDER.comment("How many Asgardian Steel Ore blocks spawn in one vein")
                 .define("Asgardian Steel Vein Size", 7);

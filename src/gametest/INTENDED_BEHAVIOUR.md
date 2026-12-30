@@ -457,6 +457,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 ## Settings (ST)
 
 - **ST-1** A setting that a player changed in `config/divinerelics-common.toml` stays that way. *(Changes: "Fixed config reset bug"; Minecraft)*
+- **ST-2** The settings file explains the veins of the two steels and the radius of Mjölnir's strike as they really work: a higher number of veins means less ore, and the radius is measured in blocks. *(Decision)*
 
 ## Sounds (SO)
 
