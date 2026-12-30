@@ -75,7 +75,10 @@ final class DrekiTail {
                     double z = now.z - before.z;
                     double part = Mth.clamp(((right - before.x) * x + (ahead - before.z) * z) / Math.max(1.0E-6D, x * x + z * z), 0.0D, 1.0D);
                     double height = Mth.lerp(part, before.y, now.y);
-                    if (Mth.square(before.x + part * x - right) + Mth.square(before.z + part * z - ahead) <= near * near && way.y < Math.min(height, JUMPED_OVER) && way.y + target.getBbHeight() > height - BELOW) {
+                    boolean isNear = Mth.square(before.x + part * x - right) + Mth.square(before.z + part * z - ahead) <= near * near;
+                    boolean isAbove = way.y >= Math.min(height, JUMPED_OVER);
+                    boolean isBelow = way.y + target.getBbHeight() <= height - BELOW;
+                    if (isNear && !isAbove && !isBelow) {
                         return true;
                     }
                 }

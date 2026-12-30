@@ -38,9 +38,13 @@ public final class FrostBeam {
     private static final int EVERY_ICE = 3;
     /** It ends a little before what it meets, so the ice lies on the right side of a wall. */
     private static final double BEFORE = 0.05D;
-    /**
-     * Read off the animation: tick, how far ahead, to his right and up the core is, and which way the chest points: degrees to his left, degrees up.
-     */
+    /** The columns of {@link #WAY}: how far ahead, to his right and up the core is, and which way the chest points, in degrees. */
+    private static final int AHEAD = 1;
+    private static final int RIGHT = 2;
+    private static final int UP = 3;
+    private static final int POINTS_LEFT = 4;
+    private static final int POINTS_UP = 5;
+    /** Read off the animation. The first column is the tick. */
     private static final double[][] WAY = {
             {36, 0.75D, 0.34D, 2.35D, -22.0D, -19.6D}, {38, 0.66D, 0.39D, 2.33D, -24.0D, -17.7D}, {40, 0.61D, 0.38D, 2.36D, -24.0D, -16.7D},
             {42, 0.59D, 0.34D, 2.37D, -20.7D, -16.2D}, {44, 0.60D, 0.23D, 2.39D, -14.7D, -15.8D}, {46, 0.61D, 0.10D, 2.40D, -6.7D, -15.4D},
@@ -64,7 +68,7 @@ public final class FrostBeam {
         return tick >= BEGINS && tick <= ENDS;
     }
 
-    /** One of the numbers of {@link #WAY} at a tick. */
+    /** One of the numbers of {@link #WAY} at a tick. @param which its column */
     static double number(int which, double tick) {
         double place = Mth.clamp((tick - BEGINS) / 2.0D, 0.0D, WAY.length - 1.0D);
         int before = Math.min((int) place, WAY.length - 2);
@@ -74,14 +78,14 @@ public final class FrostBeam {
     /** Where it begins at a tick of the move, when he stands there and faces that way. */
     public static Vec3 from(Vec3 feet, float yaw, double tick) {
         Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
-        double ahead = number(1, tick);
-        double right = number(2, tick);
-        return feet.add(forward.x * ahead - forward.z * right, number(3, tick), forward.z * ahead + forward.x * right);
+        double ahead = number(AHEAD, tick);
+        double right = number(RIGHT, tick);
+        return feet.add(forward.x * ahead - forward.z * right, number(UP, tick), forward.z * ahead + forward.x * right);
     }
 
     /** @param tilt so many degrees higher than his chest points. @return which way it goes then */
     public static Vec3 way(float yaw, double tick, float tilt) {
-        return Vec3.directionFromRotation((float) -number(5, tick) - tilt, (float) (yaw - number(4, tick)));
+        return Vec3.directionFromRotation((float) -number(POINTS_UP, tick) - tilt, (float) (yaw - number(POINTS_LEFT, tick)));
     }
 
     /** How much higher or lower than usual it has to go for this one. */
@@ -126,7 +130,7 @@ public final class FrostBeam {
             if (tick >= touch.next && touch.count < FrostAncientSettings.BEAM_MOST.get()) {
                 touch.next = tick + BETWEEN;
                 touch.count++;
-                this.strike(victim, touch, number(4, tick));
+                this.strike(victim, touch, number(POINTS_LEFT, tick));
             }
         }
     }

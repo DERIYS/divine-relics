@@ -30,6 +30,7 @@ final class ThorKnockbackPhysics {
         return Math.sqrt(x * x + y * y + z * z);
     }
 
+    /** The upward speed for this height, by halving the range again and again: there is no formula, as Minecraft slows things down tick by tick. */
     static double launchSpeed(double height) {
         double low = 0.0D;
         double high = 3.9D;
@@ -56,6 +57,7 @@ final class ThorKnockbackPhysics {
         return height;
     }
 
+    /** The speed over the ground for this distance, found in the same way. */
     static double horizontalSpeed(double distance, float friction, double lift) {
         if (distance <= 0.0D) {
             return 0.0D;

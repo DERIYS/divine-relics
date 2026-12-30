@@ -59,7 +59,7 @@ public final class BossFightGoal extends Goal {
         }
         if (!this.boss.isFree()) {
             this.boss.getNavigation().stop();
-            this.breath = this.boss.breathe() * (this.boss.getStreak().isLast() ? AFTER_STREAK : 1);
+            this.breath = this.boss.breathe() * (this.boss.getStreak().isLast() ? AFTER_STREAK : 1); // anew in every tick: the last one counts
             return;
         }
         if (this.boss.getMove() == null) {
