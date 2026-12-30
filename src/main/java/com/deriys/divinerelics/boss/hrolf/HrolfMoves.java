@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.boss.hrolf;
 
 import com.deriys.divinerelics.boss.BossWays;
+import com.deriys.divinerelics.entities.ai.foes.AttackArea;
 import com.deriys.divinerelics.miniboss.BossFlight;
 import com.deriys.divinerelics.miniboss.BossMark;
 import com.deriys.divinerelics.miniboss.BossMove;
@@ -45,18 +46,18 @@ public final class HrolfMoves {
     public static final BossMove MAUL_SPIN = move("maul_spin", 5.0D, 0.0D, 5.4D).hits(1.34D, 2.34D, 3.36D).warns(BossWarning.Kind.YELLOW, 0.49D, 1.49D, 2.51D)
             .flies(BossFlight.of(1.01D, 1.225D, 2.6D).looksFrom(0.05D), BossFlight.of(2.03D, 2.235D, 2.63D).looksFrom(1.36D), BossFlight.of(2.71D, 2.915D, 3.26D).looksFrom(2.36D),
                     BossFlight.of(3.035D, 3.185D, 2.72D).looksFrom(2.80D).meets(3.36D)).turns(new double[]{1.10D, 1.34D}, new double[]{2.12D, 2.34D}, new double[]{3.10D, 3.36D})
-            .weight(4).cooldown(4.0D);
+            .weight(4).cooldown(4.0D).covers(AttackArea.there(2.2D));
     public static final BossMove POISON_SLAM = move("poison_slam", 4.1D, 0.0D, 7.0D).hits(3.0D).red().warns(BossWarning.Kind.RED, 0.55D).turns(new double[]{0.06D, 1.22D})
-            .weight(3).freeFrom(3.72D);
+            .weight(3).freeFrom(3.72D).covers(AttackArea.around(POOL_RADIUS - 1.0D));
     public static final BossMove MACE_CLAP = move("mace_clap", 4.2D, 2.2D, 6.2D).hits(2.95D).warns(BossWarning.Kind.BLUE, 0.48D).flies(BossFlight.of(2.76D, 2.93D, 2.98D).looksFrom(0.05D))
             .turns(new double[]{2.84D, 2.95D}).weight(2).cooldown(14.0D);
     public static final BossMove STORM = move("storm", 7.9D, 4.0D, 24.0D).hits(1.93D, 3.43D, 4.93D, 6.43D).red().warns(BossWarning.Kind.RED, 1.08D, 2.58D, 4.08D, 5.58D)
             .marks(BossMark.of(1.08D, 1.33D, 1.93D, STORM_RADIUS), BossMark.of(2.58D, 2.83D, 3.43D, STORM_RADIUS), BossMark.of(4.08D, 4.33D, 4.93D, STORM_RADIUS),
                     BossMark.of(5.58D, 5.83D, 6.43D, STORM_RADIUS))
-            .turns(new double[]{0.72D, 1.93D}, new double[]{1.95D, 3.43D}, new double[]{3.45D, 4.93D}, new double[]{4.95D, 6.43D}).weight(3).freeFrom(LEAVES_THE_STORM);
+            .turns(new double[]{0.72D, 1.93D}, new double[]{1.95D, 3.43D}, new double[]{3.45D, 4.93D}, new double[]{4.95D, 6.43D}).weight(3).freeFrom(LEAVES_THE_STORM).inTurn();
     public static final BossMove FIRE_ORBS = BossMove.of("fire_orbs", 4.0D).range(4.0D - BODIES, 24.0D - BODIES).hits(1.94D, 2.35D).turns(new double[]{0.06D, 1.32D}, new double[]{1.34D, 1.74D})
-            .weight(2).cooldown(10.0D).freeFrom(2.60D);
-    public static final BossMove BIFROST = move("bifrost", 5.0D, 0.8D, 6.0D).hits(3.0D).red().warns(BossWarning.Kind.RED, 1.0D).weight(3);
+            .weight(2).cooldown(10.0D).freeFrom(2.60D).inTurn();
+    public static final BossMove BIFROST = move("bifrost", 5.0D, 0.8D, 6.0D).hits(3.0D).red().warns(BossWarning.Kind.RED, 1.0D).weight(3).covers(AttackArea.around(BIFROST_RADIUS));
     public static final BossMove WRATH = BossMove.of("wrath", 4.0D).hits(1.30D).red().unstoppable().warns(BossWarning.Kind.RED, 0.45D);
 
     /** The clients know them by their place in this list. How often the storm, the poison slam and the light of the Bifrost come is up to the settings. */
@@ -85,7 +86,7 @@ public final class HrolfMoves {
 
     private static BossMove smokeFall(double nearest, double farthest) {
         return move("smoke_fall", 3.2D, nearest, farthest).hits(1.98D).red().warns(BossWarning.Kind.RED, 1.13D).marks(BossMark.of(1.13D, 1.38D, 1.98D, FALL_RADIUS))
-                .flies(BossFlight.of(1.45D, 1.98D, 2.5D).looksFrom(0.36D)).freeFrom(2.90D);
+                .flies(BossFlight.of(1.45D, 1.98D, 2.5D).looksFrom(0.36D)).freeFrom(2.90D).covers(AttackArea.there(FALL_RADIUS));
     }
 
     /** Whether it is his falling blow out of the smoke, from wherever he begins it. */

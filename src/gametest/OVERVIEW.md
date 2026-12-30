@@ -1,6 +1,6 @@
 # All arena tests
 
-661 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+678 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -21,6 +21,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 17 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 17 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 36 |  |
+| [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
@@ -459,6 +460,28 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBossChange_cannotBeStopped` | When a boss is so badly hurt that it changes, nothing stops that: no parry and no runic attack brings it down in the middle of it. Afterwards they do again. | MB-22 |
 | ✔ | `miniBossChange_goesOnAfterAReload` | The first storm of a Dreki cannot be stopped either when it was saved and loaded in the middle of it. | MB-22, MB-9 |
 | ✔ | `miniBossDeath_dropsSteelAndHacksilver` | Killed by a player it dies with its own movement, drops steel, Hacksilver and experience, and is gone when that is over and it has dissolved. | MB-8 |
+
+## Several players against one boss
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `severalPlayers_hatefulAttacksBoth` | Every boss attacks both of two players who stand on either side of it, and not one of them after the other in a fixed order. | CO-1, CO-7 |
+| ✔ | `severalPlayers_travellerAttacksBoth` | The same for the Traveller. | CO-1 |
+| ✔ | `severalPlayers_frostAncientAttacksBoth` | The same for the Frost Ancient. | CO-1 |
+| ✔ | `severalPlayers_drekiAttacksBoth` | The same for the Dreki. | CO-1 |
+| ✔ | `severalPlayers_sigrunAttacksBoth` | The same for Sigrun. | CO-1 |
+| ✔ | `severalPlayers_hrolfAttacksBoth` | The same for King Hrolf. | CO-1 |
+| ✔ | `severalPlayers_thorAttacksBoth` | The same for Thor. | CO-7 |
+| ✔ | `severalPlayers_theNearestOneComesFirstButNotAlways` | Whoever is far closer gets most of the attacks, but not all of them. When the other one comes as close, both get about as many. Whoever hurts it more becomes more likely. | CO-1, CO-2 |
+| ✔ | `severalPlayers_likeAttacksThatReachBoth` | An attack that reaches two players is three times as likely as with one, but only if it really reaches both. | CO-3 |
+| ✔ | `severalPlayers_attacksAreSharedOut` | Attacks that strike at several places or throw several things go for everybody in turn: nobody can stand aside and wait until the other one has got out of all of them. | CO-4 |
+| ✔ | `severalPlayers_aStreakGoesOnWithSomebodyElse` | If the one a streak was meant for gets away, its next attack goes for somebody else whom it reaches. | CO-5 |
+| ✔ | `severalPlayers_sigrunIsNotHuggedInPeace` | Nobody is safe right beside Sigrun because she goes for somebody else. | CO-6, SG-18 |
+| ✔ | `severalPlayers_frostAncientAnswersWhoeverIsClose` | Nobody is safe at the Frost Ancient's back because he goes for somebody else. | CO-6, FA-5 |
+| ✔ | `severalPlayers_thorLikesToHitBoth` | Thor claps and strikes the ground much more often when that reaches two players. | CO-3, CO-7 |
+| ✔ | `severalPlayers_nothingIsWastedOnWhoeverHasLeft` | If one of them leaves in the middle of an attack for several, the others get what was left for them. | CO-4 |
+| ✔ | `severalPlayers_sigrunComesDownWhereTheCircleIs` | Sigrun does not plunge from one to the other if they stand too far apart: she would come down between them. | CO-4, SG-5 |
+| ✔ | `severalPlayers_whoeverIsGoneIsForgotten` | Whoever leaves the game, goes over to creative mode or dies is forgotten, and the fight goes on with the others at once. | CO-1 |
 
 ## The Hateful
 

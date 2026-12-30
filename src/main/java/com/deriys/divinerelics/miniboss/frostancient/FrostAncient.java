@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -42,6 +43,8 @@ public class FrostAncient extends MiniBoss {
     public static final double SMASH_BURST_AHEAD = 1.3D;
     /** Where his left arm comes down in the smash: it lies on the ground beside his middle, from his body to his fist. In blocks ahead and to his right, so less than 0 is his left. */
     private static final double ARM_ENDS = 3.0D;
+    /** The cosine of 50 degrees: so far apart two enemies may stand if he throws at both. */
+    private static final double BOTH_AHEAD = 0.64D;
     private static final double ARM_LEFT = -2.0D;
     private static final double ARM_RIGHT = 0.9D;
     private static final double FIST_AHEAD = 1.9D;
@@ -157,7 +160,7 @@ public class FrostAncient extends MiniBoss {
             BossBlow.of(this, FrostAncientSettings.BURST_DAMAGE.get()).red().throwing(6.0D, 0.0D, 0.6D)
                     .also(victim -> Frozen.freeze(victim, FrostAncientSettings.BURST_FREEZES.get())).burst(middle, IcyGround.OF_BURST.radius());
         } else if (move == FrostAncientMoves.ICE_MISSILES) {
-            IceMissile.launch(this, this.getMoveTarget(), hit);
+            IceMissile.launch(this, this.getMoveTarget(hit), hit);
         } else if (move == FrostAncientMoves.ARM_SMASH && hit == 0) {
             Set<LivingEntity> met = new HashSet<>(); // whom the arm meets does not feel the shock as well, not even behind a shield
             BossBlow.of(this, FrostAncientSettings.SMASH_DAMAGE.get()).from(BossBlow.From.ABOVE).onShield(OnShield.LOWERS, 1.0D).throwing(0.7D, 0.0D, 0.0D).whom(met::add).strip(0.0D, ARM_ENDS, ARM_LEFT, ARM_RIGHT);
@@ -191,6 +194,19 @@ public class FrostAncient extends MiniBoss {
         return this.getMoveTarget();
     }
 
+    /** Whoever stays close to him, also if he goes for somebody else. */
+    @Override
+    protected LivingEntity mustAnswer() {
+        return this.keepsStreak() ? null : this.getFoes().all().stream().filter(foe -> !Frozen.isFrozen(foe)).min(Comparator.comparingDouble(this::distanceBetweenBodies)).orElse(null);
+    }
+
+    /** Both lumps of ice come out of his chest, and he does not turn in between. */
+    @Override
+    protected boolean strikesBoth(BossMove move, LivingEntity before, LivingEntity other) {
+        Vec3 way = before.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+        return super.strikesBoth(move, before, other) && !Frozen.isFrozen(other) && way.dot(other.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D).normalize()) > BOTH_AHEAD;
+    }
+
     /** Turns towards the enemy of his move, by at most so many degrees. */
     void follow(float degrees) {
         LivingEntity target = this.getMoveTarget();
@@ -204,8 +220,7 @@ public class FrostAncient extends MiniBoss {
         super.tick();
         if (!this.level.isClientSide) {
             this.icyGround.tick();
-            LivingEntity target = this.getTarget();
-            boolean close = target != null && this.distanceBetweenBodies(target) < CLOSE;
+            boolean close = this.getFoes().all().stream().anyMatch(foe -> this.distanceBetweenBodies(foe) < CLOSE);
             this.closeFor = close && !this.isDoing(FrostAncientMoves.CORE_BURST.getName()) ? this.closeFor + 1 : 0;
         }
     }

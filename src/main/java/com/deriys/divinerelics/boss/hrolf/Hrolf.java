@@ -377,6 +377,12 @@ public class Hrolf extends GreatBoss {
         }
     }
 
+    /** He throws his fire long before it arrives. */
+    @Override
+    protected int nextBlow(BossMove move, int tick) {
+        return move == HrolfMoves.FIRE_ORBS ? tick <= THROWS_AT[0] ? 0 : 1 : super.nextBlow(move, tick);
+    }
+
     /** In the middle of his storm he forgets whom it was meant for, see {@link #during}. */
     @Override
     protected void aim(BossMove move, int tick, @Nullable LivingEntity target) {
@@ -427,7 +433,7 @@ public class Hrolf extends GreatBoss {
         for (int ball = 0; ball < THROWS_AT.length; ball++) {
             if (tick == THROWS_AT[ball]) {
                 Vec3 fist = BODY.at(ball == 0 ? HrolfPlace.RIGHT_FIST : HrolfPlace.LEFT_FIST, move.getName(), tick);
-                HrolfFire.launch(this, this.place(fist.z, fist.x, fist.y + ABOVE_FIST), this.getMoveTarget(), move.getHit(ball) - tick, ball == THROWS_AT.length - 1);
+                HrolfFire.launch(this, this.place(fist.z, fist.x, fist.y + ABOVE_FIST), this.getMoveTarget(ball), move.getHit(ball) - tick, ball == THROWS_AT.length - 1);
             }
         }
     }

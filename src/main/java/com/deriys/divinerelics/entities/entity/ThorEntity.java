@@ -2,6 +2,8 @@ package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
+import com.deriys.divinerelics.entities.ai.foes.Foes;
+import com.deriys.divinerelics.entities.ai.foes.FoesGoal;
 import com.deriys.divinerelics.entities.ai.thor.FireIgnoringPathNavigation;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackGoal;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
@@ -147,6 +149,15 @@ public class ThorEntity extends Monster implements IAnimatable {
 
     /** Server: the current attack's progress (see {@link #startAttack}). */
     private final TimedAttack attack = new TimedAttack();
+    /** Server: everybody who fights him. */
+    private final Foes foes = new Foes(this, foe -> ThorShieldKnockback.surfaceDistance(this, foe));
+    /** Server: whom the red circles of his lightning are for, one after the other, how many there have been, and whom the last one was for. */
+    private List<LivingEntity> inTurn = List.of();
+    private int traps;
+    @Nullable
+    private LivingEntity trapped;
+    @Nullable
+    private LivingEntity watched;
     private final ThorMusic music = new ThorMusic(this);
     /** Client: what is seen of his blows. */
     private final ThorBlows blows = new ThorBlows(this);
@@ -236,6 +247,21 @@ public class ThorEntity extends Monster implements IAnimatable {
         this.setAttacking(true);
         this.entityData.set(ATTACK_START_TIME, (int) this.level.getGameTime());
         this.attack.start(target);
+        this.traps = 0;
+        this.trapped = null;
+        this.inTurn = target != null && state == ThorAttackState.LIGHTNING_ATTACK ? this.foes.inTurn(target, (before, other) -> ThorAttackGoal.isFar(this, other) && this.canSeeTarget(other)) : List.of();
+        this.foes.attacks(target, this.inTurn);
+    }
+
+    public Foes getFoes() {
+        return this.foes;
+    }
+
+    /** Whom he aims at now. Each red circle of his lightning may be for somebody else. */
+    @Nullable
+    private LivingEntity aimsAt() {
+        LivingEntity foe = Foes.nextOf(this.inTurn, this.traps, this);
+        return foe == null ? this.attack.getTarget() : foe;
     }
 
     /** Whether Mjölnir is with him, in his hand or on his belt. */
@@ -284,14 +310,17 @@ public class ThorEntity extends Monster implements IAnimatable {
     private void prepareBlow(ThorAttackState state, int tick) {
         ThorSounds.play(this, state, tick);
         int untilHit = state.ticksUntilHit(tick);
-        LivingEntity target = this.attack.getTarget();
+        LivingEntity target = this.aimsAt();
         if (state == ThorAttackState.LIGHTNING_ATTACK) {
-            this.watchEnemy(target, tick == 0);
-            if (target != null && target.hasEffect(DREffects.ZAPPED.get()) && this.latestTrap != null) {
-                this.latestTrap = this.latestTrap.follow(target);
+            this.watchEnemy(target, tick == 0 || target != this.watched);
+            this.watched = target;
+            if (this.trapped != null && this.trapped.hasEffect(DREffects.ZAPPED.get()) && this.latestTrap != null) {
+                this.latestTrap = this.latestTrap.follow(this.trapped);
             }
             if (state.hitsAt(tick + TRAP_WARNING_TICKS)) {
                 this.setTrap(target);
+                this.trapped = target;
+                this.traps++;
             }
         }
         if (target == null || untilHit < state.ticksWithoutAiming()) {
@@ -443,6 +472,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Monster.class, true));
+        this.targetSelector.addGoal(4, new FoesGoal(this::getFoes));
         this.goalSelector.addGoal(4, new FloatGoal(this));
     }
 
@@ -989,7 +1019,11 @@ public class ThorEntity extends Monster implements IAnimatable {
             return false;
         }
         this.healthBeforeBlow = this.getHealth();
-        return super.hurt(p_21016_, p_21017_);
+        boolean hurt = super.hurt(p_21016_, p_21017_);
+        if (hurt && !this.level.isClientSide && p_21016_.getEntity() instanceof LivingEntity foe) {
+            this.foes.hurtBy(foe, this.healthBeforeBlow - this.getHealth());
+        }
+        return hurt;
     }
 
     @Override

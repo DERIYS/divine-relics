@@ -57,6 +57,11 @@ public final class SigrunBlindness {
         this.sigrun = sigrun;
     }
 
+    /** Something new has come from the server: the old answer must not be used for the rest of this tick, or everything would be black for a moment. */
+    public static void askAnew() {
+        askedFor = -1;
+    }
+
     void tick() {
         List<Blinded> now = this.sigrun.getBlinded();
         for (Blinded one : now) {
@@ -128,7 +133,8 @@ public final class SigrunBlindness {
     /** Minecraft lets whoever is blind sink into black fog, with everything that shines in it. Whoever is blinded by her sinks into white fog, and the less they see the whiter it is. */
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        if (event.getCamera().getEntity() instanceof LivingEntity victim) {
+        FogType in = event.getCamera().getFluidInCamera();
+        if (in != FogType.LAVA && in != FogType.POWDER_SNOW && event.getCamera().getEntity() instanceof LivingEntity victim) {
             float blind = (float) blindness(victim, event.getPartialTick());
             float white = (float) brightness();
             event.setRed(Mth.lerp(blind, event.getRed(), white));

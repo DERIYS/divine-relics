@@ -89,7 +89,8 @@ public class Traveller extends MiniBoss {
     protected boolean canBegin(BossMove move, LivingEntity target) {
         if (move == TravellerMoves.SPIN) {
             LivingEntity attacker = this.getLastHurtByMob();
-            return !this.isBefore(target) || attacker != null && attacker.isAlive() && !this.isBefore(attacker) && this.distanceBetweenBodies(attacker) <= move.getFarthest();
+            boolean isSurrounded = this.getFoes().all().stream().anyMatch(foe -> !this.isBefore(foe) && this.distanceBetweenBodies(foe) <= move.getFarthest());
+            return isSurrounded || !this.isBefore(target) || attacker != null && attacker.isAlive() && !this.isBefore(attacker) && this.distanceBetweenBodies(attacker) <= move.getFarthest();
         }
         return this.isBefore(target);
     }

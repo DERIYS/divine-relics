@@ -5,6 +5,7 @@ import com.deriys.divinerelics.boss.BossVoice;
 import com.deriys.divinerelics.boss.GreatBoss;
 import com.deriys.divinerelics.boss.sigrun.SigrunBody.Place;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
+import com.deriys.divinerelics.entities.client.boss.sigrun.SigrunBlindness;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.init.DREntityData;
@@ -50,6 +51,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 /**
  * Sigrun, Queen of the Valkyries. She hits a little less hard than Thor, but far more often: with her wings as blades, out of the air, and with weapons of light. Whoever strikes her again and
@@ -101,6 +104,8 @@ public class Sigrun extends GreatBoss {
     private static final double SINKS = 6.0D;
 
     private final SigrunUnleashed unleashed = new SigrunUnleashed(this);
+    /** So far apart two enemies may stand if she plunges at both. */
+    private static final double NEXT_PLUNGE = 10.0D;
     private final SigrunPressed pressed = new SigrunPressed(this);
     /** Client: how far she has risen to fly after somebody, from 0 to 1, now and a tick ago. */
     private float lift;
@@ -484,12 +489,36 @@ public class Sigrun extends GreatBoss {
         return Double.isInfinite(ground) ? place : new Vec3(place.x, ground, place.z);
     }
 
+    /** Whom she has begun her move against, for {@link SigrunPressed}. */
+    @Nullable
+    LivingEntity aimsAt() {
+        return this.getMoveTarget();
+    }
+
+    /** From one plunge to the next she does not get farther, and not much higher or lower. */
+    @Override
+    protected boolean strikesBoth(BossMove move, LivingEntity before, LivingEntity other) {
+        Vec3 way = other.position().subtract(before.position());
+        return super.strikesBoth(move, before, other) && (move != SigrunMoves.PLUNGE_THRICE || way.horizontalDistance() <= NEXT_PLUNGE && Math.abs(way.y) <= CLIMBS);
+    }
+
+    /** Her ice leaves her long before it arrives. */
+    @Override
+    protected int nextBlow(BossMove move, int tick) {
+        int[] thrown = SigrunMoves.thrown(move);
+        int shot = 0;
+        while (shot < thrown.length - 1 && thrown[shot] < tick) {
+            shot++;
+        }
+        return thrown.length == 0 ? super.nextBlow(move, tick) : shot;
+    }
+
     /** Feathers and ice fly to where their enemy will be when they arrive. */
     private void throwThings(BossMove move, int tick) {
         int[] thrown = SigrunMoves.thrown(move);
         for (int number = 0; number < thrown.length; number++) {
             int lasts = move.getHit(number) - thrown[number];
-            LivingEntity target = this.getMoveTarget();
+            LivingEntity target = this.getMoveTarget(number);
             if (tick == thrown[number] - SigrunMoves.AIMS_BEFORE) {
                 Vec3 aim = target == null ? this.place(10.0D, 0.0D, 1.2D) : this.expect(target, lasts + SigrunMoves.AIMS_BEFORE).add(0.0D, target.getBbHeight() * 0.65D, 0.0D);
                 Vec3 way = aim.subtract(this.position());
@@ -506,7 +535,7 @@ public class Sigrun extends GreatBoss {
     private void markPillars(int tick) {
         for (int number = 0; number < SigrunMoves.PILLAR_MARKS.size(); number++) {
             BossMark mark = SigrunMoves.PILLAR_MARKS.get(number);
-            LivingEntity target = this.getMoveTarget();
+            LivingEntity target = this.getMoveTarget(number);
             if (tick >= mark.shown() && tick <= mark.locked() && (target != null || tick == mark.shown())) {
                 Vec3 place = target == null ? this.place(6.0D, 0.0D, 0.0D) : target.position();
                 Vec3 left = this.forward().yRot(Mth.HALF_PI).scale(0.9D * number);
@@ -565,6 +594,14 @@ public class Sigrun extends GreatBoss {
         public double strength(double time) {
             double age = time - this.since;
             return Mth.lerp(Curves.smooth(age / COMES), this.from / 100.0D, STRENGTHS[this.step]) * Curves.smooth((this.ticks - age) / CLEARS);
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> changed) {
+        super.onSyncedDataUpdated(changed);
+        if (BLINDED.equals(changed) && this.level.isClientSide) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> SigrunBlindness::askAnew);
         }
     }
 

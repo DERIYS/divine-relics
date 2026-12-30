@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.entities.ai.thor;
 
+import com.deriys.divinerelics.entities.ai.foes.AttackArea;
+import com.deriys.divinerelics.entities.ai.foes.Foes;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.entities.ai.TimedAttack;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
@@ -23,6 +25,8 @@ public class ThorAttackGoal extends MeleeAttackGoal {
     private ThorAttackState lastAttack = ThorAttackState.NONE;
     /** Age of Thor at which he may call lightning into red circles again. */
     private int nextLightning;
+    /** Ticks until he thinks again about whom he goes for, if several fight him. After every attack he does so at once. */
+    private int untilThought;
 
     public static double CLAP_ATTACK_FORCE = DivineRelicsCommonConfig.THOR_CLAP_FORCE.get();
     public static double GROUND_ATTACK_FORCE = DivineRelicsCommonConfig.THOR_GROUND_FORCE.get();
@@ -35,6 +39,11 @@ public class ThorAttackGoal extends MeleeAttackGoal {
     private static final int LIGHTNING_PAUSE = 400;
     /** The wave climbs hills, but somebody high above or deep below is out of its reach. */
     private static final double SHOCKWAVE_HEIGHT = 6.0D;
+
+    /** On his way he thinks about whom he goes for after so many ticks at least, and at most twice as many. */
+    private static final int THINKS_AGAIN = 20;
+    /** So many times as likely he stays with whom he goes for already. */
+    private static final double STAYS = 1.5D;
 
     // What he does, as a chance per tick.
     private static final double CLAP = 0.078D;
@@ -61,6 +70,11 @@ public class ThorAttackGoal extends MeleeAttackGoal {
         return TimedAttack.meleeRangeSqr(thor, target, CLOSE_ATTACK_RANGE);
     }
 
+    /** Whether somebody is far enough away for his hammer throw, his shockwave and his lightning. */
+    public static boolean isFar(Mob thor, LivingEntity target) {
+        return thor.distanceToSqr(target) > attackRangeSqr(thor, target) * FAR;
+    }
+
     @Override
     public boolean canContinueToUse() {
         return this.entity.isAttacking() || super.canContinueToUse();
@@ -70,9 +84,34 @@ public class ThorAttackGoal extends MeleeAttackGoal {
     public void tick() {
         if (this.entity.isAttacking()) {
             this.entity.getNavigation().stop(); // his feet stand on the ground in all of his attacks
+            this.untilThought = 0;
         } else {
+            this.thinkAgain();
             super.tick();
         }
+    }
+
+    /** If several fight him he goes for one of them after the other, see {@link Foes}. */
+    private void thinkAgain() {
+        if (--this.untilThought > 0) {
+            return;
+        }
+        this.untilThought = THINKS_AGAIN + RAND.nextInt(THINKS_AGAIN);
+        LivingEntity target = this.entity.getTarget();
+        LivingEntity foe = this.entity.getFoes().choose(one -> one == target || this.entity.canSeeTarget(one), STAYS);
+        if (foe != null && foe != target) {
+            this.entity.setTarget(foe);
+        }
+    }
+
+    /** So many times as likely he does something that reaches everybody within so many blocks around him. */
+    private double crowd(LivingEntity enemy, double radius) {
+        return this.entity.getFoes().crowd(AttackArea.around(radius), enemy);
+    }
+
+    /** A chance that has become so many times as likely, compared with everything else. */
+    private static double likelier(double chance, double times) {
+        return chance * times / (1.0D - chance + chance * times);
     }
 
     /** Starts an attack on {@code pEnemy} when Thor is free and it is in range of one. */
@@ -99,12 +138,12 @@ public class ThorAttackGoal extends MeleeAttackGoal {
         }
         if (distSqr <= range) {
             if (this.entity.canSeeTarget(enemy)) {
-                return this.chooseCloseAttack();
+                return this.chooseCloseAttack(enemy);
             }
             // There is a wall between them. He has to walk around it instead of hammering at it for ever.
             return RAND.nextDouble() < AREA_ATTACK_AT_WALL ? this.chooseAreaAttack() : null;
         }
-        ThorAttackState attack = this.chooseAttackInBetween(distSqr, range);
+        ThorAttackState attack = this.chooseAttackInBetween(enemy, distSqr, range);
         return attack != null && (this.entity.canSeeTarget(enemy) || RAND.nextDouble() < ATTACK_WITHOUT_SEEING) ? attack : null;
     }
 
@@ -114,16 +153,17 @@ public class ThorAttackGoal extends MeleeAttackGoal {
 
     /** Too far away for his arms, too close for a throw. */
     @Nullable
-    private ThorAttackState chooseAttackInBetween(double distSqr, double range) {
-        if (distSqr <= range * 2.0D && RAND.nextDouble() < CLAP && this.lastAttack != ThorAttackState.CLAP_ATTACK) {
+    private ThorAttackState chooseAttackInBetween(LivingEntity enemy, double distSqr, double range) {
+        if (distSqr <= range * 2.0D && RAND.nextDouble() < CLAP * this.crowd(enemy, DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get()) && this.lastAttack != ThorAttackState.CLAP_ATTACK) {
             return ThorAttackState.CLAP_ATTACK;
         }
-        return RAND.nextDouble() < QUAKE && this.lastAttack != ThorAttackState.GROUND_ATTACK ? ThorAttackState.GROUND_ATTACK : null;
+        return RAND.nextDouble() < QUAKE * this.crowd(enemy, DivineRelicsCommonConfig.THOR_GROUND_RADIUS.get()) && this.lastAttack != ThorAttackState.GROUND_ATTACK ? ThorAttackState.GROUND_ATTACK : null;
     }
 
-    private ThorAttackState chooseCloseAttack() {
-        if (RAND.nextFloat() < 0.2F && this.lastAttack != ThorAttackState.CLAP_ATTACK) {
-            return ThorAttackState.CLAP_ATTACK;
+    private ThorAttackState chooseCloseAttack(LivingEntity enemy) {
+        double crowd = this.crowd(enemy, DivineRelicsCommonConfig.THOR_CLAP_RADIUS.get());
+        if (RAND.nextDouble() < likelier(0.2D, crowd) && (crowd > 1.0D || this.lastAttack != ThorAttackState.CLAP_ATTACK)) {
+            return crowd > 1.0D ? this.chooseAreaAttack() : ThorAttackState.CLAP_ATTACK;
         }
         if (!this.entity.hasMjolnir() || RAND.nextFloat() < 0.3F) {
             return ThorAttackState.LEG_ATTACK;
@@ -144,7 +184,7 @@ public class ThorAttackGoal extends MeleeAttackGoal {
         boolean followUp = thor.wantsToFollowUp() && inReach;
         double shockwave = !inReach ? 0.0D : followUp ? FOLLOW_UP_SHOCKWAVE : SHOCKWAVE;
         double hammerThrow = followUp ? FOLLOW_UP_THROW : THROW;
-        double lightning = inReach && !followUp && this.canCallLightning() ? LIGHTNING : 0.0D;
+        double lightning = inReach && !followUp && this.canCallLightning() ? LIGHTNING * this.entity.getFoes().crowd(foe -> isFar(thor, foe), enemy) : 0.0D;
         double roll = RAND.nextDouble();
         if (roll >= shockwave + hammerThrow + lightning) {
             return null;

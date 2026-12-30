@@ -7,6 +7,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
+
 /** Server: what she does when somebody strikes her again and again, or stays so close that her blows would go over them. After her longest attacks she does neither for a second. */
 final class SigrunPressed {
     /** So many ticks she does nothing after her longest attacks: the moment to strike back. */
@@ -50,10 +52,11 @@ final class SigrunPressed {
         if (wearsOut(this.sigrun.getMove())) {
             this.restsUntil = age + REST;
         }
-        LivingEntity target = this.sigrun.getTarget();
+        LivingEntity target = this.closest();
         boolean free = target != null && this.sigrun.isAlive() && this.sigrun.isIntroduced() && this.sigrun.isFree() && this.sigrun.getStreak().next() == null;
         double distance = target == null ? 0.0D : this.sigrun.distanceBetweenBodies(target);
-        this.tooClose = free && distance < SigrunMoves.CLOSEST && this.sigrun.canReach(target) ? this.tooClose + 1 : 0;
+        boolean isIgnored = target != this.sigrun.aimsAt(); // her attack is for somebody else, and that does not make her forget who stands beside her
+        this.tooClose = target != null && (free || isIgnored) && distance < SigrunMoves.CLOSEST && this.sigrun.canReach(target) ? this.tooClose + 1 : 0;
         if (this.tooClose == 1) {
             this.patience = this.sigrun.breathe();
         }
@@ -72,6 +75,12 @@ final class SigrunPressed {
         }
     }
 
+    /** Whoever is closest to her, also if she goes for somebody else. */
+    @Nullable
+    private LivingEntity closest() {
+        return this.sigrun.getFoes().all().stream().min(Comparator.comparingDouble(this.sigrun::distanceBetweenBodies)).orElse(null);
+    }
+
     /** Nothing gets through them from the front. Sometimes their burst is only the beginning, but only if she is after this one anyway: a streak goes for her target. */
     private void closeWings(LivingEntity striker) {
         if (striker == this.sigrun.getTarget() && this.sigrun.getRandom().nextDouble() < MiniBossSettings.STREAKS.get()) {
@@ -83,6 +92,7 @@ final class SigrunPressed {
 
     /** She gets away from them and attacks from there, or closes her wings. */
     private void breakAway(LivingEntity target) {
+        this.sigrun.setTarget(target);
         int answer = this.sigrun.getRandom().nextInt(SigrunMoves.BREAKS_AWAY.size() + 1);
         if (answer == SigrunMoves.BREAKS_AWAY.size() && this.sigrun.isReady(SigrunMoves.GUARD)) {
             this.sigrun.begin(SigrunMoves.GUARD, target);

@@ -262,6 +262,18 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-21** The first blow of a runic attack brings a mini boss down as well, whatever it is doing, and every further blow of the same attack keeps it down, up to five seconds after the first one. If it was just getting up, it falls back. So nobody is thrown out of a runic attack that has struck. *(Setting, Decision)*
 - **MB-22** When a boss is so badly hurt that it changes, nothing stops that: neither a parry nor a runic attack brings it down in the middle of it, only afterwards again. A blow that lands before it begins still brings it down first. That goes for the Hateful's roar and for the Dreki's first storm, and for every boss that becomes another one in a second phase. *(Decision: "make sure the phase change can't be interrupted by parrying or runic attacks")*
 
+## Several players against one boss (CO)
+
+This goes for the four mini bosses, Sigrun, King Hrolf and Thor. With only one player none of it changes anything. How much distance, wounds, being left alone and standing together count are settings. *(Decision: "I want you to implement a mechanics that allows an engaging gameplay for all the players attacking him", "do not make it binary so that the players can abuse those mechanics")*
+
+- **CO-1** A boss fights everybody who fights it. Before every attack it makes up its mind anew whom it goes for, by chance, and on its way to somebody about once a second. Whoever is nearer is more likely, whoever has hurt it more lately, and whoever it has left alone for a while; whoever it has attacked several times in a row is less likely. Nobody is ever certain to be next, and nobody ever safe, not even behind its back: it turns round to whom it has chosen before it strikes. Only if that takes too long it attacks somebody else who is in its reach. What it has begun it carries through against the same one. If they die or leave it goes on with the others at once. *(Setting, Decision)*
+- **CO-2** If one is far closer than the others, that one gets most of its attacks, but not all of them. The closer another one comes, the more they get, without any limit at which that changes all at once. *(Setting, Decision: "if one is far closer than another, the boss attacks the closest one first, but as the second gets closer he can then attack him as well")*
+- **CO-3** Wide attacks that would reach several of them at once are far more likely, three times for two of them, but never certain. *(Setting, Decision: "the bosses prefer (not always chooses, but is far more likely) attacks with splash damage to hit both")*
+- **CO-4** Attacks that strike at several places or throw several things go for everybody in turn: the circles of Hrolf's storm and his balls of fire, Sigrun's three plunges if they do not stand too far apart, her pillars and her ice, the Frost Ancient's two lumps of ice if both stand in front of him, and the red circles of Thor's lightning for all who are far enough away. If one of them dies or leaves, the others get their part. *(Decision)*
+- **CO-5** If whoever a streak was meant for gets away, its next attack goes for somebody else whom it reaches. Sometimes it does so anyway. *(Decision)*
+- **CO-6** Nobody can stay close to a boss in peace because it goes for somebody else: the Frost Ancient's core burst and Sigrun's dodge answer whoever is closest. *(Decision)*
+- **CO-7** Thor does the same: he likes clap and quake if they reach several, and after each attack he thinks again whom he goes for. *(Decision)*
+
 ## The Hateful (HA)
 
 - **HA-1** She is called "The Hateful" and has 200 health and 16 armor. *(Setting, Decision)*

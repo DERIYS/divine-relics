@@ -2,6 +2,7 @@ package com.deriys.divinerelics.config;
 
 import com.deriys.divinerelics.boss.hrolf.HrolfSettings;
 import com.deriys.divinerelics.boss.sigrun.SigrunSettings;
+import com.deriys.divinerelics.entities.ai.foes.FoesSettings;
 import com.deriys.divinerelics.miniboss.MiniBossSettings;
 import com.deriys.divinerelics.runic.RunicSettings;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -376,6 +377,7 @@ public class DivineRelicsCommonConfig {
                 .define("Thor XP Amount", 2000);
 
         RunicSettings.define(BUILDER);
+        FoesSettings.define(BUILDER);
         MiniBossSettings.define(BUILDER);
         SigrunSettings.define(BUILDER);
         HrolfSettings.define(BUILDER);

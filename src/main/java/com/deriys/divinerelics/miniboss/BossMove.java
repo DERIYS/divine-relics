@@ -1,7 +1,10 @@
 package com.deriys.divinerelics.miniboss;
 
+import com.deriys.divinerelics.entities.ai.foes.AttackArea;
+
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * One movement of a mini boss that plays out from beginning to end: an attack, the introduction, a stagger or the death. The times are those of its
@@ -30,6 +33,11 @@ public final class BossMove {
     private int settles = -1;
     private int freeFrom;
     private boolean unstoppable;
+    /** Where it hurts, or null if it only reaches whom it is aimed at. */
+    @Nullable
+    private AttackArea area;
+    /** Whether each of its blows may go for somebody else. */
+    private boolean inTurn;
     /** Whether all its blows belong to one stroke. */
     private boolean oneStroke;
     /** Between these two ticks of a stagger it lies there, and it looks the same at both. */
@@ -124,6 +132,18 @@ public final class BossMove {
         return this;
     }
 
+    /** Where it hurts, roughly: if several are there it likes to do this. */
+    public BossMove covers(AttackArea area) {
+        this.area = area;
+        return this;
+    }
+
+    /** Every blow of it is aimed anew at a place of its own: if several fight the boss, each of them gets one after the other. */
+    public BossMove inTurn() {
+        this.inTurn = true;
+        return this;
+    }
+
     /** All its blows belong to one and the same stroke: whoever parries any of them has parried the whole attack. */
     public BossMove oneStroke() {
         this.oneStroke = true;
@@ -183,6 +203,20 @@ public final class BossMove {
 
     public boolean isRed() {
         return this.red;
+    }
+
+    @Nullable
+    public AttackArea getArea() {
+        return this.area;
+    }
+
+    public boolean isInTurn() {
+        return this.inTurn;
+    }
+
+    /** By how many degrees it can turn before its first blow, or before it goes ahead. */
+    public double getTurn() {
+        return IntStream.range(0, this.getWindUp()).filter(this::aimsAt).count() * this.turnSpeed;
     }
 
     public boolean isUnstoppable() {

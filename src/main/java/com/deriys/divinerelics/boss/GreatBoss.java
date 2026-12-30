@@ -61,7 +61,8 @@ public abstract class GreatBoss extends MiniBoss {
     private static final EntityDataAccessor<Vec3> MARK = SynchedEntityData.defineId(GreatBoss.class, DREntityData.PLACE);
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(GreatBoss.class, EntityDataSerializers.BYTE);
 
-    private final EnemyMotion enemyMotion = new EnemyMotion();
+    /** Server: how everybody it fights has walked lately. */
+    private final Map<LivingEntity, EnemyMotion> motions = new HashMap<>();
     /** Server: the flight that is on, or was the last one of this move. */
     @Nullable
     private BossFlight flight;
@@ -103,7 +104,8 @@ public abstract class GreatBoss extends MiniBoss {
     // ---------------------------------------------------------------- turning
 
     @Override
-    protected void aim(BossMove move, int tick, @Nullable LivingEntity target) {
+    protected void aim(BossMove move, int tick, @Nullable LivingEntity enemy) {
+        LivingEntity target = move.isInTurn() && this.getMoveTarget(this.nextBlow(move, tick)) != null ? this.getMoveTarget(this.nextBlow(move, tick)) : enemy;
         this.mark(move, tick, target);
         if (target == null) {
             return;
@@ -118,6 +120,21 @@ public abstract class GreatBoss extends MiniBoss {
             this.turnSoftly(goal, flight.turnedAt(), flight.lock(), tick);
         }
         this.hasImpulse |= move.isCarried(); // see MiniBoss
+    }
+
+    /** For which blow it gathers strength at this tick, counted from 0. */
+    protected int nextBlow(BossMove move, int tick) {
+        int blow = 0;
+        while (blow < move.getHits() - 1 && move.getHit(blow) < tick) {
+            blow++;
+        }
+        return blow;
+    }
+
+    /** It turns so fast that it can go for anybody. */
+    @Override
+    protected boolean turnsTo(BossMove move, LivingEntity foe) {
+        return true;
     }
 
     /** A turn that would go on until a blow ends right before it: from then on it does not follow anybody any more. */
@@ -201,7 +218,7 @@ public abstract class GreatBoss extends MiniBoss {
             return;
         }
         double most = FASTEST_FLIGHT * (flight.to() - flight.from());
-        LivingEntity target = this.getMoveTarget();
+        LivingEntity target = this.getMoveTarget(this.nextBlow(move, tick));
         if (target != null && target.isRemoved()) {
             target = null;
         }
@@ -211,7 +228,7 @@ public abstract class GreatBoss extends MiniBoss {
             }
             return;
         }
-        Vec3 goal = this.isMarked(move, flight, tick) ? this.getMark() : this.enemyMotion.placeIn(target, flight.meets() - tick, EXPECTS);
+        Vec3 goal = this.isMarked(move, flight, tick) ? this.getMark() : this.expect(target, flight.meets() - tick);
         Vec3 from = this.entityData.get(TAKE_OFF);
         Vec3 way = goal.subtract(from);
         double ground = GroundSurface.nearest(this.level, goal.x, goal.z, goal.y, 1, 4);
@@ -242,7 +259,7 @@ public abstract class GreatBoss extends MiniBoss {
 
     /** Where its enemy will be in so many ticks if they walk on: for everything it throws. */
     protected final Vec3 expect(LivingEntity enemy, double ticks) {
-        return this.enemyMotion.placeIn(enemy, ticks, EXPECTS);
+        return this.motions.getOrDefault(enemy, new EnemyMotion()).placeIn(enemy, ticks, EXPECTS);
     }
 
     // ---------------------------------------------------------------- blows
@@ -301,7 +318,12 @@ public abstract class GreatBoss extends MiniBoss {
     @Override
     public void tick() {
         if (!this.level.isClientSide) {
-            this.enemyMotion.watch(this.getMoveTarget() == null ? this.getTarget() : this.getMoveTarget());
+            Set<LivingEntity> watched = new HashSet<>(this.getFoes().all());
+            if (this.getMoveTarget() != null) {
+                watched.add(this.getMoveTarget());
+            }
+            this.motions.keySet().retainAll(watched);
+            watched.forEach(foe -> this.motions.computeIfAbsent(foe, key -> new EnemyMotion()).watch(foe));
         }
         super.tick();
     }

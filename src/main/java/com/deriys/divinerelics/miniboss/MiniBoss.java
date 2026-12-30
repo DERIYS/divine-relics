@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.miniboss;
 
 import com.deriys.divinerelics.entities.ai.TimedAttack;
+import com.deriys.divinerelics.entities.ai.foes.Foes;
+import com.deriys.divinerelics.entities.ai.foes.FoesGoal;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.miniboss.BossViews;
@@ -54,6 +56,8 @@ import java.util.function.Supplier;
  * own. The server decides when a move begins and what it hits; the clients only know which one is on and since when, and show everything else themselves.
  */
 public abstract class MiniBoss extends Monster implements IAnimatable {
+    /** An attack also strikes somebody who stands so many degrees aside. */
+    private static final double LITTLE_ASIDE = 20.0D;
     /** Its moves are heard 32 blocks away. */
     private static final float FAR_SOUND = 2.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
@@ -77,6 +81,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private final int[] ready = new int[this.getMoves().size()];
     private final StreakProgress streak = new StreakProgress();
     private final BossBalance balance = new BossBalance();
+    /** Server: everybody who fights it. */
+    private final Foes foes = new Foes(this, this::distanceBetweenBodies);
+    /** Server: whom the blows of the current move are meant for, one after the other, if there are several. */
+    private List<LivingEntity> inTurn = List.of();
     /** While something strikes that it has thrown before: whether that was the last blow of its attack. Otherwise null. */
     @Nullable
     private Boolean thrownLast;
@@ -246,6 +254,43 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.progress.getTarget();
     }
 
+    /** Server: whom a blow of the current move is meant for, counted from 0. An attack that strikes at several places goes for everybody in turn. */
+    @Nullable
+    protected final LivingEntity getMoveTarget(int blow) {
+        LivingEntity foe = Foes.nextOf(this.inTurn, blow, this);
+        return foe == null ? this.getMoveTarget() : foe;
+    }
+
+    /** Whether the blows of an attack may go for these two, one right after the other. */
+    protected boolean strikesBoth(BossMove move, LivingEntity before, LivingEntity other) {
+        return this.distanceBetweenBodies(other) <= move.getFarthest() + 1.0D && this.canReach(other);
+    }
+
+    public final Foes getFoes() {
+        return this.foes;
+    }
+
+    /** So many times as likely it does this because of how many it would reach. */
+    public final double crowd(BossMove move, LivingEntity aimed) {
+        return move.isInTurn() ? this.foes.crowd(other -> this.strikesBoth(move, aimed, other), aimed) : this.foes.crowd(move.getArea(), aimed);
+    }
+
+    /** Somebody whom it has to answer before anything else, or null. */
+    @Nullable
+    protected LivingEntity mustAnswer() {
+        return null;
+    }
+
+    /** Whether it has turned to somebody when this attack strikes. If only one fights it, it has been looking at them all the time. */
+    protected boolean turnsTo(BossMove move, LivingEntity foe) {
+        if (this.foes.all().size() < 2 || move.getArea() != null && move.getArea().isAround()) {
+            return true;
+        }
+        Vec3 way = foe.position().subtract(this.position());
+        double aside = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - this.getYRot()));
+        return aside <= move.getTurn() + LITTLE_ASIDE;
+    }
+
     /** How many ticks pass from the beginning of its death until it is gone. */
     public final int getDeathTime() {
         return this.findMove(BossMove.DEATH).getDuration() + this.getRemains();
@@ -285,6 +330,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.entityData.set(MOVE_START, (int) this.level.getGameTime());
         this.ready[place] = this.tickCount + this.getPause(move);
         this.progress.start(target);
+        this.inTurn = target != null && move.isInTurn() ? this.foes.inTurn(target, (last, other) -> this.strikesBoth(move, last, other)) : List.of();
+        if (move.getWeight() > 0 || move.getHits() > 0) {
+            this.foes.attacks(target, this.inTurn);
+        }
         this.getNavigation().stop();
         if (this.onGround) { // its last step is over, or it would slide on for a moment
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.0D, 1.0D, 0.0D));
@@ -626,6 +675,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
         this.healthBeforeBlow = this.getHealth();
         boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level.isClientSide && source.getEntity() instanceof LivingEntity foe) {
+            this.foes.hurtBy(foe, this.healthBeforeBlow - this.getHealth());
+        }
         double[] staggersAt = this.getStaggers();
         if (hurt && this.isAlive() && this.staggers < staggersAt.length && this.getHealth() <= this.getMaxHealth() * staggersAt[this.staggers]) {
             this.staggers++;
@@ -733,8 +785,14 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         });
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return MiniBoss.this.getTarget() == null && super.canUse(); // if it fights somebody already, the first blow of somebody else does not distract it at once
+            }
+        });
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(3, new FoesGoal(this::getFoes));
     }
 
     /** While a move is on, its feet belong to the animation. */

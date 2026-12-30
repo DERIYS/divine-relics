@@ -33,6 +33,11 @@ public final class StreakProgress {
         return this.enemy == target;
     }
 
+    /** The rest of it is for this one. */
+    void goesFor(LivingEntity enemy) {
+        this.enemy = enemy;
+    }
+
     /** Whether its last attack has begun. */
     boolean isLast() {
         return this.streak != null && this.next() == null;
