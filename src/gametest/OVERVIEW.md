@@ -555,7 +555,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `travellerPlantedSword_makesHimWeakButUnmovable` | As long as his sword is in the ground nothing moves him, and he takes exactly twice the damage. | TR-7 |
 | ✔ | `traveller_standsLikeARock` | He has 260 health, and neither a blow nor somebody who runs into him pushes him back. | TR-1 |
 | ✔ | `travellerArmor_breaksOffInTwoSteps` | At two thirds and at one third of his health a part of his armour breaks off. He staggers each time and is easier to hurt afterwards. Everybody who looks at him sees it, also after his part of the world was loaded again. | TR-1, TR-8, MB-9 |
-| ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 12. | TR-1 |
+| ✔ | `travellerArmor_isWeakFromBehind` | From behind his armor counts only 16. | TR-1 |
 | ✔ | `traveller_strikesWhoeverStaysBehindHim` | Nobody is safe behind him for long. | TR-3 |
 | ✔ | `travellerSlam_leavesTimeToStrikeBack` | After a row of slams there are two seconds in which one can strike back. | TR-4 |
 | ✔ | `traveller_choosesByWhereHisEnemyIs` | By itself he spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
