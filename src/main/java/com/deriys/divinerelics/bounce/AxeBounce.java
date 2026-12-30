@@ -39,6 +39,9 @@ public final class AxeBounce implements Bounce {
     private static final double CORNER_UP = -0.029D;
     /** How deep that corner sinks into the ground. */
     private static final double BITE = 0.2D;
+    /** How far to the side it may drop where there is no room in front of it, in degrees, and how far away. */
+    private static final float[] DROPS_ASIDE = {0.0F, 40.0F, -40.0F, 90.0F, -90.0F, 180.0F};
+    private static final double DROPS_BACK = 0.55D;
     /** How the axe is turned when its edge hits somebody. */
     public static final float EDGE_FIRST = 140.0F;
     /** How long it stays where it hit, in ticks. */
@@ -110,6 +113,26 @@ public final class AxeBounce implements Bounce {
             }
         }
         return null;
+    }
+
+    /** It only drops to the ground, out of something that has held it, a little towards its owner. {@code null} over the void. */
+    @Nullable
+    public static AxeBounce drop(Projectile axe, WeaponPose start, RandomSource random) {
+        AxeBounce found = null;
+        for (float aside : DROPS_ASIDE) {
+            Dice dice = new Dice(WeaponPose.whole(start.yaw() + aside), DROPS_BACK, 0.0D, Tumble.Tempo.roll(random), WeaponPose.whole(26.0D), true, 0.0D, 1);
+            AxeBounce drop = find(axe, start, dice);
+            if (drop != null && drop.isFree(axe, true)) {
+                return drop;
+            }
+            found = found == null ? drop : found;
+        }
+        return found;
+    }
+
+    /** The axe with its edge at this place. */
+    public static WeaponPose withEdgeAt(Vec3 edge, float yaw, float angle) {
+        return new WeaponPose(edge.subtract(WeaponPose.turn(yaw, 0.0D, angle, 0.0D, EDGE_ALONG, EDGE_UP)), yaw, 0.0F, angle, 0.0F);
     }
 
     /** The bounce with these dice under the ceiling and onto the ground that are there, or {@code null} without any ground. */

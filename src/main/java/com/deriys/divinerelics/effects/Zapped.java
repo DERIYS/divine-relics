@@ -3,6 +3,7 @@ package com.deriys.divinerelics.effects;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRParticles;
+import com.deriys.divinerelics.leviathan.IcedLegs;
 import com.deriys.divinerelics.runic.Frozen;
 import net.minecraft.client.player.Input;
 import net.minecraft.server.level.ServerLevel;
@@ -62,11 +63,11 @@ public class Zapped extends MobEffect {
         private ZappedJumps() {
         }
 
-        /** Without this one could still hop away, also out of the ice of a runic attack. */
+        /** Without this one could still hop away, also out of the ice of a runic attack or of a charged axe. */
         @SubscribeEvent
         public static void onJump(LivingEvent.LivingJumpEvent event) {
             LivingEntity entity = event.getEntity();
-            if (holds(entity) || Frozen.isFrozen(entity)) {
+            if (holds(entity) || Frozen.isFrozen(entity) || IcedLegs.hold(entity)) {
                 Vec3 motion = entity.getDeltaMovement();
                 entity.setDeltaMovement(motion.x, Math.min(0.0D, motion.y), motion.z);
             }

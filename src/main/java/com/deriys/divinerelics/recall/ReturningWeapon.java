@@ -208,6 +208,11 @@ public abstract class ReturningWeapon extends AbstractArrow {
         }
     }
 
+    /** On the way back that has just begun it goes through this one without hitting them. */
+    public void spareOnTheWayBack(Entity somebody) {
+        this.returnHitEntityIds.add(somebody.getId());
+    }
+
     /** From now on it flies back. */
     protected void setOff() {
         this.setReturning(true);
@@ -275,7 +280,7 @@ public abstract class ReturningWeapon extends AbstractArrow {
         this.ticksOnTheWayBack = 0;
     }
 
-    private boolean canReachOwner() {
+    public boolean canReachOwner() {
         Entity owner = this.getOwner();
         // A player who went through a portal is still known as the owner, but their coordinates now belong to another
         // dimension. The weapon used to fly off towards those and got lost; it drops and waits for its owner instead.

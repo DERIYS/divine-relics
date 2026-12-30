@@ -3,6 +3,7 @@ package com.deriys.divinerelics.event;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.blades.BladeModel;
 import com.deriys.divinerelics.entities.client.blades.BladesHud;
+import com.deriys.divinerelics.entities.client.ice.ChargedAxeModel;
 import com.deriys.divinerelics.entities.client.render.HammerInHandModel;
 import com.deriys.divinerelics.entities.client.shield.ShieldModel;
 import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
@@ -54,6 +55,7 @@ public class DRClientSetupEvents {
     @SubscribeEvent
     public static void onModelsBaked(ModelEvent.BakingCompleted event) {
         event.getModels().computeIfPresent(new ModelResourceLocation(DRItems.MJOLNIR.getId(), "inventory"), (name, model) -> new HammerInHandModel(model));
+        event.getModels().computeIfPresent(new ModelResourceLocation(DRItems.LEVIATHAN_AXE.getId(), "inventory"), (name, model) -> new ChargedAxeModel(model));
         event.getModels().computeIfPresent(new ModelResourceLocation(DRItems.GUARDIAN_SHIELD.getId(), "inventory"), (name, model) -> new ShieldModel(model));
     }
 

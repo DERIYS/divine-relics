@@ -68,6 +68,8 @@ public final class FrostGround {
     private static int number;
 
     private final double born;
+    /** How long it lies there, in ticks. */
+    private double life;
     private final IceSheet sheet;
     private final ClientLevel level;
     private final double lift;
@@ -87,6 +89,7 @@ public final class FrostGround {
         this.middle = new Vec3(Math.round(place.x * 16.0D) / 16.0D, place.y, Math.round(place.z * 16.0D) / 16.0D);
         this.born = BladesFire.now();
         this.sheet = sheet;
+        this.life = sheet.life();
         this.lift = 0.012D + 0.0008D * Shapes.random().nextInt(8);
         this.size = Mth.ceil(sheet.radius() * 1.25D * 16.0D) * 2;
         this.pieces = new ArrayList<>(GroundPatches.around(level, this.middle, this.size / 32.0D, sheet.radius() * 1.25D).stream().map(Piece::new).toList());
@@ -95,12 +98,24 @@ public final class FrostGround {
         this.painted = CompletableFuture.supplyAsync(() -> paint(pixels, seed, sheet, ahead), Util.backgroundExecutor());
     }
 
-    /** @param ahead where the slice goes, if it is no whole circle */
-    public static void freeze(Vec3 place, IceSheet sheet, Vec3 ahead) {
+    /**
+     * @param ahead where the slice goes, if it is no whole circle
+     * @return {@code null} if there is too much of it already
+     */
+    @Nullable
+    public static FrostGround freeze(Vec3 place, IceSheet sheet, Vec3 ahead) {
         ClientLevel level = RunicEffects.level();
-        if (level != null && ALL.size() < MOST) {
-            ALL.add(new FrostGround(level, place, sheet, ahead));
+        if (level == null || ALL.size() >= MOST) {
+            return null;
         }
+        FrostGround ground = new FrostGround(level, place, sheet, ahead);
+        ALL.add(ground);
+        return ground;
+    }
+
+    /** It is gone in so many ticks, earlier than it was said in the beginning. */
+    public void melt(double ticks) {
+        this.life = Math.min(this.life, BladesFire.now() - this.born + ticks);
     }
 
     // ---------------------------------------------------------------- the picture
@@ -191,7 +206,7 @@ public final class FrostGround {
     static void tick() {
         ALL.removeIf(ground -> {
             ground.pieces.removeIf(piece -> piece.tick(ground.level));
-            boolean over = BladesFire.now() > ground.born + ground.sheet.life() + 1.0D;
+            boolean over = BladesFire.now() > ground.born + ground.life + 1.0D;
             if (over) {
                 ground.close();
             }
@@ -209,10 +224,10 @@ public final class FrostGround {
 
     private void draw(Canvas canvas) {
         double age = canvas.now() - this.born;
-        if (age < 0.0D || age >= this.sheet.life()) {
+        if (age < 0.0D || age >= this.life) {
             return;
         }
-        double melting = (this.sheet.life() - age) / MELTS;
+        double melting = (this.life - age) / MELTS;
         boolean melts = melting < 1.0D;
         double grown = age / this.sheet.grows();
         float alpha = shown(melts ? melting : this.sheet.isSlice() ? grown : Mth.lerp(Curves.smooth(grown), 0.15D, 1.0D));

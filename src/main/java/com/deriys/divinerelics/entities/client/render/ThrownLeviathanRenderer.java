@@ -4,10 +4,12 @@ import com.deriys.divinerelics.bounce.BounceFlight;
 import com.deriys.divinerelics.bounce.WeaponPose;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.leviathan.ThrownLeviathanAxe;
+import com.deriys.divinerelics.entities.client.ice.FrozenViews;
 import com.deriys.divinerelics.init.DRItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,10 +63,17 @@ public class ThrownLeviathanRenderer extends ReturningWeaponRenderer<ThrownLevia
         poseStack.translate(0.375D, 0.625D, 0.0D);
     }
 
+    /** In somebody's ice it is drawn together with them, before the ice through which one sees it. */
+    @Override
+    public boolean shouldRender(ThrownLeviathanAxe axe, Frustum frustum, double x, double y, double z) {
+        return !FrozenViews.draws(axe) && super.shouldRender(axe, frustum, x, y, z);
+    }
+
     @Override
     protected void flies(ThrownLeviathanAxe axe, float partialTick, PoseStack poseStack, MultiBufferSource buffers) {
-        poseStack.mulPose(Vector3f.YP.rotationDegrees(Mth.lerp(partialTick, axe.yRotO, axe.getYRot()) - 90.0F));
-        poseStack.mulPose(Vector3f.ZP.rotationDegrees(axe.restingAngle(partialTick)));
+        WeaponPose stuck = FrozenViews.pose(axe, partialTick);
+        poseStack.mulPose(Vector3f.YP.rotationDegrees((stuck == null ? Mth.lerp(partialTick, axe.yRotO, axe.getYRot()) : stuck.yaw()) - 90.0F));
+        poseStack.mulPose(Vector3f.ZP.rotationDegrees(stuck == null ? axe.restingAngle(partialTick) : stuck.angle()));
         poseStack.scale(SCALE, SCALE, SCALE);
         // The axe spins around a point in its blade, close to the head, not around the middle of the item model.
         poseStack.translate(0.375D, 0.625D, 0.0D);

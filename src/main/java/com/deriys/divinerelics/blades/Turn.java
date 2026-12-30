@@ -112,13 +112,17 @@ public record Turn(double a, double b, double c, double d, double e, double f, d
         if (share <= 0.0D || share >= 1.0D || axis.lengthSqr() < 1.0E-10D) {
             return share < 0.5D ? this : o;
         }
-        axis = axis.normalize();
-        double cos = Math.cos(angle * share);
-        double sin = Math.sin(angle * share);
+        return around(axis.normalize(), angle * share * Mth.RAD_TO_DEG).times(this);
+    }
+
+    /** Around any axis, which is one block long. */
+    public static Turn around(Vec3 axis, double degrees) {
+        double cos = Math.cos(degrees * Mth.DEG_TO_RAD);
+        double sin = Math.sin(degrees * Mth.DEG_TO_RAD);
         double k = 1.0D - cos;
         return new Turn(cos + axis.x * axis.x * k, axis.x * axis.y * k - axis.z * sin, axis.x * axis.z * k + axis.y * sin,
                 axis.y * axis.x * k + axis.z * sin, cos + axis.y * axis.y * k, axis.y * axis.z * k - axis.x * sin,
-                axis.z * axis.x * k - axis.y * sin, axis.z * axis.y * k + axis.x * sin, cos + axis.z * axis.z * k).times(this);
+                axis.z * axis.x * k - axis.y * sin, axis.z * axis.y * k + axis.x * sin, cos + axis.z * axis.z * k);
     }
 
     /** The same for somebody who does everything with the other hand. */

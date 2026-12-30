@@ -82,6 +82,20 @@ public final class Frozen {
         set(event -> DRMessages.sendToTrackingEntityAndSelf(new RunicEventS2CPacket(RunicEvent.NOBODY, event), target), target, Math.max(ticksLeft(target), ticks));
     }
 
+    /** Frozen solid in ice that somebody else looks after: they draw it themselves, and say with {@link #release} when it breaks. */
+    public static void encase(LivingEntity target, int ticks) {
+        Frozen frozen = ALL.computeIfAbsent(target, key -> new Frozen());
+        frozen.until = Math.max(frozen.until, now(target) + ticks);
+        hold(target, true);
+    }
+
+    /** Free again at once. */
+    public static void release(LivingEntity target) {
+        if (ALL.remove(target) != null) {
+            hold(target, false);
+        }
+    }
+
     private static void set(Consumer<RunicEvent> tell, LivingEntity target, int ticks) {
         slow(target, ticks);
         if (!target.isAlive() || ticks <= 0 || BladesTargets.isHeavy(target)) {

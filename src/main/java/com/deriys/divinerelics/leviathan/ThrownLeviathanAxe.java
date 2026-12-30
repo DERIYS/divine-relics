@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.BladesTargets;
 import com.deriys.divinerelics.bounce.AxeBounce;
 import com.deriys.divinerelics.bounce.Bounce;
 import com.deriys.divinerelics.bounce.WeaponPose;
+import com.deriys.divinerelics.entities.client.ice.AxeFrost;
 import com.deriys.divinerelics.recall.ReturningWeapon;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.sound.Surface;
@@ -19,6 +20,9 @@ import com.deriys.divinerelics.items.LeviathanAxe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -37,12 +41,18 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 
 import javax.annotation.Nullable;
 
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThrownLeviathanAxe extends ReturningWeapon {
+    /** Whether it was charged when it was thrown: then it freezes whom it hits, see {@link IceGrip}. */
+    private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.BOOLEAN);
+    /** Whom it has frozen, and how that ends. */
+    private static final EntityDataAccessor<CompoundTag> ICE = SynchedEntityData.defineId(ThrownLeviathanAxe.class, EntityDataSerializers.COMPOUND_TAG);
     private static final double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_LEVIATHAN_RETURNING_SPEED.get();
     /** How far ahead a client looks for somebody in the way of the axe, in ticks. */
     private static final int LOOK_AHEAD = 3;
@@ -50,6 +60,10 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     private static final float THROWN_SPIN = -75.0F;
     private static final float FALLING_SPIN = -30.0F;
     private final int cooldown = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_COOLDOWN.get();
+    private final IceGrip ice = new IceGrip(this, ICE);
+    /** Client: the cold it has about it when it was charged. */
+    @Nullable
+    private Object frost;
     public boolean isOnGround;
     /** How far it has turned in the air, now and one tick ago, in degrees. */
     private float spin;
@@ -69,7 +83,12 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
 
     @Override
     public void tick() {
+        boolean inTheIce = this.ice.tick();
         boolean flyingBack = this.isFlyingBack();
+        if (inTheIce && !flyingBack) {
+            this.restInTheIce();
+            return;
+        }
         if (flyingBack) {
             this.bounce.stop();
         } else if (!this.bounce.isFlying()) {
@@ -102,6 +121,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
 
         if (this.level.isClientSide) {
             this.tickSounds();
+            this.tickFrost();
         }
         if (!this.level.isClientSide) {
             this.syncStuck();
@@ -113,6 +133,100 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
             // otherwise carry that on in the throw direction (through the terrain) before turning back to the owner.
             this.setDeltaMovement(Vec3.ZERO);
         }
+    }
+
+    // ---------------------------------------------------------------- charged: in somebody it has frozen
+
+    public boolean isCharged() {
+        return this.entityData.get(CHARGED);
+    }
+
+    public void setCharged(boolean charged) {
+        this.entityData.set(CHARGED, charged);
+    }
+
+    public IceGrip ice() {
+        return this.ice;
+    }
+
+    /** One tick in somebody else's ice: it moves with them, and nothing can happen to it. */
+    private void restInTheIce() {
+        this.baseTick();
+        this.tickWayBack(false);
+        if (this.level.isClientSide) {
+            this.tickSounds();
+            this.tickFrost();
+        }
+    }
+
+    private void tickFrost() {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> this.frost = AxeFrost.tick(this, this.frost));
+    }
+
+    @Nullable
+    public Object frost() {
+        return this.frost;
+    }
+
+    void stickIn(WeaponPose pose) {
+        this.dealtDamage = true;
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setPos(pose.position());
+        this.setYRot(pose.yaw());
+        this.spinO = this.spin;
+        this.spin = pose.angle();
+        this.flight.rest(pose.yaw(), pose.angle());
+        this.bounce.rest(0.0F, 0.0F);
+    }
+
+    /** The ice around it is gone, and nobody has called it: it drops to the ground. */
+    void dropOut() {
+        if (!this.isReturning()) {
+            this.bounce.begin(AxeBounce.drop(this, new WeaponPose(this.position(), this.getYRot(), 0.0F, this.spin, 0.0F), this.random), Vec3.ZERO, 0.0D);
+        }
+    }
+
+    @Override
+    protected void setOff() {
+        super.setOff();
+        this.ice.onCalled();
+    }
+
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        if (this.level.isClientSide) {
+            this.ice.forget();
+        } else {
+            this.ice.fallOff();
+        }
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(CHARGED, false);
+        this.entityData.define(ICE, new CompoundTag());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (ICE.equals(data) && this.ice != null) { // null while the super constructor runs
+            this.ice.onSyncedDataChanged();
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.setCharged(tag.getBoolean("Charged"));
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Charged", this.isCharged());
     }
 
     @Override
@@ -331,41 +445,63 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity entity = hitResult.getEntity();
         LivingEntity victim = BladesTargets.whole(entity) instanceof LivingEntity living ? living : null;
-        double damage = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get();
-        if (victim != null) {
-            damage += EnchantmentHelper.getDamageBonus(this.weapon, victim.getMobType());
-        }
-
-        Entity owner = this.getOwner();
         this.dealtDamage = true;
         Vec3 movement = this.getDeltaMovement();
         ImpactBurst.send(this.level, DRParticles.FROST_BURST.get(), entity.getBoundingBox().clip(this.position(), this.position().add(movement)).orElse(this.position()), movement.reverse());
         // The returning axe flies on through everything it hits; an outbound one bounces off the target.
         boolean bounceOff = !this.isReturning();
         SoundEvent soundEvent = bounceOff ? RelicSound.LEVIATHAN_HIT_ENEMY.get() : RelicSound.LEVIATHAN_HIT_BACK.get();
-        if (entity.hurt(this.getDamageSource(), (float) damage)) {
-            if (owner instanceof Player player) {
-                player.getCooldowns().addCooldown(this.weapon.getItem(), this.cooldown);
-            }
+        boolean freezes = bounceOff && this.isCharged();
+        if (this.strike(entity, victim, 0.0D)) {
             if (victim != null && victim.isAlive() && !victim.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
-                victim.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
+                if (freezes && IceGrip.canFreeze(victim)) {
+                    this.ice.begin(victim, whereItHits(entity, this.position(), movement), movement);
+                    bounceOff = false;
+                } else {
+                    victim.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
+                    if (freezes && victim instanceof Player player) {
+                        this.ice.freezeLegs(player);
+                    }
+                }
                 this.playSound(RelicSound.LEVIATHAN_FREEZE.get(), 1.0F, 1.0F);
             }
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
-            }
-            if (victim != null) {
-                if (owner instanceof LivingEntity thrower) {
-                    EnchantmentHelper.doPostHurtEffects(victim, owner);
-                    EnchantmentHelper.doPostDamageEffects(thrower, victim);
-                }
-                this.doPostHurtEffects(victim);
             }
         }
         if (bounceOff) {
             this.bounceOff(entity, movement);
         }
         this.playSound(soundEvent, 1.0F, RAND.nextFloat() * 0.15F + 0.925F);
+    }
+
+    /**
+     * One blow of it.
+     *
+     * @param victim the whole creature, or {@code null} if it is none
+     * @param more   damage on top of the axe's own
+     * @return whether it has hurt
+     */
+    boolean strike(Entity target, @Nullable LivingEntity victim, double more) {
+        double damage = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get() + more;
+        if (victim != null) {
+            damage += EnchantmentHelper.getDamageBonus(this.weapon, victim.getMobType());
+        }
+        if (!target.hurt(this.getDamageSource(), (float) damage)) {
+            return false;
+        }
+        Entity owner = this.getOwner();
+        if (owner instanceof Player player) {
+            player.getCooldowns().addCooldown(this.weapon.getItem(), this.cooldown);
+        }
+        if (victim != null && target.getType() != EntityType.ENDERMAN) {
+            if (owner instanceof LivingEntity thrower) {
+                EnchantmentHelper.doPostHurtEffects(victim, owner);
+                EnchantmentHelper.doPostDamageEffects(thrower, victim);
+            }
+            this.doPostHurtEffects(victim);
+        }
+        return true;
     }
 
     private void bounceOff(Entity target, Vec3 movement) {

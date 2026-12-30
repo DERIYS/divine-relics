@@ -63,6 +63,13 @@ All numbers are for the default settings.
 - **LA-12** Where the thrown or returning axe hits, ice, mist and snow burst away from the surface. *(Decision)*
 - **LA-13** Thrown at somebody, the axe bounces off, a little different every time: up and back while it slows down, then fast into the ground, where it sticks on its head. It hurts nobody else on that way, keeps away from walls and ceilings, and can be called back at any moment. *(Decision)*
 - **LA-14** Throwing the axe, its hits (somebody or a block) and calling it back are as loud as the same sounds of a trident, close by and from far away. These recordings, and all sounds of the hammer, stay as they are; how far those of SO-5 are heard says SO-11. *(Decision)*
+- **LA-15** Held ready for 40 ticks (2 seconds) the axe is charged: the two circles at its handle burn brightly and frost creeps over its head. Whoever lets go earlier throws it as before (LA-6). *(Decision, Setting)*
+- **LA-16** The charged axe freezes the creature it hits solid and stays in it. The blow deals the same 18 damage, but always leaves half a heart. In the ice the creature does nothing at all: it neither walks, turns, hits nor shoots, and nothing pushes it. What flies drops like a stone and takes no harm from the fall, in water it floats up to the surface. *(Decision)*
+- **LA-17** Called back, the axe breaks the ice open: 28 damage in one blow, 10 more than its usual way back, and the creature is free. Whoever dies of it goes to pieces with the ice. The same happens when the axe comes back by itself (LA-8). *(Decision, Setting)*
+- **LA-18** After 200 ticks (10 seconds) the ice falls off by itself, without more damage. The axe drops to the ground there, sticks in it and can be called. It is the same when the creature dies in the ice, or when the owner dies, leaves the game or goes to another world. *(Decision, Setting)*
+- **LA-19** A frozen creature can be hurt as usual. That does not break the ice. *(Decision)*
+- **LA-20** Whoever is too large and heavy for the ice (bosses, golems, ravagers), and whoever blocks or dodges the axe, is not frozen: the axe bounces off, as LA-13 says. *(Decision)*
+- **LA-21** It bounces off other players too and deals them the same damage, but their legs freeze to the ground for 70 ticks (3.5 seconds): they can neither walk nor jump and nothing pushes them, but they look around, strike, defend themselves and use items. For 100 ticks (5 seconds) after that their legs cannot be frozen again. Teammates are left alone. *(Decision, Setting)*
 
 ## Blades of Chaos (BC)
 

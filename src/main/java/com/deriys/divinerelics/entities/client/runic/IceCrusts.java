@@ -3,6 +3,7 @@ package com.deriys.divinerelics.entities.client.runic;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
+import com.deriys.divinerelics.entities.client.ice.FrozenViews;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -44,7 +45,7 @@ final class IceCrusts {
         RunicEffects.sound(target.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.8D, 0.9D);
         RunicEffects.solid(200.0D, 0.0D, (canvas, age, part) -> {
             double left = fresh.until - canvas.now();
-            if (left <= 0.0D || !target.isAlive() || canvas.view.isThrough(target)) {
+            if (left <= 0.0D || !target.isAlive() || canvas.view.isThrough(target) || FrozenViews.isFrozen(target)) {
                 return;
             }
             drawCrust(canvas, target, Curves.smooth(age / 2.0D) * Math.min(1.0D, 0.4D + left / 3.0D));

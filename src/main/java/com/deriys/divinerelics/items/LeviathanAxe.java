@@ -31,6 +31,8 @@ import java.util.List;
 
 public class LeviathanAxe extends AxeItem {
     public static final int THROW_THRESHOLD_TIME = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_THRESHOLD.get();
+    /** Held ready for so long, its throw freezes whom it hits. */
+    public static final int CHARGED_AFTER = DivineRelicsCommonConfig.LEVIATHAN_AXE_CHARGED_AFTER.get();
     public static final double BASE_DAMAGE = DivineRelicsCommonConfig.LEVIATHAN_AXE_DAMAGE.get();
     public static final double BASE_ATTACK_SPEED = DivineRelicsCommonConfig.LEVIATHAN_AXE_ATTACK_SPEED.get();
     public static final double SHOOT_POWER = DivineRelicsCommonConfig.LEVIATHAN_AXE_SHOOT_POWER.get();
@@ -67,6 +69,7 @@ public class LeviathanAxe extends AxeItem {
             if (ticks >= THROW_THRESHOLD_TIME) {
                 if (!level.isClientSide) {
                     ThrownLeviathanAxe thrownLeviathanAxe = new ThrownLeviathanAxe(level, player, itemStack);
+                    thrownLeviathanAxe.setCharged(ticks >= CHARGED_AFTER);
                     thrownLeviathanAxe.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, (float) SHOOT_POWER, 1.0F);
 
                     if (player.getAbilities().instabuild) {

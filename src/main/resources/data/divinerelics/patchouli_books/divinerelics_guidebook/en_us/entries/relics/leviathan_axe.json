@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "The Charged Throw",
+      "text": "Hold the axe ready for $(l)two seconds$(), until the two circles at its handle burn brightly. Thrown now, it freezes the creature it hits solid and stays in it. $(br2)Call it back, and the ice breaks: that hurts far more than the throw. If nobody calls it, the ice falls off after ten seconds. $(br2)Large and heavy enemies do not freeze. Other players can still fight, but for a moment their legs are frozen to the ground."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Runic Attacks",
       "text": "The axe carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
     },

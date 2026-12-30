@@ -43,6 +43,11 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.ConfigValue<Integer> LEVIATHAN_AXE_FREEZE_TIME_HIT;
     public static final ForgeConfigSpec.ConfigValue<Integer> THROWN_LEVIATHAN_FROZEN_TICKS_HIT;
     public static final ForgeConfigSpec.DoubleValue THROWN_LEVIATHAN_RETURNING_SPEED;
+    public static final ForgeConfigSpec.IntValue LEVIATHAN_AXE_CHARGED_AFTER;
+    public static final ForgeConfigSpec.IntValue CHARGED_LEVIATHAN_ICE_TIME;
+    public static final ForgeConfigSpec.DoubleValue CHARGED_LEVIATHAN_ICE_BREAK_DAMAGE;
+    public static final ForgeConfigSpec.IntValue CHARGED_LEVIATHAN_LEGS_TIME;
+    public static final ForgeConfigSpec.IntValue CHARGED_LEVIATHAN_LEGS_REST;
 
     public static final ForgeConfigSpec.DoubleValue DRAUPNIR_SPEAR_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue DRAUPNIR_SPEAR_SHOOT_POWER;
@@ -210,6 +215,16 @@ public class DivineRelicsCommonConfig {
                 .define("Thrown Axe Freeze Time", 200);
         THROWN_LEVIATHAN_RETURNING_SPEED = BUILDER.comment("Speed at which a thrown Leviathan Axe returns to the player.")
                 .defineInRange("Thrown Leviathan Returning Speed", 3.0f, 0f, 10f);
+        LEVIATHAN_AXE_CHARGED_AFTER = BUILDER.comment("How long the Leviathan Axe has to be held ready until its throw freezes a creature solid (in ticks, 20 are one second).")
+                .defineInRange("Charged Axe Time", 40, 1, 1200);
+        CHARGED_LEVIATHAN_ICE_TIME = BUILDER.comment("How long a creature stays in the ice of a charged throw if nobody calls the axe back (in ticks). Then the ice falls off without more damage.")
+                .defineInRange("Charged Axe Ice Time", 200, 20, 1200);
+        CHARGED_LEVIATHAN_ICE_BREAK_DAMAGE = BUILDER.comment("Damage of the ice that breaks when the axe is called back out of a frozen creature, on top of the axe's own.")
+                .defineInRange("Charged Axe Ice Break Damage", 10.0, 0.0, 1000.0);
+        CHARGED_LEVIATHAN_LEGS_TIME = BUILDER.comment("How long a charged throw freezes the legs of another player to the ground (in ticks). With 0 it never does.")
+                .defineInRange("Charged Axe Legs Time", 70, 0, 1200);
+        CHARGED_LEVIATHAN_LEGS_REST = BUILDER.comment("How long the legs of a player cannot be frozen again after that (in ticks).")
+                .defineInRange("Charged Axe Legs Rest", 100, 0, 12000);
 
         DRAUPNIR_SPEAR_DAMAGE = BUILDER.comment("Melee damage dealt by the Draupnir Spear.")
                 .defineInRange("Draupnir Spear Damage", 10.0f, 0f, 1000f);
