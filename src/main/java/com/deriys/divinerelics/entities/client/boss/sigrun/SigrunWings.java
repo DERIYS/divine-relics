@@ -17,6 +17,8 @@ import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunImpacts.
 import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.*;
 import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunShow.*;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
+import static com.deriys.divinerelics.miniboss.BossMove.isAt;
+import static com.deriys.divinerelics.miniboss.BossMove.isBetween;
 
 /** What one sees of the attacks with her wings and her scythe. The seconds are those of her demo. */
 @OnlyIn(Dist.CLIENT)
@@ -61,20 +63,20 @@ final class SigrunWings {
     // ---------------------------------------------------------------- wing blows
 
     private void combo(int tick) {
-        if (at(tick, 0.30D)) {
+        if (isAt(tick, 0.30D)) {
             moult(this.show.of("right_wrist"), 4, 0.8D, 0.05D, Glow.GLORY);
         }
-        if (between(tick, 0.50D, 0.84D) && some() < 0.6D) {
+        if (isBetween(tick, 0.50D, 0.84D) && some() < 0.6D) {
             golden(this.show.of("right_wrist"), 1, 0.5D, 0.01D);
         }
         this.blow(tick, "right", 0.88D, 1.08D, 0.97D, -52.0D, 1.0D, Glow.GLORY);
         this.blow(tick, "left", 2.03D, 2.22D, 2.12D, 52.0D, 1.0D, Glow.GLORY);
         this.blow(tick, "right", 2.27D, 2.46D, 2.36D, 6.0D, 1.35D, Glow.BLAZE);
-        if (at(tick, 1.01D)) {
+        if (isAt(tick, 1.01D)) {
             dust(this.show.groundBelow("right_toes"), 0.6D);
-        } else if (at(tick, 2.12D)) {
+        } else if (isAt(tick, 2.12D)) {
             dust(this.show.groundBelow("left_toes"), 0.6D);
-        } else if (at(tick, 2.36D)) {
+        } else if (isAt(tick, 2.36D)) {
             ring(this.show.here(), 0.8D, 3.6D, 9.0D, 0.10D, 0.6D, Glow.BLAZE);
             rubble(this.show.ahead(2.2D, 0.0D, 0.0D), 5, 0.15D, 0.2D, 0.12D);
             fan(this.show.ahead(2.0D, 0.0D, 1.2D), this.show.way(-1.0D, 0.0D, 0.5D), 40.0D, 7, 2.0D, 0.1D, 0.42D, Glow.BLAZE, 0.0D);
@@ -83,10 +85,10 @@ final class SigrunWings {
 
     /** The blades leave light behind, and a crescent flies on from the blow. */
     private void blow(int tick, String side, double from, double to, double hit, double tilt, double big, Glow glow) {
-        if (at(tick, from)) {
+        if (isAt(tick, from)) {
             this.show.cut(side, span(from, to), glow == Glow.BLAZE ? FireColors.FIRE : FireColors.WIND);
             this.show.vortex(side + "_tip", span(from, to), 6.0D, 1.3D, 0.035D, 0.75D, glow);
-        } else if (at(tick, hit)) {
+        } else if (isAt(tick, hit)) {
             sickle(this.show.ahead(1.3D, 0.0D, 1.35D), this.show.way(0.0D, 0.0D, 1.0D), tilt, Sickle.of(0.9D, 2.1D * big, 2.6D * big, 0.42D * big), glow);
             gust(this.show.ahead(2.2D, 0.0D, 0.0D), 0.5D * big);
             moult(this.show.ahead(2.0D, 0.0D, 1.3D), (int) Math.round(5.0D * big), 0.6D, 0.16D, glow);
@@ -95,16 +97,16 @@ final class SigrunWings {
     }
 
     private void spear(int tick) {
-        if (between(tick, 0.40D, 0.88D)) {
+        if (isBetween(tick, 0.40D, 0.88D)) {
             this.show.gathers("left_tip", GOLDEN, 1, 0.8D);
         }
-        if (at(tick, 0.42D)) {
+        if (isAt(tick, 0.42D)) {
             grows(this.show.whileItLasts(this.show.on("left_tip")), 10.0D, 0.25D, 0.45D, 0.0D, 0.9D, Glow.GLORY);
-        } else if (at(tick, 0.86D)) {
+        } else if (isAt(tick, 0.86D)) {
             this.show.cut("left", span(0.86D, 1.04D), FireColors.WIND);
-        } else if (at(tick, 0.90D)) {
+        } else if (isAt(tick, 0.90D)) {
             bow(this.show.on("left_tip"), () -> this.show.way(0.0D, 0.0D, 1.0D), span(0.90D, 1.04D), 0.95D, 1.0D, Glow.GLORY);
-        } else if (at(tick, 0.98D)) {
+        } else if (isAt(tick, 0.98D)) {
             Vec3 tip = this.show.of("left_tip");
             Vec3 ahead = this.show.way(0.0D, 0.0D, 1.0D);
             RunicEffects.light(8.0D, 0.0D, (canvas, age, part) -> { // the thrust goes on through the air
@@ -127,34 +129,34 @@ final class SigrunWings {
     // ---------------------------------------------------------------- flying at somebody
 
     private void lunge(int tick) {
-        if (at(tick, 0.24D)) {
+        if (isAt(tick, 0.24D)) {
             Vec3 ground = this.show.here();
             SigrunRunes.small(ground, this.show.way(0.0D, 0.0D, 1.0D), 1.09D, 26.0D, 1.0D, Glow.GLORY);
             gust(ground, 1.4D);
             rubble(ground, 6, 0.16D, 0.24D, 0.12D);
             windRing(ground.add(this.show.way(0.0D, 0.5D, -0.4D)), this.show.way(0.0D, 0.2D, 1.0D).normalize(), 0.4D, 2.4D, 9.0D, 0.0D, AIR);
             RunicEffects.sound(ground, SoundEvents.ENDER_DRAGON_FLAP, 1.0D, 1.3D);
-        } else if (at(tick, 0.30D)) {
+        } else if (isAt(tick, 0.30D)) {
             this.show.wingTips(span(0.30D, 1.02D), 10.0D, 1.2D, Glow.GLORY);
-        } else if (at(tick, 0.42D)) {
+        } else if (isAt(tick, 0.42D)) {
             this.show.bow("head", span(0.42D, 0.92D), 1.25D, 0.75D, Glow.GLORY);
-        } else if (at(tick, 1.03D)) {
+        } else if (isAt(tick, 1.03D)) {
             this.show.cut("right", span(1.03D, 1.20D), FireColors.WIND);
             this.show.cut("left", span(1.03D, 1.20D), FireColors.WIND);
             for (String side : SIDES) { // both feet burn a line into the ground while they brake
                 this.show.vortex(side + "_toes", span(1.03D, 1.26D), 10.0D, 3.0D, 0.0D, 0.9D, Glow.BLAZE);
             }
-        } else if (at(tick, 1.13D)) {
+        } else if (isAt(tick, 1.13D)) {
             for (double tilt : new double[]{38.0D, -38.0D}) {
                 sickle(this.show.ahead(1.6D, 0.0D, 1.45D), this.show.way(0.0D, 0.0D, 1.0D), tilt, Sickle.of(0.7D, 2.2D, 3.0D, 0.46D), Glow.GLORY);
             }
             windRing(this.show.ahead(2.0D, 0.0D, 1.3D), this.show.way(0.0D, 0.0D, 1.0D), 0.3D, 2.6D, 8.0D, 0.0D, AIR);
             this.strikes(2.0D, 1.2D, 12, 70.0D, 2.6D, Glow.GLORY);
         }
-        if (between(tick, 0.40D, 1.0D)) {
+        if (isBetween(tick, 0.40D, 1.0D)) {
             this.skims(0.7D, -0.7D);
         }
-        if (between(tick, 1.02D, 1.24D)) {
+        if (isBetween(tick, 1.02D, 1.24D)) {
             for (String side : SIDES) {
                 dust(this.show.groundBelow(side + "_toes"), 0.35D);
                 rubble(this.show.groundBelow(side + "_toes"), 1, 0.12D, 0.14D, 0.12D);
@@ -173,27 +175,27 @@ final class SigrunWings {
     }
 
     private void swoop(int tick) {
-        if (at(tick, 0.22D)) {
+        if (isAt(tick, 0.22D)) {
             this.show.liftOff(0.9D);
-        } else if (at(tick, 0.40D)) {
+        } else if (isAt(tick, 0.40D)) {
             for (String side : SIDES) {
                 this.show.vortex(side + "_tip", span(0.40D, 1.12D), 10.0D, 1.4D, 0.045D, 0.75D, Glow.GLORY);
             }
-        } else if (at(tick, 0.58D)) {
+        } else if (isAt(tick, 0.58D)) {
             this.show.bow("head", span(0.58D, 0.98D), 1.1D, 0.7D, Glow.GLORY);
-        } else if (at(tick, 0.65D)) {
+        } else if (isAt(tick, 0.65D)) {
             this.show.cut("right", span(0.65D, 0.92D), FireColors.WIND);
-        } else if (at(tick, 0.78D)) {
+        } else if (isAt(tick, 0.78D)) {
             Vec3 victim = this.show.victimAt(this.show.ahead(0.9D, 0.0D, 1.2D));
             Vec3 place = victim == null ? this.show.ahead(0.9D, 0.0D, 1.15D) : victim;
             sickle(place.subtract(this.show.way(0.0D, 0.0D, 0.5D)), this.show.way(-0.25D, 0.0D, 1.0D), -14.0D, new Sickle(0.7D, 2.2D, 3.4D, 0.46D, 78.0D, 9.0D), Glow.GLORY);
             this.strikes(0.9D, 1.1D, 10, 60.0D, 2.6D, Glow.GLORY);
             rift(SigrunRunes.below(place), 1.1D, Glow.GLORY);
-        } else if (at(tick, 1.50D)) {
+        } else if (isAt(tick, 1.50D)) {
             dust(this.show.groundBelow("right_toes"), 0.8D);
             SigrunRunes.small(this.show.here(), this.show.way(0.0D, 0.0D, 1.0D), 0.77D, 18.0D, 0.6D, Glow.GLORY);
         }
-        if (between(tick, 0.60D, 1.05D)) {
+        if (isBetween(tick, 0.60D, 1.05D)) {
             this.skims(0.5D, -1.2D);
         }
     }
@@ -201,7 +203,7 @@ final class SigrunWings {
     // ---------------------------------------------------------------- the scythe
 
     private void scythe(int tick) {
-        if (at(tick, 0.08D)) { // it grows out of a line of light
+        if (isAt(tick, 0.08D)) { // it grows out of a line of light
             RunicEffects.light(9.0D, 0.0D, (canvas, age, part) -> {
                 Vec3 foot = this.show.of("scythe_foot");
                 Vec3 head = this.show.of("scythe_head");
@@ -218,7 +220,7 @@ final class SigrunWings {
             sparkBall(hand, 0.7D, 14, PALE, new Vec3(0.0D, 0.2D, 0.0D), 8.0D);
             moult(hand, 5, 0.7D, 0.05D, Glow.MOON);
             RunicEffects.sound(hand, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2D, 1.4D);
-        } else if (at(tick, 0.24D)) {
+        } else if (isAt(tick, 0.24D)) {
             RunicEffects.light(50.0D, 0.0D, (canvas, age, part) -> {
                 if (this.show.sigrun().getMove() == SigrunMoves.SCYTHE) {
                     glimmer(canvas, this.show.of("scythe_head"), 0.30D, 0.55D * Math.min(1.0D, (1.0D - part) * 6.0D), Glow.MOON);
@@ -229,7 +231,7 @@ final class SigrunWings {
         this.stroke(tick, 1.76D, 2.00D);
         this.stroke(tick, 2.30D, 2.60D);
         for (int i = 0; i < 2; i++) { // over her head, first from one side and then from the other
-            if (at(tick, i == 0 ? 1.02D : 1.92D)) {
+            if (isAt(tick, i == 0 ? 1.02D : 1.92D)) {
                 sickle(this.show.ahead(1.7D, 0.0D, 1.3D), this.show.way(0.0D, 0.0D, 1.0D), i == 0 ? 84.0D : -64.0D, new Sickle(1.0D, 2.5D, 3.2D, 0.50D, 78.0D, 9.0D), Glow.MOON);
                 Vec3 ground = SigrunRunes.below(this.show.ahead(2.7D, 0.0D, 0.5D));
                 slam(ground, 0.7D, Glow.MOON);
@@ -238,15 +240,15 @@ final class SigrunWings {
                 this.strikes(2.5D, 0.8D, 4, 40.0D, 1.6D, Glow.MOON);
             }
         }
-        if (at(tick, 2.42D)) { // and all the way round
+        if (isAt(tick, 2.42D)) { // and all the way round
             Vec3 middle = this.show.here().add(0.0D, 1.15D, 0.0D);
             sickle(middle, this.show.way(0.5D, 0.0D, 1.0D), 0.0D, new Sickle(1.9D, 4.4D, 0.2D, 0.62D, 176.0D, 10.0D), Glow.MOON);
             ring(this.show.here(), 1.2D, 4.2D, 10.0D, 0.12D, 0.7D, Glow.MOON);
             gust(this.show.here(), 1.0D);
             plumage(middle, 16, 3.2D, 0.12D, 0.42D, Glow.MOON, 0.0D);
-        } else if (at(tick, 2.48D)) {
+        } else if (isAt(tick, 2.48D)) {
             this.strikes(2.35D, 1.0D, 4, 50.0D, 2.0D, Glow.MOON);
-        } else if (at(tick, 2.78D)) {
+        } else if (isAt(tick, 2.78D)) {
             sparkBall(this.show.of("right_fingers"), 0.7D, 14, PALE, new Vec3(0.0D, 0.1D, 0.0D), 9.0D);
             moult(this.show.of("scythe_edge"), 9, 0.9D, 0.05D, 0.02D, 26.0D, 0.24D, 2.0D, Glow.MOON, 0.0D);
         }
@@ -254,7 +256,7 @@ final class SigrunWings {
 
     /** Point and edge leave a narrow, clean cut. */
     private void stroke(int tick, double from, double to) {
-        if (at(tick, from)) {
+        if (isAt(tick, from)) {
             this.show.sheet("scythe_heel", "scythe_point", span(from, to), 4.6D);
             this.show.vortex("scythe_point", span(from, to) + 1.0D, 9.0D, 1.7D, 0.008D, 0.75D, Glow.MOON);
             this.show.vortex("scythe_edge", span(from, to), 6.0D, 1.0D, 0.004D, 0.75D, Glow.MOON);
@@ -265,13 +267,13 @@ final class SigrunWings {
     // ---------------------------------------------------------------- her shield of wings
 
     private void guard(int tick) {
-        if (at(tick, 0.27D)) {
+        if (isAt(tick, 0.27D)) {
             Vec3 place = this.show.ahead(0.8D, 0.0D, 1.4D);
             strike(place, 0.7D, Glow.GLORY);
             moult(place, 6, 0.8D, 0.12D, Glow.GLORY);
             windRing(place, this.show.way(0.0D, 0.0D, 1.0D), 0.4D, 1.8D, 8.0D, 0.0D, AIR);
             RunicEffects.sound(place, SoundEvents.ARMOR_EQUIP_NETHERITE, 1.2D, 0.8D);
-        } else if (at(tick, 0.42D) || at(tick, 1.0D) || at(tick, 1.58D)) { // a sheen runs up over the closed blades
+        } else if (isAt(tick, 0.42D) || isAt(tick, 1.0D) || isAt(tick, 1.58D)) { // a sheen runs up over the closed blades
             RunicEffects.light(9.0D, 0.0D, (canvas, age, part) -> {
                 Vec3[] points = new Vec3[9];
                 for (int i = 0; i < points.length; i++) {
@@ -280,9 +282,9 @@ final class SigrunWings {
                 }
                 ray(canvas, points, 0.05D, Math.sin(part * Math.PI) * 0.9D, Glow.GLORY, 1.0D);
             });
-        } else if (at(tick, 1.95D)) {
+        } else if (isAt(tick, 1.95D)) {
             grows(this.show.whileItLasts(() -> this.show.ahead(0.7D, 0.0D, 1.5D)), 7.0D, 0.5D, 0.9D, 0.0D, 0.9D, Glow.GLORY);
-        } else if (at(tick, 2.30D)) {
+        } else if (isAt(tick, 2.30D)) {
             Vec3 chest = this.show.of("chest");
             Vec3 ground = this.show.here();
             gust(ground, 1.8D);
@@ -312,14 +314,14 @@ final class SigrunWings {
     // ---------------------------------------------------------------- the rest
 
     void dodge(int tick) {
-        if (at(tick, 0.10D)) {
+        if (isAt(tick, 0.10D)) {
             Vec3 ground = this.show.here();
             gust(ground, 1.1D);
             SigrunRunes.small(ground, this.show.way(0.0D, 0.0D, 1.0D), 0.77D, 16.0D, 0.6D, Glow.GLORY);
             moult(this.show.of("body"), 6, 0.8D, 0.12D, Glow.GLORY);
             windRing(ground.add(0.0D, 1.0D, 0.0D), this.show.way(0.0D, 0.0D, 1.0D), 0.4D, 2.2D, 8.0D, 0.0D, AIR);
             this.show.wingTips(6.0D, 7.0D, 1.0D, Glow.GLORY);
-        } else if (at(tick, 0.48D)) {
+        } else if (isAt(tick, 0.48D)) {
             dust(this.show.groundBelow("right_toes"), 0.5D);
         }
     }
@@ -330,7 +332,7 @@ final class SigrunWings {
             strike(chest, 1.0D, Glow.GLORY);
             moult(chest, 9, 1.0D, 0.16D, Glow.GLORY);
             plumage(chest, 7, 1.6D, 0.35D, 0.42D, Glow.GLORY, 0.0D);
-        } else if (at(tick, 0.48D)) {
+        } else if (isAt(tick, 0.48D)) {
             dust(this.show.groundBelow("right_shin"), 0.8D);
         }
     }

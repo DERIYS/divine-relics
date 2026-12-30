@@ -16,6 +16,8 @@ import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunImpacts.
 import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.*;
 import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunShow.*;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
+import static com.deriys.divinerelics.miniboss.BossMove.isAt;
+import static com.deriys.divinerelics.miniboss.BossMove.isBetween;
 
 /**
  * Her death. What falls is only the shell: her light gathers in threads above her and becomes a bird of light, while the shell turns to ash and is blown away. The bird beats its wings twice and flies off,
@@ -50,34 +52,34 @@ final class SigrunFarewell {
             Vec3 chest = this.show.of("chest");
             strike(chest, 1.3D, Glow.GLORY);
             plumage(chest, 9, 2.0D, 0.35D, 0.42D, Glow.GLORY, 0.0D);
-        } else if (at(tick, 0.25D)) {
+        } else if (isAt(tick, 0.25D)) {
             this.breastCracks();
-        } else if (at(tick, 1.92D)) {
+        } else if (isAt(tick, 1.92D)) {
             for (String side : SIDES) {
                 dust(this.show.groundBelow(side + "_shin"), 0.8D);
             }
             RunicEffects.shake(this.show.here(), 0.3D);
-        } else if (at(tick, 2.80D)) {
+        } else if (isAt(tick, 2.80D)) {
             dust(this.show.groundBelow("chest"), 1.0D);
-        } else if (at(tick, THREADS)) {
+        } else if (isAt(tick, THREADS)) {
             SigrunRunes.sign(this.show.here(), this.show.way(0.0D, 0.0D, 1.0D), 1.9D, 64.0D, 0.8D, Glow.GLORY);
             for (int i = 0; i < ALL_OF_HER.length; i++) {
                 this.thread(this.show.of(ALL_OF_HER[i]), i * 0.9D);
             }
             RunicEffects.sound(this.heart, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6D, 0.8D);
-        } else if (at(tick, BORN)) {
+        } else if (isAt(tick, BORN)) {
             this.bird();
-        } else if (at(tick, 3.95D)) {
+        } else if (isAt(tick, 3.95D)) {
             Vec3 bird = this.birdAt(3.95D);
             windRing(bird, this.show.way(0.0D, 0.0D, 1.0D), 0.2D, 1.6D, 10.0D, 0.0D, AIR);
             moult(bird, 5, 0.7D, 0.05D, -0.012D, 40.0D, 0.24D, 2.0D, Glow.GLORY, 0.0D);
-        } else if (at(tick, 4.15D) || at(tick, 4.77D)) { // it beats its wings
+        } else if (isAt(tick, 4.15D) || isAt(tick, 4.77D)) { // it beats its wings
             windRing(this.birdAt(tick / 20.0D).subtract(0.0D, 0.4D, 0.0D), UP, 0.3D, 1.4D, 9.0D, 0.0D, AIR);
             RunicEffects.sound(this.heart, SoundEvents.PHANTOM_FLAP, 0.8D, 1.6D);
-        } else if (at(tick, LEAVES)) {
+        } else if (isAt(tick, LEAVES)) {
             this.fliesOff();
         }
-        if (between(tick, 3.65D, 5.1D)) {
+        if (isBetween(tick, 3.65D, 5.1D)) {
             this.crumbles();
         }
     }

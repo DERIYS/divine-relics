@@ -25,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import static com.deriys.divinerelics.entities.client.miniboss.dreki.StormLight.STORM;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
+import static com.deriys.divinerelics.miniboss.BossMove.isAt;
 
 /** What one sees of the Dreki besides its body: dust where its weight comes down, lightning that crawls over it, and the ground it breaks out of. */
 @OnlyIn(Dist.CLIENT)
@@ -93,11 +94,7 @@ class DrekiShow extends BossShow<Dreki> {
         this.watch("left_foot", "left_foot", -7.5D, 0.0D, 11.0D);
     }
 
-    /** Whether something in these seconds of a movement happens in this tick. */
-    private static boolean isAt(int tick, double seconds) {
-        return tick == BossMove.ticks(seconds);
-    }
-
+    /** From this second of a movement on, but not in the last tick any more. */
     private static boolean isIn(int tick, double from, double to) {
         return tick >= BossMove.ticks(from) && tick < BossMove.ticks(to);
     }
@@ -177,7 +174,7 @@ class DrekiShow extends BossShow<Dreki> {
             this.thud("right_foot", 0.5D, 2);
         } else if (tick == DrekiMoves.GRAB.getHit(1)) {
             Vec3 place = this.below("mouth");
-            cloud(place, 1.3D);
+            Shapes.dust(place, 1.3D);
             lumps(place, 9, 0.2D, 0.30D, 0.15D, 0.3D, earthAt(place));
             windRing(place.add(0.0D, 0.08D, 0.0D), UP, 0.4D, 2.2D, 8.0D, 0.0D, AIR);
             RunicEffects.shake(place, 1.0D);
@@ -298,7 +295,7 @@ class DrekiShow extends BossShow<Dreki> {
                 lumps(place, 1, 0.16D, 0.15D, 0.07D, 0.3D, earthAt(place));
             }
         } else if (isAt(tick, 1.05D)) {
-            cloud(this.below("crest"), 0.5D);
+            Shapes.dust(this.below("crest"), 0.5D);
         } else if (isAt(tick, 1.36D)) {
             lumps(middle, 6, 0.18D, 0.25D, 0.08D, 0.4D, earthAt(middle));
             this.earth = this.earth == null ? new TornEarth(middle, tick) : this.earth; // whoever came too late has not seen the furrow
@@ -306,12 +303,12 @@ class DrekiShow extends BossShow<Dreki> {
         } else if (tick == Dreki.BREAKS_OUT) {
             lumps(middle, 6, 0.42D, 0.36D, 0.13D, 0.9D, earthAt(middle));
             lumps(middle, 12, 0.22D, 0.42D, 0.16D, 0.9D, earthAt(middle));
-            cloud(middle, 2.0D);
+            Shapes.dust(middle, 2.0D);
             RunicEffects.shake(middle, 1.2D);
         } else if (isAt(tick, 1.80D)) {
             for (String hand : new String[]{"right_hand", "left_hand"}) {
                 Vec3 place = this.below(hand);
-                cloud(place, 0.9D);
+                Shapes.dust(place, 0.9D);
                 lumps(place, 4, 0.16D, 0.22D, 0.12D, 0.2D, earthAt(place));
             }
             RunicEffects.shake(middle, 1.0D);
@@ -388,20 +385,14 @@ class DrekiShow extends BossShow<Dreki> {
         return new Vec3(place.x, this.boss.getY() + 0.02D, place.z);
     }
 
-    /** Dust that rolls away. @param strong 1 for something heavy */
-    private static void cloud(Vec3 ground, double strong) {
-        stones(ground, (int) Math.round(11.0D * strong), 0.14D * Math.sqrt(strong));
-        puffs(ground, (int) Math.round(9.0D * strong), 0.15D * Math.sqrt(strong));
-    }
-
     private void dust(String place, double strong) {
-        cloud(this.below(place), strong);
+        Shapes.dust(this.below(place), strong);
     }
 
     /** A heavy part comes down: dust and a few stones, no light. */
     private void thud(String place, double strong, int stones) {
         Vec3 ground = this.below(place);
-        cloud(ground, strong);
+        Shapes.dust(ground, strong);
         lumps(ground, stones, 0.14D, 0.20D, 0.10D, 0.2D, earthAt(ground));
         RunicEffects.shake(ground, 0.6D * strong);
     }

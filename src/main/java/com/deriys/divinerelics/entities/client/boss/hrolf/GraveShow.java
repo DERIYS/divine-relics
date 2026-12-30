@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.grave.GraveState;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
 import com.deriys.divinerelics.entities.client.runic.Shapes;
 import com.deriys.divinerelics.miniboss.BossMove;
@@ -42,9 +43,9 @@ public final class GraveShow {
     static double glow(HrolfGraveEntity grave, float partialTick) {
         double seconds = grave.getAge(partialTick) / 20.0D;
         return switch (grave.getState()) {
-            case ASLEEP -> HrolfGlow.at(ASLEEP, seconds % 4.0D);
-            case WAKE -> HrolfGlow.at(WAKES, seconds);
-            case BURST -> HrolfGlow.at(BURSTS, seconds);
+            case ASLEEP -> BossGlow.at(ASLEEP, seconds % 4.0D);
+            case WAKE -> BossGlow.at(WAKES, seconds);
+            case BURST -> BossGlow.at(BURSTS, seconds);
             case BROKEN -> 0.0D;
         };
     }
@@ -72,10 +73,10 @@ public final class GraveShow {
         if (tick < 9) {
             KingShapes.glint(slot.add(ahead.scale(0.5D)), 1, 0.14D, 0.02D);
         }
-        if (tick == BossMove.ticks(0.60D)) { // it turns
+        if (BossMove.isAt(tick, 0.60D)) { // it turns
             KingShapes.flash(slot, 0.9D, 1.0D, 7.0D);
             KingShapes.pushRings(slot, ahead, 0.8D, 0.9D, KingLight.KING, 2);
-            KingShapes.dust(ground, 0.8D);
+            Shapes.dust(ground, 0.8D);
             RunicEffects.shake(ground, 0.35D);
             KingShapes.light(lasts - tick, 0.0D, (brush, age, part) -> {
                 if (!alive.get()) {
@@ -89,11 +90,11 @@ public final class GraveShow {
                 brush.field(ground, 2.2D + 3.0D * part, 0.5D * part, KingLight.KING);
             });
         }
-        if (tick == BossMove.ticks(1.15D)) {
+        if (BossMove.isAt(tick, 1.15D)) {
             KingShapes.seal(() -> ground, 2.3D, lasts - tick, 14.0D, 0.9D, alive);
         }
         for (int i = 0; i < SOULS.length; i++) {
-            if (tick == BossMove.ticks(SOULS[i])) {
+            if (BossMove.isAt(tick, SOULS[i])) {
                 double angle = i * 2.3D + 0.6D;
                 KingShapes.soul(ground.add(Math.sin(angle) * 0.8D, 0.1D, Math.cos(angle) * 0.6D), new Vec3(Math.sin(angle) * 0.02D, 0.085D, Math.cos(angle) * 0.02D), 20.0D, 0.8D, 0.0D);
             }

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.miniboss.frostancient;
 
 import com.deriys.divinerelics.blades.Curves;
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.frostancient.FrostAncient;
 import net.minecraft.client.Minecraft;
@@ -42,15 +43,6 @@ final class FrostGlow {
         this.ancient = ancient;
     }
 
-    static double at(double[][] keys, double seconds) {
-        for (int i = 1; i < keys.length; i++) {
-            if (seconds < keys[i][0]) {
-                return Mth.lerp(Math.max(0.0D, (seconds - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])), keys[i - 1][1], keys[i][1]);
-            }
-        }
-        return keys[keys.length - 1][1];
-    }
-
     /** Now, in the middle of a tick. */
     double now() {
         float partialTick = Minecraft.getInstance().getFrameTime();
@@ -66,7 +58,7 @@ final class FrostGlow {
         if (!moves) {
             this.shown = Mth.lerp(Curves.smooth((clock - this.since) / RECOVERS), this.before, REST + SWELLS * Math.sin(clock / BREATH * Mth.TWO_PI));
         } else {
-            double own = at(MOVES.get(move.getName()), Math.max(0.0D, this.ancient.getMoveTick(partialTick)) / 20.0D);
+            double own = BossGlow.at(MOVES.get(move.getName()), Math.max(0.0D, this.ancient.getMoveTick(partialTick)) / 20.0D);
             boolean flashes = own > 1.0D || BossMove.INTRO.equals(move.getName());
             this.shown = flashes ? own : Mth.lerp(Mth.clamp((clock - this.since) / JOINS, 0.0D, 1.0D), this.before, own);
         }

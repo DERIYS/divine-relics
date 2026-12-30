@@ -33,6 +33,8 @@ import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunImpacts.
 import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunLight.*;
 import static com.deriys.divinerelics.entities.client.boss.sigrun.SigrunShow.*;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
+import static com.deriys.divinerelics.miniboss.BossMove.isAt;
+import static com.deriys.divinerelics.miniboss.BossMove.isBetween;
 
 /** What one sees of the attacks that she makes out of the air. The seconds are those of her demo. */
 @OnlyIn(Dist.CLIENT)
@@ -84,7 +86,7 @@ final class SigrunSky {
             double hit = leaps[i][2];
             Glow glow = i == leaps.length - 1 && leaps.length > 1 ? Glow.BLAZE : Glow.GLORY;
             double strong = strength[i];
-            if (at(tick, up + 0.03D)) {
+            if (isAt(tick, up + 0.03D)) {
                 this.show.liftOff(0.9D + 0.15D * strong);
                 rubble(this.show.here(), 5, 0.16D, 0.24D, 0.12D);
                 Vec3 ground = this.show.here();
@@ -92,18 +94,18 @@ final class SigrunSky {
                     windRing(ground.add(0.0D, 1.2D + 1.6D * k, 0.0D), UP, 0.3D, 1.3D + 0.2D * k, 9.0D, k * 1.6D, AIR);
                 }
             }
-            if (between(tick, up + 0.05D, up + 0.34D) && some() < 0.8D) {
+            if (isBetween(tick, up + 0.05D, up + 0.34D) && some() < 0.8D) {
                 moult(this.show.of("body"), 1, 0.5D, 0.05D, Glow.GLORY);
             }
-            if (at(tick, top - 0.14D)) { // a star behind her while the wings brake
+            if (isAt(tick, top - 0.14D)) { // a star behind her while the wings brake
                 rays(this.show.on("back"), 7.0D, 2.3D, 15, 0.62D, glow, true);
                 glimmerOn(this.show.on("back"), 1.1D, 9.0D, 0.8D, glow);
                 moult(this.show.of("chest"), 7, 1.4D, 0.06D, Glow.GLORY);
-            } else if (at(tick, top + 0.10D)) {
+            } else if (isAt(tick, top + 0.10D)) {
                 this.show.wingTips(span(top + 0.10D, hit), 9.0D, 1.5D, glow);
-            } else if (at(tick, top + 0.16D)) { // the air burns around her feet
+            } else if (isAt(tick, top + 0.16D)) { // the air burns around her feet
                 this.show.bow("feet", span(top + 0.16D, hit), 1.15D + 0.2D * strong, 1.0D, glow);
-            } else if (at(tick, hit)) {
+            } else if (isAt(tick, hit)) {
                 this.lands(strong, glow);
             }
         }
@@ -132,7 +134,7 @@ final class SigrunSky {
     // ---------------------------------------------------------------- feathers
 
     private void feathers(int tick) {
-        if (at(tick, 0.24D)) {
+        if (isAt(tick, 0.24D)) {
             this.show.liftOff(0.9D);
         }
         int[] thrown = SigrunMoves.thrown(SigrunMoves.FEATHERS);
@@ -187,7 +189,7 @@ final class SigrunSky {
 
     private void pillars(int tick) {
         Sigrun sigrun = this.show.sigrun();
-        if (at(tick, 0.24D)) {
+        if (isAt(tick, 0.24D)) {
             this.show.liftOff(0.9D);
         }
         for (int i = 0; i < PILLARS_FALL.length; i++) {
@@ -210,10 +212,10 @@ final class SigrunSky {
                     ember(place.get().add(both() * 0.8D, 0.05D, both() * 0.8D), new Vec3(both() * 0.02D, 0.06D + 0.06D * some(), both() * 0.02D), 8.0D + 8.0D * some(), 0.05D + 0.04D * some());
                 }
             }
-            if (between(tick, falls - 0.34D, falls)) {
+            if (isBetween(tick, falls - 0.34D, falls)) {
                 this.show.gathers(hand, Tone.FIRE, 2, 0.9D);
             }
-            if (at(tick, falls - 0.06D)) { // from her hand a thread of fire up into the sky, and there it breaks loose
+            if (isAt(tick, falls - 0.06D)) { // from her hand a thread of fire up into the sky, and there it breaks loose
                 double seed = some() * 90.0D;
                 Supplier<Vec3> begins = this.show.whileItLasts(this.show.on(hand));
                 RunicEffects.light(mark.blow() - tick, 0.0D, (canvas, age, part) -> {
@@ -224,7 +226,7 @@ final class SigrunSky {
                     Vec3 to = place.get().add(0.0D, 12.0D * (1.0D - part * part) + 0.5D, 0.0D);
                     ray(canvas, zigzag(from, from.lerp(to, Math.min(1.0D, part * 3.0D)), seed + Math.floor(age / 2.0D), 0.10D), 0.030D, 0.8D * (1.0D - part), Glow.BLAZE, 0.5D);
                 });
-            } else if (at(tick, falls)) {
+            } else if (isAt(tick, falls)) {
                 this.fallsDown(place.get(), mark.blow() - tick);
             } else if (tick == mark.blow()) {
                 this.burstsOpen(place.get());
@@ -316,18 +318,18 @@ final class SigrunSky {
     // ---------------------------------------------------------------- ice out of the mist
 
     private void ice(int tick) {
-        if (at(tick, 0.52D)) {
+        if (isAt(tick, 0.52D)) {
             gust(this.show.here(), 1.4D);
             SigrunRunes.small(this.show.here(), this.show.way(0.0D, 0.0D, 1.0D), 1.09D, 60.0D, 0.7D, Glow.RIME);
             this.show.wingTips(6.0D, 9.0D, 1.0D, Glow.RIME);
             RunicEffects.sound(this.show.of("chest"), SoundEvents.PLAYER_HURT_FREEZE, 1.0D, 0.6D);
-        } else if (at(tick, 0.7D)) {
+        } else if (isAt(tick, 0.7D)) {
             FrostGround.freeze(this.show.here(), IceSheet.round(2.6D, 90.0D), this.show.way(0.0D, 0.0D, 1.0D));
         }
-        if (at(tick, 0.60D)) {
+        if (isAt(tick, 0.60D)) {
             this.bank(span(0.60D, 5.35D));
         }
-        if (between(tick, 0.50D, 5.05D)) { // single wisps that come loose from it
+        if (isBetween(tick, 0.50D, 5.05D)) { // single wisps that come loose from it
             this.wisp(this.show.ahead(1.0D + 0.6D * both(), 2.6D * both(), 1.7D + 0.6D * both()), this.show.way(both() * 0.03D, both() * 0.01D, 0.02D * some()), 0.4D + 0.3D * some());
         }
         int[] thrown = SigrunMoves.thrown(SigrunMoves.ICE);
@@ -415,30 +417,30 @@ final class SigrunSky {
 
     private void hammer(int tick) {
         Sigrun sigrun = this.show.sigrun();
-        if (at(tick, 0.24D)) {
+        if (isAt(tick, 0.24D)) {
             this.show.liftOff(1.0D);
-        } else if (at(tick, 0.50D)) {
+        } else if (isAt(tick, 0.50D)) {
             Vec3 head = this.show.of("hammer");
             glimmerOn(this.show.on("hammer"), 1.1D, 9.0D, 1.0D, Glow.GLORY);
             sparkBall(head, 0.6D, 16, PALE, new Vec3(0.0D, 0.1D, 0.0D), 9.0D);
             plumage(head, 9, 1.0D, 0.35D, 0.3D, Glow.GLORY, 0.0D);
             RunicEffects.sound(head, SoundEvents.BEACON_ACTIVATE, 1.0D, 1.5D);
-        } else if (at(tick, 0.55D)) {
+        } else if (isAt(tick, 0.55D)) {
             RunicEffects.light(49.0D, 0.0D, (canvas, age, part) -> {
                 if (sigrun.getMove() == SigrunMoves.HAMMER) {
                     glimmer(canvas, this.show.of("hammer"), 0.40D + 0.08D * Math.sin(canvas.now() * 0.9D), 0.75D, Glow.GLORY);
                 }
             });
-        } else if (at(tick, 0.74D)) {
+        } else if (isAt(tick, 0.74D)) {
             this.show.sheet("hammer_in", "hammer_out", span(0.74D, 1.94D), 4.4D);
             this.show.vortex("hammer_out", span(0.74D, 1.94D), 10.0D, 1.6D, 0.012D, 0.75D, Glow.GLORY);
-        } else if (at(tick, 2.05D)) {
+        } else if (isAt(tick, 2.05D)) {
             rays(this.show.whileItLasts(this.show.on("hammer")), span(2.05D, 2.86D), 1.9D, 13, 0.7D, Glow.GLORY, false);
         } else if (tick == SigrunMoves.HAMMER_MARK.shown()) {
             this.show.marks(SigrunMoves.HAMMER_MARK, sigrun::getHammerPlace);
-        } else if (at(tick, 2.84D)) {
+        } else if (isAt(tick, 2.84D)) {
             this.show.sheet("hammer_in", "hammer_out", span(2.84D, 3.08D), 4.0D);
-        } else if (at(tick, 2.90D)) { // the light leaves the mace, runs down before it and stays tied to it while it goes out
+        } else if (isAt(tick, 2.90D)) { // the light leaves the mace, runs down before it and stays tied to it while it goes out
             RunicEffects.light(8.0D, 0.0D, (canvas, age, part) -> {
                 Vec3 from = this.show.of("hammer");
                 Vec3 to = sigrun.getHammerPlace();
@@ -453,13 +455,13 @@ final class SigrunSky {
                 ray(canvas, points, 0.22D * left, Math.sqrt(left), Glow.GLORY, 1.0D);
                 ray(canvas, points, 0.08D, left, Glow.GLORY, 1.0D);
             });
-        } else if (at(tick, 2.98D)) {
+        } else if (isAt(tick, 2.98D)) {
             this.lightStrikes(sigrun.getHammerPlace());
         }
-        if (between(tick, 0.74D, 1.94D)) {
+        if (isBetween(tick, 0.74D, 1.94D)) {
             golden(this.show.of("hammer"), 4, 0.10D, 0.004D);
         }
-        if (between(tick, 2.05D, 2.80D)) {
+        if (isBetween(tick, 2.05D, 2.80D)) {
             this.show.gathers("hammer", PALE, 3, 1.4D);
         }
     }
@@ -501,18 +503,18 @@ final class SigrunSky {
 
     private void flash(int tick) {
         Supplier<Vec3> light = () -> this.show.of("chest").add(this.show.way(0.0D, -0.1D, 0.75D));
-        if (at(tick, 0.24D)) {
+        if (isAt(tick, 0.24D)) {
             this.show.liftOff(1.0D);
-        } else if (at(tick, 0.62D) || at(tick, 1.08D)) {
+        } else if (isAt(tick, 0.62D) || isAt(tick, 1.08D)) {
             this.show.wingTips(5.0D, 9.0D, 1.0D, Glow.GLORY);
-        } else if (at(tick, 1.28D)) {
+        } else if (isAt(tick, 1.28D)) {
             rays(this.show.whileItLasts(light), span(1.28D, 2.26D), 2.9D, 19, 0.85D, Glow.GLORY, false);
             grows(this.show.whileItLasts(light), 19.0D, 0.5D, 1.0D, 0.35D, 0.6D, Glow.GLORY);
             RunicEffects.sound(light.get(), SoundEvents.BEACON_POWER_SELECT, 1.0D, 1.6D);
-        } else if (at(tick, 2.27D)) {
+        } else if (isAt(tick, 2.27D)) {
             this.clap(light.get());
         }
-        if (between(tick, 1.30D, 2.12D)) {
+        if (isBetween(tick, 1.30D, 2.12D)) {
             gather(light.get(), PALE, 4, 2.2D);
             if (some() < 0.7D) {
                 moult(light.get().add(both() * 1.6D, both() * 1.2D, both() * 0.4D), 1, 0.1D, 0.05D, 0.03D, 26.0D, 0.22D, 2.0D, Glow.GLORY, 0.0D);

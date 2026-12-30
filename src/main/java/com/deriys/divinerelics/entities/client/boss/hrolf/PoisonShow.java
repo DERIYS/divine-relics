@@ -5,6 +5,7 @@ import com.deriys.divinerelics.boss.hrolf.HrolfMoves;
 import com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.Cloud;
 import com.deriys.divinerelics.entities.client.particle.GroundCracks;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.entities.client.runic.Shapes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -13,7 +14,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import java.util.function.Supplier;
 
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.bit;
-import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.dust;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.glint;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.nearby;
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.smoke;
@@ -21,6 +21,7 @@ import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.soul
 import static com.deriys.divinerelics.entities.client.boss.hrolf.KingShapes.wall;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.around;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
+import static com.deriys.divinerelics.entities.client.runic.Shapes.dust;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
 /** The pool of poison: how it spreads and seethes, and how it bursts out of the ground when the maul falls into it. */
@@ -133,7 +134,7 @@ final class PoisonShow {
                 int count = (int) Math.round(5.0D + 9.0D * part);
                 for (int i = 0; i < count; i++) {
                     Vec3 place = below(ground.add(around((i + 0.5D * some()) / count * Mth.TWO_PI).scale(radius * part)));
-                    KingShapes.rubble(place, 1, 0.26D, 0.34D * (1.15D - 0.4D * part), 0.05D);
+                    Shapes.rubble(place, 1, 0.26D, 0.34D * (1.15D - 0.4D * part), 0.05D);
                     if (i % 2 == 1) {
                         dust(place, 0.5D);
                     }

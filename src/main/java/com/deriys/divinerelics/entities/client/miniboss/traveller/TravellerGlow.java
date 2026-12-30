@@ -1,9 +1,8 @@
 package com.deriys.divinerelics.entities.client.miniboss.traveller;
 
+import com.deriys.divinerelics.entities.client.miniboss.BossGlow;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.traveller.Traveller;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -33,9 +32,9 @@ final class TravellerGlow {
 
     /** The edges of his sword. */
     static double edges(Traveller traveller) {
-        double seconds = seconds(traveller);
+        double seconds = BossGlow.seconds(traveller);
         if (traveller.isDoing(BossMove.DEATH)) {
-            return at(EDGES_IN_DEATH, seconds);
+            return BossGlow.at(EDGES_IN_DEATH, seconds);
         }
         if (traveller.isDoing(BossMove.STAGGER) && seconds >= 0.15D) { // it flickers while he hangs on to it
             double wave = Math.sin(seconds * 5.0D);
@@ -47,20 +46,6 @@ final class TravellerGlow {
     /** Its runes. */
     static double runes(Traveller traveller) {
         BossMove move = traveller.getMove();
-        return move == null ? 0.0D : at(ATTACK.getOrDefault(move.getName(), DARK), seconds(traveller));
-    }
-
-    /** Seconds since his current movement began. */
-    static double seconds(Traveller traveller) {
-        return traveller.getMoveTick(Minecraft.getInstance().getFrameTime()) / 20.0D;
-    }
-
-    private static double at(double[][] keys, double seconds) {
-        for (int i = 1; i < keys.length; i++) {
-            if (seconds < keys[i][0]) {
-                return Mth.lerp(Math.max(0.0D, seconds - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]), keys[i - 1][1], keys[i][1]);
-            }
-        }
-        return keys[keys.length - 1][1];
+        return move == null ? 0.0D : BossGlow.at(ATTACK.getOrDefault(move.getName(), DARK), BossGlow.seconds(traveller));
     }
 }

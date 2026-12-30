@@ -84,17 +84,12 @@ final class SwordLight {
         Vec3[] points = new Vec3[corners + 3]; // a line fades at its ends, so the ends lie over each other
         for (int i = 0; i < points.length; i++) {
             int corner = i % corners;
-            double far = radius * (1.0D + 0.10D * (chance(beat, corner) - 0.5D) + 0.05D * (chance(seed, corner + 60) - 0.5D));
+            double far = radius * (1.0D + 0.10D * (Shapes.chance(beat, corner) - 0.5D) + 0.05D * (Shapes.chance(seed, corner + 60) - 0.5D));
             Vec3 foot = canvas.ground(middle.add(Shapes.around(Mth.TWO_PI * corner / corners).scale(far)), middle.y);
-            points[i] = foot.add(0.0D, 0.06D + 0.10D * chance(beat, corner + 90), 0.0D);
+            points[i] = foot.add(0.0D, 0.06D + 0.10D * Shapes.chance(beat, corner + 90), 0.0D);
         }
         canvas.ribbon(points, 0.055D, CYAN, 0.8D * strong, false);
         canvas.ribbon(points, 0.022D, BRIGHT, strong, false);
-    }
-
-    private static double chance(double seed, int number) {
-        double x = Math.sin(seed * 127.1D + number * 311.7D + 0.5D) * 43758.5453D;
-        return x - Math.floor(x);
     }
 
     /** The glowing line that the point of his sword has scratched into the ground. */

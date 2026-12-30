@@ -18,6 +18,7 @@ import java.util.function.Supplier;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.any;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.around;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
+import static com.deriys.divinerelics.entities.client.runic.Shapes.chance;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.many;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
@@ -46,11 +47,6 @@ final class KingShapes {
 
     static void light(double life, double late, Look look) {
         RunicEffects.light(life, late, (canvas, age, part) -> look.draw(new KingBrush(canvas), age, part));
-    }
-
-    /** Always the same for the same two numbers, between 0 and 1. */
-    static double chance(double seed, double number) {
-        return Mth.frac(Math.sin(seed * 127.1D + number * 311.7D + 0.5D) * 43758.5453D);
     }
 
     /** Fast at first, then slower and slower: from 0 to 1. */
@@ -170,17 +166,6 @@ final class KingShapes {
 
     // ---------------------------------------------------------------- the ground
 
-    /** Dust that rolls away from a place on the ground. */
-    static void dust(Vec3 ground, double much) {
-        Shapes.stones(ground, (int) Math.round(11.0D * much), 0.14D * Math.sqrt(much));
-        Shapes.puffs(ground, (int) Math.round(9.0D * much), 0.15D * Math.sqrt(much));
-    }
-
-    /** Lumps of whatever the ground is made of. */
-    static void rubble(Vec3 ground, int count, double size, double up, double out) {
-        Shapes.lumps(ground, count, size, up, out, 0.6D, Shapes.earthAt(ground));
-    }
-
     /** A clear ring that runs outwards over the ground. */
     static void ring(Vec3 middle, double from, double to, double life, KingLight light, double width, double strong) {
         light(life, 0.0D, (brush, age, part) -> brush.line(brush.circle(middle, Mth.lerp(out(part, 1.8D), from, to), 48, 0.05D), width, strong * Math.pow(1.0D - part, 0.8D), light));
@@ -247,9 +232,9 @@ final class KingShapes {
             Vec3 way = out.scale(Math.cos(steep)).add(0.0D, Math.sin(steep), 0.0D);
             bit(ground.add(out.scale(0.4D)).add(0.0D, 0.05D, 0.0D), way.scale((0.42D + 0.42D * some()) * root), 8.0D + 7.0D * some(), 0.78D, 0.012D, 2.0D, 0.036D + 0.03D * some(), KingLight.KING);
         }
-        rubble(ground, (int) Math.round(7.0D * strong), 0.24D * root, 0.33D * root, 0.13D * root);
+        Shapes.rubble(ground, (int) Math.round(7.0D * strong), 0.24D * root, 0.33D * root, 0.13D * root);
         Shapes.stones(ground, (int) Math.round(5.0D * strong), 0.15D * root);
-        dust(ground, strong);
+        Shapes.dust(ground, strong);
         jaggedRing(ground, 0.4D, 2.9D * strong, 18.0D, KingLight.KING);
         ring(ground, 0.5D, 3.6D * strong, 11.0D, KingLight.KING, 0.08D, 0.8D);
         smoke(ground.add(0.0D, 0.25D, 0.0D), 12, new Cloud(0.8D * strong, 0.26D, 0.035D, 0.10D, 16.0D, 0.5D, 2.0D));

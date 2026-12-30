@@ -93,7 +93,7 @@ class TravellerShow extends BossShow<Traveller> {
             this.footLifted[foot] = false;
             if (this.boss.getMove() == null && this.isNear()) {
                 this.stepSounds(this.below(name));
-                this.dust(this.below(name), 0.28D);
+                Shapes.dust(this.below(name), 0.28D);
             }
         }
     }
@@ -137,11 +137,11 @@ class TravellerShow extends BossShow<Traveller> {
             this.showStruck(this.boss.position(), 5.0D);
         }
         switch (tick) {
-            case 9 -> this.dust(this.below("left_foot"), 0.5D);
+            case 9 -> Shapes.dust(this.below("left_foot"), 0.5D);
             case 27 -> this.trail("blade", "tip", 6.0D, 5.0D, SwordLight.PALETTE);
-            case 28 -> this.dust(this.below("right_foot"), 0.5D);
+            case 28 -> Shapes.dust(this.below("right_foot"), 0.5D);
             case 30 -> Shapes.lights(this.below("tip"), 1.8D, CYAN, 6.0D, 0.45D);
-            case 37 -> this.dust(this.below("left_foot"), 0.4D);
+            case 37 -> Shapes.dust(this.below("left_foot"), 0.4D);
             default -> {
             }
         }
@@ -169,10 +169,10 @@ class TravellerShow extends BossShow<Traveller> {
             case 18 -> this.groove(4.5D, 12.0D);
             case 22 -> {
                 this.trail("blade", "tip", 8.0D, 5.0D, SwordLight.PALETTE);
-                this.dust(this.below("left_foot"), 0.5D);
+                Shapes.dust(this.below("left_foot"), 0.5D);
             }
-            case 30 -> this.dust(this.below("right_foot"), 0.6D);
-            case 46 -> this.dust(this.below("right_foot"), 0.25D);
+            case 30 -> Shapes.dust(this.below("right_foot"), 0.6D);
+            case 46 -> Shapes.dust(this.below("right_foot"), 0.25D);
             default -> {
             }
         }
@@ -183,9 +183,9 @@ class TravellerShow extends BossShow<Traveller> {
             this.showStruck(this.below("tip"), 3.0D);
         }
         switch (tick) {
-            case 21 -> this.dust(this.below("right_foot"), 0.7D);
+            case 21 -> Shapes.dust(this.below("right_foot"), 0.7D);
             case 25 -> {
-                this.dust(this.below("left_foot"), 0.7D);
+                Shapes.dust(this.below("left_foot"), 0.7D);
                 this.trail("blade", "tip", 3.0D, 5.0D, SwordLight.PALETTE);
             }
             case 28 -> {
@@ -195,12 +195,12 @@ class TravellerShow extends BossShow<Traveller> {
                 for (String part : List.of("guard", "blade")) { // the ground splits below the whole blade
                     Vec3 place = this.below(part);
                     this.rubble(place, 2, 0.13D, 0.24D, 0.09D);
-                    this.dust(place, 0.35D);
+                    Shapes.dust(place, 0.35D);
                 }
             }
             case 54 -> this.rubble(this.below("tip"), 2, 0.10D, 0.14D, 0.05D);
-            case 56 -> this.dust(this.below("right_foot"), 0.35D);
-            case 78 -> this.dust(this.below("right_foot"), 0.4D);
+            case 56 -> Shapes.dust(this.below("right_foot"), 0.35D);
+            case 78 -> Shapes.dust(this.below("right_foot"), 0.4D);
             default -> {
             }
         }
@@ -218,13 +218,13 @@ class TravellerShow extends BossShow<Traveller> {
             this.plough(tick);
         }
         switch (tick) {
-            case 6 -> this.dust(this.below("left_foot"), 0.4D);
+            case 6 -> Shapes.dust(this.below("left_foot"), 0.4D);
             case 16 -> { // he shoots off
                 Vec3 foot = this.below("right_foot");
                 Shapes.flare(foot.add(0.0D, 0.35D, 0.0D), 1.3D, CYAN, 4.0D, 0.8D);
                 Shapes.lights(foot, 2.4D, CYAN, 6.0D, 0.55D);
                 Shapes.crown(foot.add(0.0D, 0.05D, 0.0D), SEIDR, 18, 1.5D, 0.6D, 0.25D, 0.03D, 0.6D, 8.0D);
-                this.dust(foot, 1.7D);
+                Shapes.dust(foot, 1.7D);
                 this.rubble(foot, 6, 0.14D, 0.26D, 0.12D);
                 RunicEffects.shake(foot, 0.6D);
             }
@@ -232,11 +232,11 @@ class TravellerShow extends BossShow<Traveller> {
             case 18 -> this.trail("blade", "tip", 6.0D, 4.0D, SwordLight.PALETTE);
             case 22 -> Shapes.windRing(this.at("tip"), this.ahead(), 0.15D, 1.1D, 7.0D, 0.0D, CYAN);
             case 29 -> {
-                this.dust(this.below("left_foot"), 1.0D);
+                Shapes.dust(this.below("left_foot"), 1.0D);
                 this.rubble(this.below("left_foot"), 3, 0.13D, 0.18D, 0.08D);
             }
-            case 64 -> this.dust(this.below("right_foot"), 0.35D);
-            case 82 -> this.dust(this.below("right_foot"), 0.4D);
+            case 64 -> Shapes.dust(this.below("right_foot"), 0.35D);
+            case 82 -> Shapes.dust(this.below("right_foot"), 0.4D);
             default -> {
             }
         }
@@ -267,7 +267,7 @@ class TravellerShow extends BossShow<Traveller> {
             this.rubble(this.below("tip"), 3, 0.12D, 0.2D, 0.06D);
             Shapes.sparkBall(this.below("tip"), 0.45D, 6, SEIDR, new Vec3(0.0D, 0.6D, 0.0D), 6.0D);
         } else if (tick == 90) {
-            this.dust(this.below("right_foot"), 0.45D);
+            Shapes.dust(this.below("right_foot"), 0.45D);
         }
     }
 
@@ -293,12 +293,12 @@ class TravellerShow extends BossShow<Traveller> {
             }
             case 11 -> {
                 Shapes.sparkBall(this.below("tip"), 0.5D, 8, SEIDR, new Vec3(0.0D, 0.7D, 0.0D), 7.0D);
-                this.dust(this.below("tip"), 0.45D);
-                this.dust(this.below("right_knee"), 0.7D);
+                Shapes.dust(this.below("tip"), 0.45D);
+                Shapes.dust(this.below("right_knee"), 0.7D);
                 RunicEffects.shake(this.boss.position(), 0.35D);
             }
             case 52 -> this.rubble(this.below("tip"), 2, 0.10D, 0.15D, 0.05D);
-            case 69 -> this.dust(this.below("right_foot"), 0.45D);
+            case 69 -> Shapes.dust(this.below("right_foot"), 0.45D);
             default -> {
             }
         }
@@ -319,16 +319,16 @@ class TravellerShow extends BossShow<Traveller> {
             }
         }
         switch (tick) {
-            case 60, 125 -> this.dust(this.below("right_foot"), 0.45D);
-            case 68, 131 -> this.dust(this.below("left_foot"), 0.35D);
-            case 70 -> this.dust(this.below("tip"), 0.3D);
+            case 60, 125 -> Shapes.dust(this.below("right_foot"), 0.45D);
+            case 68, 131 -> Shapes.dust(this.below("left_foot"), 0.35D);
+            case 70 -> Shapes.dust(this.below("tip"), 0.3D);
             case 103 -> { // the point comes off the ground
                 this.rubble(this.below("tip"), 4, 0.12D, 0.24D, 0.08D);
                 Shapes.sparkBall(this.at("tip"), 0.6D, 9, SEIDR, new Vec3(0.0D, 0.6D, 0.0D), 7.0D);
             }
             case 134 -> { // the sword falls on his shoulder, his knees give
-                this.dust(this.below("right_foot"), 0.4D);
-                this.dust(this.below("left_foot"), 0.4D);
+                Shapes.dust(this.below("right_foot"), 0.4D);
+                Shapes.dust(this.below("left_foot"), 0.4D);
             }
             default -> {
             }
@@ -359,18 +359,13 @@ class TravellerShow extends BossShow<Traveller> {
             this.struck(this.at("chest"), 1.0D);
             Shapes.sparkBall(this.at("head"), 0.8D, 14, SEIDR, new Vec3(0.0D, 0.6D, 0.0D), 10.0D);
         } else if (tick == 25) { // it has fallen
-            this.dust(this.below("blade"), 0.6D);
+            Shapes.dust(this.below("blade"), 0.6D);
             Shapes.sparkBall(this.below("blade").add(0.0D, 0.1D, 0.0D), 0.7D, 9, SEIDR, new Vec3(0.0D, 0.6D, 0.0D), 7.0D);
             RunicEffects.shake(this.boss.position(), 0.25D);
         }
     }
 
     // ---------------------------------------------------------------- what
-
-    /** Which way he is facing in the picture that is being drawn. */
-    private Vec3 ahead() {
-        return Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
-    }
 
     /** Light that goes with him: when he falls out of the movement it belongs to, it is gone. */
     private void whileItLasts(double life, double late, RunicEffects.Look look) {
@@ -449,12 +444,6 @@ class TravellerShow extends BossShow<Traveller> {
         }
     }
 
-    /** Dust that rolls away from a place on the ground. */
-    private void dust(Vec3 place, double much) {
-        Shapes.stones(place, (int) Math.round(11.0D * much), 0.14D * Math.sqrt(much));
-        Shapes.puffs(place, (int) Math.round(9.0D * much), 0.15D * Math.sqrt(much));
-    }
-
     /** Lumps of whatever the ground is made of. */
     private void rubble(Vec3 place, int count, double size, double up, double out) {
         Shapes.lumps(place, count, size, up, out, 0.4D, Shapes.earthAt(place));
@@ -472,7 +461,7 @@ class TravellerShow extends BossShow<Traveller> {
         }
         this.rubble(place, stones, 0.24D * root, 0.33D * root, 0.13D * root);
         this.rubble(place, (int) Math.round(5.0D * strong), 0.11D, 0.34D, 0.14D);
-        this.dust(place, strong * dust);
+        Shapes.dust(place, strong * dust);
     }
 
     /** A blow on a body: short and bright. */

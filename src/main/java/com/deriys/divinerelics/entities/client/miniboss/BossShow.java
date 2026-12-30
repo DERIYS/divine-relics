@@ -149,6 +149,11 @@ public abstract class BossShow<T extends MiniBoss> {
         }
     }
 
+    /** Which way it is facing in the picture that is being drawn. */
+    protected final Vec3 ahead() {
+        return Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
+    }
+
     /**
      * Glowing and dark flakes that come off a watched place, rise and go out, while the boss dissolves.
      *
@@ -157,7 +162,7 @@ public abstract class BossShow<T extends MiniBoss> {
      * @param shred the block that the dark ones look like
      */
     protected final void flakes(String name, int count, double wide, Shapes.Tone tone, ResourceLocation shred) {
-        Vec3 ahead = Vec3.directionFromRotation(0.0F, this.boss.yBodyRot);
+        Vec3 ahead = this.ahead();
         for (int i = 0; i < Shapes.many(count); i++) {
             Vec3 place = this.at(name).add(Shapes.any(wide)).add(0.0D, -0.15D, 0.0D);
             if (Shapes.some() < 0.5D) {

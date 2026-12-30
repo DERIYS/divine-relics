@@ -11,7 +11,7 @@ import java.util.function.DoubleFunction;
 
 import static com.deriys.divinerelics.entities.client.gauntlet.Bifrost.hue;
 import static com.deriys.divinerelics.entities.client.gauntlet.Bifrost.pale;
-import static com.deriys.divinerelics.entities.client.gauntlet.Bifrost.some;
+import static com.deriys.divinerelics.entities.client.runic.Shapes.chance;
 
 /** Everything of Heimdall's Gauntlet that is made of lines and sparks. Each of them is given how many ticks ago it began, and big says how large it is: 1 in the world, less in front of the own eyes. */
 @OnlyIn(Dist.CLIENT)
@@ -48,19 +48,19 @@ final class BifrostEffects {
      */
     static void flecks(BifrostBrush brush, Vec3 from, double ticks, double seed, int count, double big, Vec3 way, double floor) {
         for (int i = 0; i < count; i++) {
-            double life = 9.0D + 13.0D * some(i, seed);
-            double age = ticks - some(i, seed + 1.0D) * 1.6D;
+            double life = 9.0D + 13.0D * chance(i, seed);
+            double age = ticks - chance(i, seed + 1.0D) * 1.6D;
             if (age <= 0.0D || age >= life) {
                 continue;
             }
-            Vec3 off = new Vec3(some(i, seed + 2.0D) - 0.5D, some(i, seed + 3.0D) - 0.34D, some(i, seed + 4.0D) - 0.5D).normalize();
+            Vec3 off = new Vec3(chance(i, seed + 2.0D) - 0.5D, chance(i, seed + 3.0D) - 0.34D, chance(i, seed + 4.0D) - 0.5D).normalize();
             double far = (1.0D - Math.pow(0.8D, age)) / 0.2D;
-            Vec3 place = from.add(off.scale((0.05D + 0.13D * some(i, seed + 5.0D)) * big * far)).add(way.scale(far * (0.3D + 0.7D * some(i, seed + 6.0D))));
+            Vec3 place = from.add(off.scale((0.05D + 0.13D * chance(i, seed + 5.0D)) * big * far)).add(way.scale(far * (0.3D + 0.7D * chance(i, seed + 6.0D))));
             place = new Vec3(place.x, Math.max(floor + 0.03D, place.y - 0.0021D * age * age), place.z);
             double part = age / life;
-            double size = (0.016D + 0.016D * some(i, seed + 7.0D)) * (part > 0.7D ? (1.0D - part) / 0.3D : 1.0D) * Math.sqrt(big) * nearEyes(brush, place);
+            double size = (0.016D + 0.016D * chance(i, seed + 7.0D)) * (part > 0.7D ? (1.0D - part) / 0.3D : 1.0D) * Math.sqrt(big) * nearEyes(brush, place);
             if (size > 0.002D) {
-                brush.square(place, size, pale(hue(some(i, seed + 8.0D)), 0.25D + 0.5D * some(i, seed + 9.0D)), 1.0D);
+                brush.square(place, size, pale(hue(chance(i, seed + 8.0D)), 0.25D + 0.5D * chance(i, seed + 9.0D)), 1.0D);
             }
         }
     }

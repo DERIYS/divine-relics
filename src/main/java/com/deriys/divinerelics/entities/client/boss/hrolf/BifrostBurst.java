@@ -222,7 +222,7 @@ final class BifrostBurst {
                 } else {
                     double left = 1.0D - (age - flies) / (life - flies);
                     Vec3 foot = brush.onGround(lands, lands.y, 0.30D);
-                    splinter(brush, foot, sticks, length, Math.pow(left, 0.7D) * (0.8D + 0.3D * KingShapes.chance(Math.floor(brush.canvas().now() / 2.0D), seed)), light);
+                    splinter(brush, foot, sticks, length, Math.pow(left, 0.7D) * (0.8D + 0.3D * Shapes.chance(Math.floor(brush.canvas().now() / 2.0D), seed)), light);
                 }
             });
         }
