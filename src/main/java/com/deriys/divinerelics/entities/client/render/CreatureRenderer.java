@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
+import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -10,6 +11,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
@@ -34,6 +36,12 @@ public abstract class CreatureRenderer<T extends LivingEntity & IAnimatable> ext
     /** How much larger or smaller it is drawn than its model is. */
     protected final void drawnAt(float size) {
         this.size = size;
+    }
+
+    /** Stunned by the Motosignir every creature trembles. The game's own ones are pushed aside by an event that GeckoLib never fires. */
+    @Override
+    public Vec3 getRenderOffset(T creature, float partialTick) {
+        return super.getRenderOffset(creature, partialTick).add(MotosignirClient.trembles(creature, partialTick));
     }
 
     /** GeckoLib asks for it once in every picture, right before it draws the body. So this is where its size belongs. */

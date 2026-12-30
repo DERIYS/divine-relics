@@ -2,7 +2,6 @@ package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.model.ThorModel;
-import com.deriys.divinerelics.entities.client.motosignir.MotosignirClient;
 import com.deriys.divinerelics.entities.client.thor.DefeatShadow;
 import com.deriys.divinerelics.entities.client.thor.DefeatShow;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
@@ -28,11 +27,6 @@ public class ThorRenderer extends CreatureRenderer<ThorEntity> {
         this.drawnAt(SCALE);
         this.addLayer(new StuckSpearLayer<>(this));
         this.addLayer(new GlowLayer<>(this, GLOW_TEXTURE).withStrength(DefeatShow::runes)); // the runes of Mjölnir
-    }
-
-    @Override
-    public Vec3 getRenderOffset(ThorEntity thor, float partialTick) {
-        return super.getRenderOffset(thor, partialTick).add(MotosignirClient.trembles(thor, partialTick));
     }
 
     @Override
