@@ -11,6 +11,7 @@ import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.blades.Timing;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.shield.ShieldClient;
 import com.deriys.divinerelics.entities.client.sound.HeldSound;
@@ -770,7 +771,7 @@ final class BladesView {
         if (!right) { // it goes down out of the picture to make room for the raised shield
             fist = fist.subtract(0.0D, 0.95D * this.away(partialTick), 0.0D);
         }
-        Vec3 arm = fist.subtract(PlayerPose.ownShoulder(right, this.isGuest() ? fist.y : -1.0D)).add(0.0D, right ? 0.0D : 0.95D * this.away(partialTick), 0.0D).normalize();
+        Vec3 arm = fist.subtract(OwnArm.shoulder(right, this.isGuest() ? fist.y : -1.0D)).add(0.0D, right ? 0.0D : 0.95D * this.away(partialTick), 0.0D).normalize();
         double length = this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length;
         return new OwnSide(this.inView(player, fist), this.inView(player, blade), this.inView(player, edge), this.inView(player, arm), Curves.smooth(length / 0.6D));
     }
@@ -791,11 +792,11 @@ final class BladesView {
                 continue;
             }
             OwnSide own = this.own(player, right, partialTick);
-            Vec3 shoulder = own.fist.subtract(own.arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
+            Vec3 shoulder = own.fist.subtract(own.arm.scale(Motion.HAND * OwnArm.SIZE));
             boolean covered = !right && shield;
-            PlayerPose.drawOwnArm(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), slim, covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
+            OwnArm.draw(poseStack, buffers, player, shoulder, own.arm, right == (player.getMainArm() == HumanoidArm.RIGHT), covered && BladesOfChaos.isReadyIn(player) ? player.getOffhandItem() : ItemStack.EMPTY, light);
             if (!covered) {
-                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, PlayerPose.AHEAD_IN_VIEW, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, PlayerPose.OWN_ARM, slim, light);
+                BladeModel.wraps(poseStack, buffers, shoulder, own.arm, PlayerPose.AHEAD_IN_VIEW, this.act == null ? 0.0D : this.hand(right, tick, Vec3.ZERO, null, partialTick).length, OwnArm.SIZE, slim, light);
             }
             if (own.out <= 0.0D) {
                 Vec3 wrist = own.fist.subtract(own.arm.scale((covered ? 0.5D : 2.6D) * PIXEL));

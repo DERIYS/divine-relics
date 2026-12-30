@@ -5,6 +5,7 @@ import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.Lying;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
@@ -350,7 +351,6 @@ final class RunicView {
     /** One's own arms and the weapon in them. */
     void drawOwn(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, float partialTick, int light) {
         boolean leftHanded = player.getMainArm() == HumanoidArm.LEFT;
-        boolean slim = PlayerPose.isSlim(player);
         double tick = this.tick(partialTick);
         double part = this.share(partialTick);
         Vec3 below = new Vec3(0.0D, -0.9D * (1.0D - part), 0.0D);
@@ -359,9 +359,9 @@ final class RunicView {
             if (fist.y < OUT_OF_SIGHT || part < LEAST_IN_HAND) {
                 continue;
             }
-            Vec3 arm = fist.subtract(PlayerPose.ownShoulder(right, fist.y)).normalize();
-            Vec3 shoulder = fist.add(below).subtract(arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
-            PlayerPose.drawOwnArm(poseStack, buffers, player, this.inView(player, shoulder), this.inView(player, arm), right != leftHanded, slim, ItemStack.EMPTY, light);
+            Vec3 arm = fist.subtract(OwnArm.shoulder(right, fist.y)).normalize();
+            Vec3 shoulder = fist.add(below).subtract(arm.scale(Motion.HAND * OwnArm.SIZE));
+            OwnArm.draw(poseStack, buffers, player, this.inView(player, shoulder), this.inView(player, arm), right != leftHanded, ItemStack.EMPTY, light);
         }
         if (!this.isGone(tick)) {
             ItemStack stack = player.getMainHandItem();

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.motosignir;
 
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
 import com.deriys.divinerelics.entities.client.motosignir.ForkPoseTest.Line;
@@ -30,7 +31,7 @@ class OwnStrikeTest {
     /** From the grip to the tips of the prongs. */
     private static final double PRONGS = 0.8D;
     /** Half as wide as a forearm in the own view, and half as wide as a prong. */
-    private static final double FOREARM = 2.0D * PlayerPose.OWN_ARM * 0.9375D / 16.0D;
+    private static final double FOREARM = 2.0D * OwnArm.SIZE * 0.9375D / 16.0D;
     private static final double PRONG = 0.75D * 0.76D / 16.0D;
 
     private static WeaponGrip rest(HumanoidArm arm) {
@@ -125,7 +126,7 @@ class OwnStrikeTest {
     private static double betweenProngsAndForearm(double ticks) {
         WeaponGrip fork = fork(ticks);
         Vec3 fist = OwnStrike.otherFist(ticks);
-        Vec3 arm = fist.subtract(PlayerPose.ownShoulder(false, fist.y)).normalize();
+        Vec3 arm = fist.subtract(OwnArm.shoulder(false, fist.y)).normalize();
         double least = Double.MAX_VALUE;
         for (int side = -1; side <= 1; side += 2) {
             for (double along = 0.45D; along <= 0.89D; along += 0.02D) {

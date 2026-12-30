@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.shield;
 
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.render.Hold;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -88,7 +89,7 @@ final class ShieldInFront {
             PlayerPose.turn(poseStack, this.turn);
             poseStack.scale(ARM, ARM, ARM);
             poseStack.translate((right ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) / 16.0D, -10.0D / 16.0D, 0.0D); // from the end of the hand to the shoulder
-            PlayerPose.drawArm(poseStack, buffers, player, right, slim, LONGER, light);
+            OwnArm.drawBare(poseStack, buffers, player, right, LONGER, light);
             poseStack.popPose();
         }
     }

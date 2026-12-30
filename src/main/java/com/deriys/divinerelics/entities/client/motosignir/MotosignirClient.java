@@ -6,6 +6,7 @@ import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.CameraShake;
 import com.deriys.divinerelics.entities.client.Lying;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.PosedPlayer;
 import com.deriys.divinerelics.entities.client.WeaponGrip;
@@ -264,9 +265,9 @@ public final class MotosignirClient {
         boolean leftHanded = arm(player, strike.hand) == HumanoidArm.LEFT;
         Vec3 fist = OwnStrike.otherFist(ticks);
         if (OwnStrike.isInSight(fist)) {
-            Vec3 arm = fist.subtract(PlayerPose.ownShoulder(false, fist.y)).normalize();
-            Vec3 shoulder = fist.subtract(arm.scale(Motion.HAND * PlayerPose.OWN_ARM));
-            PlayerPose.drawOwnArm(poseStack, buffers, player, inView(shoulder, leftHanded), inView(arm, leftHanded), leftHanded, PlayerPose.isSlim(player), ItemStack.EMPTY, light);
+            Vec3 arm = fist.subtract(OwnArm.shoulder(false, fist.y)).normalize();
+            Vec3 shoulder = fist.subtract(arm.scale(Motion.HAND * OwnArm.SIZE));
+            OwnArm.draw(poseStack, buffers, player, inView(shoulder, leftHanded), inView(arm, leftHanded), leftHanded, ItemStack.EMPTY, light);
         }
         BakedModel model = WeaponGrip.model(fork, player);
         WeaponGrip rest = WeaponGrip.inOwnView(model, LOWERED * lowered * (1.0D - Curves.smooth(ticks / 2.0D)), leftHanded, ForkPose.GRIP);

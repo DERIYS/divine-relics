@@ -1,32 +1,22 @@
 package com.deriys.divinerelics.entities.client;
 
-import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Turn;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
-import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-/** Puts the parts of a player's model where a {@link Motion} wants them, and draws one's own arms the same way. */
+/** Puts the parts of a player's model where a {@link Motion} wants them. The arms in one's own view are drawn by {@link OwnArm}. */
 @OnlyIn(Dist.CLIENT)
 public final class PlayerPose {
     /** Where a player looks whose feet are at 0, and where one's own eyes look in their picture. */
@@ -42,8 +32,6 @@ public final class PlayerPose {
     public static final double SNEAKING_OFFSET = 0.125D;
     /** Whoever moves on by so many blocks in a tick walks. */
     private static final double WALKS = 0.03D;
-    /** How large one's own arms are, compared with those of others. */
-    public static final double OWN_ARM = 0.74D;
 
     private PlayerPose() {
     }
@@ -134,99 +122,6 @@ public final class PlayerPose {
         for (ModelPart part : new ModelPart[]{model.rightLeg, model.rightPants, model.leftLeg, model.leftPants}) {
             part.yScale = 1.0F;
         }
-    }
-
-    /**
-     * One's own arm in the picture.
-     *
-     * @param arm    where it points, from the shoulder to the fist
-     * @param shield lies on it, exactly where everybody else sees it
-     */
-    public static void drawOwnArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, Vec3 shoulder, Vec3 arm, boolean rightArm, boolean slim, ItemStack shield, int light) {
-        float scale = (float) (0.9375D * OWN_ARM);
-        poseStack.pushPose();
-        poseStack.translate(shoulder.x, shoulder.y, shoulder.z);
-        turn(poseStack, arm(arm, AHEAD_IN_VIEW));
-        poseStack.scale(scale, scale, scale);
-        poseStack.mulPose(Vector3f.XP.rotationDegrees(180.0F));
-        poseStack.translate((rightArm ? 1.0D : -1.0D) * (slim ? 0.5D : 1.0D) / 16.0D, 0.0D, 0.0D);
-        drawArm(poseStack, buffers, player, rightArm, slim, 3, light);
-        if (!shield.isEmpty()) {
-            drawOnArm(poseStack, buffers, player, shield, rightArm, slim, light);
-        }
-        poseStack.popPose();
-    }
-
-    /** What the player holds in that hand, exactly where everybody else sees it on the arm. */
-    public static void drawOnArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, ItemStack stack, boolean rightArm, boolean slim, int light) {
-        double side = rightArm ? 1.0D : -1.0D;
-        poseStack.translate(slim ? 0.5D * side / 16.0D : 0.0D, 0.0D, 0.0D);
-        poseStack.mulPose(Vector3f.XP.rotationDegrees(-90.0F));
-        poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-        poseStack.translate(side / 16.0D, 0.125D, -0.625D);
-        Minecraft.getInstance().getItemRenderer().renderStatic(player, stack, rightArm ? TransformType.THIRD_PERSON_RIGHT_HAND : TransformType.THIRD_PERSON_LEFT_HAND, !rightArm, poseStack, buffers, player.level, light,
-                OverlayTexture.NO_OVERLAY, player.getId());
-    }
-
-    /**
-     * Only an arm with its sleeve, hanging down from the shoulder as the parts of the model do.
-     *
-     * @param longer how many times the upper end of the sleeve is added once more
-     */
-    public static void drawArm(PoseStack poseStack, MultiBufferSource buffers, AbstractClientPlayer player, boolean rightArm, boolean slim, int longer, int light) {
-        PlayerModel<AbstractClientPlayer> model = ((PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(player)).getModel();
-        ModelPart part = rightArm ? model.rightArm : model.leftArm;
-        ModelPart sleeve = rightArm ? model.rightSleeve : model.leftSleeve;
-        for (ModelPart each : new ModelPart[]{part, sleeve}) {
-            each.setPos(0.0F, 0.0F, 0.0F);
-            each.setRotation(0.0F, 0.0F, 0.0F);
-        }
-        part.visible = true;
-        VertexConsumer skin = buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation()));
-        part.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
-        lengthen(poseStack, skin, rightArm, slim, 0.0F, rightArm ? 40 : 32, rightArm ? 16 : 48, longer, light);
-        if (player.isModelPartShown(rightArm ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
-            sleeve.visible = true;
-            sleeve.render(poseStack, skin, light, OverlayTexture.NO_OVERLAY);
-            lengthen(poseStack, skin, rightArm, slim, 0.25F, rightArm ? 40 : 48, rightArm ? 32 : 48, longer, light);
-        }
-    }
-
-    /** One's own arm comes into the picture from below, so it has to be longer than the arm of the model: the upper end of the sleeve once more, a few times. */
-    private static void lengthen(PoseStack poseStack, VertexConsumer buffer, boolean rightArm, boolean slim, float grow, int textureX, int textureY, int times, int light) {
-        PoseStack.Pose pose = poseStack.last();
-        float width = slim ? 3.0F : 4.0F;
-        float x0 = (rightArm ? slim ? -2.0F : -3.0F : -1.0F) - grow;
-        float x1 = x0 + width + 2.0F * grow;
-        float z0 = -2.0F - grow;
-        float z1 = 2.0F + grow;
-        // x and z of one edge and of the other one, where its picture begins and how wide it is, and which way the side looks (x and z)
-        float[][] sides = {{x0, z1, x0, z0, 0.0F, 4.0F, -1.0F, 0.0F}, {x0, z0, x1, z0, 4.0F, width, 0.0F, -1.0F}, {x1, z0, x1, z1, 4.0F + width, 4.0F, 1.0F, 0.0F}, {x1, z1, x0, z1, 8.0F + width, width, 0.0F, 1.0F}};
-        for (int i = 0; i < times; i++) {
-            float y1 = -2.0F - 4.0F * i;
-            float y0 = y1 - 4.0F;
-            for (float[] side : sides) {
-                float u0 = (textureX + side[4]) / 64.0F;
-                float u1 = (textureX + side[4] + side[5]) / 64.0F;
-                float v0 = (textureY + 4.0F) / 64.0F;
-                float v1 = (textureY + 8.0F) / 64.0F;
-                corner(buffer, pose, side[2], y0, side[3], u1, v0, side, light);
-                corner(buffer, pose, side[0], y0, side[1], u0, v0, side, light);
-                corner(buffer, pose, side[0], y1, side[1], u0, v1, side, light);
-                corner(buffer, pose, side[2], y1, side[3], u1, v1, side, light);
-            }
-        }
-    }
-
-    private static void corner(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v, float[] side, int light) {
-        buffer.vertex(pose.pose(), x / 16.0F, y / 16.0F, z / 16.0F).color(255, 255, 255, 255).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), side[6], 0.0F, side[7]).endVertex();
-    }
-
-    /** Where one's own arm comes from: from below, but from the side if the hand is raised. To the right, up and ahead of the eyes. */
-    public static Vec3 ownShoulder(boolean right, double handHeight) {
-        double raised = Curves.smooth((handHeight + 0.08D) / 0.42D);
-        double side = right ? 1.0D : -1.0D;
-        return new Vec3(side * Mth.lerp(raised, 0.74D, 1.45D), Mth.lerp(raised, -1.12D, -0.2D), Mth.lerp(raised, -0.02D, 0.02D));
     }
 
     /** Whether the player has the narrow arms. */

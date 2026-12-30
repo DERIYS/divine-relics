@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.gauntlet;
 
 import com.deriys.divinerelics.blades.Turn;
+import com.deriys.divinerelics.entities.client.OwnArm;
 import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
@@ -83,7 +84,7 @@ record OwnGauntlet(Vec3 fist, Turn turn, boolean left, boolean slim) {
                 draw(this.left ? model.leftSleeve : model.rightSleeve, poseStack, buffers, RenderType.entityTranslucent(player.getSkinTextureLocation()), light);
             }
         }
-        PlayerPose.drawOnArm(poseStack, buffers, player, gauntlet, !this.left, this.slim, light);
+        OwnArm.drawHeld(poseStack, buffers, player, gauntlet, !this.left, light);
         poseStack.popPose();
     }
 
