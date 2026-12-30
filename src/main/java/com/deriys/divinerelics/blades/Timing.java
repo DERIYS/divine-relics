@@ -10,8 +10,8 @@ public final class Timing {
     private static final double[] CUT_ENDS = {0.0D, 9.0D, 15.5D, 22.2D, 28.6D, 37.4D};
     private static final double[] CUT_MIDDLES = {0.0D, 5.5D, 12.0D, 18.5D, 25.0D, 34.2D};
     public static final int CUTS = 5;
-    /** So many ticks before the middle of a cut its recording begins: one hears the blade come. */
-    public static final double WHOOSH_COMES = 2.5D;
+    /** At most so many ticks before the middle of a cut its recording begins: one hears the blade come. After the click for it, it is 2 to 3.5. */
+    public static final double WHOOSH_COMES = 4.0D;
     static final double ALL_CUTS = 48.0D;
     static final double BLADES_BACK = 8.5D;
 

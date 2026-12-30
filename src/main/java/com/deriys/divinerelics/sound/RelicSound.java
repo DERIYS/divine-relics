@@ -29,7 +29,8 @@ public enum RelicSound implements Supplier<SoundEvent> {
     HEIMDALL_GAUNTLET_SWITCH_ON, HEIMDALL_GAUNTLET_LOOP, HEIMDALL_GAUNTLET_DODGE, HEIMDALL_GAUNTLET_DODGE_ARROW, HEIMDALL_GAUNTLET_ENDS, HEIMDALL_GAUNTLET_READY,
     MOTOSIGNIR_READY,
 
-    BLADES_CUT, BLADES_CUT_LAST, BLADES_CUT_HIT, BLADES_HOOK_THROW, BLADES_HOOK_HIT, BLADES_HOOK_PULL, BLADES_HOOK_SWING, BLADES_HOOK_CUT, BLADES_HOOK_BACK, BLADES_HOOK_MISS, BLADES_CHARGED,
+    /** The first of the five cuts, or all but the last one, as long as the others have no recording. */
+    BLADES_CUT, BLADES_CUT_SECOND, BLADES_CUT_THIRD, BLADES_CUT_FOURTH, BLADES_CUT_LAST, BLADES_CUT_HIT, BLADES_HOOK_THROW, BLADES_HOOK_HIT, BLADES_HOOK_PULL, BLADES_HOOK_SWING, BLADES_HOOK_CUT, BLADES_HOOK_BACK, BLADES_HOOK_MISS, BLADES_CHARGED,
     BLADES_COOLED, BLADES_WHEEL_START, BLADES_WHEEL_LOOP, BLADES_WHEEL_SPIN, BLADES_WHEEL_BLOW, BLADES_WHEEL_GROUND, BLADES_WHEEL_EXPLODE, BLADES_WHEEL_SMALL, BLADES_WHEEL_LAST,
 
     /** Thor's way down in one piece. As long as it is missing, the four parts after it are heard. */
@@ -55,6 +56,11 @@ public enum RelicSound implements Supplier<SoundEvent> {
     /** A whole runic attack. */
     public static RelicSound of(RunicAttack attack) {
         return valueOf("RUNIC_" + attack.name());
+    }
+
+    /** One of the five cuts with the Blades of Chaos, from 1 on: no two of them sound the same. */
+    public static RelicSound ofCut(int cut) {
+        return values()[BLADES_CUT.ordinal() + cut - 1];
     }
 
     /** The name of the event, and of its recordings. */
