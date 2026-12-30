@@ -51,7 +51,12 @@ public final class BifrostDodge {
     }
 
     private static boolean isValidAttacker(Entity attacker, Entity directAttacker) {
-        return !(directAttacker instanceof ThrownDraupnirSpear) && (attacker instanceof LivingEntity livingEntity && !(livingEntity.getMainHandItem().getItem() == DRItems.DRAUPNIR_SPEAR.get() && directAttacker == attacker) && !(livingEntity instanceof ThorEntity));
+        if (!(attacker instanceof LivingEntity livingEntity) || attacker instanceof ThorEntity) {
+            return false;
+        }
+        // Nobody gets out of the way of the Draupnir Spear, neither thrown nor in the hand.
+        boolean stabs = livingEntity.getMainHandItem().getItem() == DRItems.DRAUPNIR_SPEAR.get() && directAttacker == attacker;
+        return !stabs && !(directAttacker instanceof ThrownDraupnirSpear);
     }
 
     /** Moves {@code target} out of the way of an attack coming along {@code attackDirection}. They go on looking where they want. */

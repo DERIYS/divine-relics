@@ -71,7 +71,7 @@ public class DRGameEvents {
         if (WeaponOwner.spares(victim, attacker, directAttacker)) {
             event.setCanceled(true);
         } else if (!victim.getLevel().isClientSide && BifrostDodge.canDodge(victim, attacker, directAttacker)) {
-            // Dodged, so it never reaches the shield: the same attack was dodged and parried at once before.
+            // Dodged, so it never reaches the shield, or the same attack would be dodged and parried at once.
             BifrostDodge.dodge(victim, attacker, victim.position().subtract(attacker.position()));
             event.setCanceled(true);
         } else if (victim instanceof Player player && !player.getLevel().isClientSide && ShieldParry.defend(player, event.getSource(), event.getAmount())) {
@@ -179,30 +179,25 @@ public class DRGameEvents {
         }
     }
 
-    // Both interaction events fire once per hand, and RightClickBlock also fires on the logical server, where
-    // sendToServer() touches net.minecraft.client.Minecraft: on a dedicated server that threw inside the packet
-    // handler, aborting every empty-handed block interaction (doors, levers, chests...) with a logged error. Only the
-    // client's main-hand event may send the recall packets.
     @SubscribeEvent
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty event) {
-        Player player = event.getEntity();
-        if (player.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            callWeapons(player);
-        }
+        callWeapons(event);
     }
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        Player player = event.getEntity();
-        if (player.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            callWeapons(player);
-        }
+        callWeapons(event);
     }
 
     /** With an empty hand: the thrown weapons come back, or a sneaking player goes to the hammer. */
-    private static void callWeapons(Player player) {
-        DRMessages.sendToServer(new CallMjolnirC2SPacket(player.isShiftKeyDown()));
-        DRMessages.sendToServer(new CallLeviathanC2SPacket());
+    private static void callWeapons(PlayerInteractEvent event) {
+        Player player = event.getEntity();
+        // Both events fire once per hand, and the one for blocks also on the server, where sending to the server throws: on a
+        // dedicated server no door, lever or chest could be used with an empty hand.
+        if (player.getLevel().isClientSide && event.getHand() == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
+            DRMessages.sendToServer(new CallMjolnirC2SPacket(player.isShiftKeyDown()));
+            DRMessages.sendToServer(new CallLeviathanC2SPacket());
+        }
     }
 
     @SubscribeEvent
@@ -246,8 +241,7 @@ public class DRGameEvents {
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof LivingEntity entity) {
             entity.getCapability(StuckSpearsProvider.STUCK_SPEARS).ifPresent(cap -> {
-                // A client starts out without spears for a new entity, so there is only something to tell it if there are
-                // any. This was sent for every cow, zombie and player that came into view, almost always empty.
+                // A client starts out without spears for a new entity, so there is only something to tell it if there are any.
                 if (!cap.getSpears().isEmpty()) {
                     DRMessages.sendToPlayer(new StuckSpearsS2CPacket(entity.getId(), cap.getSpears()), (ServerPlayer) event.getEntity());
                 }

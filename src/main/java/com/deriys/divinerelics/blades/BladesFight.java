@@ -275,7 +275,7 @@ public final class BladesFight {
         return this.hookWait <= early && (this.act == null || !this.act.isHook());
     }
 
-    /** The same for a runic attack, which may also follow right after the last blow of another attack. */
+    /** The same as {@link #isReady} for a runic attack, which may also follow right after the last blow of another attack. */
     public boolean isReadyForRunes(int leeway) {
         return this.isReady(leeway) || this.act.isFree() || this.act.time >= this.act.duration() - leeway;
     }

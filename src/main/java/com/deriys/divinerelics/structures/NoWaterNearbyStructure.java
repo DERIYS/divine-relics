@@ -102,9 +102,8 @@ public class NoWaterNearbyStructure extends Structure {
         LevelHeightAccessor heightAccessor = context.heightAccessor();
         RandomState randomState = context.randomState();
 
-        // A single noise column replaces the two separate samples of the same column that were taken before
-        // (MOTION_BLOCKING_NO_LEAVES and WORLD_SURFACE_WG are identical for raw noise columns), so the start height -
-        // and therefore the position of every structure that already generated - is unchanged.
+        // One noise column is enough: MOTION_BLOCKING_NO_LEAVES and WORLD_SURFACE_WG are the same in it. Whoever changes
+        // the start height moves the structures of every world that has not been explored yet.
         NoiseColumn cornerColumn = generator.getBaseColumn(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ(), heightAccessor, randomState);
         int startY = surfaceY(cornerColumn, heightAccessor);
         if (startY >= MAX_START_HEIGHT || isFluid(cornerColumn, startY)) {
@@ -168,8 +167,7 @@ public class NoWaterNearbyStructure extends Structure {
 
     /**
      * Optional stricter check (config "Use NoWaterNearby structure type"): no water biome within the configured
-     * distance. Samples a 2D disc at surface height with early exit - the previous implementation sampled a full 3D
-     * cube at y = 0 (cave biomes, not the surface) and printed every biome to stdout.
+     * distance. Samples a disc at surface height, because further down there are only cave biomes.
      */
     private static boolean isFarFromWaterBiomes(Structure.GenerationContext context, int x, int y, int z) {
         int radius = QuartPos.fromBlock(Math.max(0, DivineRelicsCommonConfig.NO_WATER_NEARBY_DISTANCE.get()));

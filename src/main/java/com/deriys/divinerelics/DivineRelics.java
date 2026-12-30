@@ -25,7 +25,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -66,8 +65,6 @@ public class DivineRelics
         DRStructures.register(modEventBus);
 
         GeckoLib.initialize();
-
-        MinecraftForge.EVENT_BUS.register(this);
     }
 
     /**
