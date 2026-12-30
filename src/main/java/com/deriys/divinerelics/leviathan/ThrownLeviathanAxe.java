@@ -44,12 +44,12 @@ import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
 public class ThrownLeviathanAxe extends ReturningWeapon {
     private static final double RETURNING_SPEED = DivineRelicsCommonConfig.THROWN_LEVIATHAN_RETURNING_SPEED.get();
-    private static final int COOLDOWN = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_COOLDOWN.get();
     /** How far ahead a client looks for somebody in the way of the axe, in ticks. */
     private static final int LOOK_AHEAD = 3;
     /** Degrees per tick on the way out, and when it falls down after a hit without anything to bounce to. */
     private static final float THROWN_SPIN = -75.0F;
     private static final float FALLING_SPIN = -30.0F;
+    private final int cooldown = DivineRelicsCommonConfig.LEVIATHAN_AXE_THROW_COOLDOWN.get();
     public boolean isOnGround;
     /** How far it has turned in the air, now and one tick ago, in degrees. */
     private float spin;
@@ -346,7 +346,7 @@ public class ThrownLeviathanAxe extends ReturningWeapon {
         SoundEvent soundEvent = bounceOff ? RelicSound.LEVIATHAN_HIT_ENEMY.get() : RelicSound.LEVIATHAN_HIT_BACK.get();
         if (entity.hurt(this.getDamageSource(), (float) damage)) {
             if (owner instanceof Player player) {
-                player.getCooldowns().addCooldown(this.weapon.getItem(), COOLDOWN);
+                player.getCooldowns().addCooldown(this.weapon.getItem(), this.cooldown);
             }
             if (victim != null && victim.isAlive() && !victim.hasEffect(DREffects.BIFROST_PROTECTION.get())) {
                 victim.setTicksFrozen(DivineRelicsCommonConfig.THROWN_LEVIATHAN_FROZEN_TICKS_HIT.get() * LeviathanAxe.FROZEN_TICKS_PER_TICK);
