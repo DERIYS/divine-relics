@@ -118,7 +118,7 @@ public final class BladesClient {
             }
         }
         if (event.phase == TickEvent.Phase.START && mc.level != null && !mc.isPaused()) {
-            VIEWS.forEach((player, view) -> view.drag(player));
+            VIEWS.forEach((player, view) -> view.hooked.drag(player));
         }
     }
 

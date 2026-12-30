@@ -285,14 +285,14 @@ public final class Shapes {
     }
 
     /** A small ball of wind: bent lines that run around a point and drift apart. */
-    public static void windBall(Vec3 place, double radius, double life, int count, double late) {
+    public static void windBall(Vec3 place, double radius, double life, int count) {
         for (int k = 0; k < many(count); k++) {
             Vec3 x = any(1.0D).normalize();
             Vec3 y = x.cross(any(1.0D).add(0.0D, 0.0D, 0.01D).normalize()).normalize();
             double start = some() * Mth.TWO_PI;
             double speed = (random().nextBoolean() ? -1.0D : 1.0D) * (0.30D + 0.20D * some());
             double wide = 0.75D + 0.45D * some();
-            RunicEffects.light(life, late, (canvas, age, part) -> {
+            RunicEffects.light(life, 0.0D, (canvas, age, part) -> {
                 double far = radius * wide * (0.45D + 0.75D * (1.0D - (1.0D - part) * (1.0D - part)));
                 Vec3[] points = new Vec3[10];
                 for (int i = 0; i < points.length; i++) {

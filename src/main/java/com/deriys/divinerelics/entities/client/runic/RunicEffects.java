@@ -140,7 +140,7 @@ public final class RunicEffects {
     /** How high the ground is around a place, compared with it. */
     static float[] heights(Vec3 place, double radius) {
         ClientLevel world = level();
-        return world == null ? new float[24] : FireWheelEffects.heights(world, place, radius);
+        return world == null ? Canvas.FLAT : FireWheelEffects.heights(world, place, radius);
     }
 
     /**

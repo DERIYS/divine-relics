@@ -5,23 +5,18 @@ import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicEvent;
-import com.deriys.divinerelics.runic.Whirlwind;
 import com.deriys.divinerelics.runic.strikes.ArtilleryOfTheAncients;
 import com.deriys.divinerelics.runic.strikes.FingerOfRuin;
 import com.deriys.divinerelics.runic.strikes.HuldraCharge;
 import com.deriys.divinerelics.runic.strikes.ThrustOfAThousandSoldiers;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import static com.deriys.divinerelics.entities.client.runic.Shapes.*;
 
@@ -32,27 +27,9 @@ final class SpearEffects implements AttackEffects {
     private static final double TIP = 1.3D;
     private static final int WARM = 0xFFF2CC;
 
-    /** A whirlwind on this client. The server says every now and then where it really is. */
-    private static final class Whirl {
-        private Vec3 place;
-        private Vec3 before;
-        private final Vec3 ahead;
-        private double pace = 0.05D;
-
-        private Whirl(Vec3 place, Vec3 ahead) {
-            this.place = place;
-            this.before = place;
-            this.ahead = ahead;
-        }
-
-        private Vec3 at(float partialTick) {
-            return this.before.lerp(this.place, partialTick);
-        }
-    }
-
     /** Where spears will fall. */
     private final AreaSigns areas = new AreaSigns(ArtilleryOfTheAncients.WIDE, 105, SUN, GOLD, AIR);
-    private final Map<Player, Whirl> whirls = new WeakHashMap<>();
+    private final WhirlwindView whirlwinds = new WhirlwindView();
 
     @Override
     public void tick(Performer performer, RunicAttack attack, int x) {
@@ -72,7 +49,7 @@ final class SpearEffects implements AttackEffects {
         wheel(place, way, 2.1D * big, Tone.WIND, 8.0D, 34);
         windRing(place, way, 0.3D, 2.6D * big, 9.0D, 0.0D, AIR);
         windRing(place.add(way.scale(0.6D)), way, 0.2D, 1.7D * big, 9.0D, 2.0D, AIR);
-        windBall(place, 1.15D * big, 10.0D, 9, 0.0D);
+        windBall(place, 1.15D * big, 10.0D, 9);
         flare(place, 2.7D * big, SUN, 7.0D, 1.0D);
         flare(place, 1.3D * big, PURE, 4.0D, 1.0D);
         lights(place, 3.6D * big, SUN, 14.0D, 0.9D);
@@ -258,7 +235,7 @@ final class SpearEffects implements AttackEffects {
             RunicEffects.shake(place, 0.2D);
             RunicEffects.sound(place, DRSounds.DRAUPNIR_SPEAR_LANDING.get(), 2.0D, 0.92D);
             if (!stays) { // it goes up in wind
-                windBall(place.add(0.0D, 0.45D, 0.0D), 0.55D, 7.0D, 4, 0.0D);
+                windBall(place.add(0.0D, 0.45D, 0.0D), 0.55D, 7.0D, 4);
             }
         });
     }
@@ -312,132 +289,6 @@ final class SpearEffects implements AttackEffects {
                 streams(place.add(out.scale(1.4D)).add(0.0D, 0.1D, 0.0D), new Vec3(-out.x * 0.12D - out.z * 0.2D, 0.05D, -out.z * 0.12D + out.x * 0.2D), Tone.WIND.color(i), 8.0D, 2.0D);
             }
         }
-    }
-
-    private void whirlwind(Player player, Vec3 place, Vec3 ahead) {
-        RunicEffects.shake(place, 0.95D);
-        RunicEffects.sound(place, SoundEvents.GENERIC_EXPLODE, 0.8D, 1.0D);
-        RunicEffects.sound(place, SoundEvents.TRIDENT_RIPTIDE_3, 1.0D, 0.7D);
-        crown(place, Tone.WIND, 80, 3.6D, 1.25D, 0.3D, 0.05D, 1.5D, 13.0D);
-        windRing(place.add(0.0D, 0.12D, 0.0D), UP, 0.3D, 3.4D, 11.0D, 0.0D, AIR);
-        windRing(place.add(0.0D, 1.2D, 0.0D), UP, 0.3D, 2.4D, 10.0D, 2.0D, AIR);
-        windBall(place.add(0.0D, 1.0D, 0.0D), 1.8D, 12.0D, 12, 0.0D);
-        flare(place.add(0.0D, 1.0D, 0.0D), 3.4D, SUN, 9.0D, 1.0D);
-        lights(place, 4.8D, SUN, 18.0D, 1.0D);
-        puffs(place, 18, 0.22D);
-        stones(place, 14, 0.2D);
-        ResourceLocation earth = earthAt(place);
-        lumps(place, 14, 0.26D, 0.52D, 0.14D, 0.6D, earth);
-        for (int i = 0; i < many(30.0D); i++) {
-            RunicEffects.dash(place.add(both() * 0.4D, 0.2D, both() * 0.4D), new Vec3(both() * 0.10D + ahead.x * 0.05D, 0.35D + 0.45D * some(), both() * 0.10D + ahead.z * 0.05D), Tone.WIND.color(i), 14.0D, 0.0D, 0.86D, 0.02D, 2.4D, 0.03D);
-        }
-        Whirl whirl = new Whirl(place, ahead);
-        this.whirls.put(player, whirl);
-        this.show(whirl, earth);
-    }
-
-    private static final int LASTS = Whirlwind.LASTS;
-    private static final double HIGH = 6.8D;
-
-    private static double wide(double height) {
-        return 0.40D + 0.30D * Math.pow(height, 1.18D);
-    }
-
-    private static double grown(double age) {
-        return Curves.smooth(age / 8.0D) * Curves.smooth((LASTS - age) / 14.0D);
-    }
-
-    /** How high the wind has carried something, again and again from the ground to the top. */
-    private static double rising(double start, double age) {
-        return (start + age * 0.005D) % 1.0D;
-    }
-
-    private void show(Whirl whirl, ResourceLocation earth) {
-        double[][] lines = new double[40][];
-        for (int i = 0; i < lines.length; i++) {
-            double kind = some();
-            lines[i] = new double[]{(i + 0.5D) / lines.length, some() * Mth.TWO_PI, 0.32D + 0.26D * some(), 1.2D + 1.7D * some(), 0.022D + 0.036D * some(), kind < 0.2D ? GOLD : kind < 0.5D ? PURE : AIR};
-        }
-        double[][] veils = new double[9][];
-        for (int i = 0; i < veils.length; i++) {
-            veils[i] = new double[]{(i + 0.4D) / veils.length, some() * Mth.TWO_PI, 0.36D + 0.2D * some(), some() * 60.0D};
-        }
-        double[][] stones = new double[12][];
-        for (int i = 0; i < stones.length; i++) {
-            stones[i] = new double[]{some(), some() * Mth.TWO_PI, 0.22D + 0.2D * some(), 0.10D + 0.12D * some(), some()};
-        }
-        RunicEffects.solid(LASTS, 0.0D, (canvas, age, part) -> {
-            Vec3 middle = whirl.at(canvas.partialTick);
-            double grown = grown(age);
-            double near = near(canvas, middle);
-            for (double[] stone : stones) {
-                double height = (stone[0] + age * 0.006D) % 1.0D * HIGH * 0.75D * grown + 0.15D;
-                Vec3 out = around(stone[1] + age * stone[2]).scale(wide(height) * 1.05D);
-                lump(canvas, middle.add(out).add(0.0D, height, 0.0D), stone[3] * grown, age, stone[4], earth);
-            }
-            for (double[] veil : veils) {
-                double height = 0.15D + (HIGH - 0.4D) * rising(veil[0], age) * grown;
-                double radius = wide(height) * (0.92D + 0.1D * Math.sin(age * 0.2D + veil[3]));
-                Vec3[] points = new Vec3[10];
-                for (int i = 0; i < points.length; i++) {
-                    double angle = veil[1] + age * veil[2] + i / 9.0D * 2.5D;
-                    points[i] = middle.add(around(angle).scale(radius)).add(0.0D, height + 0.16D * Math.sin(angle * 2.0D), 0.0D);
-                }
-                canvas.band(points, u -> (0.16D + 0.05D * height) * Math.sin(Math.PI * Mth.clamp(u * 0.98D + 0.01D, 0.0D, 1.0D)), u -> 0.62D * grown * near, veil[3], FireColors.WIND, 6.0D);
-            }
-        });
-        RunicEffects.light(LASTS, 0.0D, (canvas, age, part) -> {
-            Vec3 middle = whirl.at(canvas.partialTick);
-            double grown = grown(age);
-            double near = near(canvas, middle);
-            canvas.shine(middle, 2.6D * grown, new float[24], SUN, 0.40D * grown * near);
-            canvas.glow(middle.add(0.0D, 1.2D, 0.0D), 1.9D * grown, 0xBFD9FF, 0.30D * near);
-            for (double[] line : lines) {
-                double height = 0.08D + (HIGH - 0.1D) * rising(line[0], age) * grown;
-                double radius = wide(height) * (0.92D + 0.22D * Math.sin(age * 0.21D + line[1])) * (0.5D + 0.5D * grown);
-                double bend = 0.22D * Math.sin(age * 0.09D + height * 0.9D) * height;
-                Vec3[] points = new Vec3[12];
-                for (int i = 0; i < points.length; i++) {
-                    double angle = line[1] + age * line[2] + i / 11.0D * line[3];
-                    points[i] = middle.add(around(angle).scale(radius)).add(bend * 0.35D, height + 0.10D * Math.sin(angle * 2.0D), bend * 0.2D);
-                }
-                canvas.ribbon(points, line[4], (int) line[5], 0.72D * grown * near, false);
-            }
-        });
-        RunicEffects.every(LASTS, age -> {
-            whirl.before = whirl.place;
-            whirl.pace = Mth.lerp(0.2D, whirl.pace, age < 8 ? 0.05D : Whirlwind.FAST);
-            whirl.place = RunicEffects.onGround(whirl.place.add(whirl.ahead.scale(whirl.pace)));
-            Vec3 middle = whirl.place;
-            if (age < LASTS - 10) {
-                for (int i = 0; i < many(3.0D); i++) {
-                    Vec3 out = around(some() * Mth.TWO_PI);
-                    mist(middle.add(out.scale(0.7D)).add(0.0D, 0.12D, 0.0D), new Vec3(-out.z * 0.17D, 0.03D, out.x * 0.17D), 0.40D);
-                }
-                for (int i = 0; i < many(2.0D); i++) {
-                    Vec3 out = around(some() * Mth.TWO_PI);
-                    double height = 0.3D + 5.0D * some();
-                    streams(middle.add(out.scale(wide(height))).add(0.0D, height, 0.0D), new Vec3(-out.z * 0.36D, 0.07D, out.x * 0.36D), Tone.WIND.color(age + i), 9.0D, 2.0D);
-                }
-                if (age % 4 == 0) {
-                    stones(middle, 2, 0.18D);
-                }
-                if (age % 14 == 1) {
-                    RunicEffects.sound(middle, SoundEvents.ELYTRA_FLYING, 0.7D, 1.2D);
-                }
-            }
-            if (age == LASTS - 12) {
-                windRing(middle.add(0.0D, 1.0D, 0.0D), UP, 0.6D, 3.6D, 12.0D, 0.0D, AIR);
-                sparkBall(middle.add(0.0D, 1.6D, 0.0D), 2.4D, 60, Tone.WIND, new Vec3(0.0D, 0.4D, 0.0D), 12.0D);
-                puffs(middle, 12, 0.2D);
-                RunicEffects.sound(middle, SoundEvents.TRIDENT_RIPTIDE_2, 0.8D, 0.8D);
-            }
-        });
-    }
-
-    /** Right in front of one's own eyes there is less of it. */
-    private static double near(Canvas canvas, Vec3 middle) {
-        return canvas.view.firstPerson ? Curves.smooth((middle.subtract(canvas.view.eye).horizontalDistance() - 0.8D) / 2.5D) : 1.0D;
     }
 
     // ---------------------------------------------------------------- every frame
@@ -500,9 +351,8 @@ final class SpearEffects implements AttackEffects {
 
     @Override
     public void hear(Player player, RunicEvent event) {
-        Entity entity = event.target() < 0 ? null : player.level.getEntity(event.target());
-        LivingEntity target = entity instanceof LivingEntity living ? living : null;
-        Vec3 middle = target == null ? event.place() : middle(target);
+        LivingEntity target = AttackEffects.target(player, event);
+        Vec3 middle = AttackEffects.middle(target, event);
         switch (event.kind()) {
             case LUNGE_HITS -> {
                 burst(middle, event.way(), 1.0D);
@@ -528,15 +378,8 @@ final class SpearEffects implements AttackEffects {
                 sparkBall(middle, 1.4D, 34, Tone.WIND, new Vec3(0.0D, 0.6D, 0.0D), 9.0D);
                 wheel(middle, UP, 1.0D, Tone.WIND, 6.0D, 18);
             }
-            case WHIRLWIND -> this.whirlwind(player, event.place(), event.way());
-            case WHIRLWIND_IS_AT -> {
-                Whirl whirl = this.whirls.get(player);
-                if (whirl != null) {
-                    double off = whirl.place.distanceTo(event.place());
-                    whirl.place = off > 3.0D ? event.place() : whirl.place.lerp(event.place(), 0.4D);
-                    whirl.pace = off > 0.4D ? Whirlwind.HELD_UP : whirl.pace; // somebody heavy stands in its way
-                }
-            }
+            case WHIRLWIND -> this.whirlwinds.begin(player, event.place(), event.way());
+            case WHIRLWIND_IS_AT -> this.whirlwinds.isAt(player, event.place());
             case WHIRL_HITS -> sparkBall(middle, 0.9D, 16, Tone.WIND, Vec3.ZERO, 7.0D);
             default -> {
             }

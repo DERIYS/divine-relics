@@ -261,7 +261,7 @@ final class FlyingHammer {
                 canvas.ribbon(tail, 0.030D, CORE, 0.9D, true);
             }
             sparkle(canvas, now, 1.0D);
-            canvas.shine(canvas.ground(now, performer.feet().y), 1.8D, new float[24], VOLT, 0.45D);
+            canvas.shine(canvas.ground(now, performer.feet().y), 1.8D, Canvas.FLAT, VOLT, 0.45D);
         }
     }
 
@@ -345,7 +345,7 @@ final class FlyingHammer {
             Vec3 now = from.lerp(to, Math.pow(part, 1.15D));
             canvas.glow(now, 3.6D, VOLT, 1.0D);
             canvas.glow(now, 1.7D, PURE, 1.0D);
-            canvas.shine(place, 3.0D + 4.0D * part, new float[24], VOLT, 0.4D + 0.6D * part);
+            canvas.shine(place, 3.0D + 4.0D * part, Canvas.FLAT, VOLT, 0.4D + 0.6D * part);
             for (int i = 0; i < 4; i++) {
                 long shape = Lightning.shape(canvas, i * 131L);
                 Lightning.bolt(canvas, now, now.subtract(way.scale(2.0D + 3.0D * Lightning.chance(shape))).add(2.0D * Lightning.sway(shape + 1), 0.0D, 2.0D * Lightning.sway(shape + 2)), shape, 0.06D, 1.0D);

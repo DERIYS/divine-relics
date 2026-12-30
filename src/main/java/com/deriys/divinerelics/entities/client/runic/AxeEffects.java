@@ -1,7 +1,6 @@
 package com.deriys.divinerelics.entities.client.runic;
 
 import com.deriys.divinerelics.blades.Curves;
-import com.deriys.divinerelics.blades.Turn;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.runic.IceField;
@@ -14,10 +13,8 @@ import com.deriys.divinerelics.runic.strikes.BreathOfThamur;
 import com.deriys.divinerelics.runic.strikes.IvaldisAnvil;
 import com.deriys.divinerelics.runic.strikes.StrikeOfTheUtgard;
 import com.deriys.divinerelics.runic.strikes.WrathOfTheFrostAncient;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -56,13 +53,8 @@ final class AxeEffects implements AttackEffects {
         }
     }
 
-    /** Somebody in a crust of ice, until a moment on the clock of the effects. */
-    private static final class Crust {
-        private double until;
-    }
-
     private final Map<Player, List<Standing>> spikes = new WeakHashMap<>();
-    private final Map<LivingEntity, Crust> crusts = new WeakHashMap<>();
+    private final IceCrusts crusts = new IceCrusts();
     /** Whom each player's beam of ice meets. */
     private final Map<Player, Integer> met = new WeakHashMap<>();
     /** Where the axe is in the ground. */
@@ -479,13 +471,12 @@ final class AxeEffects implements AttackEffects {
 
     @Override
     public void hear(Player player, RunicEvent event) {
-        Entity entity = event.target() < 0 ? null : player.level.getEntity(event.target());
-        LivingEntity target = entity instanceof LivingEntity living ? living : null;
-        Vec3 middle = target == null ? event.place() : middle(target);
+        LivingEntity target = AttackEffects.target(player, event);
+        Vec3 middle = AttackEffects.middle(target, event);
         switch (event.kind()) {
             case FROZEN -> {
                 if (target != null) {
-                    this.freeze(target, event.number());
+                    this.crusts.freeze(target, event.number());
                 }
             }
             case BEAM_MEETS -> this.met.put(player, event.target());
@@ -526,53 +517,5 @@ final class AxeEffects implements AttackEffects {
         iceBurst(middle, ice, 3);
         sparkBall(middle, sparks, count, Tone.FROST, way, 8.0D);
         RunicEffects.sound(middle, SoundEvents.GLASS_BREAK, 0.5D + 0.3D * ice, 1.4D - 0.4D * ice);
-    }
-
-    // ---------------------------------------------------------------- crusts
-
-    /** Where the lumps of a crust are: aside, up (in halves of the body), ahead, and how large they are. */
-    private static final double[][] CRUST = {{-0.30D, 0.0D, 0.16D, 0.34D}, {0.26D, 0.0D, -0.22D, 0.40D}, {0.10D, 0.0D, 0.30D, 0.30D}, {-0.18D, 0.0D, -0.30D, 0.32D}, {0.30D, 0.42D, 0.05D, 0.24D},
-            {-0.28D, 0.62D, -0.06D, 0.22D}, {0.06D, 1.05D, -0.20D, 0.22D}, {-0.10D, 1.45D, 0.14D, 0.18D}};
-
-    /** Lumps of ice around the feet and on the body, as long as somebody is frozen. */
-    private void freeze(LivingEntity target, int ticks) {
-        Crust crust = this.crusts.get(target);
-        double now = BladesFire.now();
-        if (crust != null && crust.until > now) {
-            crust.until = now + ticks;
-            return;
-        }
-        Crust fresh = new Crust();
-        fresh.until = now + ticks;
-        this.crusts.put(target, fresh);
-        RunicEffects.sound(target.position(), SoundEvents.PLAYER_HURT_FREEZE, 0.8D, 0.9D);
-        RunicEffects.solid(200.0D, 0.0D, (canvas, age, part) -> {
-            double left = fresh.until - canvas.now();
-            if (left <= 0.0D || !target.isAlive() || canvas.view.isThrough(target)) {
-                return;
-            }
-            this.drawCrust(canvas, target, Curves.smooth(age / 2.0D) * Math.min(1.0D, 0.4D + left / 3.0D));
-        });
-        RunicEffects.every(200, age -> {
-            if (Math.abs(fresh.until - BladesFire.now()) < 0.5D && target.isAlive()) {
-                iceBurst(middle(target), 0.6D, 2);
-                RunicEffects.sound(target.position(), SoundEvents.GLASS_BREAK, 0.6D, 1.3D);
-            }
-        });
-    }
-
-    private void drawCrust(Canvas canvas, LivingEntity target, double grown) {
-        Vec3 feet = target.getPosition(canvas.partialTick);
-        Turn turn = Turn.y(-Mth.rotLerp(canvas.partialTick, target.yBodyRotO, target.yBodyRot));
-        double wide = target.getBbWidth() / 0.72D;
-        TextureAtlasSprite ice = Canvas.sprite(Canvas.ICE);
-        int light = Canvas.icy(canvas.lightAt(feet.add(0.0D, 0.5D, 0.0D)));
-        for (int i = 0; i < CRUST.length; i++) {
-            double[] lump = CRUST[i];
-            double size = lump[3] * wide * grown;
-            Turn own = Turn.y(target.getId() * 50.0D + i * 71.0D).times(Turn.x(i % 3 * 14.0D - 14.0D));
-            Vec3 place = feet.add(turn.apply(lump[0] * wide, lump[1] * target.getBbHeight() / 2.2D + (lump[1] == 0.0D ? size * 0.55D : 0.0D), lump[2] * wide));
-            canvas.box(place, own, new Vec3(size, lump[1] == 0.0D ? size * 1.35D : size, size), ice, 0xF0F6FF, light, i * 0.13D);
-        }
     }
 }

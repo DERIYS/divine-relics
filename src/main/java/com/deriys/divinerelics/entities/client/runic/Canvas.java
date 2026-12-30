@@ -39,6 +39,8 @@ import java.util.List;
 public final class Canvas {
     public static final ResourceLocation ICE = new ResourceLocation("block/packed_ice");
     public static final ResourceLocation STONE = new ResourceLocation("block/stone");
+    /** The heights of ground that is flat. */
+    static final float[] FLAT = new float[24];
     /** How many little squares a sheet has in every block, close by and farther away. */
     private static final int FINE = 10;
     private static final int COARSE = 6;
@@ -113,7 +115,7 @@ public final class Canvas {
                 middle.subtract(a).add(b), color, (float) Math.min(1.0D, bright), LightTexture.FULL_BRIGHT);
     }
 
-    /** @param heights how high the ground is around the place, see {@link RunicEffects#heights} */
+    /** @param heights how high the ground is around the place, see {@link RunicEffects#heights}, or {@link #FLAT} where that does not matter */
     public void shine(Vec3 ground, double radius, float[] heights, int color, double strong) {
         double bright = this.view.firstPerson ? strong * 0.6D : strong;
         if (bright < 0.02D) {
