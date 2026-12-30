@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.entities.client.render;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.init.DRItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -62,8 +63,7 @@ public final class ThrownSpearDrawing {
 
     /** How far the lower half has slid in, 0 to 1: starts and ends gently. */
     static double slidIn(double secondsSinceHit) {
-        double part = Math.max(0.0D, Math.min(1.0D, secondsSinceHit / SLIDE_SECONDS));
-        return part * part * (3.0D - 2.0D * part);
+        return Curves.smooth(secondsSinceHit / SLIDE_SECONDS);
     }
 
     /**

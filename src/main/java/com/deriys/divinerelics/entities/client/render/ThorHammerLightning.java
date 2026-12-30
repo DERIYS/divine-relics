@@ -38,8 +38,6 @@ import java.util.Random;
 final class ThorHammerLightning {
     /** The bone with the head of the hammer. */
     private static final String HEAD = "plains";
-    private static final int GLOW = 0x2B8FE0;
-    private static final int LIGHT = 0xBFE9FF;
     /** How long the flash between belt and hand lasts, in ticks. */
     private static final double LEAP_TICKS = 4.0D;
     /** How long a streak can be seen, in ticks, and how fast the hammer has to be for one, in blocks per tick. */
@@ -181,10 +179,10 @@ final class ThorHammerLightning {
             Vec3 side = across.lengthSqr() < 1.0E-8D ? Vec3.ZERO : across.normalize().scale(0.05D + 0.17D * fresh);
             if (fromSide != null) {
                 for (int edge = -1; edge <= 1; edge += 2) {
-                    vertex(buffer, matrix, from, LIGHT, fromAlpha);
-                    vertex(buffer, matrix, from.add(fromSide.scale(edge)), GLOW, 0.0F);
-                    vertex(buffer, matrix, to.add(side.scale(edge)), GLOW, 0.0F);
-                    vertex(buffer, matrix, to, LIGHT, alpha);
+                    vertex(buffer, matrix, from, LightBand.LIGHT, fromAlpha);
+                    vertex(buffer, matrix, from.add(fromSide.scale(edge)), LightBand.GLOW, 0.0F);
+                    vertex(buffer, matrix, to.add(side.scale(edge)), LightBand.GLOW, 0.0F);
+                    vertex(buffer, matrix, to, LightBand.LIGHT, alpha);
                 }
             }
             Vec3 kink = to.add(0.05D * random.nextGaussian(), 0.05D * random.nextGaussian(), 0.05D * random.nextGaussian());

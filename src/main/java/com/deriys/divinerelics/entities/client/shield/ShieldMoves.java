@@ -133,9 +133,9 @@ final class ShieldMoves {
     /** The shield still trembles from the hit for a moment. */
     private static void rattle(double[] values, double since) {
         double left = Math.exp(-0.42D * since) * Curves.smooth(since / 1.4D);
-        values[0] += 5.0D * left * Math.sin(2.9D * since);
-        values[2] += 4.0D * left * Math.sin(3.4D * since + 0.6D);
-        values[ShieldPose.OWN_VIEW + 3] += 7.0D * left * Math.sin(2.7D * since);
-        values[ShieldPose.OWN_VIEW + 5] += 9.0D * left * Math.sin(3.3D * since + 1.0D);
+        values[ShieldPose.ARM_FORWARD] += 5.0D * left * Math.sin(2.9D * since);
+        values[ShieldPose.ARM_ASIDE] += 4.0D * left * Math.sin(3.4D * since + 0.6D);
+        values[ShieldPose.TILT] += 7.0D * left * Math.sin(2.7D * since);
+        values[ShieldPose.ROLL] += 9.0D * left * Math.sin(3.3D * since + 1.0D);
     }
 }

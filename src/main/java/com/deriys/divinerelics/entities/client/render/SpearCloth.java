@@ -1,5 +1,7 @@
 package com.deriys.divinerelics.entities.client.render;
 
+import com.deriys.divinerelics.blades.Curves;
+
 /**
  * How the loose end of the cloth on the Draupnir Spear moves. It is made of upright strips side by side, and every strip
  * is a solid piece that only moves up, down and sideways.
@@ -35,15 +37,7 @@ final class SpearCloth {
     private static double noise(int seed, double time) {
         long step = (long) Math.floor(time);
         double part = time - step;
-        part = part * part * (3.0D - 2.0D * part);
-        double from = random(seed, step);
-        return from + (random(seed, step + 1L) - from) * part;
-    }
-
-    private static double random(int seed, long step) {
-        long h = seed * 0x9E3779B97F4A7C15L + step * 0xC2B2AE3D27D4EB4FL;
-        h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;
-        h = (h ^ h >>> 32) * 0xD6E8FEB86659FD93L;
-        return (h >>> 40) / (double) (1 << 24);
+        double from = RuneGlow.random(seed, step);
+        return from + (RuneGlow.random(seed, step + 1L) - from) * Curves.smooth(part);
     }
 }

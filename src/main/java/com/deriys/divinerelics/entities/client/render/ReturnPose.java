@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.entities.client.render;
 
+import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import com.deriys.divinerelics.recall.ReturnPath;
 import net.minecraft.util.Mth;
@@ -81,7 +82,6 @@ public record ReturnPose(Vec3 position, float yaw, float angle, float grip) {
     }
 
     static float smooth(double part) {
-        double x = Mth.clamp(part, 0.0D, 1.0D);
-        return (float) (x * x * (3.0D - 2.0D * x));
+        return (float) Curves.smooth(part);
     }
 }

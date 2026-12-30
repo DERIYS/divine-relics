@@ -13,17 +13,17 @@ public class BrokModel extends AnimatedGeoModel<BrokEntity> {
 	private static final ResourceLocation ANIMATIONS = new ResourceLocation(DivineRelics.MODID, "animations/brok.animation.json");
 
 	@Override
-	public ResourceLocation getModelResource(BrokEntity sindriEntity) {
+	public ResourceLocation getModelResource(BrokEntity brok) {
 		return MODEL;
 	}
 
 	@Override
-	public ResourceLocation getTextureResource(BrokEntity sindriEntity) {
+	public ResourceLocation getTextureResource(BrokEntity brok) {
 		return TEXTURE;
 	}
 
 	@Override
-	public ResourceLocation getAnimationResource(BrokEntity sindriEntity) {
+	public ResourceLocation getAnimationResource(BrokEntity brok) {
 		return ANIMATIONS;
 	}
 }

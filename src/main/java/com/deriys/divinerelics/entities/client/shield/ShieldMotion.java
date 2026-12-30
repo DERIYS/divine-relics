@@ -122,6 +122,17 @@ enum ShieldMotion {
         return Mth.clampedLerp(from[OPEN], to[OPEN], (tick - from[0]) / (to[0] - from[0]));
     }
 
+    /**
+     * The poses of all movements. Each row is one of them:
+     * <pre>
+     * tick, armForward, armOutward, armAside, bodyTurn, push, right, up, back, tilt, turn, roll, open
+     * </pre>
+     * and in the tables that end with BODY:
+     * <pre>
+     * tick, back, aside, forward, outward, raised, leg, otherLeg, chin
+     * </pre>
+     * What the words mean is said in {@link ShieldPose} and {@link ShieldPose.Stagger}.
+     */
     private static final class Keys {
         private static final double[][] RAISE = {
                 {0.0, -18, 0, 0, 0, 0.0, 0.16, -0.86, 0.10, -25, -10, 58, 0.00},

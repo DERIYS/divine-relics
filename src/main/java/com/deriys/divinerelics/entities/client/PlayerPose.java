@@ -109,7 +109,7 @@ public final class PlayerPose {
             Turn swings = turn(leg);
             Turn turn = swings.towards(leftHanded ? stands.turn().mirrored() : stands.turn(), steps);
             set(leg, hip, turn);
-            leg.yScale = (float) (Mth.lerp(steps, shorter * swings.e(), stands.length() * stands.turn().e()) / turn.e()); // in between it reaches down to in between
+            leg.yScale = (float) (Mth.lerp(steps, shorter * swings.e(), stands.length() * stands.turn().e()) / turn.e()); // on the way from one to the other it is blended how far down the leg reaches, not how long it is
         }
     }
 
@@ -200,6 +200,7 @@ public final class PlayerPose {
         float x1 = x0 + width + 2.0F * grow;
         float z0 = -2.0F - grow;
         float z1 = 2.0F + grow;
+        // x and z of one edge and of the other one, where its picture begins and how wide it is, and which way the side looks (x and z)
         float[][] sides = {{x0, z1, x0, z0, 0.0F, 4.0F, -1.0F, 0.0F}, {x0, z0, x1, z0, 4.0F, width, 0.0F, -1.0F}, {x1, z0, x1, z1, 4.0F + width, 4.0F, 1.0F, 0.0F}, {x1, z1, x0, z1, 8.0F + width, width, 0.0F, 1.0F}};
         for (int i = 0; i < times; i++) {
             float y1 = -2.0F - 4.0F * i;

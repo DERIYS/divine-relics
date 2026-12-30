@@ -26,6 +26,10 @@ record ShieldPose(double armForward, double armOutward, double armAside, double 
     static final int ARM = 5;
     /** The first value that belongs to one's own view. The ones before are what others see. */
     static final int OWN_VIEW = ARM + Stagger.VALUES;
+    static final int ARM_FORWARD = 0;
+    static final int ARM_ASIDE = 2;
+    static final int TILT = OWN_VIEW + 3;
+    static final int ROLL = OWN_VIEW + 5;
     static final int OPEN = OWN_VIEW + 6;
     static final int VALUES = OPEN + 1;
 
