@@ -28,10 +28,14 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
@@ -70,6 +74,8 @@ public class HrolfShipTests {
 
     /** The quiet place, with the grave in the middle of the arena. As in snowy land, there is snow on top of everything on which it can lie. */
     private static BlockPos place(ServerLevel level, BlockPos grave, Rotation rotation) {
+        byChance(level, 0);
+        keep(level, grave, true); // or the ship would wait for a part of the world at its edge
         level.getDataStorage().set(RisenShips.NAME, RisenShips.load(new CompoundTag())); // a test before this one may have ended while its ship still sank here
         StructureTemplate quiet = level.getStructureManager().getOrCreate(new ResourceLocation("divinerelics", "hrolf_grave"));
         BlockPos corner = grave.subtract(IN_FILE);
@@ -87,9 +93,23 @@ public class HrolfShipTests {
         return grave;
     }
 
+    /** Snow melts by chance where the light of the test before still lingers. That is no fault of the ship, so nothing happens by chance here. */
+    private static void byChance(ServerLevel level, int speed) {
+        level.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(speed, level.getServer());
+    }
+
+    private static void succeed(Arena arena) {
+        byChance(arena.level(), 3);
+        arena.succeed();
+    }
+
+    /** Everything in the arena, and wherever a ship reaches beyond it. What is farther away may belong to a village, where water runs. */
     private static Map<BlockPos, BlockState> remember(ServerLevel level, BlockPos grave) {
         Map<BlockPos, BlockState> all = new HashMap<>();
-        BlockPos.betweenClosed(grave.offset(-22, -2, -22), grave.offset(22, BurialShip.HEIGHT, 22)).forEach(place -> all.put(place.immutable(), level.getBlockState(place)));
+        BlockPos.betweenClosed(grave.offset(-19, -1, -19), grave.offset(19, BurialShip.HEIGHT, 19)).forEach(place -> all.put(place.immutable(), level.getBlockState(place)));
+        for (Direction looks : Direction.Plane.HORIZONTAL) {
+            BurialShip.looking(looks).at(BurialShip.WHOLE, BurialShip.HEIGHT).keySet().forEach(place -> all.put(grave.offset(place), level.getBlockState(grave.offset(place))));
+        }
         return all;
     }
 
@@ -131,6 +151,11 @@ public class HrolfShipTests {
     private static final int STAYS = 2;
 
     private static TestPlayer wake(Arena arena, BlockPos grave, Direction looks) {
+        arena.everyTick(() -> { // the arena sometimes lies in the middle of a village, and the ship waits for everybody who stands in its way
+            if (arena.time() % 5 == 0) {
+                arena.level().getEntitiesOfClass(LivingEntity.class, new AABB(grave).inflate(40.0D), one -> one instanceof AbstractVillager || one instanceof Animal || one instanceof AbstractGolem).forEach(Entity::discard);
+            }
+        });
         Vec3 before = arena.relative(Vec3.atBottomCenterOf(grave.relative(looks, 3)));
         TestPlayer player = arena.player("Waker", before.x, 0, before.z);
         player.setGameMode(GameType.CREATIVE); // he does nothing to them
@@ -208,7 +233,7 @@ public class HrolfShipTests {
         arena.after(WHOLE + SUNK, () -> {
             expectAsBefore(arena, before, "after he has gone back");
             arena.expect(((HrolfGraveEntity) arena.level().getBlockEntity(grave)).hasShip(), "the grave has forgotten its ship");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -237,7 +262,7 @@ public class HrolfShipTests {
         });
         arena.after(middle + WHOLE + SUNK, () -> {
             expectAsBefore(arena, before, "after he has gone back twice");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -281,7 +306,7 @@ public class HrolfShipTests {
             arena.after(12, () -> {
                 expectWhole(arena, grave, Direction.NORTH, STAYS);
                 king(arena).discard();
-                arena.succeed();
+                succeed(arena);
             });
         });
     }
@@ -327,7 +352,7 @@ public class HrolfShipTests {
         arena.after(WHOLE + SUNK, () -> {
             check.run();
             expectAsBefore(arena, before, "round what was built");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -380,7 +405,7 @@ public class HrolfShipTests {
                 arena.expect(level.getBlockState(plank).is(BlockTags.PLANKS), "a piston has pushed a plank out of the ship");
                 arena.expect(level.getBlockState(grave.offset(4, 0, 6)).is(Blocks.COBBLESTONE), "Set-up: the piston does not work");
                 king(arena).discard();
-                arena.succeed();
+                succeed(arena);
             });
         });
     }
@@ -461,7 +486,7 @@ public class HrolfShipTests {
         });
         arena.after(WHOLE + SUNK, () -> {
             expectAsBefore(arena, before, "after five restarts");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -491,7 +516,7 @@ public class HrolfShipTests {
                 RisenShips.sink(level, grave);
                 arena.after(SUNK, () -> {
                     keep(level, grave, false);
-                    arena.succeed();
+                    succeed(arena);
                 });
             });
         }));
@@ -542,7 +567,7 @@ public class HrolfShipTests {
                 restart(level);
                 arena.after(60, () -> {
                     arena.expect(remember(level, grave).values().stream().noneMatch(state -> state.is(Blocks.CHEST) || state.is(DRBlocks.HROLF_GRAVE.get())), "a second chest has come, or the grave is there again");
-                    arena.succeed();
+                    succeed(arena);
                 });
             }));
         });
@@ -567,7 +592,7 @@ public class HrolfShipTests {
         arena.after(WHOLE, () -> {
             expectAsBefore(arena, before, "round a grave without a ship");
             king(arena).discard();
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -615,7 +640,7 @@ public class HrolfShipTests {
         arena.after(WHOLE + 25, () -> {
             expectWhole(arena, grave, Direction.NORTH, STAYS);
             king(arena).discard();
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -655,7 +680,7 @@ public class HrolfShipTests {
             arena.after(7, () -> {
                 expectNoLooseSnow(arena, grave, "where the ship was");
                 expectAsBefore(arena, before, "after snow and water");
-                arena.succeed();
+                succeed(arena);
             });
         });
     }
@@ -682,7 +707,7 @@ public class HrolfShipTests {
             expectAsBefore(arena, before, "after a crash");
             arena.expect(((HrolfGraveEntity) level.getBlockEntity(grave)).hasShip(), "the grave has forgotten its ship");
             arena.expect(arena.itemsOnGround(DRItems.SKOFNUNG_HILT.get()) == 0, "a second hilt lies there");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -707,7 +732,7 @@ public class HrolfShipTests {
         arena.after(WHOLE + SUNK + 30 + 160 + SUNK, () -> {
             expectAsBefore(arena, before, "after an old state was read");
             arena.expect(!RisenShips.holds(level, grave.offset(0, -1, 5)), "the ship still thinks that it is there");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -739,7 +764,7 @@ public class HrolfShipTests {
         });
         arena.after(WHOLE + SUNK, () -> {
             expectAsBefore(arena, before, "with a block of an earlier ship");
-            arena.succeed();
+            succeed(arena);
         });
     }
 
@@ -774,7 +799,7 @@ public class HrolfShipTests {
         arena.after(WHOLE + 110 + SUNK + 110, () -> {
             check.run();
             frames.forEach(Entity::discard);
-            arena.succeed();
+            succeed(arena);
         });
     }
 }
