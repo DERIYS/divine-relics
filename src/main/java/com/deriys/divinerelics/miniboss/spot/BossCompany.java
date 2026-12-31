@@ -32,15 +32,19 @@ public final class BossCompany {
         this.last = now;
     }
 
+    void looksRound(Level level, Vec3 middle, double range, Predicate<Entity> counts) {
+        if (level.getNearestPlayer(middle.x, middle.y, middle.z, range, counts) != null) {
+            this.meets(level.getGameTime());
+        }
+    }
+
     /** Looks round once. Whether nobody who counts has been so near for so many ticks. */
     public boolean isGone(Level level, Vec3 middle, double range, int patience, Predicate<Entity> counts) {
         long now = level.getGameTime();
         if (now - this.last > Math.max(LOOKS, patience)) {
             return true;
         }
-        if (level.getNearestPlayer(middle.x, middle.y, middle.z, range, counts) != null) {
-            this.meets(now);
-        }
+        this.looksRound(level, middle, range, counts);
         return false;
     }
 }

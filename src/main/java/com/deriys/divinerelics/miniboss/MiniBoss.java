@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -722,6 +723,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.trustItself();
         } else {
             this.fallIfPushed(); // whoever was struck since its last tick does not begin anything any more, not even a change
+            if (this.isAsleep()) { // no hook and no blast drags it off
+                this.setDeltaMovement(0.0D, Math.min(0.0D, this.getDeltaMovement().y), 0.0D);
+            }
         }
         super.tick();
         if (this.level.isClientSide) {
@@ -747,15 +751,20 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.entityData.set(ASLEEP, false);
         this.bossEvent.setVisible(true);
         this.home.wakes(this);
+        if (!this.isSeenAsleep()) {
+            this.faceNearestPlayer();
+        }
         this.begin(this.findMove(BossMove.INTRO), null);
     }
 
-    /** One that has slept is seen while it wakes, so it does not turn round at once. */
+    /** Whether one sees it lie there. Then it turns to its visitor little by little while it wakes, otherwise before that. */
+    protected boolean isSeenAsleep() {
+        return true;
+    }
+
     private void turnToVisitor() {
-        Player player = this.home != null && this.isDoing(BossMove.INTRO) && this.progress.getTick() < WAKES_TURNING
-                ? this.level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), 64.0D, BossCompany.FIGHTS) : null;
-        if (player != null) {
-            this.turnTo(player.position(), 360.0F / WAKES_TURNING);
+        if (this.home != null && this.isSeenAsleep() && this.isDoing(BossMove.INTRO) && this.progress.getTick() < WAKES_TURNING) {
+            this.faceNearestPlayer(360.0F / WAKES_TURNING);
         }
     }
 
@@ -813,6 +822,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return false;
     }
 
+    @Override
+    public boolean isPushedByFluid() {
+        return !this.isAsleep() && super.isPushedByFluid();
+    }
+
     /** Two of them do not stand in one another all the same. */
     private void keepApart() {
         if (this.getMove() != null) {
@@ -832,16 +846,21 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     }
 
     private void faceNearestPlayer() {
-        Player player = this.level.getNearestPlayer(this, 64.0D);
+        this.faceNearestPlayer(360.0F);
+    }
+
+    /** One that was woken looks for whom it can fight, one from a spawn egg for anybody. */
+    private void faceNearestPlayer(float degrees) {
+        Player player = this.home == null ? this.level.getNearestPlayer(this, 64.0D) : this.level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), 64.0D, BossCompany.FIGHTS);
         if (player != null) {
-            this.turnTo(player.position(), 360.0F);
+            this.turnTo(player.position(), degrees);
         }
     }
 
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
-            if (this.isAsleep() && !this.level.isClientSide && source.getEntity() != null && BossCompany.FIGHTS.test(source.getEntity())) {
+            if (this.isAsleep() && !this.level.isClientSide && this.level.getDifficulty() != Difficulty.PEACEFUL && source.getEntity() instanceof Player player && BossCompany.FIGHTS.test(player)) {
                 this.wakeUp();
             }
             return false;
@@ -863,12 +882,13 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public void die(@NotNull DamageSource source) {
         // Fire, for one, has no owner any more. Who struck before that has to be asked now: while it dies the game forgets it.
         this.killedByAnother = (source.getEntity() instanceof LivingEntity killer ? killer : this.getKillCredit()) instanceof MiniBoss;
+        boolean isBeaten = !this.killedByAnother && this.lastHurtByPlayerTime > 0; // the same that its things depend on
         super.die(source);
         if (!this.level.isClientSide && this.dead && !this.isDoing(BossMove.DEATH)) {
             this.begin(this.findMove(BossMove.DEATH), null);
             this.bossEvent.setVisible(false);
             if (this.home != null) {
-                this.home.isBeaten(this);
+                this.home.lostIt(this, isBeaten);
             }
         }
     }

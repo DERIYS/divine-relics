@@ -57,7 +57,10 @@ public final class BossHome {
 
     /** Whether it has to go: nobody is left whom it could fight there, or nobody who could see it sleep, or its place has another one by now. */
     public boolean calls(MiniBoss boss) {
-        BossSpotEntity spot = this.find(boss.level);
+        BossSpotEntity spot = boss.level.isLoaded(this.place) ? this.find(boss.level) : null;
+        if (boss.isAsleep()) { // somebody who has just arrived does not see it go
+            this.company.looksRound(boss.level, Vec3.atBottomCenterOf(this.place), STILL_SEEN, LOOKS_AT_IT);
+        }
         return spot != null && !spot.isOut(boss) || this.company.isGone(boss.level, Vec3.atBottomCenterOf(this.place), boss.isAsleep() ? STILL_SEEN : this.range,
                 BossMove.ticks(MiniBossSettings.GOES_BACK_AFTER.get()), boss.isAsleep() ? LOOKS_AT_IT : BossCompany.FIGHTS);
     }
@@ -70,10 +73,15 @@ public final class BossHome {
         }
     }
 
-    public void isBeaten(MiniBoss boss) {
+    /** It dies. Only if players have beaten it that counts for its place; otherwise it comes again, as soon as this one is gone. */
+    public void lostIt(MiniBoss boss, boolean isBeaten) {
         BossSpotEntity spot = this.find(boss.level);
         if (spot != null && spot.isOut(boss)) {
-            spot.isBeaten();
+            if (isBeaten) {
+                spot.isBeaten();
+            } else {
+                spot.rests(boss.getDeathTime() + BossCompany.LOOKS);
+            }
         }
     }
 

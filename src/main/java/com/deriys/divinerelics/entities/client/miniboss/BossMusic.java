@@ -48,7 +48,9 @@ public final class BossMusic implements MusicTurns.Speaker<MiniBoss> {
     }
 
     static void tick(MiniBoss boss) {
-        music.turns.tick(boss, !boss.isDeadOrDying());
+        if (!boss.isAsleep()) {
+            music.turns.tick(boss, !boss.isDeadOrDying());
+        }
     }
 
     /** The player leaves this world. Minecraft silences everything then, and nothing here may hold on to the world. */
