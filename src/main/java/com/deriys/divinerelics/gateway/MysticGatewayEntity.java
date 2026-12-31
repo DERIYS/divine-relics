@@ -8,6 +8,7 @@ import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -34,6 +35,10 @@ import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /**
  * A Mystic Gateway. It lies broken until somebody brings a Yggdrasil Seed, builds itself up and stays whole. When somebody chooses a realm that is open, its door turns into light, and for a while everybody can
  * walk through, also without a seed. The one that stands in another world is the way back: always open, and it asks for nothing.
@@ -46,6 +51,8 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
     private static final double DOOR_WIDE = 0.75D;
     private static final double DOOR_HIGH = 2.4D;
     private static final double DOOR_DEEP = 0.3D;
+    /** So far away it still remembers where somebody was in the last tick. */
+    private static final double SEES = 24.0D;
     private static final int REFUSES = 0;
 
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
@@ -54,6 +61,8 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
     private boolean wayBack;
     /** Whether the light has just gone out of its door. */
     private boolean closed;
+    /** Server: where everybody near the open door was in the last tick. */
+    private Map<UUID, Vec3> places = Map.of();
     /** Client: which realm it has refused last, and when. */
     @Nullable
     private Realm refused;
@@ -141,9 +150,22 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
         if (realm.isOpen() && GatewayTravel.prepare(player.server)) {
             this.change(GatewayState.OPENING);
             this.play(DRSounds.MYSTIC_GATEWAY_OPEN.get(), 1.5F);
+        } else if (realm.isOpen()) {
+            this.leadsNowhere();
         } else {
             this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), REFUSES, realm.ordinal());
             this.play(DRSounds.MYSTIC_GATEWAY_REFUSE.get(), 1.0F);
+        }
+    }
+
+    /** Behind the door is nothing, or no way back. It closes, or does not open at all. */
+    private void leadsNowhere() {
+        if (this.getState() != GatewayState.WHOLE) {
+            this.change(GatewayState.WHOLE);
+        }
+        this.play(DRSounds.MYSTIC_GATEWAY_REFUSE.get(), 1.0F);
+        for (ServerPlayer player : ((ServerLevel) this.level).getPlayers(player -> player.position().closerThan(this.getMiddle(), REACH))) {
+            player.displayClientMessage(Component.translatable("block.divinerelics.mystic_gateway.nowhere"), true);
         }
     }
 
@@ -168,34 +190,70 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
             this.change(GatewayState.WHOLE);
         } else if (state == GatewayState.OPENING) {
             MinecraftServer server = ((ServerLevel) this.level).getServer();
-            if (GatewayTravel.prepare(server) && age >= state.getTicks() && GatewayTravel.isReady(server, age)) {
-                this.change(GatewayState.OPEN);
+            if (!GatewayTravel.prepare(server)) {
+                this.leadsNowhere();
+            } else if (age >= state.getTicks() && GatewayTravel.isReady(server, age)) {
+                if (GatewayTravel.hasWayBack(server)) {
+                    this.change(GatewayState.OPEN);
+                } else {
+                    this.leadsNowhere();
+                }
             }
         } else if (state == GatewayState.OPEN) {
-            this.letThrough();
-            if (!this.wayBack && age >= STAYS_OPEN) {
-                this.change(GatewayState.WHOLE);
-            }
+            this.stayOpen(age);
         }
     }
 
-    /** Whoever touches the light is on the other side. */
-    private void letThrough() {
-        Vec3 middle = this.getMiddle();
-        boolean isAcross = this.getFacing().getAxis() == Direction.Axis.X;
-        double x = isAcross ? DOOR_DEEP : DOOR_WIDE;
-        double z = isAcross ? DOOR_WIDE : DOOR_DEEP;
-        AABB door = new AABB(middle.x - x, middle.y, middle.z - z, middle.x + x, middle.y + DOOR_HIGH, middle.z + z);
-        for (ServerPlayer player : ((ServerLevel) this.level).getPlayers(player -> player.isAlive() && !player.isSpectator() && !player.isOnPortalCooldown())) {
-            AABB way = player.getBoundingBox().expandTowards(player.xo - player.getX(), player.yo - player.getY(), player.zo - player.getZ()); // whoever is fast would jump over it
-            if (player.position().closerThan(middle, REACH) && way.intersects(door)) {
-                if (this.wayBack) {
-                    GatewayTravel.leave(player);
-                } else {
-                    GatewayTravel.enter(player, this);
-                }
+    private void stayOpen(double age) {
+        if (!this.wayBack) {
+            MinecraftServer server = ((ServerLevel) this.level).getServer();
+            if (!GatewayTravel.prepare(server) || !GatewayTravel.isArrivalReady(server)) {
+                return; // the game was started anew meanwhile, and the land is not there yet
+            }
+            if (!GatewayTravel.hasWayBack(server)) {
+                this.leadsNowhere();
+                return;
+            }
+            if (age >= STAYS_OPEN) {
+                this.change(GatewayState.WHOLE);
+                return;
             }
         }
+        this.letThrough();
+    }
+
+    /**
+     * Whoever touches the light is on the other side, also if they were in front of the door in the last tick and are behind it now: somebody flies fast, or the messages of their game come several at once. When
+     * this is asked, Minecraft has already forgotten where they were, so the gateway remembers it.
+     */
+    private void letThrough() {
+        Vec3 middle = this.getMiddle();
+        Map<UUID, Vec3> now = new HashMap<>();
+        for (ServerPlayer player : ((ServerLevel) this.level).getPlayers(player -> player.isAlive() && !player.isSpectator() && player.position().closerThan(middle, SEES))) {
+            Vec3 before = this.places.getOrDefault(player.getUUID(), player.position());
+            now.put(player.getUUID(), player.position());
+            if (player.isOnPortalCooldown() || !this.touchesTheLight(player, before)) {
+                continue;
+            }
+            now.remove(player.getUUID()); // where they are from now on has nothing to do with this place
+            if (this.wayBack) {
+                GatewayTravel.leave(player);
+            } else {
+                GatewayTravel.enter(player, this);
+            }
+        }
+        this.places = now;
+    }
+
+    /** The feet of the player go through a box that is larger than the door by the size of their body. */
+    private boolean touchesTheLight(ServerPlayer player, Vec3 before) {
+        Vec3 middle = this.getMiddle();
+        boolean isAcross = this.getFacing().getAxis() == Direction.Axis.X;
+        double body = player.getBbWidth() / 2.0D;
+        double x = body + (isAcross ? DOOR_DEEP : DOOR_WIDE);
+        double z = body + (isAcross ? DOOR_WIDE : DOOR_DEEP);
+        AABB door = new AABB(middle.x - x, middle.y - player.getBbHeight(), middle.z - z, middle.x + x, middle.y + DOOR_HIGH, middle.z + z);
+        return door.contains(player.position()) || door.clip(before, player.position()).isPresent();
     }
 
     // ---------------------------------------------------------------- saving, and what the clients know

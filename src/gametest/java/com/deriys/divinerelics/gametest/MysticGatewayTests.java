@@ -15,7 +15,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -262,6 +269,164 @@ public class MysticGatewayTests {
         int hammers = player.getInventory().countItem(DRItems.MJOLNIR.get());
         int axes = player.getInventory().countItem(DRItems.LEVIATHAN_AXE.get());
         arena.expect(hammers == 1 && axes == 1, "the player has " + hammers + " hammers and " + axes + " axes");
+    }
+
+    /**
+     * WHAT: Whoever throws the hammer in creative mode still has it, so it does not come along as a second one.
+     * WHY: MG-5.
+     * HOW: A creative player throws it and goes through. They have one hammer, and none is left behind.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
+    public static void mysticGateway_doublesNoHammer(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        TestPlayer player = visitor(arena, "Creative", 0, DRItems.YGGDRASIL_SEED.get());
+        player.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+        arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> {
+            player.setGameMode(GameType.CREATIVE);
+            player.getInventory().clearContent();
+            ItemStack hammer = player.hold(DRItems.MJOLNIR.get());
+            hammer.getItem().inventoryTick(hammer, player.level, player, 0, true);
+            player.rightClick();
+            hammer.getItem().releaseUsing(hammer, player.level, player, hammer.getUseDuration() - 30);
+            player.stopUsingItem();
+            arena.after(8, () -> {
+                arena.expect(arena.find(ThrownMjolnir.class).size() == 1 && player.getInventory().countItem(DRItems.MJOLNIR.get()) == 1, "Set-up: a creative player should throw the hammer and still have it");
+                stepIntoTheLight(arena, player);
+            });
+        });
+        arena.when(() -> isInPeaks(player), () -> {
+            arena.expect(player.getInventory().countItem(DRItems.MJOLNIR.get()) == 1, "they have " + player.getInventory().countItem(DRItems.MJOLNIR.get()) + " hammers now");
+            arena.expect(arena.find(ThrownMjolnir.class).isEmpty(), "the thrown one is still there");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever goes through the light so fast that they are in front of it in one tick and behind it in the next is on the other side all the same, on foot and in the air. A slow line looks the same to the
+     * server. Whoever runs past the gateway stays here.
+     * WHY: MG-3.
+     * HOW: The games of three players tell the server that they have moved by 3.5 blocks at once: one straight through the door on the ground, one gliding, and one beside the gateway.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
+    public static void mysticGateway_missesNobodyWhoIsFast(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        TestPlayer opener = visitor(arena, "Opener", 5, DRItems.YGGDRASIL_SEED.get());
+        TestPlayer runs = visitor(arena, "Runs", 0, Items.STICK);
+        TestPlayer glides = visitor(arena, "Glides", 0, Items.STICK);
+        TestPlayer passes = visitor(arena, "Passes", -4, Items.STICK);
+        opener.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+        arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> {
+            runs.standAt(arena.at(0.2, 0, 2));
+            glides.standAt(arena.at(-0.2, 0.4, 2));
+            passes.standAt(arena.at(-4, 0, 2));
+            arena.after(5, () -> {
+                arena.expect(!isInPeaks(runs) && !isInPeaks(glides), "somebody went through from two blocks before the door");
+                glides.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+                glides.startFallFlying();
+                runs.setPos(arena.at(0.2, 0, -1.5));
+                glides.setPos(arena.at(-0.2, 0.4, -1.5));
+                passes.setPos(arena.at(-4, 0, -1.5));
+            });
+            arena.after(8, () -> {
+                arena.expect(isInPeaks(runs), "whoever ran was missed and is at " + arena.relative(runs.position()));
+                arena.expect(isInPeaks(glides), "whoever flew was missed and is at " + arena.relative(glides.position()));
+                arena.expect(!isInPeaks(passes) && !isInPeaks(opener), "somebody was taken who has not touched the light");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: On the other side the player's own game still knows the effects they have and what they may do, there and back.
+     * WHY: MG-9.
+     * HOW: A player with Night Vision goes through and back. Each time their game has to hear of the effect and of their abilities after it has heard of the new world.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
+    public static void mysticGateway_effectsComeAlong(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        TestPlayer player = visitor(arena, "Sees", 0, DRItems.YGGDRASIL_SEED.get());
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100000));
+        player.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+        arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> {
+            player.clearMailbox();
+            stepIntoTheLight(arena, player);
+        });
+        arena.when(() -> isInPeaks(player), () -> {
+            expectToldAgain(arena, player);
+            arena.after(45, () -> {
+                player.clearMailbox();
+                stepIntoTheWayBack(player);
+            });
+            arena.after(50, () -> {
+                arena.expect(!isInPeaks(player), "the player did not come back");
+                expectToldAgain(arena, player);
+                arena.succeed();
+            });
+        });
+    }
+
+    private static void expectToldAgain(Arena arena, TestPlayer player) {
+        arena.expect(player.hasEffect(MobEffects.NIGHT_VISION), "the effect is gone");
+        arena.expect(player.packets(ClientboundUpdateMobEffectPacket.class).stream().anyMatch(packet -> packet.getEffect() == MobEffects.NIGHT_VISION), "the player's game has not heard of the effect");
+        arena.expect(!player.packets(ClientboundPlayerAbilitiesPacket.class).isEmpty(), "the player's game has not heard what they may do");
+    }
+
+    /**
+     * WHAT: If everything around the old gateway is built up, one comes home to where the world begins, and not into a wall.
+     * WHY: MG-4.
+     * HOW: While a player is on the other side, stone is put all around the gateway. They step into the way back, and may not be stuck in anything.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
+    public static void mysticGateway_leadsIntoNoWall(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        TestPlayer player = visitor(arena, "Walled", 0, DRItems.YGGDRASIL_SEED.get());
+        player.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+        arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> stepIntoTheLight(arena, player));
+        arena.when(() -> isInPeaks(player), () -> {
+            for (BlockPos pos : BlockPos.betweenClosed(place.offset(-3, 0, -4), place.offset(3, 3, 4))) {
+                if (!arena.level().getBlockState(pos).is(DRBlocks.MYSTIC_GATEWAY.get())) {
+                    arena.level().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                }
+            }
+            arena.after(45, () -> stepIntoTheWayBack(player));
+            arena.after(50, () -> {
+                arena.expect(!isInPeaks(player), "the player did not come back");
+                arena.expect(player.level.noCollision(player), "the player is stuck at " + arena.relative(player.position()));
+                arena.expect(arena.relative(player.position()).horizontalDistance() > 5.0D, "the player stands in the wall at " + arena.relative(player.position()));
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: A door that would lead to a place without a way back does not open, and says so. Whoever is there without a way back is brought home.
+     * WHY: MG-10.
+     * HOW: A creative player has broken the second gateway while somebody was there: that one has to be home a moment later. Then another one chooses the realm, and the door has to stay closed. At last the gateway is put back.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mystic_gateway_without_a_way_back", timeoutTicks = LONG)
+    public static void mysticGateway_leadsNowhereWithoutAWayBack(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        ServerLevel peaks = arena.level().getServer().getLevel(ValkyriePeaks.WORLD);
+        CompoundTag wayBack = peaks.getBlockEntity(ValkyriePeaks.WAY_BACK).saveWithoutMetadata();
+        TestPlayer left = visitor(arena, "Left behind", 5, Items.STICK);
+        left.travelTo(peaks, ValkyriePeaks.ARRIVAL);
+        peaks.setBlockAndUpdate(ValkyriePeaks.WAY_BACK, Blocks.AIR.defaultBlockState());
+        arena.when(() -> !isInPeaks(left), () -> {
+            arena.expect(left.level.noCollision(left), "they are stuck at " + left.position());
+            TestPlayer player = visitor(arena, "Careful", 0, DRItems.YGGDRASIL_SEED.get());
+            player.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+            arena.everyTick(() -> arena.expect(state(arena, place) != GatewayState.OPEN, "the door opened"));
+            arena.when(() -> state(arena, place) == GatewayState.WHOLE && player.chat().stream().anyMatch(line -> line.contains("finds nothing")), () -> {
+                MysticGateway.build(peaks, ValkyriePeaks.WAY_BACK, Direction.NORTH, GatewayState.OPEN);
+                peaks.getBlockEntity(ValkyriePeaks.WAY_BACK).load(wayBack);
+                arena.succeed();
+            });
+        });
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.flight;
 
+import com.deriys.divinerelics.peaks.ValkyriePeaks;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -52,7 +53,7 @@ public final class BreakThrough {
      * @return whether there was anything to smash
      */
     static boolean smash(ServerPlayer player, Vec3 way, int[] bursts) {
-        if (!player.mayBuild()) {
+        if (!mayBreak(player)) {
             return false;
         }
         Level level = player.level;
@@ -94,7 +95,7 @@ public final class BreakThrough {
      *                who goes through it.
      */
     static void clearOnClient(Player player, Vec3 way, LongSet cleared) {
-        if (player.mayBuild()) {
+        if (mayBreak(player)) {
             Level level = player.level;
             forEachInTheWay(player, way, (pos, state) -> {
                 if (looksBreakable(level, pos, state) && cleared.add(pos.asLong())) {
@@ -112,6 +113,11 @@ public final class BreakThrough {
                 player.connection.send(new ClientboundBlockUpdatePacket(player.level, pos));
             }
         }
+    }
+
+    /** Both sides have to agree about this, or the player would be pulled into rock that is still there on the server. */
+    private static boolean mayBreak(Player player) {
+        return player.mayBuild() && !ValkyriePeaks.isProtected(player.level, player);
     }
 
     private static boolean looksBreakable(Level level, BlockPos pos, BlockState state) {

@@ -236,6 +236,8 @@
   "block.divinerelics.mystic_gateway": "Mystic Gateway",
   "block.divinerelics.mystic_gateway.broken": "The stones lie still. Something is missing to wake them.",
   "block.divinerelics.mystic_gateway.asleep": "The gateway only answers to a Yggdrasil Seed.",
+  "block.divinerelics.mystic_gateway.nowhere": "The light finds nothing on the other side. The door stays closed.",
+  "block.divinerelics.mystic_gateway.lost": "The way back is gone. The light carries you home.",
   "gui.divinerelics.mystic_gateway.hint": "Choose a realm.",
   "gui.divinerelics.mystic_gateway.keys": "Enter: choose    Esc: leave",
   "gui.divinerelics.mystic_gateway.closed": "Realm currently locked",

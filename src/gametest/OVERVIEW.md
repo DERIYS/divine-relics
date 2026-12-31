@@ -1,6 +1,6 @@
 # All arena tests
 
-762 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+767 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -33,7 +33,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 9 |  |
-| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 8 |  |
+| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 13 |  |
 | [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
@@ -796,6 +796,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `mysticGateway_takesFriendsThereAndBack` | When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. The door closes after 20 seconds. | MG-3, MG-4 |
 | ✔ | `mysticGateway_leadsHomeWithoutTheOldGate` | Whoever finds their gateway gone when they go back comes to where the world begins, and not into nothing. | MG-4 |
 | ✔ | `mysticGateway_thrownWeaponsComeAlong` | A thrown hammer and a thrown axe come along when their owner goes through a gateway, there and back. They could not be called from the other side. | MG-5 |
+| ✔ | `mysticGateway_doublesNoHammer` | Whoever throws the hammer in creative mode still has it, so it does not come along as a second one. | MG-5 |
+| ✔ | `mysticGateway_missesNobodyWhoIsFast` | Whoever goes through the light so fast that they are in front of it in one tick and behind it in the next is on the other side all the same, on foot and in the air. A slow line looks the same to the server. Whoever runs past the gateway stays here. | MG-3 |
+| ✔ | `mysticGateway_effectsComeAlong` | On the other side the player's own game still knows the effects they have and what they may do, there and back. | MG-9 |
+| ✔ | `mysticGateway_leadsIntoNoWall` | If everything around the old gateway is built up, one comes home to where the world begins, and not into a wall. | MG-4 |
+| ✔ | `mysticGateway_leadsNowhereWithoutAWayBack` | A door that would lead to a place without a way back does not open, and says so. Whoever is there without a way back is brought home. | MG-10 |
 | ✔ | `yggdrasilSeed_staysWithItsOwner` | Whoever dies keeps the seed, and only the seed: without it they could never get back to the things they have lost behind a gateway. | MG-6 |
 | ✔ | `mysticGateway_cannotBeBroken` | Nobody in survival mode can break a gateway, no explosion either. In creative mode all of it goes at once. | MG-7 |
 
