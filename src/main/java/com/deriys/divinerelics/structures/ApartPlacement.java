@@ -19,7 +19,8 @@ import java.util.List;
 
 /**
  * Spreads structures like Minecraft's "random_spread" does, but keeps so many chunks away from any number of other kinds. Minecraft itself knows only
- * one. None of the others may keep away from this one in turn: they would ask each other for ever.
+ * one. None of the others may keep away from this one in turn: they would ask each other for ever. All sets in "apart_from" have to exist. Besides them
+ * only the salt, the spacing and the separation count: "frequency", "exclusion_zone", "locate_offset" and "spread_type" are not read.
  */
 public class ApartPlacement extends RandomSpreadStructurePlacement {
     public static final Codec<ApartPlacement> CODEC = RecordCodecBuilder.<ApartPlacement>mapCodec(instance -> instance.group(

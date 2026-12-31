@@ -508,9 +508,9 @@ public class ExplorationTests {
     }
 
     /**
-     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod.
+     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts.
      * WHY: EX-11 (Decision).
-     * HOW: Reads their rules, which have to name all other kinds of structures of the mod. In three worlds it goes through the places the rules allow
+     * HOW: Reads their rules, which have to name all these kinds of structures. In three worlds it goes through the places the rules allow
      *      and looks around each of them for another structure. Some places have to be refused because of that.
      */
     @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
@@ -522,6 +522,9 @@ public class ExplorationTests {
             Plan plan = Plan.forSeed(arena.level().getServer(), seed);
             Map<String, StructureSet> others = structureSets(plan.registries());
             RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) others.remove("boss_places").placement();
+            for (String name : List.of("villages", "pillager_outposts")) {
+                others.put(name, plan.registries().registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).getOptional(new ResourceLocation(name)).orElseThrow());
+            }
             for (int cellX = -10; cellX <= 10; cellX++) {
                 for (int cellZ = -10; cellZ <= 10; cellZ++) {
                     ChunkPos chunk = places.getPotentialStructureChunk(seed, cellX * places.spacing(), cellZ * places.spacing());
