@@ -1,0 +1,256 @@
+package com.deriys.divinerelics.gateway;
+
+import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
+import com.deriys.divinerelics.entities.client.SyncedAnimationController;
+import com.deriys.divinerelics.entities.client.gateway.GatewayShow;
+import com.deriys.divinerelics.init.DRBlockEntities;
+import com.deriys.divinerelics.init.DRSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import org.jetbrains.annotations.NotNull;
+import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.builder.ILoopType;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
+import javax.annotation.Nullable;
+
+/**
+ * A Mystic Gateway. It lies broken until somebody brings a Yggdrasil Seed, builds itself up and stays whole. When somebody chooses a realm that is open, its door turns into light, and for a while everybody can
+ * walk through, also without a seed. The one that stands in another world is the way back: always open, and it asks for nothing.
+ */
+public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
+    private static final int STAYS_OPEN = 20 * DivineRelicsCommonConfig.MYSTIC_GATEWAY_STAYS_OPEN.get();
+    /** How far from its middle somebody may stand who chooses a realm. */
+    private static final double REACH = 8.0D;
+    /** The opening of the door: half as wide, as high and half as deep, in blocks. */
+    private static final double DOOR_WIDE = 0.75D;
+    private static final double DOOR_HIGH = 2.4D;
+    private static final double DOOR_DEEP = 0.3D;
+    private static final int REFUSES = 0;
+
+    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    /** Game time at which its state began: everybody sees it at the same moment of its animation. */
+    private long since;
+    private boolean wayBack;
+    /** Whether the light has just gone out of its door. */
+    private boolean closed;
+    /** Client: which realm it has refused last, and when. */
+    @Nullable
+    private Realm refused;
+    private long refusedAt;
+
+    public MysticGatewayEntity(BlockPos pos, BlockState state) {
+        super(DRBlockEntities.MYSTIC_GATEWAY.get(), pos, state);
+    }
+
+    public GatewayState getState() {
+        return this.getBlockState().getValue(MysticGateway.STATE);
+    }
+
+    public Direction getFacing() {
+        return this.getBlockState().getValue(MysticGateway.FACING);
+    }
+
+    /** Whether it stands in another world and leads home. */
+    public boolean isWayBack() {
+        return this.wayBack;
+    }
+
+    /** Whether nobody can walk through any more, but one still sees the light fade. */
+    public boolean hasJustClosed() {
+        return this.closed && this.getState() == GatewayState.WHOLE;
+    }
+
+    /** The ground in its middle. */
+    public Vec3 getMiddle() {
+        return Vec3.atBottomCenterOf(this.worldPosition);
+    }
+
+    /** How many ticks ago its state began. */
+    public double getAge(float partialTick) {
+        return this.level == null ? 0.0D : this.level.getGameTime() - this.since + partialTick;
+    }
+
+    @Nullable
+    public Realm getRefused() {
+        return this.refused;
+    }
+
+    /** How many ticks ago it has refused somebody. */
+    public double getRefusedAge(float partialTick) {
+        return this.level == null ? 0.0D : this.level.getGameTime() - this.refusedAt + partialTick;
+    }
+
+    // ---------------------------------------------------------------- what happens to it, on the server
+
+    private void change(GatewayState state) {
+        if (this.level != null) {
+            this.since = this.level.getGameTime();
+            this.closed = this.getState() == GatewayState.OPEN;
+            MysticGateway.change(this.level, this.worldPosition, state);
+            this.setChanged();
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), MysticGateway.UPDATE_CLIENTS);
+        }
+    }
+
+    private void play(SoundEvent sound, float volume) {
+        Vec3 middle = this.getMiddle();
+        this.level.playSound(null, middle.x, middle.y + 1.5D, middle.z, sound, SoundSource.BLOCKS, volume, 1.0F);
+    }
+
+    /** Somebody has touched the heap with a seed. */
+    public void assemble() {
+        if (this.getState() == GatewayState.BROKEN) {
+            this.expectVisitors();
+            this.change(GatewayState.ASSEMBLING);
+            this.play(DRSounds.MYSTIC_GATEWAY_ASSEMBLE.get(), 1.5F);
+        }
+    }
+
+    /** Somebody has touched it with a seed. They may go through soon, so the land behind the door is made ready. */
+    void expectVisitors() {
+        GatewayTravel.prepare(((ServerLevel) this.level).getServer());
+    }
+
+    /** Somebody has chosen a realm. What their game says is not believed: they need a seed in their hand and have to stand in front of it. */
+    public void choose(ServerPlayer player, Realm realm) {
+        boolean isThere = player.isAlive() && !player.isSpectator() && player.level == this.level && player.position().closerThan(this.getMiddle(), REACH);
+        if (!isThere || this.wayBack || this.getState() != GatewayState.WHOLE || !YggdrasilSeed.isInHand(player)) {
+            return;
+        }
+        if (realm.isOpen() && GatewayTravel.prepare(player.server)) {
+            this.change(GatewayState.OPENING);
+            this.play(DRSounds.MYSTIC_GATEWAY_OPEN.get(), 1.5F);
+        } else {
+            this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), REFUSES, realm.ordinal());
+            this.play(DRSounds.MYSTIC_GATEWAY_REFUSE.get(), 1.0F);
+        }
+    }
+
+    @Override
+    public boolean triggerEvent(int event, int number) {
+        if (event != REFUSES || number < 0 || number >= Realm.values().length) {
+            return super.triggerEvent(event, number);
+        }
+        this.refused = Realm.values()[number];
+        this.refusedAt = this.level == null ? 0L : this.level.getGameTime();
+        return true;
+    }
+
+    void tick() {
+        if (this.level.isClientSide) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GatewayShow.tick(this));
+            return;
+        }
+        GatewayState state = this.getState();
+        double age = this.getAge(0.0F);
+        if (state == GatewayState.ASSEMBLING && age >= state.getTicks()) {
+            this.change(GatewayState.WHOLE);
+        } else if (state == GatewayState.OPENING) {
+            MinecraftServer server = ((ServerLevel) this.level).getServer();
+            if (GatewayTravel.prepare(server) && age >= state.getTicks() && GatewayTravel.isReady(server, age)) {
+                this.change(GatewayState.OPEN);
+            }
+        } else if (state == GatewayState.OPEN) {
+            this.letThrough();
+            if (!this.wayBack && age >= STAYS_OPEN) {
+                this.change(GatewayState.WHOLE);
+            }
+        }
+    }
+
+    /** Whoever touches the light is on the other side. */
+    private void letThrough() {
+        Vec3 middle = this.getMiddle();
+        boolean isAcross = this.getFacing().getAxis() == Direction.Axis.X;
+        double x = isAcross ? DOOR_DEEP : DOOR_WIDE;
+        double z = isAcross ? DOOR_WIDE : DOOR_DEEP;
+        AABB door = new AABB(middle.x - x, middle.y, middle.z - z, middle.x + x, middle.y + DOOR_HIGH, middle.z + z);
+        for (ServerPlayer player : ((ServerLevel) this.level).getPlayers(player -> player.isAlive() && !player.isSpectator() && !player.isOnPortalCooldown())) {
+            AABB way = player.getBoundingBox().expandTowards(player.xo - player.getX(), player.yo - player.getY(), player.zo - player.getZ()); // whoever is fast would jump over it
+            if (player.position().closerThan(middle, REACH) && way.intersects(door)) {
+                if (this.wayBack) {
+                    GatewayTravel.leave(player);
+                } else {
+                    GatewayTravel.enter(player, this);
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- saving, and what the clients know
+
+    @Override
+    protected void saveAdditional(@NotNull CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.putLong("Since", this.since);
+        tag.putBoolean("WayBack", this.wayBack);
+        tag.putBoolean("Closed", this.closed);
+    }
+
+    @Override
+    public void load(@NotNull CompoundTag tag) {
+        super.load(tag);
+        this.since = tag.getLong("Since");
+        this.wayBack = tag.getBoolean("WayBack");
+        this.closed = tag.getBoolean("Closed");
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag() {
+        return this.saveWithoutMetadata();
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    // ---------------------------------------------------------------- animation
+
+    /** Its stones lie and fly farther away than one block. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(this.worldPosition).inflate(4.0D);
+    }
+
+    private <E extends IAnimatable> PlayState animate(AnimationEvent<E> event) {
+        GatewayState state = this.getState();
+        if (state == GatewayState.ASSEMBLING && event.getController() instanceof SyncedAnimationController<?> controller) {
+            controller.playSynced("animation.mystic_gateway.assemble", (int) this.since, Math.min(this.getAge(event.getPartialTick()), state.getTicks() - 0.1D));
+        } else {
+            event.getController().setAnimation(new AnimationBuilder().addAnimation("animation.mystic_gateway." + (state.stands() ? "whole" : "broken"), ILoopType.EDefaultLoopTypes.LOOP));
+        }
+        return PlayState.CONTINUE;
+    }
+
+    @Override
+    public void registerControllers(AnimationData data) {
+        data.addAnimationController(new SyncedAnimationController<>(this, "controller", 0, this::animate));
+    }
+
+    @Override
+    public AnimationFactory getFactory() {
+        return this.factory;
+    }
+}

@@ -446,6 +446,23 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **BS-9** Trade level and experience are kept when saved and loaded. *(Changes)*
 - **BS-10** Trading with them grants the "Trade Relations" advancement. *(Text)*
 
+## The Mystic Gateway and the Valkyrie Peaks (MG, VP)
+
+- **MG-1** A broken Mystic Gateway is a heap of stones and boards. A right-click with a Yggdrasil Seed in the main hand, on it or on the ground between its stones, lets it build itself up in 3.2 seconds. It stays whole, and the seed is not used up. Without a seed a message says that something is missing. *(Decision: "the gatway assembles", "just builds up when the player approaches the gateway with the stone in main hand and right clicks")*
+- **MG-2** The same click on a whole gateway opens the menu of the realms. All nine realms are closed: their dim runes flicker and go dark. Apart from them, in the middle, glows the rune of the Valkyrie Peaks. The server believes no choice of somebody who has no seed in the main hand, stands more than 8 blocks away or in front of a gate that is not whole. *(Decision: "all of them are closed for the player", "i want a separate realm with a separate rune")*
+- **MG-3** The door turns into light after 4.5 seconds, and only when the land behind it is ready. For 20 seconds everybody can walk through, also without a seed. *(Decision: "yes"; Setting)*
+- **MG-4** A second gateway stands behind the arrival. It is always open and asks for nothing. It leads each player back to the gateway they have come through, or, if that is gone, to their bed or to where the world begins. *(Decision)*
+- **MG-5** A hammer or an axe that its owner has thrown comes along through the door, there and back. *(Decision)*
+- **MG-6** The Yggdrasil Seed stays with its owner when they die. *(Decision: "yes")*
+- **MG-7** Only creative players can break a gateway, and then all of it goes at once. *(Decision)*
+- **MG-8** Every new shop of Brok and Sindri has a broken gateway beside it, where it blocks nothing. *(Decision: "appear broken in the brok and sindri's shop")*
+- **VP-1** The Valkyrie Peaks are a small world of their own: the map as it was built, a round court among snowy peaks. They also appear in worlds that were there before. *(Decision: "Yes, use it as it is", "hidden rock simplified")*
+- **VP-2** The evening light stands still there, the sky is always clear, snow drifts by, and nothing lives there by itself. *(Decision)*
+- **VP-3** Only creative players can break or place anything there. No explosion and no weapon breaks a block. *(Decision: "yes")*
+- **VP-4** Nobody gets out, or sees where the world ends: rock and invisible walls close it on all sides, and an invisible lid 97 blocks above the court. Whoever gets out all the same is set down under the great gate, softly. *(Decision: "just make sure the player can't reach the end")*
+- **VP-6** Sigrun belongs to the middle of the court. She comes down from the sky when somebody comes within 30 blocks, fights everywhere between the walls, goes back with full health when nobody is left there, and is ready again an hour after she was beaten. *(Decision)*
+- **VP-5** Mjölnir, runic attacks and gliding work there as everywhere else. *(Decision)*
+
 ## Materials, tools and recipes (MT)
 
 - **MT-1** Hacksilver Ore drops Hacksilver, 4 make one Compressed Hacksilver, which smelts into an ingot. *(Guide)*

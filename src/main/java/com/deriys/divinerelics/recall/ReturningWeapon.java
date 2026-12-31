@@ -269,6 +269,15 @@ public abstract class ReturningWeapon extends AbstractArrow {
         }
     }
 
+    /** Its owner leaves this world and takes it along. Without room for it, it stays here and waits. */
+    public void goAlong(Player owner) {
+        this.pickup = Pickup.ALLOWED;
+        if (this.tryPickup(owner)) {
+            this.forgetThrow(owner);
+            this.discard();
+        }
+    }
+
     /** Ends the way back where it is now. */
     protected void drop() {
         this.bounce.cancel();

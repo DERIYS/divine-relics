@@ -4846,5 +4846,70 @@
           "attenuation_distance": 16
         }
       ]
+    },
+    "mystic_gateway_assemble": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_assemble",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.activate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mystic_gateway_assemble",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mystic_gateway_stone": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_stone",
+      "sounds": [
+        {
+          "name": "minecraft:block.deepslate.place",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mystic_gateway_refuse": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_refuse",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.deactivate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mystic_gateway_refuse",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mystic_gateway_open": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_open",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.power_select",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mystic_gateway_open",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mystic_gateway_pass": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_pass",
+      "sounds": [
+        {
+          "name": "minecraft:entity.illusioner.mirror_move",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mystic_gateway_pass",
+          "weight": 1000000
+        }
+      ]
     }
   }

@@ -1,6 +1,6 @@
 # All arena tests
 
-749 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+762 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -33,6 +33,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 9 |  |
+| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 8 |  |
+| [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -783,6 +785,29 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `bossSpot_mayRestInsteadOfBeingOver` | A place that has to serve everybody rests for so many minutes after its boss was beaten, and then it comes again. | MB-27 |
 | ✔ | `bossSpot_neverHasTwoBosses` | A place never has two of its boss, also not after a crash in which the world has forgotten one of them for a while. | MB-25 |
 | ✔ | `bossSpot_cannotBeBrokenOrFelt` | Nobody can break the place, and nobody bumps into it. | MB-25 |
+
+## The Mystic Gateway
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `mysticGateway_buildsItselfUpForTheSeed` | The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stays whole. The seed is not used up. Without it only a message comes. | MG-1 |
+| ✔ | `mysticGateway_wakesFromBetweenItsStones` | The stones of a broken gateway lie scattered on the ground. Whoever clicks on the ground between them with the seed means the gateway, but not from farther away. | MG-1 |
+| ✔ | `mysticGateway_believesNoForgedChoice` | The nine realms are closed. Without a seed in the main hand, from too far away, or while the gate still lies there, nobody opens the tenth one either, whatever their game claims. | MG-2 |
+| ✔ | `mysticGateway_takesFriendsThereAndBack` | When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. The door closes after 20 seconds. | MG-3, MG-4 |
+| ✔ | `mysticGateway_leadsHomeWithoutTheOldGate` | Whoever finds their gateway gone when they go back comes to where the world begins, and not into nothing. | MG-4 |
+| ✔ | `mysticGateway_thrownWeaponsComeAlong` | A thrown hammer and a thrown axe come along when their owner goes through a gateway, there and back. They could not be called from the other side. | MG-5 |
+| ✔ | `yggdrasilSeed_staysWithItsOwner` | Whoever dies keeps the seed, and only the seed: without it they could never get back to the things they have lost behind a gateway. | MG-6 |
+| ✔ | `mysticGateway_cannotBeBroken` | Nobody in survival mode can break a gateway, no explosion either. In creative mode all of it goes at once. | MG-7 |
+
+## The Valkyrie Peaks
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `valkyriePeaks_isTheMapThatWasBuilt` | The world is the map that was built for it: the court, its gate, the way back at the end of the way, and light that stands still. | VP-1, VP-2. That nothing lives there: PeaksLandTest, because the test server has another biome there |
+| ✔ | `valkyriePeaks_cannotBeChanged` | Nobody in survival mode can break or place anything there, no explosion can, and Mjölnir can neither. In creative mode everybody can. | VP-3 |
+| ✔ | `valkyriePeaks_theHammerFliesAndLeavesTheRocksWhole` | Mjölnir does not smash the rocks there, neither when it hits them nor on its way back. | VP-3, VP-5 |
+| ✔ | `valkyriePeaks_setsBackWhoeverGetsOut` | Whoever gets out of the walls all the same is set down under the great gate, softly. Players in creative mode may go where they like. | VP-4 |
+| ✔ | `valkyriePeaks_sigrunWaitsInTheMiddle` | Sigrun waits in the middle of the court, unseen, until somebody comes close. The fight may go everywhere between the walls: from no place there she goes back because she thinks that everybody has left. | VP-6 |
 
 ## Thor: his defeat
 
