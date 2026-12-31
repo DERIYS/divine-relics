@@ -78,7 +78,7 @@ public abstract class BossShow<T extends MiniBoss> {
     /** The loop that is heard of it now, or {@code null}. While it stands there, one hears it breathe. */
     @Nullable
     protected String loop() {
-        return this.boss.getMove() == null && this.boss.isAlive() && this.still >= STANDS ? "idle_loop" : null;
+        return this.boss.getMove() == null && !this.boss.isAsleep() && this.boss.isAlive() && this.still >= STANDS ? "idle_loop" : null;
     }
 
     private void tickLoop() {

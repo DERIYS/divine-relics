@@ -56,7 +56,8 @@ public class BossSpotEntity extends BlockEntity {
         if (this.out == null) {
             this.lay(level, middle);
         } else {
-            this.missing = level.getEntity(this.out) == null ? this.missing + BossCompany.LOOKS : 0;
+            Entity boss = level.getEntity(this.out);
+            this.missing = boss == null || !level.isPositionEntityTicking(boss.blockPosition()) ? this.missing + BossCompany.LOOKS : 0;
             if (this.missing > LOST) {
                 this.waits();
             }
@@ -90,10 +91,15 @@ public class BossSpotEntity extends BlockEntity {
         this.setChanged();
     }
 
+    /** For so many ticks nobody lies there. */
+    void rests(int ticks) {
+        this.restsUntil = this.level.getGameTime() + ticks;
+        this.waits();
+    }
+
     void isBeaten() {
         if (this.returns > 0) {
-            this.restsUntil = this.level.getGameTime() + (long) this.returns * TICKS_A_MINUTE;
-            this.waits();
+            this.rests(this.returns * TICKS_A_MINUTE);
         } else {
             this.level.removeBlock(this.worldPosition, false);
         }

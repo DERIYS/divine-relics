@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "divinerelics:hrolf_grave"
+    "divinerelics:hrolf_grave",
+    "divinerelics:boss_spot"
   ]
 }
