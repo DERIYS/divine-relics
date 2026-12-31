@@ -1,0 +1,24 @@
+{
+  "name": "The Last Watch",
+  "icon": "minecraft:mossy_stone_bricks",
+  "category": "divinerelics:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In $(l)taigas, forests, plains and meadows$() stand the ruins of an old keep. The roof has come down, one of its towers and a whole wall with it, and grass grows in the hall. $(br2)But smoke rises above the trees: on the higher tower a watch fire is still burning. Somebody is there, and it is a $(l)Traveller$()."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "divinerelics:textures/gui/entries/structures/traveller_ruins/1.png",
+        "divinerelics:textures/gui/entries/structures/traveller_ruins/2.png"
+      ],
+      "border": true,
+      "text": "Naturally spawned $(l)Last Watch$()"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "He sleeps in the great hall, bent over his sword, between the two fires at the door. Whoever comes near wakes him. The hall is wide enough to get out of the way of his charge, and what is left of its columns gives cover. $(br2)Behind the door stands a chest. One corner of the door has been broken in, but the way there leads past him."
+    }
+  ]
+}

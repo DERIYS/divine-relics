@@ -1,5 +1,10 @@
 {
-  "structures": [],
+  "structures": [
+    {
+      "structure": "divinerelics:traveller_ruins",
+      "weight": 10
+    }
+  ],
   "placement": {
     "type": "divinerelics:random_spread_apart",
     "salt": 729140536,

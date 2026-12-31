@@ -1,6 +1,6 @@
 # All arena tests
 
-751 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+754 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -26,6 +26,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 23 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
+| [The Traveller's ruins](java/com/deriys/divinerelics/gametest/TravellerRuinsTests.java) | 3 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 36 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 17 |  |
@@ -598,6 +599,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `travellerSlam_leavesTimeToStrikeBack` | After a row of slams there are two seconds in which one can strike back. | TR-4 |
 | ✔ | `traveller_choosesByWhereHisEnemyIs` | By itself he spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
 | ✔ | `traveller_doesHisStreaks` | His streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | TR-9, MB-16 |
+
+## The Traveller's ruins
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `ruins_standOnLevelDryLand` | The ruins stand on level land, at its middle height, and not in water. | TR-10 |
+| ✔ | `ruins_haveOneChestAndSolidGround` | In a real world the ruins stand complete, on solid ground, with exactly one chest, and that chest holds something. | TR-10, TR-11 |
+| ✔ | `ruins_hallIsAnArena` | The hall is a place to fight in: a level floor without holes, room and open sky around the Traveller, nothing in the middle. | TR-11 |
 
 ## The Frost Ancient
 
