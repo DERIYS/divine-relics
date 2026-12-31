@@ -165,8 +165,11 @@ public class NoWaterNearbyStructure extends Structure {
             return Optional.empty();
         }
         BoundingBox footprint = list.get(0).getBoundingBox();
-        LandUnder land = LandUnder.measure(context.chunkGenerator(), context.heightAccessor(), context.randomState(), footprint);
-        if (this.maxUnevenness.isPresent() && (land.wet() || land.unevenness() > this.maxUnevenness.get())) {
+        if (this.maxUnevenness.isPresent() && !areCornersInValidBiomes(context, footprint, planned.position().getY())) {
+            return Optional.empty();
+        }
+        LandUnder land = LandUnder.measure(context.chunkGenerator(), context.heightAccessor(), context.randomState(), footprint, this.maxUnevenness);
+        if (!land.suits(this.maxUnevenness)) {
             return Optional.empty();
         }
         if (this.foundationLayers.isEmpty()) {
@@ -176,6 +179,12 @@ public class NoWaterNearbyStructure extends Structure {
         StructurePiecesBuilder founded = new StructurePiecesBuilder();
         list.forEach(piece -> founded.addPiece(foundedAt(context, piece, up, land.middle() + 1)));
         return Optional.of(new Structure.GenerationStub(planned.position().above(up), Either.right(founded)));
+    }
+
+    /** The middle alone would let a wide building reach out of its forest onto a beach. */
+    private static boolean areCornersInValidBiomes(Structure.GenerationContext context, BoundingBox footprint, int y) {
+        return isValidBiome(context, new BlockPos(footprint.minX(), y, footprint.minZ())) && isValidBiome(context, new BlockPos(footprint.minX(), y, footprint.maxZ()))
+                && isValidBiome(context, new BlockPos(footprint.maxX(), y, footprint.minZ())) && isValidBiome(context, new BlockPos(footprint.maxX(), y, footprint.maxZ()));
     }
 
     /** The same piece, so much higher, which knows that the ground ends below {@code groundEnd}. Minecraft takes the lowest layer but one of every piece for it. */

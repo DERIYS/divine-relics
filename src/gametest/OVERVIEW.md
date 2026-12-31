@@ -905,7 +905,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. | EX-6 |
 | ✔ | `minesAndCraters_areNeverEmpty` | No mines and no crater come out empty: each one has its ore, wherever it is generated. | EX-6 |
 | ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
-| ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry. Structures without one stand where they always did. | EX-10 |
+| ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
 | ✔ | `worldCreation_worksForManySeeds` | A world can be created with any seed. | EX-7 |
 | ✔ | `musicDiscs_playInAJukebox` | The three music discs play in a jukebox and can be taken out again. | EX-8 |
 

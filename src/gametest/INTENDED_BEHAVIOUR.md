@@ -471,7 +471,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **EX-7** Every world seed can be created. *(Decision)*
 - **EX-8** The music discs play in a jukebox. *(Minecraft)*
 - **EX-9** "Obtain Asgardian Steel" is granted for nuggets, not for raw steel. *(Decision)*
-- **EX-10** A structure with a foundation has its floor at the height of the land and the foundation in it. It only stands where the land under it is dry and even enough. *(Decision)*
+- **EX-10** A structure with a foundation has its floor at the height of the land and the foundation in it. It only stands where the land under it is dry and even enough and all four corners lie in a biome it belongs to. *(Decision)*
 
 ## Settings (ST)
 
