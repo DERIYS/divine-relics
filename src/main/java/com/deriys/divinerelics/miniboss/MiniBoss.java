@@ -747,6 +747,13 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.entityData.get(ASLEEP);
     }
 
+    /** Somebody has done something to it, or to what it guards. If it sleeps and can fight them, it wakes. */
+    public final void disturb(@Nullable Entity by) {
+        if (this.isAsleep() && !this.level.isClientSide && this.level.getDifficulty() != Difficulty.PEACEFUL && by instanceof Player && BossCompany.FIGHTS.test(by)) {
+            this.wakeUp();
+        }
+    }
+
     private void wakeUp() {
         this.entityData.set(ASLEEP, false);
         this.bossEvent.setVisible(true);
@@ -860,9 +867,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
-            if (this.isAsleep() && !this.level.isClientSide && this.level.getDifficulty() != Difficulty.PEACEFUL && source.getEntity() instanceof Player player && BossCompany.FIGHTS.test(player)) {
-                this.wakeUp();
-            }
+            this.disturb(source.getEntity());
             return false;
         }
         this.healthBeforeBlow = this.getHealth();

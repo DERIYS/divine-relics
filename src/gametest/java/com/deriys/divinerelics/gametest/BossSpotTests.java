@@ -18,10 +18,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -132,6 +136,58 @@ public class BossSpotTests {
             boss.hurt(DamageSource.playerAttack(player), 5.0F);
             arena.expect(!boss.isAsleep() && boss.isDoing(BossMove.INTRO), "he sleeps on although somebody has struck him");
             arena.expectNear(boss.getHealth(), boss.getMaxHealth(), 0.01D, "his health after the blow that woke him");
+            arena.succeed();
+        });
+    }
+
+    /** A chest as a structure brings it along, or one that belongs to somebody. */
+    private static BlockPos chest(Arena arena, int x, int z, boolean isTreasure) {
+        BlockPos place = arena.block(x, 0, z);
+        arena.level().setBlockAndUpdate(place, Blocks.CHEST.defaultBlockState());
+        if (isTreasure) {
+            RandomizableContainerBlockEntity.setLootTable(arena.level(), RandomSource.create(1L), place, BuiltInLootTables.SIMPLE_DUNGEON);
+        }
+        return place;
+    }
+
+    /**
+     * WHAT: Whoever opens a treasure near a sleeping boss that nobody has opened yet wakes it, also from farther away than it would wake by itself. Other chests do not matter.
+     * WHY: MB-25.
+     * HOW: A player stands too far away to wake the Traveller and opens an ordinary chest: he sleeps on. Then they open one that still has its loot table. He has to introduce himself at once.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void bossSpot_guardsItsTreasure(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        spot(arena, 0);
+        TestPlayer player = visitor(arena, "Thief", 8);
+        BlockPos own = chest(arena, 2, 8, false);
+        BlockPos treasure = chest(arena, -2, 8, true);
+        arena.after(LOOKS, () -> {
+            player.rightClickBlock(own, Direction.UP);
+            arena.expect(only(arena).isAsleep(), "an ordinary chest woke him");
+            player.closeContainer();
+            player.rightClickBlock(treasure, Direction.UP);
+            arena.expect(only(arena).isDoing(BossMove.INTRO), "he sleeps on although somebody has opened his treasure");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever breaks the treasure to get at what is in it wakes the boss as well.
+     * WHY: MB-25.
+     * HOW: A player too far away to wake the Traveller breaks the chest that still has its loot table.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void bossSpot_guardsItsTreasureFromBreaking(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        spot(arena, 0);
+        TestPlayer player = visitor(arena, "Robber", 8);
+        BlockPos treasure = chest(arena, -2, 8, true);
+        arena.after(LOOKS, () -> {
+            arena.expect(only(arena).isAsleep(), "Set-up: he is awake already");
+            player.gameMode.destroyBlock(treasure);
+            arena.expect(arena.level().getBlockState(treasure).isAir(), "Set-up: the chest is still there");
+            arena.expect(only(arena).isDoing(BossMove.INTRO), "he sleeps on although somebody has broken his treasure");
             arena.succeed();
         });
     }

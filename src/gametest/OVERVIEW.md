@@ -1,6 +1,6 @@
 # All arena tests
 
-749 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+751 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -32,7 +32,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 33 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
-| [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 9 |  |
+| [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 11 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -776,6 +776,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 |---|---|---|---|
 | ✔ | `bossSpot_sleepsUntilSomebodyComes` | A boss lies asleep in its place as soon as anybody comes near, and nothing moves it. When somebody comes close enough who can fight it, it turns to them and introduces itself. There is only one. | MB-25 |
 | ✔ | `bossSpot_wakesWhenItsBossIsStruck` | Whoever strikes a sleeping boss wakes it, also from afar. That first blow does nothing to it. | MB-25 |
+| ✔ | `bossSpot_guardsItsTreasure` | Whoever opens a treasure near a sleeping boss that nobody has opened yet wakes it, also from farther away than it would wake by itself. Other chests do not matter. | MB-25 |
+| ✔ | `bossSpot_guardsItsTreasureFromBreaking` | Whoever breaks the treasure to get at what is in it wakes the boss as well. | MB-25 |
 | ✔ | `bossSpot_takesItsBossBackHealed` | When nobody is left whom it could fight, a boss goes back to its place after half a minute and has all of its health when somebody comes again. A boss from a spawn egg stays. | MB-26 |
 | ✔ | `bossSpot_isOverWhenItsBossIsBeaten` | Once a boss is beaten its place is over, and it does not come again. | MB-27 |
 | ✔ | `bossSpot_isNotOverIfNobodyHasBeatenIt` | If a boss dies without having been beaten by players, for instance because another boss has killed it, its place is not over. It lies there again as soon as the dead one is gone. | MB-27 |
