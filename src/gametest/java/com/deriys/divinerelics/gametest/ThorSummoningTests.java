@@ -537,6 +537,38 @@ public class ThorSummoningTests {
     }
 
     /**
+     * WHAT: Whoever runs away from one Thor and beats another one hears no music any more, although it was still that of the first.
+     * WHY: TH-16.
+     * HOW: A player hears the music of a Thor, who is then 300 blocks away from them. Another Thor stands there, and the music just goes on. When he is beaten it must stop, and nothing may start.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorMusicFlight", timeoutTicks = 200)
+    public static void thor_musicOfAnotherThorStopsAsWell(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("runaway", 0, 0, -6);
+        player.setInvulnerable(true);
+        ThorEntity first = inTheFight(arena, 0, 6);
+        arena.after(20, () -> {
+            expectLoops(arena, player, 1, "Set-up: with the first Thor");
+            first.moveTo(first.getX() + 300, first.getY() + 100, first.getZ());
+            first.setNoGravity(true);
+        });
+        arena.after(40, () -> {
+            arena.expect(!BossBar.seenBy(player).visible(), "Set-up: the first Thor should be out of sight");
+            ThorEntity second = inTheFight(arena, 0, 6);
+            arena.after(20, () -> {
+                expectLoops(arena, player, 1, "With the second Thor");
+                int stops = player.messages(ThorStopMusicS2CPacket.class).size();
+                second.kill();
+                arena.after(10, () -> {
+                    arena.expect(!stoppedMusic(player, stops).isEmpty(), "When the second Thor is beaten the music should stop");
+                    expectLoops(arena, player, 1, "After the second Thor");
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * WHAT: A player who leaves the game during the fight and joins again sees Thor's boss bar and hears the music again.
      * WHY: TH-20 (Changes).
      * HOW: A player summons Thor and reconnects during the fight, after 700 ticks. Everything on his screen is new then; one

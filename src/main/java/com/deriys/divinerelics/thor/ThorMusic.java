@@ -84,11 +84,14 @@ public final class ThorMusic {
         this.seeHim.remove(player);
     }
 
-    /** He is beaten: his music stops for everybody, also for those who are far away or have just died. */
+    /**
+     * He is beaten: his music stops for everybody, also for those who are far away or have just died. Whoever sees him may still hear the music of another Thor they ran away from; that stops
+     * as well, and if the other one is near he starts it again.
+     */
     public void end() {
         for (ServerPlayer player : Objects.requireNonNull(this.thor.getServer()).getPlayerList().getPlayers()) {
             Recording playing = PLAYING.get(player.getUUID());
-            if (playing != null && playing.thor.equals(this.thor.getUUID())) {
+            if (this.seeHim.contains(player) || playing != null && playing.thor.equals(this.thor.getUUID())) {
                 stop(player);
                 PLAYING.remove(player.getUUID());
             }
