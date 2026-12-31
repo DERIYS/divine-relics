@@ -115,9 +115,9 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "hateful_hole", "frost_ancient_ring");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "hateful_hole", "frost_ancient_ring", "dreki_den");
     /** The places of the mini bosses in the wild, and who sleeps there. */
-    private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful", "frost_ancient_ring", "frost_ancient");
+    private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful", "frost_ancient_ring", "frost_ancient", "dreki_den", "dreki");
 
     // ---------------------------------------------------------------- the guidebook
 
@@ -657,6 +657,48 @@ public class ExplorationTests {
     }
 
     /**
+     * WHAT: The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it.
+     * WHY: WP-6 (Decision).
+     * HOW: Lets the world generator plan the bay in several worlds. At each place the ground of the bay must be as high as the water of that world. Eight blocks
+     *      out on its lake side most of the land must lie under water, and in its back row most of it must be dry and less than six blocks higher.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void drekiDen_liesOnAShore(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int found = 0;
+        for (long seed = 0; seed < 8 && found < 6; seed++) {
+            Plan plan = Plan.forSeed(arena.level().getServer(), seed);
+            int water = plan.generator().getSeaLevel() - 1;
+            for (Site site : plan.sites(arena.level(), "dreki_den", 4)) {
+                PoolElementStructurePiece bay = (PoolElementStructurePiece) site.start().getPieces().get(0);
+                BoundingBox box = bay.getBoundingBox();
+                Direction lake = bay.getRotation().rotate(Direction.SOUTH);
+                arena.expect(box.minY() + 6 == water, "The ground of the bay is at " + (box.minY() + 6) + " and the water at " + water + ", at " + box.getCenter());
+                int wet = 0;
+                int dry = 0;
+                for (int along = 0; along < 36; along += 5) {
+                    BlockPos out = edge(box, lake, along).relative(lake, 8);
+                    BlockPos back = edge(box, lake.getOpposite(), along);
+                    wet += plan.isWet(arena.level(), out) ? 1 : 0;
+                    dry += plan.isWet(arena.level(), back) ? 0 : 1;
+                    arena.expect(Math.abs(plan.landAt(arena.level(), back.getX(), back.getZ()) - water) < 6, "Behind the bay at " + box.getCenter() + " the land is too high or too low");
+                }
+                arena.expect(wet >= 4 && dry >= 2, "At " + box.getCenter() + " only " + wet + " of 8 places before the bay are water, and " + dry + " behind it land");
+                found++;
+            }
+        }
+        arena.expect(found >= 3, "Test set-up: too few bays to say anything, only " + found);
+        arena.succeed();
+    }
+
+    /** A block at this side of the box, so many blocks along it. */
+    private static BlockPos edge(BoundingBox box, Direction side, int along) {
+        int x = side.getStepX() > 0 ? box.maxX() : side.getStepX() < 0 ? box.minX() : box.minX() + along;
+        int z = side.getStepZ() > 0 ? box.maxZ() : side.getStepZ() < 0 ? box.minZ() : box.minZ() + along;
+        return new BlockPos(x, 0, z);
+    }
+
+    /**
      * WHAT: The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them.
      * WHY: WP-5 (Decision).
      * HOW: Takes the figures out of the structure file. A player reaches for every part of them with an empty hand and with a helmet, and strikes them with an axe.
@@ -1037,6 +1079,11 @@ public class ExplorationTests {
                 }
             }
             return StructureStart.INVALID_START;
+        }
+
+        /** Whether water covers the land here. */
+        boolean isWet(ServerLevel level, BlockPos at) {
+            return !this.generator.getBaseColumn(at.getX(), at.getZ(), level, this.random).getBlock(this.landAt(level, at.getX(), at.getZ())).getFluidState().isEmpty();
         }
 
         /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */

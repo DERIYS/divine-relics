@@ -482,6 +482,8 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **WP-3** The Hateful sleeps in a Draugr Hole: a crust of black plates that has broken out of a grave mound in a conifer wood. *(Ragnarök; Decision)*
 - **WP-4** The Frost Ancient sleeps in the snow, in the lee of a breaking wave of ice: one of four heaps of rock beside an abandoned camp. *(Ragnarök; Decision)*
 - **WP-5** The travellers who are frozen there stay as they are. Nobody gets their armor or breaks them. *(Decision)*
+- **WP-6** The Dreki sleeps in the pool of a bay where a longship lies bitten in two. The bay always lies on a shore, exactly at the height of the water. *(Ragnarök; Decision)*
+- **WP-7** Nowhere in that bay is one safe from it: not in the pool, not on the shore, not on the rocks. *(Decision)*
 
 ## Settings (ST)
 

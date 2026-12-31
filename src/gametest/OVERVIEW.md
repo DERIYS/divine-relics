@@ -1,6 +1,6 @@
 # All arena tests
 
-754 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+756 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -27,7 +27,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 24 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 36 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 37 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 17 |  |
 | [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 33 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
@@ -35,7 +35,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 9 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 18 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 19 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
@@ -657,6 +657,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
 | ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |
 | ✔ | `drekiHunt_climbsToItsEnemy` | It climbs a slope to its enemy and does not only spit at them because they stand higher. | DK-11 |
+| ✔ | `drekiDen_isNoRefuge` | In its own bay there is no safe place: it follows its enemy into the pool, comes ashore again after them, and spits at them when they stand on the rocks. | WP-7 DK-12 |
 | ✔ | `drekiHunt_goesIntoTheWater` | Whoever jumps into the water before it is not safe there: it goes in after them. | DK-12 |
 | ✔ | `drekiHunt_bitesIntoAHole` | A hole in the ground is no safe place either: it bites into it. | DK-11 |
 | ✔ | `drekiHunt_spitsInASmallRoom` | Also in a small room, where it cannot get away far, it spits at whoever stands too high. | DK-11 |
@@ -909,6 +910,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
 | ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. | EX-11 |
 | ✔ | `wildPlaces_haveTheirBossAndTheirLoot` | Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off. | WP-1 WP-2 |
+| ✔ | `drekiDen_liesOnAShore` | The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it. | WP-6 |
 | ✔ | `frozenTravellers_keepWhatTheyWear` | The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them. | WP-5 |
 | ✔ | `worldCreation_worksForManySeeds` | A world can be created with any seed. | EX-7 |
 | ✔ | `musicDiscs_playInAJukebox` | The three music discs play in a jukebox and can be taken out again. | EX-8 |

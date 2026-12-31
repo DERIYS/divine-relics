@@ -1,0 +1,20 @@
+{
+  "name": "Wrecks",
+  "icon": "minecraft:dark_oak_boat",
+  "category": "divinerelics:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "On quiet shores a dragon's head looks out over the water. It belongs to a longship, or rather to one half of it: something has dragged the ship ashore and bitten it in two. $(br2)A trail of mud leads from the wrecks down into a pool that is deeper than it looks. In there sleeps a $(l)Dreki$(). $(br2)Whoever wants what the crew has left has to wade to the stern."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "divinerelics:textures/gui/entries/structures/wrecks/1.png",
+        "divinerelics:textures/gui/entries/structures/wrecks/2.png"
+      ],
+      "border": true,
+      "text": "A $(l)Wreck$() on a quiet shore. The water in the bay is ankle-deep, except for one spot."
+    }
+  ]
+}

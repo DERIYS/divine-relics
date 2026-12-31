@@ -6,6 +6,7 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
@@ -49,7 +50,8 @@ public class NoWaterNearbyStructure extends Structure {
                     Heightmap.Types.CODEC.optionalFieldOf("project_start_to_heightmap").forGetter(structure -> structure.projectStartToHeightmap),
                     Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter(structure -> structure.maxDistanceFromCenter),
                     Codec.intRange(0, 32).optionalFieldOf("foundation_layers").forGetter(structure -> structure.foundationLayers),
-                    Codec.intRange(0, 64).optionalFieldOf("max_unevenness").forGetter(structure -> structure.maxUnevenness)
+                    Codec.intRange(0, 64).optionalFieldOf("max_unevenness").forGetter(structure -> structure.maxUnevenness),
+                    Direction.CODEC.optionalFieldOf("lake_side").forGetter(structure -> structure.lakeSide)
             ).apply(instance, NoWaterNearbyStructure::new)).codec();
 
     public static final List<String> WATER_BIOMES = Arrays.asList(
@@ -92,6 +94,13 @@ public class NoWaterNearbyStructure extends Structure {
     private final Optional<Integer> foundationLayers;
     /** Land under the first piece whose highest and lowest point are further apart is refused, and so is land that lies partly under water. */
     private final Optional<Integer> maxUnevenness;
+    /**
+     * This side of the first piece, as it lies in its file, looks onto open water. Then the structure stands on a shore, its ground at the height of the water,
+     * and {@code max_unevenness} says how high the land may rise above it.
+     */
+    private final Optional<Direction> lakeSide;
+    /** So often it turns a structure with a lake side before it gives a place up. */
+    private static final int TURNS = 6;
 
     public NoWaterNearbyStructure(Structure.StructureSettings config,
                                   Holder<StructureTemplatePool> startPool,
@@ -101,7 +110,8 @@ public class NoWaterNearbyStructure extends Structure {
                                   Optional<Heightmap.Types> projectStartToHeightmap,
                                   int maxDistanceFromCenter,
                                   Optional<Integer> foundationLayers,
-                                  Optional<Integer> maxUnevenness)
+                                  Optional<Integer> maxUnevenness,
+                                  Optional<Direction> lakeSide)
     {
         super(config);
         this.startPool = startPool;
@@ -112,6 +122,7 @@ public class NoWaterNearbyStructure extends Structure {
         this.maxDistanceFromCenter = maxDistanceFromCenter;
         this.foundationLayers = foundationLayers;
         this.maxUnevenness = maxUnevenness;
+        this.lakeSide = lakeSide;
     }
 
     @Override
@@ -125,6 +136,9 @@ public class NoWaterNearbyStructure extends Structure {
         // the start height moves the structures of every world that has not been explored yet.
         NoiseColumn cornerColumn = generator.getBaseColumn(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ(), heightAccessor, randomState);
         int startY = surfaceY(cornerColumn, heightAccessor);
+        if (this.lakeSide.isPresent()) {
+            return this.onShore(context, startY);
+        }
         if (startY >= MAX_START_HEIGHT || isFluid(cornerColumn, startY)) {
             return Optional.empty();
         }
@@ -157,6 +171,32 @@ public class NoWaterNearbyStructure extends Structure {
         return this.foundationLayers.isEmpty() && this.maxUnevenness.isEmpty() ? structurePiecesGenerator : this.fitToLand(context, structurePiecesGenerator.get());
     }
 
+    /** Turns the structure until its lake side looks onto water and the other one leans on land. */
+    private Optional<Structure.GenerationStub> onShore(Structure.GenerationContext context, int startY) {
+        ShoreUnder shore = new ShoreUnder(context.chunkGenerator(), context.heightAccessor(), context.randomState());
+        int most = this.maxUnevenness.orElse(0);
+        if (Math.abs(startY - shore.waterLevel()) > most) {
+            return Optional.empty();
+        }
+        int ground = shore.waterLevel();
+        BlockPos start = new BlockPos(context.chunkPos().getMinBlockX(), ground, context.chunkPos().getMinBlockZ());
+        for (int turn = 0; turn < TURNS; turn++) {
+            Optional<Structure.GenerationStub> planned = JigsawPlacement.addPieces(context, this.startPool, this.startJigsawName, this.size, start, false, Optional.empty(), this.maxDistanceFromCenter);
+            if (planned.isEmpty() || !isValidBiome(context, planned.get().position())) {
+                continue;
+            }
+            List<StructurePiece> pieces = planned.get().getPiecesBuilder().build().pieces();
+            if (pieces.isEmpty() || !(pieces.get(0) instanceof PoolElementStructurePiece first)) {
+                continue;
+            }
+            Direction water = first.getRotation().rotate(this.lakeSide.get());
+            if (isLandBehindValid(context, first.getBoundingBox(), water, ground) && shore.suits(first.getBoundingBox(), water, most)) {
+                return Optional.of(this.founded(context, planned.get().position(), pieces, ground));
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Measures the land under the first piece, refuses it if it is too uneven, and puts the foundation into the ground. */
     private Optional<Structure.GenerationStub> fitToLand(Structure.GenerationContext context, Structure.GenerationStub planned) {
         StructurePiecesBuilder pieces = planned.getPiecesBuilder();
@@ -175,10 +215,24 @@ public class NoWaterNearbyStructure extends Structure {
         if (this.foundationLayers.isEmpty()) {
             return Optional.of(new Structure.GenerationStub(planned.position(), Either.right(pieces)));
         }
-        int up = land.middle() - this.foundationLayers.get() - footprint.minY();
+        return Optional.of(this.founded(context, planned.position(), list, land.middle()));
+    }
+
+    /** Moves the pieces so that the first layer above the foundation takes the place of the land at this height. */
+    private Structure.GenerationStub founded(Structure.GenerationContext context, BlockPos position, List<StructurePiece> pieces, int ground) {
+        int up = ground - this.foundationLayers.orElse(0) - pieces.get(0).getBoundingBox().minY();
         StructurePiecesBuilder founded = new StructurePiecesBuilder();
-        list.forEach(piece -> founded.addPiece(foundedAt(context, piece, up, land.middle() + 1)));
-        return Optional.of(new Structure.GenerationStub(planned.position().above(up), Either.right(founded)));
+        pieces.forEach(piece -> founded.addPiece(foundedAt(context, piece, up, ground + 1)));
+        return new Structure.GenerationStub(position.above(up), Either.right(founded));
+    }
+
+    /** The water in front may be any river, lake or sea, but the land behind has to be of an allowed kind. */
+    private static boolean isLandBehindValid(Structure.GenerationContext context, BoundingBox footprint, Direction water, int y) {
+        int x = water.getStepX() < 0 ? footprint.maxX() : footprint.minX();
+        int z = water.getStepZ() < 0 ? footprint.maxZ() : footprint.minZ();
+        int otherX = water.getStepX() == 0 ? footprint.maxX() : x;
+        int otherZ = water.getStepZ() == 0 ? footprint.maxZ() : z;
+        return isValidBiome(context, new BlockPos(x, y, z)) && isValidBiome(context, new BlockPos(otherX, y, otherZ));
     }
 
     /** The middle alone would let a wide building reach out of its forest onto a beach. */
