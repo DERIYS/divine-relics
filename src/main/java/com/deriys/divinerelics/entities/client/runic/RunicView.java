@@ -45,7 +45,9 @@ import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What a player looks like who uses a runic attack with the Leviathan Axe, the Draupnir Spear or Mjölnir, for everybody else and through their own eyes. It takes the place of the
@@ -87,6 +89,8 @@ final class RunicView {
     final RunicFight fight = new RunicFight();
     @Nullable
     private RunicAct act;
+    /** The last time the player has used each of the attacks. */
+    private final Map<RunicAttack, RunicAct> used = new EnumMap<>(RunicAttack.class);
     private double time;
     private double oldTime;
     /** How much the attack decides about the pose, and not the game. */
@@ -111,6 +115,13 @@ final class RunicView {
         return this.act;
     }
 
+    /** The last time the player has used this attack, or {@code null} if it was broken off before its work was done: then its recording has stopped as well. */
+    @Nullable
+    RunicAct done(RunicAttack attack) {
+        RunicAct last = this.used.get(attack);
+        return last != null && last.time() >= attack.free ? last : null;
+    }
+
     /** Whether the game's own drawing has to make room. */
     boolean isPosing() {
         return this.act != null && this.act.attack().weapon != RunicAttack.Weapon.BLADES_OF_CHAOS && (this.share > 0.0F || this.oldShare > 0.0F);
@@ -133,6 +144,7 @@ final class RunicView {
             }
             this.act = now;
             if (now != null) {
+                this.used.put(now.attack(), now);
                 this.recording(player, now);
             }
             this.marks.clear();

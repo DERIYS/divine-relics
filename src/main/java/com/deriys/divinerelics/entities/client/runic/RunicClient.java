@@ -53,6 +53,10 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
 public final class RunicClient {
     private static final Map<Player, RunicView> VIEWS = new WeakHashMap<>();
+    /** What can still come of an attack when the player is free again, or has begun the next one. */
+    private static final Map<RunicEvent.Kind, RunicAttack> COMES_LATER = Map.of(RunicEvent.Kind.SPEAR_FALLS, RunicAttack.ARTILLERY_OF_THE_ANCIENTS,
+            RunicEvent.Kind.STONE_FALLS, RunicAttack.METEORIC_SLAM, RunicEvent.Kind.FLARE_BITES, RunicAttack.HELIOS_FLARE, RunicEvent.Kind.FLARE_BURSTS, RunicAttack.HELIOS_FLARE,
+            RunicEvent.Kind.RIFT_HITS, RunicAttack.RIFT_OF_THRUDHEIM, RunicEvent.Kind.CLAP_ECHOES, RunicAttack.THUNDERCLAP, RunicEvent.Kind.SPIKE_BURSTS, RunicAttack.IVALDIS_ANVIL);
 
     /** The player at this computer. */
     @Nullable
@@ -112,18 +116,29 @@ public final class RunicClient {
             frozen = Minecraft.getInstance().player;
             frozenUntil = frozen.tickCount + event.number();
         }
-        RunicAct act = viewOf(player).fight.act();
+        RunicView view = viewOf(player);
+        RunicAct act = view.fight.act();
         if (event.kind() == RunicEvent.Kind.LUNGE_HITS && act != null && act.attack() == RunicAttack.HULDRA_CHARGE) {
             act.lands();
         }
         if (RunicEffects.isNear(event.place())) {
-            RunicEffects.quietly(isRecorded(act), () -> AttackEffects.of(event.kind()).hear(player, event));
+            RunicEffects.quietly(isRecorded(view, event.kind()), () -> AttackEffects.of(event.kind()).hear(player, event));
         }
     }
 
     /** Whether there is a recording of the whole attack. */
     private static boolean isRecorded(@Nullable RunicAct act) {
         return act != null && Recordings.has(RelicSound.of(act.attack()).get());
+    }
+
+    /** Whether something the server tells of is in the recording of the attack it comes from. Only the spikes of ice stay behind, and nobody knows when somebody runs into one. */
+    static boolean isRecorded(RunicView view, RunicEvent.Kind kind) {
+        RunicAct now = view.fight.act();
+        RunicAttack from = COMES_LATER.get(kind);
+        if (from == null || now != null && now.attack() == from) {
+            return isRecorded(now);
+        }
+        return kind != RunicEvent.Kind.SPIKE_BURSTS && isRecorded(view.done(from));
     }
 
     private static void begins(Player player, RunicView view, RunicAction action) {
