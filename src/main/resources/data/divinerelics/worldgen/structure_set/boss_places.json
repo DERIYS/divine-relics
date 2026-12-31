@@ -12,7 +12,9 @@
       "divinerelics:dwarven_mines",
       "divinerelics:ice_statues",
       "divinerelics:kratos_temple",
-      "divinerelics:tavern"
+      "divinerelics:tavern",
+      "minecraft:villages",
+      "minecraft:pillager_outposts"
     ]
   }
 }
