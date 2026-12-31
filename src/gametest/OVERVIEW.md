@@ -1,6 +1,6 @@
 # All arena tests
 
-740 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+747 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -32,6 +32,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 33 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
+| [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 7 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
@@ -768,6 +769,18 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfGrave_closesWhenEverybodyHasLeft` | When there is nobody left to fight, he goes back after half a minute. The grave stands there again and gives the hilt back. As long as somebody is near he stays. | KH-20 |
 | ✔ | `hrolfGrave_closesAfterALongTime` | Whoever is in creative mode keeps the hilt and gets none back. He also goes back if his part of the world was not loaded for long. | KH-20 |
 | ✔ | `hrolfGrave_remembersWhatItDoes` | The grave remembers what it does when its part of the world is loaded again. | KH-19 |
+
+## Places of the bosses
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `bossSpot_sleepsUntilSomebodyComes` | A boss lies asleep in its place as soon as anybody comes near, and nothing moves it. When somebody comes close enough who can fight it, it turns to them and introduces itself. There is only one. | MB-25 |
+| ✔ | `bossSpot_wakesWhenItsBossIsStruck` | Whoever strikes a sleeping boss wakes it, also from afar. That first blow does nothing to it. | MB-25 |
+| ✔ | `bossSpot_takesItsBossBackHealed` | When nobody is left whom it could fight, a boss goes back to its place after half a minute and has all of its health when somebody comes again. A boss from a spawn egg stays. | MB-26 |
+| ✔ | `bossSpot_isOverWhenItsBossIsBeaten` | Once a boss is beaten its place is over, and it does not come again. | MB-27 |
+| ✔ | `bossSpot_mayRestInsteadOfBeingOver` | A place that has to serve everybody rests for so many minutes after its boss was beaten, and then it comes again. | MB-27 |
+| ✔ | `bossSpot_neverHasTwoBosses` | A place never has two of its boss, also not after a crash in which the world has forgotten one of them for a while. | MB-25 |
+| ✔ | `bossSpot_cannotBeBrokenOrFelt` | Nobody can break the place, and nobody bumps into it. | MB-25 |
 
 ## Thor: his defeat
 

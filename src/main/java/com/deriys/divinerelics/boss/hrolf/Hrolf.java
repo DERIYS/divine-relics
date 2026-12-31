@@ -15,6 +15,7 @@ import com.deriys.divinerelics.miniboss.BossPush;
 import com.deriys.divinerelics.miniboss.BossStats;
 import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossSweep;
+import com.deriys.divinerelics.miniboss.spot.BossCompany;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +28,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -92,7 +92,6 @@ public class Hrolf extends GreatBoss {
     private static final int AT_A_LOSS = 60;
     /** So much room above his head he needs for his storm. */
     private static final double HANGS = 3.8D;
-    private static final int LOOKS_FOR_COMPANY = 20;
 
     private final SmokeWay smokeWay = new SmokeWay(this);
     private final PoisonPool pool = new PoisonPool(this);
@@ -114,7 +113,7 @@ public class Hrolf extends GreatBoss {
     /** Which way its front looked, and whether somebody has given a hilt for it. */
     private Direction graveLooks = Direction.NORTH;
     private boolean tookHilt;
-    private long lastCompany;
+    private BossCompany company = new BossCompany(0L);
 
     public Hrolf(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -534,17 +533,14 @@ public class Hrolf extends GreatBoss {
         this.grave = place;
         this.graveLooks = looks;
         this.tookHilt = tookHilt;
-        this.lastCompany = this.level.getGameTime();
+        this.company = new BossCompany(this.level.getGameTime());
     }
 
-    /** Who has died or gone too far away is no company. If nobody was near for so long, he goes back, also when that part of the world was asleep meanwhile. */
+    /** If nobody was near for so long, he goes back. */
     private void lookForCompany() {
-        long now = this.level.getGameTime();
-        if (now - this.lastCompany > Math.max(LOOKS_FOR_COMPANY, BossMove.ticks(HrolfSettings.LEAVES_AFTER.get()))) {
+        if (this.company.isGone(this.level, this.position(), this.getAttributeValue(Attributes.FOLLOW_RANGE) + 10.0D, BossMove.ticks(HrolfSettings.LEAVES_AFTER.get()), BossCompany.FIGHTS)) {
             this.level.broadcastEntityEvent(this, LEAVES);
             this.discard();
-        } else if (this.level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), this.getAttributeValue(Attributes.FOLLOW_RANGE) + 10.0D, EntitySelector.LIVING_ENTITY_STILL_ALIVE.and(EntitySelector.NO_CREATIVE_OR_SPECTATOR)) != null) {
-            this.lastCompany = now;
         }
     }
 
@@ -588,7 +584,7 @@ public class Hrolf extends GreatBoss {
                 this.lastAttackEnded = this.tickCount;
             }
             this.wasSmoke = this.isOutOfReach();
-            if (this.grave != null && this.tickCount % LOOKS_FOR_COMPANY == 0) {
+            if (this.grave != null && this.tickCount % BossCompany.LOOKS == 0) {
                 this.lookForCompany();
             }
         }
@@ -614,7 +610,7 @@ public class Hrolf extends GreatBoss {
             tag.put("Grave", NbtUtils.writeBlockPos(this.grave));
             tag.putInt("GraveLooks", this.graveLooks.get2DDataValue());
             tag.putBoolean("TookHilt", this.tookHilt);
-            tag.putLong("LastCompany", this.lastCompany);
+            tag.putLong("LastCompany", this.company.getLast());
         }
     }
 
@@ -624,7 +620,7 @@ public class Hrolf extends GreatBoss {
         this.grave = tag.contains("Grave") ? NbtUtils.readBlockPos(tag.getCompound("Grave")) : null;
         this.graveLooks = Direction.from2DDataValue(tag.getInt("GraveLooks"));
         this.tookHilt = tag.getBoolean("TookHilt");
-        this.lastCompany = tag.getLong("LastCompany");
+        this.company = new BossCompany(tag.getLong("LastCompany"));
         if (this.getMove() == HrolfMoves.POISON_SLAM) { // nobody would see the pool any more
             this.breakOff();
         }

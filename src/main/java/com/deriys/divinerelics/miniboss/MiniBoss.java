@@ -7,6 +7,8 @@ import com.deriys.divinerelics.entities.ai.foes.FoesGoal;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.miniboss.BossViews;
+import com.deriys.divinerelics.miniboss.spot.BossCompany;
+import com.deriys.divinerelics.miniboss.spot.BossHome;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -21,6 +23,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -79,9 +82,13 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private static final EntityDataAccessor<Integer> MOVE_FROM = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.INT);
     /** How much of the way of the current move it covers. */
     private static final EntityDataAccessor<Float> STRIDE = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> ASLEEP = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> INTRODUCED = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
+    /** So many ticks one that has slept takes to turn to whoever has woken it. */
+    private static final int WAKES_TURNING = 12;
+
     private final ServerBossEvent bossEvent = new ServerBossEvent(this.getDisplayName(), this.getColor().ofBar(), BossEvent.BossBarOverlay.PROGRESS);
     /** Server: how far the current move is. */
     private final TimedAttack progress = new TimedAttack();
@@ -101,6 +108,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     /** How often it has staggered because it lost so much health. */
     private int staggers;
     private boolean killedByAnother;
+    /** Server: where it belongs, if it has come out of a place of its own. */
+    @Nullable
+    private BossHome home;
     /** So long it has been dying. Minecraft's own counter would lay it on its side and paint it red. */
     private int dying;
     /** Client: up to which tick it has carried itself ahead, in the move that began at {@code carriedMove}, and how long it still trusts itself afterwards. */
@@ -722,8 +732,67 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         }
     }
 
+    /** It lies in this place, in the first picture of its introduction, until somebody comes or strikes it. Later it goes back there. */
+    public final void sleepsAt(BossHome home) {
+        this.home = home;
+        this.entityData.set(ASLEEP, true);
+        this.bossEvent.setVisible(false);
+    }
+
+    public final boolean isAsleep() {
+        return this.entityData.get(ASLEEP);
+    }
+
+    private void wakeUp() {
+        this.entityData.set(ASLEEP, false);
+        this.bossEvent.setVisible(true);
+        this.home.wakes(this);
+        this.begin(this.findMove(BossMove.INTRO), null);
+    }
+
+    /** One that has slept is seen while it wakes, so it does not turn round at once. */
+    private void turnToVisitor() {
+        Player player = this.home != null && this.isDoing(BossMove.INTRO) && this.progress.getTick() < WAKES_TURNING
+                ? this.level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), 64.0D, BossCompany.FIGHTS) : null;
+        if (player != null) {
+            this.turnTo(player.position(), 360.0F / WAKES_TURNING);
+        }
+    }
+
+    /** Nobody is left whom it could fight. */
+    private boolean goesHome() {
+        if (this.home == null || this.tickCount % BossCompany.LOOKS != 0 || !this.home.calls(this)) {
+            return false;
+        }
+        this.level.broadcastEntityEvent(this, EntityEvent.POOF);
+        this.discard();
+        return true;
+    }
+
+    /** However it is taken away, its place has it again, unless it was beaten. */
+    @Override
+    public void remove(@NotNull RemovalReason reason) {
+        if (this.home != null && !this.level.isClientSide && reason == RemovalReason.DISCARDED && !this.isDeadOrDying()) {
+            this.home.takesBack(this);
+        }
+        super.remove(reason);
+    }
+
+    /** Whoever belongs somewhere does not leave their world. */
+    @Override
+    public boolean canChangeDimensions() {
+        return this.home == null && super.canChangeDimensions();
+    }
+
     /** Server: one tick of what it does. */
     private void act() {
+        if (this.goesHome() || this.isAsleep() && !this.home.isVisited(this)) {
+            return;
+        }
+        if (this.isAsleep()) {
+            this.wakeUp();
+        }
+        this.turnToVisitor();
         if (this.getMove() == null) {
             this.setYRot(this.yBodyRot); // whoever stands turns the body after the head, and its blows have to go that way too
         }
@@ -772,6 +841,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
+            if (this.isAsleep() && !this.level.isClientSide && source.getEntity() != null && BossCompany.FIGHTS.test(source.getEntity())) {
+                this.wakeUp();
+            }
             return false;
         }
         this.healthBeforeBlow = this.getHealth();
@@ -795,6 +867,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         if (!this.level.isClientSide && this.dead && !this.isDoing(BossMove.DEATH)) {
             this.begin(this.findMove(BossMove.DEATH), null);
             this.bossEvent.setVisible(false);
+            if (this.home != null) {
+                this.home.isBeaten(this);
+            }
         }
     }
 
@@ -905,7 +980,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     protected void updateControlFlags() {
         super.updateControlFlags();
-        if (this.getMove() != null) {
+        if (this.getMove() != null || this.isAsleep()) {
             this.goalSelector.setControlFlag(Goal.Flag.JUMP, false);
             if (!this.isIntroduced()) {
                 this.goalSelector.setControlFlag(Goal.Flag.MOVE, false);
@@ -920,7 +995,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return new BodyRotationControl(this) {
             @Override
             public void clientTick() {
-                if (MiniBoss.this.getMove() != null) {
+                if (MiniBoss.this.getMove() != null || MiniBoss.this.isAsleep()) {
                     MiniBoss.this.yBodyRot = Mth.approachDegrees(MiniBoss.this.yBodyRot, MiniBoss.this.getYRot(), 25.0F);
                     MiniBoss.this.yHeadRot = MiniBoss.this.yBodyRot;
                 } else {
@@ -944,6 +1019,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.entityData.define(MOVE_START, 0);
         this.entityData.define(MOVE_FROM, 0);
         this.entityData.define(INTRODUCED, false);
+        this.entityData.define(ASLEEP, false);
         this.entityData.define(STRIDE, 1.0F);
     }
 
@@ -952,6 +1028,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Introduced", this.isIntroduced());
         tag.putInt("Staggers", this.staggers);
+        if (this.home != null) {
+            tag.put("Home", this.home.save());
+            tag.putBoolean("Asleep", this.isAsleep());
+        }
         BossMove move = this.getMove();
         if (move != null) {
             tag.putString("Move", move.getName());
@@ -966,6 +1046,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         super.readAdditionalSaveData(tag);
         this.entityData.set(INTRODUCED, tag.getBoolean("Introduced"));
         this.staggers = tag.getInt("Staggers");
+        this.home = tag.contains("Home") ? BossHome.load(tag.getCompound("Home")) : null;
+        this.entityData.set(ASLEEP, this.home != null && tag.getBoolean("Asleep"));
         int[] pauses = tag.getIntArray("Pauses");
         for (int i = 0; i < Math.min(pauses.length, this.ready.length); i++) {
             this.ready[i] = this.tickCount + pauses[i];
@@ -981,7 +1063,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             }
         }
         this.bossEvent.setName(this.getDisplayName());
-        this.bossEvent.setVisible(this.getHealth() > 0.0F); // or somebody who is dying would show a full bar again
+        this.bossEvent.setVisible(this.getHealth() > 0.0F && !this.isAsleep()); // or somebody who is dying would show a full bar again
     }
 
     // ---------------------------------------------------------------- animation
@@ -1015,6 +1097,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
                 }
                 return PlayState.CONTINUE;
             }
+        }
+        if (this.isAsleep() && event.getController() instanceof SyncedAnimationController<?> controller) {
+            controller.playInStep(this.animation(BossMove.INTRO), this.getMoveStart(), partialTick -> 0.0D);
+            return PlayState.CONTINUE;
         }
         String name = event.isMoving() ? this.getMovingAnimation() : this.getStandingAnimation();
         if (event.getController() instanceof SyncedAnimationController<?> controller) {
