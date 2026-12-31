@@ -38,7 +38,9 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -66,6 +68,7 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -476,6 +479,68 @@ public class ExplorationTests {
     }
 
     /**
+     * WHAT: A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry.
+     *      Structures without one stand where they always did.
+     * WHY: EX-10 (Decision).
+     * HOW: Takes the rules of the tavern, once as they are and once with three layers of foundation and at most five blocks of unevenness, and lets the
+     *      world generator plan both at many places. Then the land under each place is measured at 81 places.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void structures_withAFoundationFitTheirLand(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int layers = 3;
+        int most = 5;
+        Plan plan = Plan.forSeed(arena.level().getServer(), 1);
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, plan.registries());
+        Structure plain = structure(plan.registries(), "tavern");
+        JsonElement rules = Structure.DIRECT_CODEC.encodeStart(ops, plain).getOrThrow(false, problem -> { });
+        rules.getAsJsonObject().addProperty("foundation_layers", layers);
+        rules.getAsJsonObject().addProperty("max_unevenness", most);
+        Structure founded = Structure.DIRECT_CODEC.parse(ops, rules).getOrThrow(false, problem -> { });
+        int built = 0;
+        int refused = 0;
+        for (int x = -60; x <= 60; x += 4) {
+            for (int z = -60; z <= 60 && (built < 6 || refused < 6); z += 4) {
+                ChunkPos chunk = new ChunkPos(x, z);
+                StructureStart before = plan.start(arena.level(), plain, chunk);
+                if (!before.isValid()) {
+                    continue;
+                }
+                BoundingBox old = before.getPieces().get(0).getBoundingBox();
+                arena.expect(old.minY() == plan.landAt(arena.level(), chunk.getMinBlockX(), chunk.getMinBlockZ()) + 1, "Without a foundation it does not stand where it always did, at " + chunk);
+                // The structure measures its land itself, every seven blocks at most. This looks at other columns, except at the edges.
+                List<Integer> land = new ArrayList<>();
+                boolean dry = true;
+                for (int i = 0; i <= 8; i++) {
+                    for (int k = 0; k <= 8; k++) {
+                        int columnX = old.minX() + (old.getXSpan() - 1) * i / 8;
+                        int columnZ = old.minZ() + (old.getZSpan() - 1) * k / 8;
+                        int top = plan.landAt(arena.level(), columnX, columnZ);
+                        land.add(top);
+                        dry &= top != plan.generator().getSeaLevel() - 1;
+                    }
+                }
+                int uneven = Collections.max(land) - Collections.min(land);
+                StructureStart after = plan.start(arena.level(), founded, chunk);
+                if (!after.isValid()) {
+                    refused++;
+                    arena.expect(uneven > most - 2 || !dry, "Refused at " + chunk + " although the land is dry and only " + uneven + " blocks uneven");
+                    continue;
+                }
+                built++;
+                PoolElementStructurePiece piece = (PoolElementStructurePiece) after.getPieces().get(0);
+                int ground = piece.getBoundingBox().minY() + layers;
+                arena.expect(uneven <= most + 2, "Built at " + chunk + " although the land is " + uneven + " blocks uneven");
+                arena.expect(ground >= Collections.min(land) && ground <= Collections.max(land), "Its floor is at " + ground + ", but the land at " + chunk + " lies between "
+                        + Collections.min(land) + " and " + Collections.max(land));
+                arena.expect(piece.getGroundLevelDelta() == layers + 1, "The land would be shaped to layer " + piece.getGroundLevelDelta() + " of the structure and not to its floor");
+            }
+        }
+        arena.expect(built >= 5 && refused >= 5, "Test set-up: too few places to say anything, " + built + " built and " + refused + " refused");
+        arena.succeed();
+    }
+
+    /**
      * WHAT: A world can be created with any seed.
      * WHY: EX-7 (Decision). The seeds 10, 22, 73, 86 and 98 are known to have been difficult.
      * HOW: For the seeds 0 to 300 the game decides for every chunk within 32 chunks of the middle whether a structure of the mod
@@ -776,6 +841,17 @@ public class ExplorationTests {
             return new Plan(registries, settings, generator, RandomState.create(generator.generatorSettings().value(), registries.registryOrThrow(Registry.NOISE_REGISTRY), seed));
         }
 
+        /** The structure as it would start in this chunk, whatever the rules about distances say. */
+        StructureStart start(ServerLevel level, Structure structure, ChunkPos chunk) {
+            return structure.generate(this.registries, this.generator, this.generator.getBiomeSource(), this.random, level.getServer().getStructureManager(),
+                    this.settings.seed(), chunk, 0, level, biome -> structure.biomes().contains(biome));
+        }
+
+        /** The topmost block of the land here, before anything is built or grows. Water counts. */
+        int landAt(ServerLevel level, int x, int z) {
+            return this.generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, this.random);
+        }
+
         /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */
         List<Site> sites(ServerLevel level, String structureName, int spacings) {
             Structure structure = structure(this.registries, structureName);
@@ -785,8 +861,7 @@ public class ExplorationTests {
                 for (int z = -spacings; z <= spacings; z++) {
                     ChunkPos chunk = placement.getPotentialStructureChunk(this.settings.seed(), x * placement.spacing(), z * placement.spacing());
                     if (placement.isStructureChunk(this.generator, this.random, this.settings.seed(), chunk.x, chunk.z)) {
-                        StructureStart start = structure.generate(this.registries, this.generator, this.generator.getBiomeSource(), this.random,
-                                level.getServer().getStructureManager(), this.settings.seed(), chunk, 0, level, biome -> structure.biomes().contains(biome));
+                        StructureStart start = this.start(level, structure, chunk);
                         if (start.isValid()) {
                             sites.add(new Site(start));
                         }

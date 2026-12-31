@@ -2,6 +2,7 @@ package com.deriys.divinerelics.structures;
 
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DRStructures;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -21,8 +22,13 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
@@ -41,7 +47,9 @@ public class NoWaterNearbyStructure extends Structure {
                     Codec.intRange(0, 7).fieldOf("size").forGetter(structure -> structure.size),
                     HeightProvider.CODEC.fieldOf("start_height").forGetter(structure -> structure.startHeight),
                     Heightmap.Types.CODEC.optionalFieldOf("project_start_to_heightmap").forGetter(structure -> structure.projectStartToHeightmap),
-                    Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter(structure -> structure.maxDistanceFromCenter)
+                    Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter(structure -> structure.maxDistanceFromCenter),
+                    Codec.intRange(0, 32).optionalFieldOf("foundation_layers").forGetter(structure -> structure.foundationLayers),
+                    Codec.intRange(0, 64).optionalFieldOf("max_unevenness").forGetter(structure -> structure.maxUnevenness)
             ).apply(instance, NoWaterNearbyStructure::new)).codec();
 
     public static final List<String> WATER_BIOMES = Arrays.asList(
@@ -77,6 +85,13 @@ public class NoWaterNearbyStructure extends Structure {
     private final HeightProvider startHeight;
     private final Optional<Heightmap.Types> projectStartToHeightmap;
     private final int maxDistanceFromCenter;
+    /**
+     * So many of the lowest layers of the first piece lie under the ground. The next layer takes the place of the topmost layer of the land, at its middle height.
+     * Without it the lowest layer lies on the ground, at the height of one corner. {@code beard_thin} then fits the land to the ground, not to the bottom of the foundation.
+     */
+    private final Optional<Integer> foundationLayers;
+    /** Land under the first piece whose highest and lowest point are further apart is refused, and so is land that lies partly under water. */
+    private final Optional<Integer> maxUnevenness;
 
     public NoWaterNearbyStructure(Structure.StructureSettings config,
                                   Holder<StructureTemplatePool> startPool,
@@ -84,7 +99,9 @@ public class NoWaterNearbyStructure extends Structure {
                                   int size,
                                   HeightProvider startHeight,
                                   Optional<Heightmap.Types> projectStartToHeightmap,
-                                  int maxDistanceFromCenter)
+                                  int maxDistanceFromCenter,
+                                  Optional<Integer> foundationLayers,
+                                  Optional<Integer> maxUnevenness)
     {
         super(config);
         this.startPool = startPool;
@@ -93,6 +110,8 @@ public class NoWaterNearbyStructure extends Structure {
         this.startHeight = startHeight;
         this.projectStartToHeightmap = projectStartToHeightmap;
         this.maxDistanceFromCenter = maxDistanceFromCenter;
+        this.foundationLayers = foundationLayers;
+        this.maxUnevenness = maxUnevenness;
     }
 
     @Override
@@ -135,7 +154,41 @@ public class NoWaterNearbyStructure extends Structure {
                 || (DivineRelicsCommonConfig.NO_WATER_NEARBY_USE.get() && !isFarFromWaterBiomes(context, center.getX(), startY, center.getZ()))) {
             return Optional.empty();
         }
-        return structurePiecesGenerator;
+        return this.foundationLayers.isEmpty() && this.maxUnevenness.isEmpty() ? structurePiecesGenerator : this.fitToLand(context, structurePiecesGenerator.get());
+    }
+
+    /** Measures the land under the first piece, refuses it if it is too uneven, and puts the foundation into the ground. */
+    private Optional<Structure.GenerationStub> fitToLand(Structure.GenerationContext context, Structure.GenerationStub planned) {
+        StructurePiecesBuilder pieces = planned.getPiecesBuilder();
+        List<StructurePiece> list = pieces.build().pieces();
+        if (list.isEmpty()) {
+            return Optional.empty();
+        }
+        BoundingBox footprint = list.get(0).getBoundingBox();
+        LandUnder land = LandUnder.measure(context.chunkGenerator(), context.heightAccessor(), context.randomState(), footprint);
+        if (this.maxUnevenness.isPresent() && (land.wet() || land.unevenness() > this.maxUnevenness.get())) {
+            return Optional.empty();
+        }
+        if (this.foundationLayers.isEmpty()) {
+            return Optional.of(new Structure.GenerationStub(planned.position(), Either.right(pieces)));
+        }
+        int up = land.middle() - this.foundationLayers.get() - footprint.minY();
+        StructurePiecesBuilder founded = new StructurePiecesBuilder();
+        list.forEach(piece -> founded.addPiece(foundedAt(context, piece, up, land.middle() + 1)));
+        return Optional.of(new Structure.GenerationStub(planned.position().above(up), Either.right(founded)));
+    }
+
+    /** The same piece, so much higher, which knows that the ground ends below {@code groundEnd}. Minecraft takes the lowest layer but one of every piece for it. */
+    private static StructurePiece foundedAt(Structure.GenerationContext context, StructurePiece piece, int up, int groundEnd) {
+        piece.move(0, up, 0);
+        if (!(piece instanceof PoolElementStructurePiece old)) {
+            return piece;
+        }
+        PoolElementStructurePiece founded = new PoolElementStructurePiece(context.structureTemplateManager(), old.getElement(), old.getPosition(),
+                groundEnd - old.getBoundingBox().minY(), old.getRotation(), old.getBoundingBox());
+        old.getJunctions().forEach(joint -> founded.addJunction(new JigsawJunction(joint.getSourceX(), joint.getSourceGroundY() + up, joint.getSourceZ(),
+                joint.getDeltaY(), joint.getDestProjection())));
+        return founded;
     }
 
     /**
@@ -193,7 +246,7 @@ public class NoWaterNearbyStructure extends Structure {
     }
 
     /** Y of the topmost non-air block, i.e. {@code getFirstOccupiedHeight(WORLD_SURFACE_WG)}. */
-    private static int surfaceY(NoiseColumn column, LevelHeightAccessor heightAccessor) {
+    static int surfaceY(NoiseColumn column, LevelHeightAccessor heightAccessor) {
         for (int y = heightAccessor.getMaxBuildHeight() - 1; y >= heightAccessor.getMinBuildHeight(); y--) {
             if (!column.getBlock(y).isAir()) {
                 return y;
@@ -202,7 +255,7 @@ public class NoWaterNearbyStructure extends Structure {
         return heightAccessor.getMinBuildHeight() - 1;
     }
 
-    private static boolean isFluid(NoiseColumn column, int y) {
+    static boolean isFluid(NoiseColumn column, int y) {
         return !column.getBlock(y).getFluidState().isEmpty();
     }
 
