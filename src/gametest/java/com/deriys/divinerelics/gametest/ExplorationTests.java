@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.world.InteractionHand;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -612,10 +614,10 @@ public class ExplorationTests {
     }
 
     /**
-     * WHAT: Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper.
+     * WHAT: Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off.
      * WHY: WP-1, WP-2 (Decision).
      * HOW: Looks into the structure files: one boss spot with the right boss, one chest whose loot table exists and gives something, solid ground under the spot
-     *      and nothing solid within two blocks of it, five blocks high.
+     *      and nothing but air within two blocks of it, five blocks high. Every plant has to stand on ground that holds it.
      */
     @GameTest(template = Arena.SMALL, batch = "worldCreation")
     public static void wildPlaces_haveTheirBossAndTheirLoot(GameTestHelper helper) {
@@ -638,10 +640,20 @@ public class ExplorationTests {
                 blocks.put(new BlockPos(at.getInt(0), at.getInt(1), at.getInt(2)), NbtUtils.readBlockState(palette.getCompound(((CompoundTag) entry).getInt("state"))));
             }
             arena.expect(blocks.get(spot.below()).isCollisionShapeFullBlock(arena.level(), spot.below()), "The boss of " + place + " does not stand on solid ground");
-            BlockPos.betweenClosed(spot.offset(-2, 1, -2), spot.offset(2, 4, 2)).forEach(near -> arena.expect(!blocks.getOrDefault(near, Blocks.AIR.defaultBlockState()).getMaterial().blocksMotion(),
+            BlockPos.betweenClosed(spot.offset(-2, 0, -2), spot.offset(2, 4, 2)).forEach(near -> arena.expect(near.equals(spot) || isFree(blocks.get(near)),
                     place + " has something in the way of its boss: " + blocks.get(near) + " at " + near.subtract(spot)));
+            blocks.forEach((at, state) -> arena.expect(!(state.getBlock() instanceof BushBlock) || !state.getFluidState().isEmpty() || holds(blocks.get(at.below()), state),
+                    "In " + place + " a " + state.getBlock() + " at " + at + " stands on " + blocks.get(at.below()) + ", which does not hold it"));
         });
         arena.succeed();
+    }
+
+    private static boolean isFree(BlockState state) {
+        return state == null || state.isAir() || state.is(Blocks.LIGHT);
+    }
+
+    private static boolean holds(BlockState ground, BlockState plant) {
+        return ground != null && ground.is(plant.is(Blocks.DEAD_BUSH) ? BlockTags.DEAD_BUSH_MAY_PLACE_ON : BlockTags.DIRT);
     }
 
     /**

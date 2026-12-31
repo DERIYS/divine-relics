@@ -309,7 +309,7 @@ This goes for the four mini bosses, Sigrun, King Hrolf and Thor. With only one p
 - **HA-13** Until right before each blow she turns after her enemy, also between two blows of one attack: to walk aside is not enough. Whoever runs away from her or sprints aside in the last moment escapes, and after the last blow she does not turn any more. *(Decision)*
 - **HA-14** Nobody is safe right in front of her: flurry and cleave strike whoever is less than a block away, also beside her, and the slam whoever is about half a block away. Only behind her back they do not. *(Decision)*
 - **HA-15** Her streaks: the fan of flames, the dash behind it, the cleaves; the dash and the cleaves; the cleaves and the fire spin; the flurry, and the fan after whom it has thrown back. Below 60 percent of her health also the cleaves, the fire spin and the slam. When a roar is due, that comes first. *(Decision)*
-- **HA-16** Burning ground does not stop her: she walks across it as over any other, unhurt. *(Decision)*
+- **HA-16** Burning ground does not stop her: she walks across it as over any other, unhurt. Through a wall of it she does not go. *(Decision)*
 
 ## The Traveller (TR)
 

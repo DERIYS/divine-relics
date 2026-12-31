@@ -926,9 +926,10 @@ public class HatefulTests {
     }
 
     /**
-     * WHAT: She walks over burning ground as if it were any other, and it does not hurt her.
+     * WHAT: She walks over burning ground as if it were any other, and it does not hurt her. A wall of it stops her like any wall: she walks round it.
      * WHY: HA-16. Her own place is full of it.
      * HOW: A field of magma lies between her and where she is sent to. She must go straight across, and arrive as soon as she would anywhere, unhurt and not on fire.
+     *      A second one has a wall of magma before her, two blocks high and five wide. She has to arrive behind it as well.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
     public static void hateful_walksOverBurningGround(GameTestHelper helper) {
@@ -939,12 +940,20 @@ public class HatefulTests {
                 arena.setBlock(x, -1, z, Blocks.MAGMA_BLOCK);
             }
         }
+        Hateful walled = still(arena, 9, -4);
+        for (int x = 7; x <= 11; x++) {
+            arena.setBlock(x, 0, 0, Blocks.MAGMA_BLOCK);
+            arena.setBlock(x, 1, 0, Blocks.MAGMA_BLOCK);
+        }
         Vec3 there = arena.at(0, 0, 6);
+        Vec3 behind = arena.at(9, 0, 4);
+        arena.after(10, () -> arena.expect(walled.getNavigation().moveTo(behind.x, behind.y, behind.z, 1.0D), "Test set-up: she finds no way round the wall"));
         arena.after(10, () -> arena.expect(hateful.getNavigation().moveTo(there.x, there.y, there.z, 1.0D), "Test set-up: she finds no way")); // not before she stands on the ground
         arena.everyTick(() -> arena.expect(Math.abs(arena.relative(hateful.position()).x) < 1.5D, "she walks round the burning ground, at x " + arena.relative(hateful.position()).x));
         arena.after(150, () -> {
             arena.expect(arena.relative(hateful.position()).z > 4.5D, "after 7 seconds she has only come to z " + arena.relative(hateful.position()).z);
             arena.expect(hateful.getHealth() == hateful.getMaxHealth() && !hateful.isOnFire(), "the burning ground has hurt her");
+            arena.expect(arena.relative(walled.position()).z > 2.5D, "she does not get past a wall of magma, but stands at " + arena.relative(walled.position()));
             arena.succeed();
         });
     }
