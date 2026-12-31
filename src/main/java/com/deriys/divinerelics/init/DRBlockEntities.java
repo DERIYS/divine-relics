@@ -2,6 +2,7 @@ package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
+import com.deriys.divinerelics.miniboss.spot.BossSpotEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -14,6 +15,9 @@ public class DRBlockEntities {
 
     public static final RegistryObject<BlockEntityType<HrolfGraveEntity>> HROLF_GRAVE = BLOCK_ENTITIES.register("hrolf_grave",
             () -> BlockEntityType.Builder.of(HrolfGraveEntity::new, DRBlocks.HROLF_GRAVE.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<BossSpotEntity>> BOSS_SPOT = BLOCK_ENTITIES.register("boss_spot",
+            () -> BlockEntityType.Builder.of(BossSpotEntity::new, DRBlocks.BOSS_SPOT.get()).build(null));
 
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);

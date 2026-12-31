@@ -18,6 +18,8 @@ public final class MiniBossSettings {
     private static ForgeConfigSpec.DoubleValue RUNIC_PAUSE;
     private static ForgeConfigSpec.DoubleValue BLOW_PAUSE;
     public static ForgeConfigSpec.DoubleValue STAGGER_REST;
+    /** After how many seconds without anybody a boss goes back to its place. */
+    public static ForgeConfigSpec.DoubleValue GOES_BACK_AFTER;
 
     private MiniBossSettings() {
     }
@@ -36,6 +38,8 @@ public final class MiniBossSettings {
                 .defineInRange("Boss Blow Stagger Pause", 60.0D, 0.0D, 3600.0D);
         STAGGER_REST = builder.comment("For so many seconds after a boss is up again none of these brings it down, whatever has done it before")
                 .defineInRange("Boss Stagger Rest", 10.0D, 0.0D, 3600.0D);
+        GOES_BACK_AFTER = builder.comment("When nobody a boss could fight has been near its place for so many seconds, it goes back there and is healed. Bosses from spawn eggs have no place and stay")
+                .defineInRange("Boss Goes Back After", 30.0D, 1.0D, 3600.0D);
         HatefulSettings.define(builder);
         TravellerSettings.define(builder);
         FrostAncientSettings.define(builder);
