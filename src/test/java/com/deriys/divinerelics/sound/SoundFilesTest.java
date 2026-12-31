@@ -160,6 +160,15 @@ class SoundFilesTest {
         }
     }
 
+    /** SO-23: also without recordings one hears the burning pieces land. */
+    @Test
+    void theBurningPiecesOfTheCrushAreHeardLikeThat() throws Exception {
+        JsonObject sounds = read("sounds.json");
+        assertEquals(48, reach(sounds, "runic_nemean_crush_piece_fall"));
+        assertEquals(48, reach(sounds, "runic_nemean_crush_piece_land"));
+        assertFalse(Choice.of(sounds.getAsJsonObject("runic_nemean_crush_piece_land")).get(0).isOwn(), "it would not be heard without a recording");
+    }
+
     @Test
     void whatStandsInIsThere() throws Exception {
         Set<String> recordings = recordings();
