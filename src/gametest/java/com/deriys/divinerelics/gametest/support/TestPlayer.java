@@ -426,6 +426,11 @@ public final class TestPlayer extends ServerPlayer {
         return Arena.Reflect.get(null, DRMessages.class, "INSTANCE");
     }
 
+    /** The mod's own message in this packet, or {@code null} if it is one of Minecraft's. */
+    static Object read(Packet<?> packet) {
+        return packet instanceof ClientboundCustomPayloadPacket custom && "divinerelics".equals(custom.getIdentifier().getNamespace()) ? decode(new FriendlyByteBuf(custom.getData().copy())) : null;
+    }
+
     private static Object decode(FriendlyByteBuf data) {
         Object codec = Arena.Reflect.get(channel(), SimpleChannel.class, "indexedCodec");
         Map<Short, Object> handlers = Arena.Reflect.get(codec, codec.getClass(), "indicies");

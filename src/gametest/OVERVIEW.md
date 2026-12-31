@@ -1,12 +1,13 @@
 # All arena tests
 
-713 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+730 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
 | Area | Tests | Known mismatches |
 |---|---|---|
 | [Mjölnir](java/com/deriys/divinerelics/gametest/MjolnirTests.java) | 61 |  |
+| [Mjölnir: the pull in multiplayer](java/com/deriys/divinerelics/gametest/MjolnirPullTests.java) | 17 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Leviathan Axe: the charged throw](java/com/deriys/divinerelics/gametest/FreezingThrowTests.java) | 17 |  |
 | [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
@@ -104,6 +105,28 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `relics_surviveLavaFireAndLightning` | Relics lying on the ground are not destroyed by lava, fire or lightning. (The Yggdrasil Branch has its own test.) | MJ-16 |
 | ✔ | `yggdrasilBranch_survivesLavaFireAndLightning` | The branch itself is a relic too, and is not destroyed by lava, fire or lightning. | MJ-16 |
 | ✔ | `mjolnir_creativeCopyCannotBeCollected` | In creative mode throwing does not use up the hammer, and the flying copy cannot be turned into a second one. | MJ-17 |
+
+## Mjölnir: the pull in multiplayer
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `mjolnirPull_sneakingPlayerIsNotHeldAtACliff` | Whoever keeps the sneak key down is pulled off a cliff just like everybody else, with a perfect, a usual and a slow connection. | MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_sneakingPlayerIsNotHeldOnSteps` | The same down a hillside: the steps do not hold them. | MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_arrivesOverASlowLine` | With a slow or stuttering connection one arrives at the hammer as well, only that much later, and is not put back once. | MJ-32 |
+| ✔ | `mjolnirPull_breaksThroughOverASlowLine` | The same right through a hill. | MJ-30 MJ-32 |
+| ✔ | `mjolnirPull_breaksThroughWithoutAHitch` | With a good connection nobody is put back in front of a hill or a wall either. | MJ-30 MJ-32 |
+| ✔ | `mjolnirPull_cobwebsDoNotHoldAnybody` | Cobwebs and powder snow in the way do not hold anybody: they are smashed like other blocks. | MJ-30 MJ-32 |
+| ✔ | `mjolnirPull_catchesTheFlyingHammerOverASlowLine` | A hammer that still flies is caught in the air as well, however slow the connection is, and with it in the hand one lands unhurt. | MJ-28 MJ-6 MJ-32 |
+| ✔ | `mjolnirPull_secondPullOverASlowLine` | The second throw in the air and the pull after it only take longer by what the connection needs, however slow it is. | MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_followsAHammerOutOfSight` | A hammer that flies away so far that the player's own game does not show it any more pulls them just as well. | MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_findsAHammerThatLiesOutOfSight` | The same is true for a hammer that lies there, out of sight, and the ground around it stays whole. | MJ-28 MJ-30 MJ-32 |
+| ✔ | `mjolnirPull_letsGoOfWhoeverItCannotBring` | Whatever holds a player up, nobody hangs in the pull: after two seconds it is over for everybody who sees them, and the hammer comes to them instead. | MJ-32 |
+| ✔ | `mjolnirPull_othersHearWhenItEnds` | If something else ends the pull, everybody who sees the player hears of that at once. | MJ-32 |
+| ✔ | `mjolnirPull_isNotOverBeforeThePlayerSeesIt` | Over a slow line the flight is not over before the player has seen it end: the hammer in the hand still protects them when they land, and only then it has to rest. | MJ-6 MJ-28 MJ-32 |
+| ✔ | `mjolnirPull_smashedBlocksAreGoneForEverybody` | Whatever blocks a player smashes on the way over a slow line, they are gone for everybody, also those they smash after the server has already given them the hammer. | MJ-30 MJ-32 |
+| ✔ | `mjolnirPull_brokenLineLeavesNoHoles` | If the line breaks down for so long that the pull is over meanwhile, the player's own game puts back the blocks that it has smashed for nothing. | MJ-32 |
+| ✔ | `mjolnirPull_heldSneakKeyOnlyPulls` | As long as the sneak key that began the pull is down, clicking on does not call the hammer back, and after the catch one does not dive. Pressed anew it begins a dive. | MJ-28 MJ-3 |
+| ✔ | `mjolnirPull_diverIsNotHeldAtAnEdge` | Whoever dives off an edge is not held there either, although they sneak. | MJ-32 |
 
 ## Leviathan Axe
 

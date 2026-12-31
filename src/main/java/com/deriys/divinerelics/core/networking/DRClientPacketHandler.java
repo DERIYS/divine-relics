@@ -71,8 +71,8 @@ public final class DRClientPacketHandler {
         withPlayer(playerId, player -> ShieldClient.hearBroken(player, way));
     }
 
-    public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace) {
-        withPlayer(playerId, player -> HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace));
+    public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace, Vec3 hammerMotion) {
+        withPlayer(playerId, player -> HammerFlight.hear(player, kind, duration, heading, hammerId, hammerPlace, hammerMotion));
     }
 
     public static void handleBifrostDodge(int entityId, Vec3 to, Vec3 blow) {

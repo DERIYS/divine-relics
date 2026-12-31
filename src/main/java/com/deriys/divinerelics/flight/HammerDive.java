@@ -59,6 +59,10 @@ public final class HammerDive {
 
     /** The player touches the ground, after a flight or an ordinary fall. */
     public static void land(ServerPlayer player, LivingFallEvent event) {
+        if (HammerFlight.isPulledSomewhere(player)) {
+            breakTheFall(player, event); // they bump into the ground on the way to the hammer
+            return;
+        }
         ItemStack itemStack = player.getMainHandItem();
         boolean landedWithMjolnir = itemStack.getItem() instanceof Mjolnir hammer && hammer.isRiptideFlying(itemStack);
         boolean smashed = HammerFlight.land(player, true); // before the dive strikes: that asks how long the hammer has to rest
