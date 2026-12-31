@@ -2,6 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -14,6 +15,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
@@ -32,6 +37,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -54,6 +60,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
@@ -99,7 +109,9 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "hateful_hole");
+    /** The places of the mini bosses in the wild, and who sleeps there. */
+    private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful");
 
     // ---------------------------------------------------------------- the guidebook
 
@@ -589,6 +601,39 @@ public class ExplorationTests {
             }
         }
         arena.expect(built >= 5 && refused >= 5, "Test set-up: too few places to say anything, " + built + " built and " + refused + " refused");
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper.
+     * WHY: WP-1, WP-2 (Decision).
+     * HOW: Looks into the structure files: one boss spot with the right boss, one chest whose loot table exists and gives something, solid ground under the spot
+     *      and nothing solid within two blocks of it, five blocks high.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation")
+    public static void wildPlaces_haveTheirBossAndTheirLoot(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        WILD_PLACES.forEach((place, boss) -> {
+            StructureTemplate template = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", place));
+            List<StructureTemplate.StructureBlockInfo> spots = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), DRBlocks.BOSS_SPOT.get());
+            arena.expect(spots.size() == 1 && spots.get(0).nbt.getString("Boss").equals("divinerelics:" + boss), place + " has the wrong bosses: " + spots);
+            List<StructureTemplate.StructureBlockInfo> chests = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.CHEST);
+            arena.expect(chests.size() == 1, place + " has " + chests.size() + " chests");
+            LootTable loot = arena.level().getServer().getLootTables().get(new ResourceLocation(chests.get(0).nbt.getString("LootTable")));
+            arena.expect(!loot.getRandomItems(new LootContext.Builder(arena.level()).withRandom(arena.level().random).withParameter(LootContextParams.ORIGIN, arena.at(0, 0, 0))
+                    .create(LootContextParamSets.CHEST)).isEmpty(), "The chest of " + place + " is empty");
+            BlockPos spot = spots.get(0).pos;
+            CompoundTag file = template.save(new CompoundTag());
+            Map<BlockPos, BlockState> blocks = new HashMap<>();
+            ListTag palette = file.getList("palette", Tag.TAG_COMPOUND);
+            for (Tag entry : file.getList("blocks", Tag.TAG_COMPOUND)) {
+                ListTag at = ((CompoundTag) entry).getList("pos", Tag.TAG_INT);
+                blocks.put(new BlockPos(at.getInt(0), at.getInt(1), at.getInt(2)), NbtUtils.readBlockState(palette.getCompound(((CompoundTag) entry).getInt("state"))));
+            }
+            arena.expect(blocks.get(spot.below()).isCollisionShapeFullBlock(arena.level(), spot.below()), "The boss of " + place + " does not stand on solid ground");
+            BlockPos.betweenClosed(spot.offset(-2, 1, -2), spot.offset(2, 4, 2)).forEach(near -> arena.expect(!blocks.getOrDefault(near, Blocks.AIR.defaultBlockState()).getMaterial().blocksMotion(),
+                    place + " has something in the way of its boss: " + blocks.get(near) + " at " + near.subtract(spot)));
+        });
         arena.succeed();
     }
 

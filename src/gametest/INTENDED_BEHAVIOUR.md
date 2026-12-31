@@ -309,6 +309,7 @@ This goes for the four mini bosses, Sigrun, King Hrolf and Thor. With only one p
 - **HA-13** Until right before each blow she turns after her enemy, also between two blows of one attack: to walk aside is not enough. Whoever runs away from her or sprints aside in the last moment escapes, and after the last blow she does not turn any more. *(Decision)*
 - **HA-14** Nobody is safe right in front of her: flurry and cleave strike whoever is less than a block away, also beside her, and the slam whoever is about half a block away. Only behind her back they do not. *(Decision)*
 - **HA-15** Her streaks: the fan of flames, the dash behind it, the cleaves; the dash and the cleaves; the cleaves and the fire spin; the flurry, and the fan after whom it has thrown back. Below 60 percent of her health also the cleaves, the fire spin and the slam. When a roar is due, that comes first. *(Decision)*
+- **HA-16** Burning ground does not stop her: she walks across it as over any other, unhurt. *(Decision)*
 
 ## The Traveller (TR)
 
@@ -473,6 +474,12 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **EX-9** "Obtain Asgardian Steel" is granted for nuggets, not for raw steel. *(Decision)*
 - **EX-10** A structure with a foundation has its floor at the height of the land and the foundation in it. It only stands where the land under it is dry and even enough and all four corners lie in a biome it belongs to. *(Decision)*
 - **EX-11** The places of the bosses share one set of rules: never two of them side by side, and at least six chunks away from every other structure of the mod. *(Decision)*
+
+## Places in the wild (WP)
+
+- **WP-1** A mini boss of the wild has a place of its own, where it sleeps until somebody comes. Around it there is nothing in its way. *(Decision)*
+- **WP-2** Each of these places has one chest with loot of its own, modest for now. *(Decision)*
+- **WP-3** The Hateful sleeps in a Draugr Hole: a crust of black plates that has broken out of a grave mound in a conifer wood. *(Ragnarök; Decision)*
 
 ## Settings (ST)
 

@@ -1,5 +1,7 @@
 {
-  "structures": [],
+  "structures": [
+    {"structure": "divinerelics:hateful_hole", "weight": 10}
+  ],
   "placement": {
     "type": "divinerelics:random_spread_apart",
     "salt": 729140536,
