@@ -479,7 +479,8 @@ public class ExplorationTests {
     }
 
     /**
-     * WHAT: A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry.
+     * WHAT: A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry
+     *      and all four corners lie in a biome it belongs to.
      *      Structures without one stand where they always did.
      * WHY: EX-10 (Decision).
      * HOW: Takes the rules of the tavern, once as they are and once with three layers of foundation and at most five blocks of unevenness, and lets the
@@ -524,9 +525,10 @@ public class ExplorationTests {
                 StructureStart after = plan.start(arena.level(), founded, chunk);
                 if (!after.isValid()) {
                     refused++;
-                    arena.expect(uneven > most - 2 || !dry, "Refused at " + chunk + " although the land is dry and only " + uneven + " blocks uneven");
+                    arena.expect(uneven > most - 2 || !dry || !plan.isAtHome(founded, old), "Refused at " + chunk + " although the land is dry and only " + uneven + " blocks uneven");
                     continue;
                 }
+                arena.expect(plan.isAtHome(founded, after.getPieces().get(0).getBoundingBox()), "The structure at " + chunk + " reaches into a biome where it does not belong");
                 built++;
                 PoolElementStructurePiece piece = (PoolElementStructurePiece) after.getPieces().get(0);
                 int ground = piece.getBoundingBox().minY() + layers;
@@ -850,6 +852,18 @@ public class ExplorationTests {
         /** The topmost block of the land here, before anything is built or grows. Water counts. */
         int landAt(ServerLevel level, int x, int z) {
             return this.generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, this.random);
+        }
+
+        /** Whether all four corners of this building lie in a biome its structure belongs to. */
+        boolean isAtHome(Structure structure, BoundingBox box) {
+            for (int corner = 0; corner < 4; corner++) {
+                int x = corner % 2 == 0 ? box.minX() : box.maxX();
+                int z = corner / 2 == 0 ? box.minZ() : box.maxZ();
+                if (!structure.biomes().contains(this.generator.getBiomeSource().getNoiseBiome(x >> 2, box.getCenter().getY() >> 2, z >> 2, this.random.sampler()))) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */
