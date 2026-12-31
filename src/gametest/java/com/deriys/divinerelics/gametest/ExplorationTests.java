@@ -27,10 +27,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.RecordItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -109,9 +113,9 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "hateful_hole");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "hateful_hole", "frost_ancient_ring");
     /** The places of the mini bosses in the wild, and who sleeps there. */
-    private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful");
+    private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful", "frost_ancient_ring", "frost_ancient");
 
     // ---------------------------------------------------------------- the guidebook
 
@@ -634,6 +638,45 @@ public class ExplorationTests {
             BlockPos.betweenClosed(spot.offset(-2, 1, -2), spot.offset(2, 4, 2)).forEach(near -> arena.expect(!blocks.getOrDefault(near, Blocks.AIR.defaultBlockState()).getMaterial().blocksMotion(),
                     place + " has something in the way of its boss: " + blocks.get(near) + " at " + near.subtract(spot)));
         });
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them.
+     * WHY: WP-5 (Decision).
+     * HOW: Takes the figures out of the structure file. A player reaches for every part of them with an empty hand and with a helmet, and strikes them with an axe.
+     */
+    @GameTest(template = Arena.SMALL, batch = "exploration")
+    public static void frozenTravellers_keepWhatTheyWear(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Thief", 0, 0, -2);
+        StructureTemplate template = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", "frost_ancient_ring"));
+        ListTag figures = template.save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND);
+        arena.expect(figures.size() == 2, "Test set-up: there should be two travellers, not " + figures.size());
+        for (Tag figure : figures) {
+            CompoundTag saved = ((CompoundTag) figure).getCompound("nbt");
+            ArmorStand traveller = arena.spawn(EntityType.ARMOR_STAND, 0, 0, 0);
+            Vec3 at = traveller.position();
+            traveller.load(saved);
+            traveller.setPos(at);
+            List<ItemStack> worn = new ArrayList<>();
+            traveller.getAllSlots().forEach(item -> worn.add(item.copy()));
+            arena.expect(worn.stream().filter(item -> !item.isEmpty()).count() >= 4, "Test set-up: a traveller wears nothing");
+            for (ItemStack hand : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_HELMET))) {
+                for (double height = 0.1D; height < 2.0D; height += 0.2D) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, hand.copy());
+                    traveller.interactAt(player, new Vec3(0.0D, height, 0.0D), InteractionHand.MAIN_HAND);
+                }
+            }
+            for (int blow = 0; blow < 3; blow++) {
+                traveller.hurt(DamageSource.playerAttack(player), 10.0F);
+            }
+            List<ItemStack> after = new ArrayList<>();
+            traveller.getAllSlots().forEach(after::add);
+            arena.expect(traveller.isAlive(), "A traveller was broken");
+            arena.expect(IntStream.range(0, worn.size()).allMatch(i -> ItemStack.matches(worn.get(i), after.get(i))), "A traveller wore " + worn + " and now " + after);
+            traveller.discard();
+        }
         arena.succeed();
     }
 

@@ -480,6 +480,8 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **WP-1** A mini boss of the wild has a place of its own, where it sleeps until somebody comes. Around it there is nothing in its way. *(Decision)*
 - **WP-2** Each of these places has one chest with loot of its own, modest for now. *(Decision)*
 - **WP-3** The Hateful sleeps in a Draugr Hole: a crust of black plates that has broken out of a grave mound in a conifer wood. *(Ragnarök; Decision)*
+- **WP-4** The Frost Ancient sleeps in the snow, in the lee of a breaking wave of ice: one of four heaps of rock beside an abandoned camp. *(Ragnarök; Decision)*
+- **WP-5** The travellers who are frozen there stay as they are. Nobody gets their armor or breaks them. *(Decision)*
 
 ## Settings (ST)
 
