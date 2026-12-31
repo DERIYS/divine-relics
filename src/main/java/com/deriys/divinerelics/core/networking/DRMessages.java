@@ -25,8 +25,8 @@ public class DRMessages {
      * 2.7: the thrown Leviathan Axe says whom it has frozen, and without two packets that nobody sent,
      * 2.8: the player's own game tells of every step of a flight with Mjölnir, and hears how the hammer flies on,
      * 2.9: a player's own game hears when the second blade of a pull has cut them,
-     * 3.0: the choice of a realm at a Mystic Gateway). */
-    private static final String PROTOCOL_VERSION = "3.0";
+     * 3.1: the choice of a realm at a Mystic Gateway). */
+    private static final String PROTOCOL_VERSION = "3.1";
     private static SimpleChannel INSTANCE;
 
     private static int packetId = 0;
