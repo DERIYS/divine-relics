@@ -546,6 +546,11 @@ public class Hrolf extends GreatBoss {
         }
     }
 
+    /** Whether he has come out of this grave. */
+    public boolean isOutOf(BlockPos place) {
+        return place.equals(this.grave);
+    }
+
     /** If he falls, his grave is gone for good. If he is taken away in any other way, it stands there again. */
     @Override
     public void remove(@NotNull RemovalReason reason) {

@@ -20,8 +20,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The ship in which King Hrolf lies, as it is built, and where each of its blocks is at every moment while it comes out of the ground. It only reckons and changes nothing, see {@link RisenShip}.
@@ -86,6 +88,8 @@ public final class BurialShip {
 
     private final Map<BlockPos, Block> quiet = new HashMap<>();
     private final List<Piece> pieces = new ArrayList<>();
+    /** Every place in which something of the ship is at any time, and what that is. */
+    private final Map<BlockPos, Set<Block>> places = new HashMap<>();
 
     private BurialShip(CompoundTag file, Rotation rotation) {
         int[] grave = ints(file, "grave");
@@ -128,7 +132,22 @@ public final class BurialShip {
             if (piece.part.deep > 0 && before.getY() >= 0) {
                 this.quiet.put(before, piece.state.getBlock());
             }
+            if (piece.part.deep == 0) {
+                this.add(piece.place, piece.state);
+                if (piece.part == Part.DECK) {
+                    this.add(piece.place.above(), Blocks.AIR.defaultBlockState());
+                }
+            }
+            for (int moved = 0; moved <= piece.part.deep && piece.part.deep > 0; moved++) {
+                if (piece.at(moved).getY() >= 0) {
+                    this.add(piece.at(moved), piece.state);
+                }
+            }
         }
+    }
+
+    private void add(BlockPos place, BlockState state) {
+        this.places.computeIfAbsent(place, some -> new HashSet<>()).add(state.getBlock());
     }
 
     private static double begins(Part part, BlockPos place) {
@@ -179,9 +198,6 @@ public final class BurialShip {
                 BlockPos before = piece.at(0);
                 if (before.getY() >= 0) {
                     now.put(before, Blocks.AIR.defaultBlockState());
-                    if (!this.quiet.containsKey(before.above())) { // the snow that has fallen on it
-                        now.put(before.above(), Blocks.AIR.defaultBlockState());
-                    }
                 }
             }
         }
@@ -203,6 +219,16 @@ public final class BurialShip {
     boolean isOfQuietPlace(BlockPos place, BlockState state) {
         Block before = this.quiet.get(place);
         return before != null && (state.is(before) || place.getY() < 0 && (state.is(BlockTags.DIRT) || state.is(Blocks.SNOW_BLOCK)));
+    }
+
+    /** Every place that the ship changes at any time. */
+    Set<BlockPos> places() {
+        return this.places.keySet();
+    }
+
+    /** Whether the ship puts such a block there at any time. */
+    boolean puts(BlockPos place, BlockState state) {
+        return this.places.getOrDefault(place, Set.of()).contains(state.getBlock());
     }
 
     /** Every place of the hull's foot, for the effects. */

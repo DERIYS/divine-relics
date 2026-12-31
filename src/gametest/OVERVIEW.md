@@ -1,6 +1,6 @@
 # All arena tests
 
-758 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+766 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -33,7 +33,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 7 |  |
-| [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 9 |  |
+| [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 16 |  |
@@ -787,6 +787,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | | Test | What should happen | Promise |
 |---|---|---|---|
 | ✔ | `hrolfShip_risesAndGoesBackExactly` | With the hilt the ship comes out of the ground, whole before he has introduced himself. When he goes back it sinks, and every block is again what it was. | KH-21, KH-24 |
+| ✔ | `hrolfShip_risesTowardsTheSouth` | That is so as well where the grave looks south. | KH-21, KH-24 |
+| ✔ | `hrolfShip_risesTowardsTheWest` | That is so as well where the grave looks west. | KH-21, KH-24 |
 | ✔ | `hrolfShip_turnsRoundInTheMiddle` | He goes back while the ship still rises, and somebody wakes him again at once: it turns round where it is, stands whole in the end, and still goes back exactly. That is so whichever way the place lies. | KH-21, KH-24 |
 | ✔ | `hrolfShip_harmsNobody` | Nobody is buried, crushed, lifted or hurt by the change, wherever they stand. Where somebody stands the ship waits, and closes the gap when they have gone. | KH-22 |
 | ✔ | `hrolfShip_leavesWhatIsBuiltThere` | What somebody has built or stored in the place stays, with everything in it. The ship has a gap there. | KH-23 |
@@ -795,6 +797,12 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfShip_waitsWhereNobodyIs` | If its part of the world is unloaded in the middle of the change, the ship waits, loads nothing by itself, and goes on when somebody comes back. | KH-24 |
 | ✔ | `hrolfShip_staysAsAWreck` | When he has fallen the ice breaks and the lanterns go out, but the wreck stays for good, and from then on it can be mined. One chest with gifts stands at the stern, and never a second one. | KH-26 |
 | ✔ | `hrolfShip_onlyBelongsToItsPlace` | A grave from the creative menu has no ship: nothing around it changes. | KH-21 |
+| ✔ | `hrolfShip_shutsNobodyIn` | Nobody is shut in between the ribs. Whoever would have no way out gets one to the deck, and it closes behind them. | KH-22 |
+| ✔ | `hrolfShip_sinksInSnowAndWater` | Snow that falls on the ship during the fight does not stay in the air when it sinks. Water that runs over the deck does not make the ship forget what was there. Whoever stands on it when it sinks is not hurt. | KH-22, KH-24 |
+| ✔ | `hrolfShip_comesHomeWithoutItsKing` | A crash leaves no ship behind that nobody can get rid of. If its king is nowhere, the ship sinks, all blocks are what they were, and the grave stands there again, without a second hilt. | KH-24 |
+| ✔ | `hrolfShip_isGoneAlsoForAnOldWorld` | If the ship has sunk, but the world only remembers that it stood, nothing comes back, and there is one grave. | KH-24 |
+| ✔ | `hrolfShip_takesAnEarlierShipWithIt` | What an earlier version of the ship has put somewhere goes as well when it sinks. | KH-24 |
+| ✔ | `hrolfShip_leavesPicturesHanging` | A picture that hangs on a stone of the place, and one that hangs where the hull will be, stay where they are. | KH-23 |
 
 ## Thor: his defeat
 

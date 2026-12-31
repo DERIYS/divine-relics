@@ -48,11 +48,12 @@ public class RisenShips extends SavedData {
         RisenShip ship = all.ships.stream().filter(some -> some.isAt(middle)).findFirst().orElse(null);
         if (ship == null) {
             ship = new RisenShip(middle, grave, looks, tick);
+            ship.remember(level);
             all.ships.add(ship);
         }
         ship.rises(grave, tick);
         ship.tellEverybody(level);
-        all.setDirty();
+        all.write(level);
     }
 
     /**
@@ -85,7 +86,7 @@ public class RisenShips extends SavedData {
 
     /** Whether this block belongs to a ship whose king is out of his grave. */
     public static boolean holds(LevelAccessor level, BlockPos place) {
-        return level instanceof ServerLevel world && of(world).ships.stream().anyMatch(ship -> ship.holds(place));
+        return level instanceof ServerLevel world && of(world).ships.stream().anyMatch(ship -> ship.holds(world, place));
     }
 
     // ---------------------------------------------------------------- events
@@ -95,8 +96,19 @@ public class RisenShips extends SavedData {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
             RisenShips all = of(level);
             if (!all.ships.isEmpty()) {
-                all.ships.removeIf(ship -> ship.tick(level));
+                boolean writes = false;
+                for (RisenShip ship : List.copyOf(all.ships)) {
+                    RisenShip.After after = ship.tick(level);
+                    writes |= after == RisenShip.After.SAVE;
+                    if (after == RisenShip.After.FORGET) {
+                        all.ships.remove(ship);
+                        writes = true;
+                    }
+                }
                 all.setDirty();
+                if (writes) {
+                    all.write(level);
+                }
             }
         }
     }
@@ -138,6 +150,12 @@ public class RisenShips extends SavedData {
     }
 
     // ---------------------------------------------------------------- saving
+
+    /** Minecraft writes blocks every few seconds, but this only every five minutes. After a crash nobody would know any more what was there before the ship. */
+    private void write(ServerLevel level) {
+        this.setDirty();
+        level.getDataStorage().save();
+    }
 
     public static RisenShips load(CompoundTag tag) {
         RisenShips all = new RisenShips();

@@ -6,9 +6,11 @@ import com.deriys.divinerelics.boss.hrolf.grave.HrolfGrave;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
 import com.deriys.divinerelics.boss.hrolf.ship.BurialShip;
 import com.deriys.divinerelics.boss.hrolf.ship.RisenShips;
+import com.deriys.divinerelics.boss.hrolf.ship.WayOut;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
+import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.recall.ReturnFlight;
@@ -17,18 +19,27 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -36,8 +47,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,10 +98,10 @@ public class HrolfShipTests {
         before.forEach((place, state) -> {
             BlockState now = arena.level().getBlockState(place);
             if (now != state) {
-                wrong.add(arena.relative(Vec3.atBottomCenterOf(place)) + ": " + now + " instead of " + state + " on " + arena.level().getBlockState(place.below()) + " with " + arena.level().getEntities(null, new AABB(place)));
+                wrong.add(arena.relative(Vec3.atBottomCenterOf(place)) + ": " + now + " instead of " + state + " on " + arena.level().getBlockState(place.below()) + " with " + arena.level().getEntities(null, new AABB(place)) + ", light " + arena.level().getBrightness(LightLayer.BLOCK, place));
             }
         });
-        arena.expect(wrong.isEmpty(), when + " " + wrong.size() + " blocks are not what they were: " + wrong.stream().limit(4).toList());
+        arena.expect(wrong.isEmpty(), when + " " + wrong.size() + " blocks are not what they were: " + wrong.stream().limit(4).toList() + ". Kings: " + arena.level().getEntities(DREntityTypes.HROLF.get(), king -> true));
     }
 
     /** @param different how many blocks may be missing, because something else is there */
@@ -148,16 +161,40 @@ public class HrolfShipTests {
      */
     @GameTest(template = Arena.LARGE, batch = BATCH + "rises", timeoutTicks = 500)
     public static void hrolfShip_risesAndGoesBackExactly(GameTestHelper helper) {
+        risesAndGoesBack(helper, Direction.NORTH, Rotation.NONE);
+    }
+
+    /**
+     * WHAT: That is so as well where the grave looks south.
+     * WHY: KH-21, KH-24.
+     * HOW: The same with a place that is turned by half.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "south", timeoutTicks = 500)
+    public static void hrolfShip_risesTowardsTheSouth(GameTestHelper helper) {
+        risesAndGoesBack(helper, Direction.SOUTH, Rotation.CLOCKWISE_180);
+    }
+
+    /**
+     * WHAT: That is so as well where the grave looks west.
+     * WHY: KH-21, KH-24.
+     * HOW: The same with a place that is turned by a quarter.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "west", timeoutTicks = 500)
+    public static void hrolfShip_risesTowardsTheWest(GameTestHelper helper) {
+        risesAndGoesBack(helper, Direction.WEST, Rotation.COUNTERCLOCKWISE_90);
+    }
+
+    private static void risesAndGoesBack(GameTestHelper helper, Direction looks, Rotation rotation) {
         Arena arena = Arena.of(helper);
-        BlockPos grave = place(arena.level(), arena.block(0, 0, -1), Rotation.NONE);
+        BlockPos grave = place(arena.level(), arena.block(0, 0, 0).relative(looks), rotation);
         arena.expect(((HrolfGraveEntity) arena.level().getBlockEntity(grave)).hasShip(), "the grave of the place knows nothing of the ship");
         arena.expect(WAKES + BossMove.ticks(5.4D) >= BurialShip.WHOLE, "the ship still moves when he begins to fight");
         Map<BlockPos, BlockState> before = remember(arena.level(), grave);
         before.forEach((block, state) -> arena.expect(state.canSurvive(arena.level(), block), state + " does not hold at " + arena.relative(Vec3.atBottomCenterOf(block)) + " and would fall off at the first touch"));
-        wake(arena, grave, Direction.NORTH);
+        wake(arena, grave, looks);
         arena.after(WAKES - 2, () -> arena.expect(before.entrySet().stream().filter(one -> arena.level().getBlockState(one.getKey()).getBlock() != one.getValue().getBlock()).findAny().isEmpty(), "something moves before the stone has burst"));
         arena.after(WHOLE, () -> {
-            expectWhole(arena, grave, Direction.NORTH, STAYS);
+            expectWhole(arena, grave, looks, STAYS);
             expectNoLooseSnow(arena, grave, "in the ship");
             for (int x = -9; x <= 9; x++) {
                 for (int z = -9; z <= 9; z++) {
@@ -331,18 +368,77 @@ public class HrolfShipTests {
             level.setBlockAndUpdate(own, Blocks.DIRT.defaultBlockState());
             miner.gameMode.destroyBlock(own);
             arena.expect(level.getBlockState(own).isAir(), "nobody can break a block of their own on the deck");
+            BlockPos burnt = grave.offset(BurialShip.looking(Direction.NORTH).at(BurialShip.WHOLE, BurialShip.HEIGHT).entrySet().stream().filter(one -> one.getKey().getY() == 1 && one.getValue().is(Blocks.SPRUCE_PLANKS)).findFirst().orElseThrow().getKey());
+            level.setBlockAndUpdate(burnt, Blocks.COBBLESTONE.defaultBlockState());
+            arena.expect(!RisenShips.holds(level, burnt), "a block that somebody has put into a gap of the hull belongs to the ship");
+            piston(arena, grave);
             miner.setGameMode(GameType.CREATIVE);
             miner.gameMode.destroyBlock(rib);
             arena.expect(level.getBlockState(rib).isAir(), "a creative player cannot break it");
-            king(arena).discard();
-            arena.succeed();
+            arena.after(8, () -> {
+                BlockPos plank = plankBehindAPiston(level, grave);
+                arena.expect(level.getBlockState(plank).is(BlockTags.PLANKS), "a piston has pushed a plank out of the ship");
+                arena.expect(level.getBlockState(grave.offset(4, 0, 6)).is(Blocks.COBBLESTONE), "Set-up: the piston does not work");
+                king(arena).discard();
+                arena.succeed();
+            });
         });
+    }
+
+    /** One piston that pushes at a plank of the hull, and one on the deck that pushes at a stone. */
+    private static void piston(Arena arena, BlockPos grave) {
+        ServerLevel level = arena.level();
+        BlockPos plank = plankBehindAPiston(level, grave);
+        BlockPos before = plank.relative(plank.getX() > grave.getX() ? Direction.WEST : Direction.EAST);
+        level.setBlockAndUpdate(before, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, plank.getX() > grave.getX() ? Direction.EAST : Direction.WEST));
+        level.setBlockAndUpdate(before.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(grave.offset(3, 0, 6), Blocks.COBBLESTONE.defaultBlockState());
+        level.setBlockAndUpdate(grave.offset(2, 0, 6), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(grave.offset(2, 1, 6), Blocks.REDSTONE_BLOCK.defaultBlockState());
+    }
+
+    private static BlockPos plankBehindAPiston(ServerLevel level, BlockPos grave) {
+        Map<BlockPos, BlockState> ship = BurialShip.looking(Direction.NORTH).at(BurialShip.WHOLE, BurialShip.HEIGHT);
+        return grave.offset(ship.entrySet().stream().filter(one -> one.getValue().is(BlockTags.PLANKS) && one.getKey().getY() == 2 && Math.abs(one.getKey().getX()) > 12
+                && isOpen(ship, one.getKey().relative(one.getKey().getX() > 0 ? Direction.WEST : Direction.EAST)) && isOpen(ship, one.getKey().relative(one.getKey().getX() > 0 ? Direction.EAST : Direction.WEST)))
+                .map(Map.Entry::getKey).min(Comparator.<BlockPos>comparingInt(BlockPos::getZ).thenComparingInt(BlockPos::getX)).orElseThrow());
+    }
+
+    private static boolean isOpen(Map<BlockPos, BlockState> ship, BlockPos place) {
+        return !ship.containsKey(place) || ship.get(place).isAir();
     }
 
     /** What the world has saved is read again, as after a restart. */
     private static void restart(ServerLevel level) {
-        RisenShips now = level.getDataStorage().get(RisenShips::load, RisenShips.NAME);
-        level.getDataStorage().set(RisenShips.NAME, RisenShips.load(now.save(new CompoundTag())));
+        crash(level, saved(level));
+    }
+
+    private static CompoundTag saved(ServerLevel level) {
+        return level.getDataStorage().get(RisenShips::load, RisenShips.NAME).save(new CompoundTag());
+    }
+
+    /** The blocks stay as they are, and the ship only knows what was saved some time ago. */
+    private static void crash(ServerLevel level, CompoundTag saved) {
+        level.getDataStorage().set(RisenShips.NAME, RisenShips.load(saved));
+    }
+
+    /** He was not saved: he is nowhere, and has not gone back either. */
+    private static void forget(Hrolf hrolf) {
+        hrolf.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+    }
+
+    /** It has snowed on everything. */
+    private static void snows(ServerLevel level, BlockPos grave) {
+        BlockState snow = Blocks.SNOW.defaultBlockState();
+        for (BlockPos column : BlockPos.betweenClosed(grave.offset(-20, 0, -18), grave.offset(20, 0, 20))) {
+            BlockPos top = column.above(BurialShip.HEIGHT);
+            while (level.getBlockState(top.below()).isAir() && top.getY() > grave.getY()) {
+                top = top.below();
+            }
+            if (top.getY() > grave.getY() && level.getBlockState(top).isAir() && snow.canSurvive(level, top)) {
+                level.setBlock(top, snow, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
     }
 
     /**
@@ -422,12 +518,16 @@ public class HrolfShipTests {
         BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
         wake(arena, grave, Direction.NORTH);
         arena.after(WHOLE, () -> {
+            snows(level, grave);
+            List<LivingEntity> people = onTop(arena, grave);
             Hrolf hrolf = king(arena);
             hrolf.hurt(DamageSource.OUT_OF_WORLD, 100000.0F);
             arena.when(() -> arena.find(Hrolf.class).isEmpty(), () -> arena.after(BurialShip.MELTS + 10, () -> {
                 Map<BlockPos, BlockState> now = remember(level, grave);
                 arena.expect(now.values().stream().noneMatch(state -> state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE) || state.is(Blocks.SOUL_LANTERN)), "there is still ice, or a light burns");
                 expectNoLooseSnow(arena, grave, "in the wreck");
+                people.forEach(one -> arena.expect(one.getHealth() == 20.0F, "somebody who stood on the ice has lost " + (20.0F - one.getHealth()) + " health at " + arena.relative(one.position())));
+                people.forEach(LivingEntity::discard);
                 arena.expect(now.values().stream().filter(state -> state.is(Blocks.DARK_OAK_LOG)).count() > 150, "the hull has not stayed");
                 List<BlockPos> chests = now.entrySet().stream().filter(one -> one.getValue().is(Blocks.CHEST)).map(Map.Entry::getKey).toList();
                 arena.expect(chests.size() == 1, chests.size() + " chests stand in the wreck");
@@ -467,6 +567,213 @@ public class HrolfShipTests {
         arena.after(WHOLE, () -> {
             expectAsBefore(arena, before, "round a grave without a ship");
             king(arena).discard();
+            arena.succeed();
+        });
+    }
+
+    /** Dummies on the highest blocks of the ship: on ribs, planks and ice. */
+    private static List<LivingEntity> onTop(Arena arena, BlockPos grave) {
+        List<LivingEntity> people = new ArrayList<>();
+        for (int[] at : new int[][]{{17, 4}, {-17, 4}, {15, 9}, {-15, -8}, {14, -9}, {9, 14}, {-9, 14}, {-13, 9}}) {
+            BlockPos top = grave.offset(at[0], BurialShip.HEIGHT, at[1]);
+            while (arena.level().getBlockState(top.below()).getCollisionShape(arena.level(), top.below()).isEmpty()) {
+                top = top.below();
+            }
+            Vec3 stands = arena.relative(Vec3.atBottomCenterOf(top));
+            people.add(arena.dummy(stands.x, stands.y, stands.z, 20.0D));
+        }
+        return people;
+    }
+
+    /**
+     * WHAT: Nobody is shut in between the ribs. Whoever would have no way out gets one to the deck, and it closes behind them.
+     * WHY: KH-22.
+     * HOW: Dummies stand still in the hollows of the hull while the ship rises round them. When it stands, each of them has to have a way out, reckoned over the real blocks. When they are gone the ship
+     * has to be whole.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "ways", timeoutTicks = 400)
+    public static void hrolfShip_shutsNobodyIn(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel level = arena.level();
+        BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
+        List<LivingEntity> people = new ArrayList<>();
+        for (int[] at : new int[][]{{14, 7}, {11, 8}, {12, -11}, {1, 19}, {2, 19}, {-11, 8}, {-14, 7}, {13, 9}, {-16, 0}, {16, 1}, {-9, 14}, {15, 5}}) {
+            BlockPos top = grave.offset(at[0], 6, at[1]);
+            while (level.getBlockState(top.below()).getCollisionShape(level, top.below()).isEmpty()) {
+                top = top.below();
+            }
+            Vec3 stands = arena.relative(Vec3.atBottomCenterOf(top));
+            people.add(arena.dummy(stands.x, stands.y, stands.z, 20.0D));
+        }
+        wake(arena, grave, Direction.NORTH);
+        arena.after(WHOLE + 10, () -> {
+            for (LivingEntity one : people) {
+                arena.expect(!WayOut.isShutIn(one.getBoundingBox(), place -> level.getBlockState(place).getCollisionShape(level, place)), "somebody is shut in at " + one.blockPosition().subtract(grave));
+            }
+            people.forEach(LivingEntity::discard);
+        });
+        arena.after(WHOLE + 25, () -> {
+            expectWhole(arena, grave, Direction.NORTH, STAYS);
+            king(arena).discard();
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Snow that falls on the ship during the fight does not stay in the air when it sinks. Water that runs over the deck does not make the ship forget what was there. Whoever stands on it when it
+     * sinks is not hurt.
+     * WHY: KH-22, KH-24.
+     * HOW: The ship stands, and snow is put on every column of it. Dummies stand on its highest blocks. While it sinks, running water comes again and again to three places of the deck on which snow
+     * has lain. In the end all blocks have to be what they were, no snow may float, and the dummies have all of their health.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "weather", timeoutTicks = 500)
+    public static void hrolfShip_sinksInSnowAndWater(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel level = arena.level();
+        BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
+        Map<BlockPos, BlockState> before = remember(level, grave);
+        List<BlockPos> wet = before.entrySet().stream().filter(one -> one.getValue().is(Blocks.SNOW) && one.getKey().getY() == grave.getY() && one.getKey().distSqr(grave) < 81.0D).map(Map.Entry::getKey).sorted().limit(3).toList();
+        List<LivingEntity> people = new ArrayList<>();
+        wake(arena, grave, Direction.NORTH);
+        arena.after(WHOLE, () -> {
+            snows(level, grave);
+            people.addAll(onTop(arena, grave));
+        });
+        arena.after(WHOLE + 20, () -> king(arena).discard());
+        arena.everyTick(() -> {
+            if (arena.time() > WHOLE + 20 && arena.time() < WHOLE + 20 + SUNK - 15) {
+                for (BlockPos place : wet) {
+                    if (level.getBlockState(place).isAir()) {
+                        level.setBlock(place, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        });
+        arena.after(WHOLE + 20 + SUNK, () -> {
+            people.forEach(one -> arena.expect(one.getHealth() == 20.0F, "somebody who stood on the ship has lost " + (20.0F - one.getHealth()) + " health at " + arena.relative(one.position())));
+            people.forEach(LivingEntity::discard);
+            arena.after(7, () -> {
+                expectNoLooseSnow(arena, grave, "where the ship was");
+                expectAsBefore(arena, before, "after snow and water");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: A crash leaves no ship behind that nobody can get rid of. If its king is nowhere, the ship sinks, all blocks are what they were, and the grave stands there again, without a second hilt.
+     * WHY: KH-24.
+     * HOW: The ship is whole, and he disappears as if he had never been saved, while the ship only knows what was written down when the stone burst. A few seconds later everything has to be as before.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "crash", timeoutTicks = 700)
+    public static void hrolfShip_comesHomeWithoutItsKing(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel level = arena.level();
+        BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
+        Map<BlockPos, BlockState> before = remember(level, grave);
+        CompoundTag[] old = new CompoundTag[1];
+        wake(arena, grave, Direction.NORTH);
+        arena.after(WAKES + 2, () -> old[0] = saved(level));
+        arena.after(WHOLE, () -> {
+            forget(king(arena));
+            crash(level, old[0]);
+        });
+        arena.after(WHOLE + 160 + SUNK, () -> {
+            expectAsBefore(arena, before, "after a crash");
+            arena.expect(((HrolfGraveEntity) level.getBlockEntity(grave)).hasShip(), "the grave has forgotten its ship");
+            arena.expect(arena.itemsOnGround(DRItems.SKOFNUNG_HILT.get()) == 0, "a second hilt lies there");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: If the ship has sunk, but the world only remembers that it stood, nothing comes back, and there is one grave.
+     * WHY: KH-24.
+     * HOW: What is saved while the ship stands is read again after it has sunk. A few seconds later all blocks have to be what they were.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "old", timeoutTicks = 700)
+    public static void hrolfShip_isGoneAlsoForAnOldWorld(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel level = arena.level();
+        BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
+        Map<BlockPos, BlockState> before = remember(level, grave);
+        CompoundTag[] old = new CompoundTag[1];
+        wake(arena, grave, Direction.NORTH);
+        arena.after(WHOLE, () -> {
+            old[0] = saved(level);
+            king(arena).discard();
+        });
+        arena.after(WHOLE + SUNK + 30, () -> crash(level, old[0]));
+        arena.after(WHOLE + SUNK + 30 + 160 + SUNK, () -> {
+            expectAsBefore(arena, before, "after an old state was read");
+            arena.expect(!RisenShips.holds(level, grave.offset(0, -1, 5)), "the ship still thinks that it is there");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: What an earlier version of the ship has put somewhere goes as well when it sinks.
+     * WHY: KH-24.
+     * HOW: While the ship stands, a block is added to what is saved that this ship does not have. After it has sunk that block has to be gone.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "version", timeoutTicks = 500)
+    public static void hrolfShip_takesAnEarlierShipWithIt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel level = arena.level();
+        BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
+        Map<BlockPos, BlockState> before = remember(level, grave);
+        BlockPos extra = grave.offset(0, 6, -10);
+        wake(arena, grave, Direction.NORTH);
+        arena.after(WHOLE, () -> {
+            CompoundTag saved = saved(level);
+            CompoundTag ship = saved.getList("Ships", Tag.TAG_COMPOUND).getCompound(0);
+            ListTag palette = ship.getList("Palette", Tag.TAG_COMPOUND);
+            palette.add(NbtUtils.writeBlockState(Blocks.AIR.defaultBlockState()));
+            palette.add(NbtUtils.writeBlockState(Blocks.GOLD_BLOCK.defaultBlockState()));
+            ship.putLongArray("Places", ArrayUtils.add(ship.getLongArray("Places"), extra.asLong()));
+            ship.putIntArray("Before", ArrayUtils.add(ship.getIntArray("Before"), palette.size() - 2));
+            ship.putIntArray("Now", ArrayUtils.add(ship.getIntArray("Now"), palette.size() - 1));
+            level.setBlockAndUpdate(extra, Blocks.GOLD_BLOCK.defaultBlockState());
+            crash(level, saved);
+            king(arena).discard();
+        });
+        arena.after(WHOLE + SUNK, () -> {
+            expectAsBefore(arena, before, "with a block of an earlier ship");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: A picture that hangs on a stone of the place, and one that hangs where the hull will be, stay where they are.
+     * WHY: KH-23.
+     * HOW: An item frame with a diamond hangs on one of the standing stones, another on a wall of cobblestone in the place of the hull. After the ship has come and gone both hang there with their diamonds.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH + "pictures", timeoutTicks = 500)
+    public static void hrolfShip_leavesPicturesHanging(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel level = arena.level();
+        BlockPos grave = place(level, arena.block(0, 0, -1), Rotation.NONE);
+        BlockPos foot = grave.offset(BurialShip.looking(Direction.NORTH).foot().stream().filter(place -> Math.abs(place.getZ()) < 6 && place.getX() > 0 && level.getBlockState(grave.offset(place)).getMaterial().isReplaceable()
+                && level.getBlockState(grave.offset(place).west()).getMaterial().isReplaceable()).min(Comparator.<BlockPos>comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ)).orElseThrow());
+        level.setBlockAndUpdate(foot, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(foot.east(), Blocks.COBBLESTONE.defaultBlockState());
+        BlockPos stone = BlockPos.betweenClosedStream(grave.offset(-9, 1, -10), grave.offset(9, 1, 10)).filter(place -> level.getBlockState(place).is(Blocks.COBBLESTONE) || level.getBlockState(place).is(Blocks.STONE_SLAB) || level.getBlockState(place).is(Blocks.ANDESITE_SLAB))
+                .filter(place -> level.getBlockState(place).isFaceSturdy(level, place, Direction.WEST) && level.getBlockState(place.west()).isAir()).map(BlockPos::immutable).findFirst().orElseThrow();
+        List<ItemFrame> frames = List.of(new ItemFrame(level, foot, Direction.WEST), new ItemFrame(level, stone.west(), Direction.WEST));
+        for (ItemFrame frame : frames) {
+            frame.setItem(new ItemStack(Items.DIAMOND));
+            arena.expect(frame.survives(), "Set-up: a frame does not hang at " + frame.blockPosition().subtract(grave));
+            level.addFreshEntity(frame);
+        }
+        wake(arena, grave, Direction.NORTH);
+        Runnable check = () -> frames.forEach(frame -> arena.expect(frame.isAlive() && frame.getItem().is(Items.DIAMOND) && frame.survives(), "the picture at " + frame.blockPosition().subtract(grave) + " has fallen off"));
+        arena.after(WHOLE + 110, () -> { // they only look every five seconds whether they still hang
+            check.run();
+            king(arena).discard();
+        });
+        arena.after(WHOLE + 110 + SUNK + 110, () -> {
+            check.run();
+            frames.forEach(Entity::discard);
             arena.succeed();
         });
     }
