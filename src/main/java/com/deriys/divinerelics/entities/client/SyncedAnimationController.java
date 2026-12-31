@@ -48,6 +48,9 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     private boolean animationChanged;
     private Fading fading = Fading.lasting(PoseBlend.USUAL);
     private double lastTick = Double.NaN;
+    /** Where the animation is, for the part of the current tick that has passed, if it does not go on by itself; see {@link #playInStep}. */
+    private ToDoubleFunction<Float> pace;
+    private float partialTick;
     /** How fast animations play from the next picture on, see {@link #setRate}. */
     private double rate = 1.0D;
     /** What it stands on, if its feet have to stay out of the ground, and how high above it this creature is. */
@@ -152,6 +155,7 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
             KeyTrack.lay(this.laid);
         }
         this.now = tick;
+        this.partialTick = event.getPartialTick();
         super.process(tick, event, bones, snapshots, parser, crashWhenCantFindBone);
         KeyTrack.startAt(0.0D);
         if (this.blending) {
@@ -274,6 +278,15 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
         }
     }
 
+    /**
+     * The same for an attack that waits and hurries, see {@link com.deriys.divinerelics.miniboss.MoveClock}: the animation is always where {@code pace} says, until another one is played or {@link #setRate}
+     * lets it go on by itself.
+     */
+    public void playInStep(String animation, int startTime, ToDoubleFunction<Float> pace) {
+        this.playSynced(animation, startTime, pace.applyAsDouble(this.partialTick));
+        this.pace = pace;
+    }
+
     /** Plays {@code animation} from its start (even if it is already playing), already {@code ticksIn} ticks into it. */
     public void playFrom(AnimationBuilder animation, double ticksIn) {
         this.markNeedsReload();
@@ -285,12 +298,16 @@ public class SyncedAnimationController<T extends IAnimatable> extends AnimationC
     /** Lets the animation go on faster or slower from where it is. {@link #setAnimationSpeed} alone would make it jump to another place. */
     public void setRate(double rate) {
         this.rate = Math.max(0.01D, rate);
+        this.pace = null;
     }
 
     /** GeckoLib asks for the moment that this answers, or for the very beginning while it changes to another animation. */
     @Override
     protected double adjustTick(double tick) {
         double adjusted = this.timeOf(tick);
+        if (this.pace != null && this.getAnimationState() == AnimationState.Running) {
+            adjusted = Math.max(0.0D, this.pace.applyAsDouble(this.partialTick));
+        }
         KeyTrack.startAt(this.getAnimationState() == AnimationState.Running ? adjusted : 0.0D);
         return adjusted;
     }

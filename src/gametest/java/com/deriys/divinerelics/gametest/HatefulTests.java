@@ -28,6 +28,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static com.deriys.divinerelics.gametest.support.TestPlayer.lost;
@@ -288,6 +289,54 @@ public class HatefulTests {
                 arena.succeed();
             });
         });
+    }
+
+    /**
+     * WHAT: One sees her whole dash, also when the clock of one's own game is wrong for a moment, as it is after every stutter. Without that she was just somewhere else.
+     * WHY: MB-13 (the user: "sometime hateful just teleports to another spot instead of doing it with its animation").
+     * HOW: She dashes at a husk nine blocks away while three players look on. The clock of one is right, one is 8 ticks ahead, one 8 behind. All of them have to see the dash from its beginning, and her body has to
+     * go most of its way while they do.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hatefulDash_isSeenAlsoIfTheClockIsWrong(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Hateful hateful = still(arena, 0, -8);
+        Husk husk = arena.dummy(0, 0, 1, 1000);
+        BossMove dash = hateful.findMove("dash");
+        int[] clocks = {0, 8, -8};
+        List<TestPlayer> viewers = new ArrayList<>();
+        for (int i = 0; i < clocks.length; i++) {
+            viewers.add(arena.player("Viewer" + i, 8 + i, 0, 0));
+        }
+        arena.after(10, () -> arena.when(() -> viewers.stream().allMatch(viewer -> ClientCopy.of(viewer, hateful) != null), () -> {
+            double start = hateful.getZ();
+            for (int i = 0; i < clocks.length; i++) {
+                String who = "on the screen whose clock is " + clocks[i] + " ticks ahead";
+                ClientCopy<Hateful> screen = ClientCopy.of(viewers.get(i), hateful);
+                screen.tick(); // they have seen her before
+                screen.setClockAhead(clocks[i]);
+                double[] way = {0.0D, 0.0D};
+                StringBuilder path = new StringBuilder();
+                for (int j = 1; j <= 30; j++) {
+                    arena.after(j, () -> {
+                        double before = screen.entity().getZ();
+                        screen.tick();
+                        double step = screen.entity().getZ() - before;
+                        double tick = screen.entity().getMoveTick(0.0F);
+                        way[screen.entity().getMove() == dash && tick >= 0.0D && tick <= 12.0D ? 0 : 1] += Math.abs(step);
+                        path.append(String.format(Locale.ROOT, " %.0f:%.1f", tick, screen.entity().getZ() - start));
+                    });
+                }
+                arena.after(31, () -> {
+                    double whole = hateful.getZ() - start;
+                    arena.expect(whole > 6.0D, "she only dashed " + whole + " blocks, so this tests nothing");
+                    arena.expect(way[0] > whole - 0.5D && way[1] < 0.7D, who + " she went " + way[0] + " of " + whole + " blocks in her dash, and " + way[1] + " without it: " + path);
+                    arena.expectNear(screen.entity().getZ(), hateful.getZ(), 0.05D, "where she is in the end " + who);
+                });
+            }
+            hateful.begin(dash, husk);
+            arena.after(32, arena::succeed);
+        }));
     }
 
     /**

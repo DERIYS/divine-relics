@@ -68,6 +68,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -222,6 +223,57 @@ public class MiniBossTests {
                 arena.expect(worst[0] < 0.34D, "he was " + worst[0] + " blocks from his place in the leap on the screen of a player");
             }
         });
+    }
+
+    /**
+     * WHAT: The game has stood still while a boss began to move: it still goes its whole way from where it stood, once, and is neither suddenly halfway nor farther than on the server.
+     * WHY: MB-13 (the user: "sometime hateful just teleports to another spot instead of doing it with its animation").
+     * HOW: The Hateful's dash and cleaves and the Traveller's charge, one after the other. The screen of a player stands still for 6 or 10 ticks when they begin, and then gets all the messages of the server at once.
+     */
+    @GameTest(template = Arena.LARGE, batch = "mini_bosses", timeoutTicks = 500)
+    public static void miniBossWay_isGoneOnceAfterAStutter(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer viewer = arena.player("Viewer", 12, 0, 0);
+        List<Way> ways = List.of(new Way(DREntityTypes.HATEFUL.get(), "dash", 6), new Way(DREntityTypes.HATEFUL.get(), "cleave", 6), new Way(DREntityTypes.TRAVELLER.get(), "charge_attack", 6),
+                new Way(DREntityTypes.TRAVELLER.get(), "charge_attack", 10));
+        int[] done = {0};
+        for (int i = 0; i < ways.size(); i++) {
+            Way way = ways.get(i);
+            MiniBoss boss = still(arena, way.kind, -9 + 6 * i, -10);
+            arena.after(10, () -> arena.when(() -> ClientCopy.of(viewer, boss) != null, () -> {
+                BossMove move = boss.findMove(way.move);
+                ClientCopy<MiniBoss> screen = ClientCopy.of(viewer, boss);
+                screen.tick();
+                double start = boss.getZ();
+                double fastest = IntStream.range(0, move.getDuration()).mapToDouble(tick -> move.ahead(tick + 1) - move.ahead(tick)).max().orElseThrow();
+                StringBuilder path = new StringBuilder();
+                double[] worst = {0.0D, 0.0D};
+                boss.begin(move, null);
+                for (int j = way.pause + 1; j <= move.getDuration() + 25; j++) {
+                    arena.after(j, () -> {
+                        double before = screen.entity().getZ();
+                        screen.tick();
+                        worst[0] = Math.max(worst[0], Math.abs(screen.entity().getZ() - before));
+                        worst[1] = Math.max(worst[1], screen.entity().getZ() - start);
+                        path.append(String.format(Locale.ROOT, " %.1f", screen.entity().getZ() - start));
+                    });
+                }
+                arena.after(move.getDuration() + 26, () -> {
+                    double whole = boss.getZ() - start;
+                    String what = "after a stutter of " + way.pause + " ticks, in the " + move + ":" + path;
+                    arena.expect(whole > 1.5D, "it only went " + whole + " blocks, so this tests nothing");
+                    arena.expect(worst[0] < Math.max(fastest, 0.8D) + 0.1D, "it went " + worst[0] + " blocks in one tick " + what);
+                    arena.expect(worst[1] < whole + 0.2D, "it went " + worst[1] + " blocks instead of " + whole + " " + what);
+                    arena.expectNear(screen.entity().getZ(), boss.getZ(), 0.05D, "where it is in the end " + what);
+                    if (++done[0] == ways.size()) {
+                        arena.succeed();
+                    }
+                });
+            }));
+        }
+    }
+
+    private record Way(EntityType<? extends MiniBoss> kind, String move, int pause) {
     }
 
     /**

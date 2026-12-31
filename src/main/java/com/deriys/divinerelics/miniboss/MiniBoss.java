@@ -64,6 +64,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public static final float FAR_SOUND = 4.0F;
     /** So many ticks after a leap the client still waits for the place where the server has it. */
     private static final int TRUSTS_ITSELF = 4;
+    /** At most so many blocks per tick it is brought to where its move begins. */
+    private static final double LONGEST_CATCH_UP = 0.8D;
     /** Legs do not hang down farther than so many blocks. */
     private static final int LOOKS_DOWN = 4;
     /** Between these the pose of the last movement fades out, in ticks. */
@@ -71,8 +73,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private static final double LONGEST_BLEND = 9.0D;
     /** The place of the current move in {@link #getMoves}, counted from 1. 0 is none. */
     private static final EntityDataAccessor<Byte> MOVE = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BYTE);
-    /** Game time at which it began on the server: clients play its animation from there. */
+    /** Game time at which it began on the server. Clients tell one move from the next by this, and how far it is see {@link MoveClock}. */
     private static final EntityDataAccessor<Integer> MOVE_START = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.INT);
+    /** At which of its ticks the move was when the server set that: 0, except if it goes on from another one. */
+    private static final EntityDataAccessor<Integer> MOVE_FROM = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.INT);
     /** How much of the way of the current move it covers. */
     private static final EntityDataAccessor<Float> STRIDE = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> INTRODUCED = SynchedEntityData.defineId(MiniBoss.class, EntityDataSerializers.BOOLEAN);
@@ -103,6 +107,13 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private int carriedTo;
     private int carriedMove = Integer.MIN_VALUE;
     private int trusts = -1;
+    private final ServerLag lag = new ServerLag();
+    /** Client: how far the current move is on this screen, and whether it has just heard of it. */
+    private final MoveClock clock = new MoveClock();
+    private boolean hearsOfMove;
+    /** Client: where the current move has begun on the server. After a stutter the next message may already say where it has ended. */
+    private Vec3 beginsAt = Vec3.ZERO;
+    private boolean waitsThere;
     /** Server: its health right before the last blow. */
     private float healthBeforeBlow;
     /** Client: the move whose animation was begun last, and when. */
@@ -205,6 +216,11 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return 1.0D;
     }
 
+    /** Whether it stands still in a move until that carries it ahead. Whoever swims drifts on for a moment, and only the server knows where it takes them. */
+    protected boolean staysUntilItsWay(BossMove move) {
+        return !this.isInWater();
+    }
+
     /** The animation it moves with. */
     protected String getMovingAnimation() {
         return "walk";
@@ -237,9 +253,33 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.entityData.get(MOVE_START);
     }
 
-    /** Ticks since the current move began, as seen by a client. */
+    /** Client: ticks since the current move began, as one sees it there. */
     public final double getMoveTick(float partialTick) {
-        return SyncedAnimationController.ticksSince(this.level, this.getMoveStart(), partialTick);
+        this.listen();
+        return this.clock.getTick(partialTick);
+    }
+
+    /** Client: the server may have told of another move. */
+    private void listen() {
+        if (this.hearsOfMove) {
+            this.hearsOfMove = false;
+            this.clock.hear(this.entityData.get(MOVE_FROM), (int) this.level.getGameTime() - this.getMoveStart());
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(@NotNull EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (MOVE_START.equals(data)) {
+            this.hearsOfMove = true; // the rest of the message comes right after this
+            this.beginsAt = this.toldPlace(); // the server has just told that, before the move
+        }
+    }
+
+    /** Server: the current move is at this tick now. */
+    private void tellMoveTick(int tick) {
+        this.entityData.set(MOVE_FROM, tick);
+        this.entityData.set(MOVE_START, (int) this.level.getGameTime() - tick);
     }
 
     /** Server: the tick of the current move, or -1. */
@@ -334,7 +374,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             this.balance.rise(this.tickCount);
         }
         this.entityData.set(MOVE, (byte) (place + 1));
-        this.entityData.set(MOVE_START, (int) this.level.getGameTime());
+        this.tellMoveTick(0);
         this.ready[place] = this.tickCount + this.getPause(move);
         this.progress.start(target);
         this.inTurn = target != null && move.isInTurn() ? this.foes.inTurn(target, (last, other) -> this.strikesBoth(move, last, other)) : List.of();
@@ -365,7 +405,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     /** Goes on with the current move from another of its ticks, for example where it gets up again after it has missed. Whom it was aimed at is forgotten. */
     protected final void skipTo(int tick) {
-        this.entityData.set(MOVE_START, (int) this.level.getGameTime() - tick);
+        this.tellMoveTick(tick);
         this.progress.resume(tick);
     }
 
@@ -403,7 +443,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         int tick = this.progress.getTick();
         int start = (int) this.level.getGameTime() - tick;
         if (Math.abs(start - this.getMoveStart()) > 2) { // it stood still for a while, too far away from every player to be simulated
-            this.entityData.set(MOVE_START, start);
+            this.tellMoveTick(tick);
         }
         this.aim(move, tick, this.progress.getTarget());
         if (move.isCarried()) {
@@ -591,12 +631,17 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         BossMove move = this.getMove();
         int tick = (int) this.getMoveTick(0.0F);
         if (move == null || !move.isCarriedAt(tick)) {
-            this.trusts = Math.max(-1, this.trusts - 1);
+            boolean isAhead = this.trusts > 0 && this.lag.isComing(this.position(), this.toldPlace());
+            if (this.trusts > 1 || !isAhead) {
+                this.trusts = Math.max(-1, this.trusts - 1);
+            }
             return;
         }
+        this.lag.begin();
         if (this.carriedMove != this.getMoveStart()) { // also when one such move follows right on another
             this.carriedMove = this.getMoveStart();
             this.carriedTo = tick;
+            this.waitsThere = false;
         }
         Vec3 step = tick + 1 > this.carriedTo ? this.step(move, this.carriedTo, tick + 1) : Vec3.ZERO;
         if (step.lengthSqr() > 0.0D) {
@@ -607,14 +652,32 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.trusts = TRUSTS_ITSELF;
     }
 
+    /** Client: where the server has it, as far as one has heard. */
+    private Vec3 toldPlace() {
+        return this.getPositionCodec().decode(0L, 0L, 0L);
+    }
+
+    /** Client: a move is on that carries it, but not yet. */
+    private boolean waitsForItsWay() {
+        BossMove move = this.getMove();
+        return move != null && move.isCarried() && this.carriedMove != this.getMoveStart() && this.staysUntilItsWay(move);
+    }
+
     /** As long as it has carried itself, and a moment longer, the place it is at counts and not the one that the server has told. */
     private void trustItself() {
         if (this.trusts > 0) { // only turned by the server, and let down where there is no ground
             this.lerpX = this.getX();
             this.lerpZ = this.getZ();
             this.lerpY = this.onGround || this.isNoGravity() ? this.getY() : this.lerpY;
-        } else if (this.trusts == 0) { // now to the last place that the server has told
-            Vec3 told = this.getPositionCodec().decode(0L, 0L, 0L);
+        } else if (this.waitsForItsWay()) { // the server may be on the way already, which it still has to go here as well
+            this.waitsThere = true;
+            Vec3 missing = this.beginsAt.subtract(this.position());
+            double part = LONGEST_CATCH_UP / Math.max(LONGEST_CATCH_UP, missing.horizontalDistance());
+            boolean turns = this.lerpSteps > 0;
+            this.lerpTo(this.getX() + missing.x * part, turns ? this.lerpY : this.getY(), this.getZ() + missing.z * part, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 1, false);
+        } else if (this.trusts == 0 || this.waitsThere) { // now to the last place that the server has told
+            this.waitsThere = false;
+            Vec3 told = this.toldPlace();
             boolean turns = this.lerpSteps > 0;
             this.lerpTo(told.x, told.y, told.z, turns ? (float) this.lerpYRot : this.getYRot(), turns ? (float) this.lerpXRot : this.getXRot(), 3, false);
         }
@@ -644,6 +707,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     public void tick() {
         if (this.level.isClientSide) {
+            this.listen();
+            this.clock.tick();
             this.trustItself();
         } else {
             this.fallIfPushed(); // whoever was struck since its last tick does not begin anything any more, not even a change
@@ -877,6 +942,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         super.defineSynchedData();
         this.entityData.define(MOVE, (byte) 0);
         this.entityData.define(MOVE_START, 0);
+        this.entityData.define(MOVE_FROM, 0);
         this.entityData.define(INTRODUCED, false);
         this.entityData.define(STRIDE, 1.0F);
     }
@@ -910,7 +976,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             if (move.getName().equals(saved)) {
                 int tick = tag.getInt("MoveTick");
                 this.entityData.set(MOVE, (byte) (this.getMoves().indexOf(move) + 1));
-                this.entityData.set(MOVE_START, (int) this.level.getGameTime() - tick);
+                this.tellMoveTick(tick);
                 this.progress.resume(tick);
             }
         }
@@ -940,13 +1006,12 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             // The dead lie in the last picture until they are gone.
             if (elapsed < move.getDuration() || move.getName().equals(BossMove.DEATH)) {
                 if (event.getController() instanceof SyncedAnimationController<?> controller) {
-                    controller.setRate(1.0D);
                     if (this.played == null || this.playedSince != this.getMoveStart()) {
                         controller.setBlendTicks(this.blendTicks(move));
                         this.played = move;
                         this.playedSince = this.getMoveStart();
                     }
-                    controller.playSynced(this.animation(move.getName()), this.getMoveStart(), Math.min(elapsed, move.getDuration() - 0.1D));
+                    controller.playInStep(this.animation(move.getName()), this.getMoveStart(), partialTick -> Math.min(this.getMoveTick(partialTick), move.getDuration() - 0.1D));
                 }
                 return PlayState.CONTINUE;
             }

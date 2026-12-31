@@ -281,6 +281,12 @@ public class Hrolf extends GreatBoss {
         return this.entityData.get(COMES_AS_SMOKE);
     }
 
+    /** As smoke he glides to his enemy first. */
+    @Override
+    protected boolean staysUntilItsWay(BossMove move) {
+        return !HrolfMoves.isSmokeFall(move);
+    }
+
     /** Smoke does not fall. */
     @Override
     public boolean isNoGravity() {

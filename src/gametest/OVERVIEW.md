@@ -485,6 +485,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `miniBoss_walksAsFastAsItsFeet` | It walks as fast as its feet do in the animation. | MB-11 |
 | ✔ | `miniBoss_isTooHeavyToPull` | It is too heavy to be pulled or frozen solid, whatever its health is set to. The Frost Ancient is a creature of ice as well. | MB-12 |
 | ✔ | `miniBossLeap_isInStepOnAScreen` | A leap carries a mini boss ahead in step with its animation, also on the screen of a player, and it ends where the server has it. | MB-13 |
+| ✔ | `miniBossWay_isGoneOnceAfterAStutter` | After a stutter of the game a boss still goes its whole way from where it stood, once, and is neither suddenly halfway nor farther than on the server. | MB-13 |
 | ✔ | `miniBossLeap_climbsAStepOnAScreen` | When a boss that can climb a whole block leaps up a step, it climbs it on the screen of a player at the same time. | MB-13 |
 | ✔ | `miniBossLeap_followsALateTurnOnAScreen` | When it still turns shortly before it leaps, it leaps the right way on the screen of a player as well. | MB-13 |
 | ✔ | `miniBossLeap_canBeBrokenOffOnAScreen` | When it staggers in the middle of a leap, it stops on the screen of a player where it stops on the server. | MB-13 |
@@ -566,6 +567,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hateful_waitsLessWhenEnraged` | After her roars she waits less between two attacks. | HA-11 |
 | ✔ | `hatefulDash_stopsInFrontOfHerEnemy` | Her dash ends in front of her enemy, whoever stands in the way is hurt a little and pushed aside, and it never goes farther than 8 blocks. | HA-12 |
 | ✔ | `hatefulDash_leadsIntoTheNextAttack` | Out of her dash she strikes at once. | HA-12 |
+| ✔ | `hatefulDash_isSeenAlsoIfTheClockIsWrong` | One sees her whole dash, also when the clock of one's own game is wrong for a moment, as after every stutter. | MB-13 |
 | ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
 | ✔ | `hatefulDash_rightAfterACleaveOnAScreen` | When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well. | MB-13 |
 | ✔ | `hateful_doesHerStreaks` | Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | HA-15, MB-16 |

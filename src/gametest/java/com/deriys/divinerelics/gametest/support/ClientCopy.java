@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PlayMessages;
 
@@ -26,6 +27,8 @@ public final class ClientCopy<E extends Entity> {
     private final int id;
     private final E copy;
     private int read;
+    /** So many ticks the clock of this game is ahead of that of the server. While its entities move it is one behind: in a game it only goes on after them, on the server before them. */
+    private int clockAhead;
 
     private ClientCopy(List<Packet<?>> messages, int read, int id, E copy) {
         this.messages = messages;
@@ -71,11 +74,18 @@ public final class ClientCopy<E extends Entity> {
         return this.copy;
     }
 
+    /** After a stutter the clock of a game is wrong by so many ticks, until the server tells the time again, which it does once a second. */
+    public void setClockAhead(int ticks) {
+        this.clockAhead = ticks;
+    }
+
     /** One tick of the client: first the messages that came in, then the entity's own movement. */
     public void tick() {
         Level level = this.copy.level;
         boolean before = level.isClientSide;
+        long time = level.getGameTime();
         Arena.Reflect.set(level, Level.class, "isClientSide", true);
+        this.setTime(level, time - 1 + this.clockAhead);
         try {
             for (; this.read < this.messages.size(); this.read++) {
                 this.receive(this.messages.get(this.read));
@@ -85,7 +95,12 @@ public final class ClientCopy<E extends Entity> {
             this.copy.tick();
         } finally {
             Arena.Reflect.set(level, Level.class, "isClientSide", before);
+            this.setTime(level, time);
         }
+    }
+
+    private void setTime(Level level, long time) {
+        ((ServerLevelData) level.getLevelData()).setGameTime(time);
     }
 
     /** The same as in Minecraft's ClientPacketListener. */
