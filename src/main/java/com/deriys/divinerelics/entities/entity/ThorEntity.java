@@ -602,8 +602,6 @@ public class ThorEntity extends Monster implements IAnimatable {
         if (this.defeat.owesLoot() && compoundTag.getBoolean("HurtByPlayer")) {
             this.lastHurtByPlayerTime = PLAYER_REMEMBERED;
         }
-
-        this.music.load(compoundTag);
     }
 
     @Override
@@ -619,7 +617,6 @@ public class ThorEntity extends Monster implements IAnimatable {
         compoundTag.putBoolean("HasTauntedReturningMjolnirHit", this.hasTauntedReturningMjolnirHit);
         compoundTag.putByte("AttackState", this.entityData.get(ATTACK_STATE));
         this.hammer.save(compoundTag);
-        this.music.save(compoundTag);
         this.defeat.save(compoundTag);
         compoundTag.putBoolean("HurtByPlayer", this.lastHurtByPlayerTime > 0);
     }
@@ -641,15 +638,14 @@ public class ThorEntity extends Monster implements IAnimatable {
         } else {
             this.bossEvent.addPlayer(serverPlayer);
         }
-        if (!this.defeat.isOn()) {
-            this.music.seenBy(serverPlayer);
-        }
+        this.music.seenBy(serverPlayer);
     }
 
     @Override
     public void stopSeenByPlayer(@NotNull ServerPlayer serverPlayer) {
         super.stopSeenByPlayer(serverPlayer);
         this.bossEvent.removePlayer(serverPlayer);
+        this.music.unseenBy(serverPlayer);
         // Otherwise a player who left during the summoning stays referenced and is added to the boss bar afterwards.
         this.trackingPlayers.remove(serverPlayer);
     }

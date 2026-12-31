@@ -9,8 +9,6 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpears;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
-import com.deriys.divinerelics.capabilities.thor.FightsThor;
-import com.deriys.divinerelics.capabilities.thor.FightsThorProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +29,6 @@ public final class DRCapabilities {
         event.register(Teammates.class);
         event.register(LeviathanBinding.class);
         event.register(StuckSpears.class);
-        event.register(FightsThor.class);
     }
 
     public static void attach(AttachCapabilitiesEvent<Entity> event) {
@@ -42,7 +39,6 @@ public final class DRCapabilities {
             event.addCapability(new ResourceLocation(DivineRelics.MODID, "mjolnirbinding"), new MjolnirBindingProvider());
             event.addCapability(new ResourceLocation(DivineRelics.MODID, "drteammates"), new TeammatesProvider());
             event.addCapability(new ResourceLocation(DivineRelics.MODID, "leviathanbinding"), new LeviathanBindingProvider());
-            event.addCapability(new ResourceLocation(DivineRelics.MODID, "fightsthor"), new FightsThorProvider());
         }
     }
 
@@ -56,7 +52,6 @@ public final class DRCapabilities {
             copy(original, player, MjolnirBindingProvider.MJOLNIR_BINDING, MjolnirBinding::copyFrom);
             copy(original, player, TeammatesProvider.TEAMMATES, Teammates::copyFrom);
             copy(original, player, LeviathanBindingProvider.LEVIATHAN_BINDING, LeviathanBinding::copyFrom);
-            copy(original, player, FightsThorProvider.FIGHTS_THOR, FightsThor::copyFrom);
         } finally {
             original.invalidateCaps();
         }

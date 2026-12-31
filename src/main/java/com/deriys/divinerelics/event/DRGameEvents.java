@@ -211,17 +211,31 @@ public class DRGameEvents {
     @SubscribeEvent
     public static void onPlayerCloned(PlayerEvent.Clone event) {
         DRCapabilities.carryOver(event.getOriginal(), event.getEntity());
-        // Only after a death: otherwise there is no place of death.
-        if (event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) {
-            ThorMusic.afterRespawn(event.getOriginal(), player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (event.isWasDeath()) {
+                ThorMusic.afterRespawn(event.getOriginal(), player);
+            } else { // back from the End
+                ThorMusic.fallsSilent(player);
+            }
         }
     }
 
     @SubscribeEvent
     public static void onPlayerLogOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!event.getEntity().getLevel().isClientSide) {
-            ThorMusic.leave(event.getEntity());
+            ThorMusic.fallsSilent(event.getEntity());
         }
+    }
+
+    /** After a crash nobody has logged out. */
+    @SubscribeEvent
+    public static void onPlayerLogIn(PlayerEvent.PlayerLoggedInEvent event) {
+        ThorMusic.fallsSilent(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        ThorMusic.fallsSilent(event.getEntity());
     }
 
     // ---------------------------------------------------------------- creatures and saved worlds

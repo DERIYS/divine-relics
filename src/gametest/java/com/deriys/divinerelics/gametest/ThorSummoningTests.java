@@ -1,6 +1,5 @@
 package com.deriys.divinerelics.gametest;
 
-import com.deriys.divinerelics.capabilities.thor.FightsThorProvider;
 import com.deriys.divinerelics.core.networking.packets.ThorPlayMusicS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.ThorStopMusicS2CPacket;
 import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
@@ -11,6 +10,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.thor.ThorDefeat;
+import com.deriys.divinerelics.thor.ThorMusic;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -36,14 +36,17 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.reflect.Constructor;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -430,8 +433,8 @@ public class ThorSummoningTests {
     /**
      * WHAT: Whoever hears the music from his arrival on hears it to its end. Only then it goes on, and again when that is over.
      * WHY: TH-20 (Decision).
-     * HOW: The summoner has once left the fight with another Thor, who still lives, and a second player stands 58 blocks away. After the landing neither may have been told to play anything new. Then Thor
-     * is suddenly as old as he is at the end of the music: both have to hear the loop, once, and the same again when that has come to its end.
+     * HOW: Next to the summoner a second player stands 58 blocks away. After the landing neither may have been told to play anything new. Then the music
+     * has suddenly come to its end: both have to hear the loop, once, and the same again when that is over.
      */
     @GameTest(template = Arena.LARGE, batch = "thorMusic", timeoutTicks = 900)
     public static void thor_musicIsNotReplayedBeforeItsEnd(GameTestHelper helper) {
@@ -441,10 +444,6 @@ public class ThorSummoningTests {
         listener.setNoGravity(true);
         List<TestPlayer> audience = List.of(summoner, listener);
         audience.forEach(ThorSummoningTests::tough);
-        summoner.getCapability(FightsThorProvider.FIGHTS_THOR).ifPresent(fights -> {
-            fights.addThor(UUID.randomUUID().toString());
-            fights.leaveAll();
-        });
         summoner.hold(DRItems.DIVINE_MEAD.get());
         useMead(arena, summoner);
         arena.after(600, () -> {
@@ -456,11 +455,84 @@ public class ThorSummoningTests {
             });
             for (int round = 1; round <= 2; round++) {
                 int loops = round;
-                arena.after(10 * round, () -> thor.tickCount += 11000); // longer than either recording
+                arena.after(10 * round, ThorSummoningTests::musicIsOver);
                 arena.after(10 * round + 8, () -> audience.forEach(player -> arena.expect(player.messages(ThorPlayMusicS2CPacket.class).size() == loops,
                         "After the end of " + loops + " recordings the " + player.getScoreboardName() + " was told to play " + player.messages(ThorPlayMusicS2CPacket.class).size() + " new ones")));
             }
             arena.after(30, arena::succeed);
+        });
+    }
+
+    /**
+     * WHAT: Whoever is away from Thor when the music comes to its end is not told to play anything there. When they come back it goes on. After a journey through another dimension, where every
+     * game falls silent, it starts again at once.
+     * WHY: TH-20.
+     * HOW: A player who can't be hurt sees Thor in the middle of his fight and hears the loop. They go 300 blocks away, and there the music ends. A second later they must have been told nothing
+     * new; back with him they hear the loop again. Then they go to the Nether and come back.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorMusicAway", timeoutTicks = 300)
+    public static void thor_musicDoesNotFollowThoseWhoAreAway(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("wanderer", 0, 0, -6);
+        player.setInvulnerable(true);
+        player.setNoGravity(true);
+        Vec3 home = player.position();
+        inTheFight(arena, 0, 6);
+        arena.after(20, () -> {
+            expectLoops(arena, player, 1, "Set-up: near Thor");
+            player.moveTo(home.x + 300, home.y + 100, home.z, 0, 0);
+        });
+        arena.after(50, ThorSummoningTests::musicIsOver);
+        arena.after(70, () -> {
+            arena.expect(!BossBar.seenBy(player).visible(), "Set-up: 300 blocks away Thor should be out of sight");
+            expectLoops(arena, player, 1, "Far away from Thor, when the music had ended,");
+            player.moveTo(home.x, home.y, home.z, 0, 0);
+        });
+        arena.after(100, () -> {
+            expectLoops(arena, player, 2, "Back with Thor");
+            player.travelTo(arena.level().getServer().getLevel(Level.NETHER), new Vec3(home.x, 100, home.z));
+        });
+        arena.after(130, () -> {
+            expectLoops(arena, player, 2, "In the Nether");
+            player.travelTo(arena.level(), home);
+        });
+        arena.after(170, () -> {
+            expectLoops(arena, player, 3, "Back from the Nether");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Of two Thors at once one hears only one music. When the one it belongs to is beaten, that of the other begins. Somebody who is on the death screen in that moment does not go on hearing it.
+     * WHY: TH-16, TH-20.
+     * HOW: A player and a second one, who then dies, see a Thor and hear his music. Another Thor joins, and nothing new may be played. The first Thor is beaten: both must be told to stop, and only
+     * the living one hears the music of the other Thor.
+     */
+    @GameTest(template = Arena.LARGE, batch = "thorMusicTwo", timeoutTicks = 300)
+    public static void thor_musicOfTwoFightsDoesNotMix(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("between", 0, 0, -6);
+        TestPlayer dead = arena.player("fallen", 3, 0, -6);
+        player.setInvulnerable(true);
+        ThorEntity first = inTheFight(arena, -8, 8);
+        arena.after(20, () -> {
+            expectLoops(arena, player, 1, "Set-up: with the first Thor");
+            expectLoops(arena, dead, 1, "Set-up: with the first Thor");
+            inTheFight(arena, 8, 8);
+            dead.kill();
+        });
+        arena.after(60, () -> {
+            arena.expect(dead.isRemoved(), "Set-up: on the death screen the player should be out of the world");
+            expectLoops(arena, player, 1, "With two Thors");
+            int stops = player.messages(ThorStopMusicS2CPacket.class).size();
+            int stopsOfTheDead = dead.messages(ThorStopMusicS2CPacket.class).size();
+            first.kill();
+            arena.after(10, () -> {
+                arena.expect(!stoppedMusic(player, stops).isEmpty() && !stoppedMusic(dead, stopsOfTheDead).isEmpty(), "The music of the beaten Thor should stop for both, also on the death screen");
+                expectLoops(arena, player, 2, "When the first Thor is beaten, with the other one");
+                expectLoops(arena, dead, 1, "On the death screen");
+                arena.succeed();
+            });
         });
     }
 
@@ -621,6 +693,33 @@ public class ThorSummoningTests {
     private static void expectAudience(Arena arena, TestPlayer player, String who) {
         arena.expect(BossBar.seenBy(player).visible(), who + " should see Thor's boss bar");
         arena.expect(!startedMusic(player).isEmpty(), who + " should hear the fight music");
+    }
+
+    /** A Thor who has long arrived, but does not move. */
+    private static ThorEntity inTheFight(Arena arena, double x, double z) {
+        ThorEntity thor = at(arena, DREntityTypes.THOR.get(), x, z);
+        thor.setSummoningComplete(true); // before he comes into the world: otherwise his arrival begins
+        thor.setNoAi(true);
+        return arena.add(thor);
+    }
+
+    private static void expectLoops(Arena arena, TestPlayer player, int loops, String when) {
+        int heard = player.messages(ThorPlayMusicS2CPacket.class).size();
+        arena.expect(heard == loops, when + " the loop should have been started " + loops + " times for " + player.getScoreboardName() + ", but it was " + heard);
+    }
+
+    /** All music of fights with Thor comes to its end now instead of in some minutes. */
+    private static void musicIsOver() {
+        Map<UUID, Object> playing = ObfuscationReflectionHelper.getPrivateValue(ThorMusic.class, null, "PLAYING");
+        playing.replaceAll((player, recording) -> {
+            try {
+                Constructor<?> constructor = recording.getClass().getDeclaredConstructor(UUID.class, long.class);
+                constructor.setAccessible(true);
+                return constructor.newInstance(UUID.randomUUID(), 0L);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
     }
 
     /** Thor's fight music that was started on the player's client: the record as from a jukebox, or the endless version. */

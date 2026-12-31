@@ -1,6 +1,6 @@
 # All arena tests
 
-730 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+732 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -17,7 +17,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
 | [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 13 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
-| [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 14 |  |
+| [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 16 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 41 |  |
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 13 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 18 |  |
@@ -420,6 +420,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `thorDeath_endsBossBarMusicAndStorm` | When Thor is beaten, his boss bar disappears and the fight music stops at once. The storm goes with him. | TH-16 |
 | ✔ | `thor_musicAndBossBarReachEverybodyNearby` | Everybody near Thor hears the fight music and sees his boss bar, also those who come later. Far away nobody is bothered. | TH-20 |
 | ✔ | `thor_musicIsNotReplayedBeforeItsEnd` | Whoever hears the music from his arrival on hears it to its end. Only then it goes on, and again when that is over. | TH-20 |
+| ✔ | `thor_musicDoesNotFollowThoseWhoAreAway` | Whoever is away from Thor when the music comes to its end is not told to play anything there. When they come back it goes on. After a journey through another dimension, where every game falls silent, it starts again at once. | TH-20 |
+| ✔ | `thor_musicOfTwoFightsDoesNotMix` | Of two Thors at once one hears only one music. When the one it belongs to is beaten, that of the other begins. Somebody who is on the death screen in that moment does not go on hearing it. | TH-16, TH-20 |
 | ✔ | `thor_musicAndBossBarAreBackAfterReconnect` | A player who leaves the game during the fight and joins again sees Thor's boss bar and hears the music again. | TH-20 |
 | ✔ | `thor_has600HealthAndNeverDespawns` | Thor has 600 health and never vanishes by himself: not when all players are far away, not on Peaceful. | TH-19 |
 
