@@ -1,5 +1,10 @@
 {
-  "structures": [],
+  "structures": [
+    {
+      "structure": "divinerelics:hrolf_grave",
+      "weight": 5
+    }
+  ],
   "placement": {
     "type": "divinerelics:random_spread_apart",
     "salt": 729140536,
