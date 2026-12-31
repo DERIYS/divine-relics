@@ -361,6 +361,8 @@ public final class BladesFight {
                     }
                 }
             }
+            case SECOND -> {
+            }
             case RESET -> this.cancel();
         }
     }

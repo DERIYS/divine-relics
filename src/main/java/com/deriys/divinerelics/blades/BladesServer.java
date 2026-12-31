@@ -7,6 +7,7 @@ import com.deriys.divinerelics.core.networking.packets.BladesActionS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.BladesChargeS2CPacket;
 import com.deriys.divinerelics.items.BladesOfChaos;
 import com.deriys.divinerelics.runic.Whirlwind;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -42,8 +43,6 @@ public final class BladesServer {
     /** The second blade can wait a moment for a target that is held up on the way, but not for ever. */
     private static final int SECOND_WAITS = 10;
     private static final double NEAR = 4.5D;
-    /** At most so many blocks per tick the chain drags somebody. */
-    private static final double FASTEST_DRAG = 3.0D;
     private static final int BURNING_SECONDS = 2;
     private static final Map<Player, BladesServer> PLAYERS = new WeakHashMap<>();
     private static final List<FireWheel> WHEELS = new ArrayList<>();
@@ -132,7 +131,7 @@ public final class BladesServer {
             case STRIKE -> this.isTurning() && action.tick() >= Timing.SHORTEST_SPIN && act.time() >= action.tick() - LEEWAY
                     && action.place().distanceToSqr(player.position()) < REACH_LEEWAY * REACH_LEEWAY ? action : null;
             case STOP -> this.isTurning() ? action : null;
-            case RESET -> null;
+            case SECOND, RESET -> null;
         };
     }
 
@@ -294,7 +293,7 @@ public final class BladesServer {
         if (target != null) {
             this.secondCuts(player, this.late, target);
         }
-        if (target == null || !this.secondIsDue || this.late.time() >= Timing.secondCuts(this.late.kind == BladesFight.Kind.FLY, this.late.far()) + SECOND_WAITS) {
+        if (target == null || !this.secondIsDue || this.late.time() >= Timing.secondCuts(this.late.kind == BladesFight.Kind.FLY, this.late.far()) + secondWaits(target)) {
             this.late = null;
         }
     }
@@ -332,19 +331,37 @@ public final class BladesServer {
         this.secondCuts(player, act, target);
     }
 
+    /** A player arrives in their own game first, and the server hears of it later. */
+    private static int secondWaits(LivingEntity target) {
+        return target instanceof Player ? HookedPlayer.WAITS : SECOND_WAITS;
+    }
+
     private void secondCuts(ServerPlayer player, BladesFight.Act act, LivingEntity target) {
         boolean fly = act.kind == BladesFight.Kind.FLY;
         double second = Timing.secondCuts(fly, act.far());
-        if (this.secondIsDue && act.letGo() == 0 && act.time() >= second && act.time() < second + SECOND_WAITS && BladesTargets.hasArrived(player, target)) {
+        if (this.secondIsDue && act.letGo() == 0 && act.time() >= second && act.time() < second + secondWaits(target) && BladesTargets.hasArrived(player, target)) {
             this.secondIsDue = false;
             Vec3 push = fly ? away(player, target).scale(0.2D).add(0.0D, 0.1D, 0.0D) : BladesTargets.kick(player, target);
             if (!fly) {
                 target.setDeltaMovement(Vec3.ZERO); // what is left of the pull would take all the force out of the kick
             }
-            if (this.hit(player, target, DivineRelicsCommonConfig.BLADES_OF_CHAOS_SECOND_BLADE_DAMAGE.get() + this.strengthOf(player), push)) {
+            boolean hurts = this.hit(player, target, DivineRelicsCommonConfig.BLADES_OF_CHAOS_SECOND_BLADE_DAMAGE.get() + this.strengthOf(player), push);
+            if (!fly) {
+                DRMessages.sendToTrackingEntityAndSelf(new BladesActionS2CPacket(player.getId(), BladesAction.at(BladesAction.Type.SECOND, hurts ? 1 : 0)), player);
+                tellPush(target);
+            }
+            if (hurts) {
                 target.setSecondsOnFire(BURNING_SECONDS);
                 this.fight.secondHits();
             }
+        }
+    }
+
+    /** A player's own game hears of the push at once, as it does of Minecraft's own blows: in the next tick the ground may have taken half of it already. */
+    private static void tellPush(LivingEntity target) {
+        if (target instanceof ServerPlayer player && player.hurtMarked) {
+            player.connection.send(new ClientboundSetEntityMotionPacket(player));
+            player.hurtMarked = false;
         }
     }
 
@@ -359,32 +376,20 @@ public final class BladesServer {
         DRMessages.sendToTrackingEntityAndSelf(new BladesActionS2CPacket(player.getId(), action), player);
     }
 
-    /** Holds the target, then pulls it here. It moves by the game's own rules, so walls still stop it. */
+    /** Holds the target, then pulls it here. It moves by the game's own rules, so walls still stop it. A player's own game does that itself, see {@link HookedPlayer}. */
     private void drag(ServerPlayer player, BladesFight.Act act, LivingEntity target) {
-        int from = Timing.dragFrom(act.far());
         int until = Timing.dragUntil(act.far());
-        if (act.time() < Timing.hookCuts(false, act.far()) || act.time() >= until && (!this.secondIsDue || act.time() >= until + SECOND_WAITS || BladesTargets.hasArrived(player, target))) {
+        if (act.time() < Timing.hookCuts(false, act.far()) || act.time() >= until && (!this.secondIsDue || act.time() >= until + secondWaits(target) || BladesTargets.hasArrived(player, target))) {
             return;
         }
-        Vec3 end = BladesTargets.pulledTo(player.position(), target.position(), target);
-        double next = act.time() + 1.0D;
-        boolean isHeld = next <= from;
-        Vec3 place = this.pulledFrom.lerp(end, Motions.dragged(next, from, until));
-        Vec3 missing = place.add(0.0D, Motions.hop(next, from, until), 0.0D).subtract(target.position());
-        Vec3 way;
-        if (target instanceof Player) { // their own client moves them, a little later: no chasing after the exact place
-            Vec3 before = this.pulledFrom.lerp(end, Motions.dragged(act.time(), from, until));
-            way = isHeld ? Vec3.ZERO : place.subtract(before).add(missing.scale(0.15D));
-            target.hurtMarked = true;
-        } else {
-            way = isHeld ? new Vec3(0.0D, target.getDeltaMovement().y, 0.0D) : missing;
-            if (way.lengthSqr() > FASTEST_DRAG * FASTEST_DRAG) {
-                way = way.normalize().scale(FASTEST_DRAG);
-            }
-        }
-        target.setDeltaMovement(way);
-        target.hasImpulse = true;
         target.resetFallDistance();
+        if (target instanceof Player) {
+            return;
+        }
+        double next = act.time() + 1.0D;
+        target.setDeltaMovement(next <= Timing.dragFrom(act.far()) ? new Vec3(0.0D, target.getDeltaMovement().y, 0.0D)
+                : BladesTargets.dragged(BladesTargets.onTheChain(player, target, this.pulledFrom, act.far(), next).subtract(target.position())));
+        target.hasImpulse = true;
         if (target instanceof Mob mob) {
             mob.getNavigation().stop();
         }

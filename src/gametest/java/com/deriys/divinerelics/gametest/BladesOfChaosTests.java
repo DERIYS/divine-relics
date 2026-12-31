@@ -11,6 +11,8 @@ import com.deriys.divinerelics.core.networking.packets.FireWheelS2CPacket;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.BladesPlayer;
+import com.deriys.divinerelics.gametest.support.OwnGame;
+import com.deriys.divinerelics.gametest.support.OwnGame.Line;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
@@ -342,6 +344,140 @@ public class BladesOfChaosTests {
                 });
             });
         }
+    }
+
+    /**
+     * WHAT: A player who runs is pulled right in front of whoever has hooked them, whichever way they run: never past them, and not beyond that place. There the second blade cuts, throws them away, and
+     * they stay there.
+     * WHY: BC-21 (the user: "sometimes hook pulls the player when they run and then they end up not in front of me but they go further with high speed").
+     * HOW: Three players on their own computers run away, to the side and towards the one who hooks them. Once on the same computer, once over a slow line, once over one that stutters.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void bladesOfChaos_aRunningPlayerIsPulledRightInFront(GameTestHelper helper) {
+        runningPlayersArePulled(helper, Line.NONE);
+    }
+
+    /** WHAT, WHY: see {@link #bladesOfChaos_aRunningPlayerIsPulledRightInFront}. HOW: An answer needs 0.3 seconds. */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void bladesOfChaos_aRunningPlayerIsPulledOverASlowLine(GameTestHelper helper) {
+        runningPlayersArePulled(helper, new Line(3, 3, 1));
+    }
+
+    /** WHAT, WHY: see {@link #bladesOfChaos_aRunningPlayerIsPulledRightInFront}. HOW: Only every 0.3 seconds something gets through, and then all of it at once. */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void bladesOfChaos_aRunningPlayerIsPulledOverAStutteringLine(GameTestHelper helper) {
+        runningPlayersArePulled(helper, new Line(1, 1, 6));
+    }
+
+    private static void runningPlayersArePulled(GameTestHelper helper, Line line) {
+        Arena arena = Arena.of(helper);
+        float[] ways = {0.0F, 90.0F, 180.0F};
+        int[] done = {0};
+        for (int i = 0; i < ways.length; i++) {
+            double x = -14 + 14 * i;
+            float way = ways[i];
+            String who = "whoever ran " + (int) way + " degrees aside, over " + line;
+            TestPlayer kratos = arena.player("kratos" + i, x, 0, -9);
+            TestPlayer runner = arena.player("runner" + i, x, 0, way == 180.0F ? 2 : -2);
+            runner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0D);
+            runner.setHealth(200.0F);
+            OwnGame game = OwnGame.start(arena, runner, line);
+            game.look(way, 0.0F);
+            BladesPlayer blades = BladesPlayer.of(arena, kratos);
+            StringBuilder path = new StringBuilder();
+            double[] nearest = {99.0D};
+            int[] arrived = {-1};
+            int[] kicked = {-1};
+            double[] atKick = {0.0D};
+            arena.after(READY, () -> {
+                game.run(true);
+                arena.after(3, () -> {
+                    kratos.face(game.body().getEyePosition());
+                    blades.hook(() -> { });
+                });
+            });
+            arena.everyTick(() -> {
+                Vec3 there = game.body().position().subtract(kratos.position());
+                double far = there.horizontalDistance();
+                path.append(String.format(Locale.ROOT, " %.1f/%.1f/%.1f", there.x, there.y, there.z));
+                nearest[0] = Math.min(nearest[0], far);
+                if (runner.getHealth() < 195.0F && arrived[0] < 0 && far < 2.7D) {
+                    arrived[0] = arena.time();
+                    game.run(false); // or their own steps would count for the kick
+                }
+                if (runner.getHealth() < 185.0F && kicked[0] < 0) { // the kick takes a while to get there
+                    kicked[0] = arena.time() + line.down() + line.burst() + 1;
+                }
+                if (arrived[0] >= 0 && (kicked[0] < 0 || arena.time() <= kicked[0] - line.burst() - 1)) {
+                    arena.expect(far < 3.2D, who + " did not stay in front of the other player: " + path);
+                }
+                if (kicked[0] == arena.time()) {
+                    atKick[0] = far;
+                }
+                if (kicked[0] >= 0 && arena.time() == kicked[0] + 12) {
+                    arena.expect(nearest[0] > 1.5D, who + " came as near as " + nearest[0] + ": " + path);
+                    double thrown = BladesTargets.flown(new Vec3(0, 0.36, 0.6), 12).z;
+                    arena.expect(far > atKick[0] - 0.1D, who + " came back after the kick: " + path);
+                    arena.expectNear(far - nearest[0], thrown, 0.7D, "how far the kick has thrown " + who + ":" + path);
+                    arena.expect(game.setBacks() == 0, who + " was put back " + game.setBacks() + " times: " + path);
+                    if (++done[0] == ways.length) {
+                        arena.succeed();
+                    }
+                }
+            });
+            arena.after(100, () -> arena.expect(kicked[0] >= 0, "the second blade never cut " + who + ": " + path));
+        }
+    }
+
+    /**
+     * WHAT: The hook takes a player off whatever they ride and pulls them close.
+     * WHY: BC-4, BC-21.
+     * HOW: A player sits on a pig, 8 blocks away.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void bladesOfChaos_aRiderIsPulledOffTheirMount(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer kratos = arena.player("kratos", 0, 0, 0);
+        TestPlayer rider = arena.player("rider", 0, 0, 8);
+        rider.startRiding(arena.passive(EntityType.PIG, 0, 0, 8), true);
+        BladesPlayer blades = BladesPlayer.of(arena, kratos);
+        double[] nearest = {99.0D};
+        arena.everyTick(() -> nearest[0] = Math.min(nearest[0], rider.distanceTo(kratos)));
+        arena.after(READY, () -> {
+            arena.expect(rider.isPassenger(), "nobody rides, so this tests nothing");
+            blades.hook(() -> {
+                arena.expect(!rider.isPassenger() && nearest[0] < 3.0D, "the rider should be pulled off, but came only as near as " + nearest[0]);
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Whoever is let go of in the middle of the pull does not fly on past the player.
+     * WHY: BC-21.
+     * HOW: The same player as above over a slow line, but the button is let go when they are on their way.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void bladesOfChaos_aPlayerWhoIsLetGoOfDoesNotFlyPast(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer kratos = arena.player("kratos", 0, 0, -9);
+        TestPlayer runner = arena.player("runner", 0, 0, 1);
+        OwnGame game = OwnGame.start(arena, runner, new Line(3, 3, 1));
+        BladesPlayer blades = BladesPlayer.of(arena, kratos);
+        StringBuilder path = new StringBuilder();
+        double[] nearest = {99.0D};
+        arena.everyTick(() -> {
+            double ahead = game.body().position().z - kratos.getZ();
+            path.append(String.format(Locale.ROOT, " %.1f", ahead));
+            nearest[0] = Math.min(nearest[0], ahead);
+        });
+        arena.after(READY, () -> blades.holdRight(Timing.dragUntil(10.0D) - 3, false, () -> { }));
+        arena.after(READY + 60, () -> {
+            arena.expect(nearest[0] < 8.0D, "the player was not pulled at all, so this tests nothing: " + path);
+            arena.expect(nearest[0] > 1.5D, "the player flew on, as near as " + nearest[0] + ": " + path);
+            arena.expect(runner.getHealth() > 13.0F, "the second blade cut all the same");
+            arena.succeed();
+        });
     }
 
     /**

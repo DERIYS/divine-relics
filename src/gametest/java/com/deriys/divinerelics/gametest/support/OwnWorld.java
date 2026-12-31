@@ -36,7 +36,9 @@ import net.minecraft.world.ticks.LevelTickAccess;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -51,6 +53,7 @@ final class OwnWorld extends Level {
     /** Where nothing is noted within what is known, there is air. */
     private final Long2ObjectOpenHashMap<BlockState> blocks = new Long2ObjectOpenHashMap<>();
     private final List<Entity> entities = new ArrayList<>();
+    private final Map<Integer, Player> others = new HashMap<>();
     private final ChunkSource chunks = new Chunks();
 
     OwnWorld(ServerLevel real, AABB known) {
@@ -148,7 +151,25 @@ final class OwnWorld extends Level {
     @Nullable
     @Override
     public Entity getEntity(int id) {
-        return this.entities.stream().filter(entity -> entity.getId() == id).findFirst().orElse(null);
+        return this.entities.stream().filter(entity -> entity.getId() == id).findFirst().orElseGet(() -> this.real.getEntity(id) instanceof Player other ? this.picture(other) : null);
+    }
+
+    /** Other players are in this world as well, right where they are in the real one. */
+    private Player picture(Player other) {
+        Player picture = this.others.computeIfAbsent(other.getId(), id -> new Player(this, other.blockPosition(), other.getYRot(), other.getGameProfile(), null) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        });
+        picture.setId(other.getId());
+        picture.moveTo(other.getX(), other.getY(), other.getZ(), other.getYRot(), other.getXRot());
+        return picture;
     }
 
     @Override

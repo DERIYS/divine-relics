@@ -1,6 +1,6 @@
 # All arena tests
 
-733 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+740 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -10,7 +10,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Mjölnir: the pull in multiplayer](java/com/deriys/divinerelics/gametest/MjolnirPullTests.java) | 17 |  |
 | [Leviathan Axe](java/com/deriys/divinerelics/gametest/LeviathanAxeTests.java) | 31 |  |
 | [Leviathan Axe: the charged throw](java/com/deriys/divinerelics/gametest/FreezingThrowTests.java) | 17 |  |
-| [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 27 |  |
+| [Blades of Chaos](java/com/deriys/divinerelics/gametest/BladesOfChaosTests.java) | 32 |  |
 | [Draupnir Spear](java/com/deriys/divinerelics/gametest/DraupnirSpearTests.java) | 22 |  |
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 51 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 25 |  |
@@ -22,9 +22,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Thor: his defeat](java/com/deriys/divinerelics/gametest/ThorDefeatTests.java) | 13 |  |
 | [Draugr](java/com/deriys/divinerelics/gametest/DraugrTests.java) | 18 |  |
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 18 |  |
-| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 39 |  |
+| [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 40 |  |
 | [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 22 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 23 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 36 |  |
@@ -199,6 +199,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `bladesOfChaos_goingOnAtOnceLosesNoSecondCut` | If the server is a moment behind when the player goes on after a hook, the second blade still cuts there and kicks the target away. | BC-4 BC-20 |
 | ✔ | `bladesOfChaos_lettingGoEarlySavesTheTargetFromTheSecondBlade` | Whoever lets go of the button before the target arrives only does the damage of the hook: the second blade does not cut. | BC-5 |
 | ✔ | `bladesOfChaos_theSecondBladeKicksTheTargetAway` | The second blade kicks whoever was pulled away from the player again, from every distance. | BC-4 |
+| ✔ | `bladesOfChaos_aRunningPlayerIsPulledRightInFront` | A player who runs is pulled right in front of whoever has hooked them, whichever way they run, is thrown away by the second blade and stays there. | BC-21 |
+| ✔ | `bladesOfChaos_aRunningPlayerIsPulledOverASlowLine` | The same if an answer needs 0.3 seconds. | BC-21 |
+| ✔ | `bladesOfChaos_aRunningPlayerIsPulledOverAStutteringLine` | The same if something only gets through every 0.3 seconds. | BC-21 |
+| ✔ | `bladesOfChaos_aPlayerWhoIsLetGoOfDoesNotFlyPast` | Whoever is let go of in the middle of the pull does not fly on past the player. | BC-21 |
+| ✔ | `bladesOfChaos_aRiderIsPulledOffTheirMount` | The hook takes a player off whatever they ride and pulls them close. | BC-4 BC-21 |
 | ✔ | `bladesOfChaos_theSecondBladeOnlyHitsWhoHasArrived` | Whoever does not get to the player, because something is in the way, is not hit by the second blade. | BC-4 |
 | ✔ | `bladesOfChaos_theChainPullsThePlayerToHeavyTargets` | Iron golems and Thor are too heavy: the chain pulls the player to them instead, and the second blade cuts there. | BC-6 |
 | ✔ | `bladesOfChaos_theChainPullsThePlayerOverAStep` | A step in the ground does not stop the player on the way to a heavy target. | BC-6 |

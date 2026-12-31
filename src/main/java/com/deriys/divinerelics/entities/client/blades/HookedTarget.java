@@ -2,7 +2,7 @@ package com.deriys.divinerelics.entities.client.blades;
 
 import com.deriys.divinerelics.blades.BladesFight;
 import com.deriys.divinerelics.blades.BladesTargets;
-import com.deriys.divinerelics.blades.Motions;
+import com.deriys.divinerelics.blades.KickedAway;
 import com.deriys.divinerelics.blades.Timing;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,18 +17,18 @@ import javax.annotation.Nullable;
 @OnlyIn(Dist.CLIENT)
 final class HookedTarget {
     private static final int SERVER_IS_BEHIND = 4;
-    /** For so many ticks after the second cut the target is moved here. By then it has landed on the server as well. */
-    private static final int KICK_LASTS = 10;
+    /** So many ticks it takes to bring somebody from where they were shown to where the server has them. */
+    private static final int GOES_OVER = 4;
 
     private final BladesFight fight;
     /** Where the target was when the chain began to pull it. */
     @Nullable
     private Vec3 pulledFrom;
-    /** Whom the second cut has kicked away, and with what push. They fly on, whatever the player does next. */
+    /** Whom the second cut has kicked away, and how they fly. They fly on, whatever the player does next. */
     @Nullable
     private LivingEntity kicked;
-    private Vec3 kick = Vec3.ZERO;
-    private int kickedFor;
+    @Nullable
+    private KickedAway kick;
 
     HookedTarget(BladesFight fight) {
         this.fight = fight;
@@ -50,17 +50,15 @@ final class HookedTarget {
             return;
         }
         int from = Timing.dragFrom(act.far());
-        int until = Timing.dragUntil(act.far());
         double next = act.time() + 1.0D;
         if (this.pulledFrom != null && act.time() >= Timing.secondCuts(false, act.far()) && BladesTargets.hasArrived(player, target)) {
-            this.kick = BladesTargets.kick(player, target).scale(BladesTargets.gives(target));
-            this.pulledFrom = target.position();
+            this.kick = new KickedAway(target.position(), BladesTargets.kick(player, target).scale(BladesTargets.gives(target)));
             this.kicked = target;
-            this.kickedFor = 0;
+            this.pulledFrom = null;
             this.flyAway();
             return;
         }
-        if (next < from || next > until + SERVER_IS_BEHIND) {
+        if (next < from || next > Timing.dragUntil(act.far()) + SERVER_IS_BEHIND) {
             return;
         }
         if (this.pulledFrom == null) {
@@ -69,26 +67,41 @@ final class HookedTarget {
             }
             this.pulledFrom = target.position();
         }
-        this.move(target, this.pulledFrom.lerp(BladesTargets.pulledTo(player.position(), target.position(), target), Motions.dragged(next, from, until)).add(0.0D, Motions.hop(next, from, until), 0.0D));
+        if (!this.move(target, BladesTargets.onTheChain(player, target, this.pulledFrom, act.far(), next))) {
+            this.pulledFrom = null;
+        }
     }
 
     private void flyAway() {
-        if (this.pulledFrom != null && this.kickedFor < KICK_LASTS) {
-            this.kickedFor++;
-            this.move(this.kicked, this.pulledFrom.add(BladesTargets.flown(this.kick, this.kickedFor)));
-        } else {
-            this.pulledFrom = null;
-            this.kicked = null;
+        Vec3 told = this.kicked.getPositionCodec().decode(0L, 0L, 0L);
+        boolean isFree = this.move(this.kicked, this.kick.next());
+        if (this.kick.isOver(told) || !isFree || !this.kicked.isAlive()) {
+            this.believeTheServer();
         }
     }
 
-    /** From here on only the server knows where the target is, if something is in its way. */
-    private void move(LivingEntity target, Vec3 there) {
-        if (target.level.noCollision(target, target.getBoundingBox().move(there.subtract(target.position())).deflate(0.05D))) {
-            target.lerpTo(there.x, there.y, there.z, target.getYRot(), target.getXRot(), 1, false);
-        } else {
-            this.pulledFrom = null;
+    /** A shield has stopped the second blade: they do not fly anywhere. */
+    void isNotKicked() {
+        this.pulledFrom = null;
+        if (this.kicked != null) {
+            this.believeTheServer();
         }
+    }
+
+    private void believeTheServer() {
+        Vec3 told = this.kicked.getPositionCodec().decode(0L, 0L, 0L);
+        this.kicked.lerpTo(told.x, told.y, told.z, this.kicked.getYRot(), this.kicked.getXRot(), GOES_OVER, false); // it says nothing more of somebody who stands still
+        this.kicked = null;
+        this.kick = null;
+    }
+
+    /** @return whether nothing is in the way there. Otherwise only the server knows where the target is */
+    private static boolean move(LivingEntity target, Vec3 there) {
+        boolean isFree = target.level.noCollision(target, target.getBoundingBox().move(there.subtract(target.position())).deflate(0.05D));
+        if (isFree) {
+            target.lerpTo(there.x, there.y, there.z, target.getYRot(), target.getXRot(), 1, false);
+        }
+        return isFree;
     }
 
     /** Where the hook sticks in somebody: in the upper half of the body, on the side of the player. */

@@ -72,6 +72,8 @@ public final class TestPlayer extends ServerPlayer {
     private boolean standing;
     /** Whether the player did something since the last tick: the client does it as well, including its effect on the speed. */
     private boolean acted;
+    private final Chains chains = new Chains();
+    private int heardOfChains;
 
     private TestPlayer(Arena arena, ServerLevel level, GameProfile profile) {
         super(level.getServer(), level, profile, null);
@@ -126,6 +128,9 @@ public final class TestPlayer extends ServerPlayer {
         if (this.isRemoved() || this.remote) {
             return;
         }
+        for (this.heardOfChains = Math.min(this.heardOfChains, this.messages().size()); this.heardOfChains < this.messages().size(); this.heardOfChains++) {
+            this.chains.hear(this.messages().get(this.heardOfChains), this);
+        }
         if (this.hurtMarked) { // the game tells the client in its next tick
             this.clientMotion = limited(this.getDeltaMovement());
         } else if (this.acted) {
@@ -134,6 +139,7 @@ public final class TestPlayer extends ServerPlayer {
         this.clientMotion = this.mailbox.applyPushes(this.clientMotion);
         this.acted = false;
         this.setDeltaMovement(this.clientMotion);
+        this.chains.drag(this);
         double yBefore = this.getY();
         this.standing = this.isOnGround();
         this.doTick();

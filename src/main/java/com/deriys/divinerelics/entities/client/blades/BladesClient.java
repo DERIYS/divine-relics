@@ -80,6 +80,7 @@ public final class BladesClient {
         if (event.getLevel().isClientSide()) {
             control = null;
             controlled = null;
+            VIEWS.clear();
         }
     }
 
@@ -120,7 +121,12 @@ public final class BladesClient {
             }
         }
         if (event.phase == TickEvent.Phase.START && mc.level != null && !mc.isPaused()) {
-            VIEWS.forEach((player, view) -> view.hooked.drag(player));
+            VIEWS.forEach((player, view) -> {
+                view.hooked.drag(player);
+                if (player != mc.player && mc.player != null) {
+                    view.hookedSelf.drag(player, mc.player);
+                }
+            });
         }
     }
 
@@ -218,9 +224,15 @@ public final class BladesClient {
         BladesFlight.moveOwn(player, view.fight.act());
     }
 
-    /** The attacks take part of the player's own movement away, and the ones that go to a certain place all of it. But only until the blow has landed. */
+    /** The attacks take part of the player's own movement away, and the ones that go to a certain place all of it. But only until the blow has landed. Nobody walks on somebody else's chain. */
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
+        if (VIEWS.values().stream().anyMatch(other -> other.hookedSelf.isHeld())) {
+            event.getInput().forwardImpulse = 0.0F;
+            event.getInput().leftImpulse = 0.0F;
+            event.getInput().jumping = false;
+            event.getInput().shiftKeyDown = false; // Minecraft would hold whoever sneaks back at an edge
+        }
         BladesView view = VIEWS.get(event.getEntity());
         BladesFight.Act act = view == null ? null : view.fight.act();
         if (act == null || act.isFree() || act.kind == BladesFight.Kind.GUEST || event.getEntity().isPassenger()) {

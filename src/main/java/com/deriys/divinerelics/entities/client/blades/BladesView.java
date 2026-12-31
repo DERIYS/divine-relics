@@ -5,6 +5,7 @@ import com.deriys.divinerelics.blades.BladesFight;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.blades.Feet;
 import com.deriys.divinerelics.blades.FireWheel;
+import com.deriys.divinerelics.blades.HookedPlayer;
 import com.deriys.divinerelics.blades.Motion;
 import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.blades.Timing;
@@ -66,6 +67,8 @@ final class BladesView {
 
     final BladesFight fight = new BladesFight(false);
     final HookedTarget hooked = new HookedTarget(this.fight);
+    /** The player at this computer, while they hang on the chain of these blades. */
+    final HookedPlayer hookedSelf = new HookedPlayer(this.fight);
     final BladesBlows blows = new BladesBlows(this.fight);
     private Motion motion = Motions.calm();
     @Nullable
@@ -102,6 +105,13 @@ final class BladesView {
 
     /** Before the player moves: the attack goes on. */
     void hear(Player player, BladesAction action) {
+        if (action.type() == BladesAction.Type.SECOND) {
+            this.hookedSelf.secondCuts(Minecraft.getInstance().player);
+            if (action.tick() == 0) {
+                this.hooked.isNotKicked();
+            }
+            return;
+        }
         if (action.type() == BladesAction.Type.CUTS || action.type() == BladesAction.Type.WHEEL) {
             this.blows.endHook(player);
         }

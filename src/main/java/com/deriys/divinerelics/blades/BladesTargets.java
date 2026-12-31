@@ -37,6 +37,8 @@ public final class BladesTargets {
     private static final double IN_FRONT_ANGLE = Math.cos(50.0D * Mth.DEG_TO_RAD);
     private static final double AIM_MARGIN = 0.25D;
     private static final double ARRIVED = 2.6D;
+    /** At most so many blocks per tick the chain drags somebody. */
+    private static final double FASTEST_DRAG = 3.0D;
     /** The second blade sends whoever was pulled flying again: so many blocks per tick away and up. */
     private static final double KICK = 0.6D;
     private static final double KICK_UP = 0.36D;
@@ -80,6 +82,18 @@ public final class BladesTargets {
     public static Vec3 pulledTo(Vec3 player, Vec3 now, Entity target) {
         Vec3 ahead = now.subtract(player).multiply(1.0D, 0.0D, 1.0D);
         return ahead.lengthSqr() < 0.01D ? now : player.add(ahead.normalize().scale(Motions.PULLED_TO - 0.3D + target.getBbWidth() / 2.0D));
+    }
+
+    /** Where the chain has somebody at this moment of a pull that began at {@code pulledFrom}. */
+    public static Vec3 onTheChain(Player puller, Entity target, Vec3 pulledFrom, double far, double time) {
+        int from = Timing.dragFrom(far);
+        int until = Timing.dragUntil(far);
+        return pulledFrom.lerp(pulledTo(puller.position(), target.position(), target), Motions.dragged(time, from, until)).add(0.0D, Motions.hop(time, from, until), 0.0D);
+    }
+
+    /** The way that the chain drags somebody in one tick, if so much is missing. */
+    static Vec3 dragged(Vec3 missing) {
+        return missing.lengthSqr() > FASTEST_DRAG * FASTEST_DRAG ? missing.normalize().scale(FASTEST_DRAG) : missing;
     }
 
     /** Whether hook and chain have done their work: player and target stand right in front of each other. Before that the second blade does not cut. */

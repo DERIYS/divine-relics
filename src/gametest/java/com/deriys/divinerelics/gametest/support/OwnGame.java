@@ -73,6 +73,7 @@ public final class OwnGame {
     @Nullable
     private ClientCopy<ThrownMjolnir> hammer;
     private final PullSteps steps = new PullSteps();
+    private final Chains chains = new Chains();
     private Vec3 told;
     private boolean toldStanding;
     private boolean toldSneaking;
@@ -139,6 +140,11 @@ public final class OwnGame {
     /** Presses the sneak key, or lets go of it. */
     public void holdSneakKey(boolean down) {
         this.body.sneakKey = down;
+    }
+
+    /** Runs where they look, as fast as they can, or stops. */
+    public void run(boolean runs) {
+        this.body.runs = runs;
     }
 
     public void rightClickWithEmptyHand() {
@@ -229,6 +235,7 @@ public final class OwnGame {
 
     private void read(Packet<?> packet) {
         this.read.add(packet);
+        this.chains.hear(packet, this.body);
         if (packet instanceof ClientboundPlayerPositionPacket place) {
             this.setBack(place);
         } else if (packet instanceof ClientboundSetEntityMotionPacket motion && motion.getId() == this.body.getId()) {
@@ -272,6 +279,8 @@ public final class OwnGame {
         this.body.setItemInHand(InteractionHand.MAIN_HAND, this.player.getMainHandItem().copy()); // the one thing it knows without delay
         this.body.setOldPosAndRot();
         this.body.tickCount++;
+        this.chains.drag(this.body);
+        this.body.isHeld = this.chains.hold();
         this.body.tick();
         HammerPullC2SPacket news = this.steps.after(this.body);
         if (news != null) {
@@ -307,6 +316,9 @@ public final class OwnGame {
         private boolean sneakKey;
         /** What the key was at the last step: Minecraft asks for it once per tick, right before it moves the player. */
         private boolean sneaks;
+        private boolean runs;
+        /** Somebody's chain has them, so the keys do nothing. */
+        private boolean isHeld;
 
         private Body(OwnWorld world, TestPlayer real) {
             super(world, real.blockPosition(), real.getYRot(), real.getGameProfile(), null);
@@ -320,8 +332,15 @@ public final class OwnGame {
 
         @Override
         public void aiStep() {
-            this.sneaks = HammerFlight.letsSneak(this, this.sneakKey);
+            this.sneaks = HammerFlight.letsSneak(this, this.sneakKey) && !this.isHeld;
             super.aiStep();
+        }
+
+        @Override
+        protected void serverAiStep() {
+            super.serverAiStep();
+            this.zza = this.runs && !this.isHeld ? 1.0F : 0.0F;
+            this.setSprinting(this.zza > 0.0F);
         }
 
         @Override

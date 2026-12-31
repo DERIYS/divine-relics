@@ -29,11 +29,13 @@ public record BladesAction(Type type, int tick, int target, double far, Vec3 pla
         STRIKE,
         /** Let go too early: the wheel stops. */
         STOP,
+        /** Only from the server: the second blade of a pull has cut. Its tick is 1 if that has hurt and kicked away the target, and 0 if a shield has stopped it. */
+        SECOND,
         /** Only from the server: this can not be, the blades are ready. */
         RESET;
 
         private boolean hasTick() {
-            return this == LET_GO || this == STRIKE || this == STOP;
+            return this == LET_GO || this == STRIKE || this == STOP || this == SECOND;
         }
 
         private boolean hasTarget() {
