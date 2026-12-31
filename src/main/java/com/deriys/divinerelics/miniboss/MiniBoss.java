@@ -740,6 +740,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public final void sleepsAt(BossHome home) {
         this.home = home;
         this.entityData.set(ASLEEP, true);
+        this.updateControlFlags(); // the game itself does that only every few ticks, and it could look round or walk off before
         this.bossEvent.setVisible(false);
     }
 
@@ -986,7 +987,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D) {
             @Override
             public boolean canUse() {
-                return MiniBoss.this.getMove() == null && super.canUse(); // a move plays out in its place, also when there is no enemy any more
+                return MiniBoss.this.getMove() == null && !MiniBoss.this.isAsleep() && super.canUse(); // a move plays out in its place, also when there is no enemy any more
             }
         });
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));
