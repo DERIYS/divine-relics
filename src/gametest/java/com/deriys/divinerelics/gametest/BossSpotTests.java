@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.boss.sigrun.Sigrun;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
@@ -15,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,10 +41,14 @@ public class BossSpotTests {
 
     /** The Traveller's place in the middle of the arena, as the file of a structure would bring it along. */
     private static BlockPos spot(Arena arena, int returns) {
+        return spot(arena, "traveller", returns);
+    }
+
+    private static BlockPos spot(Arena arena, String boss, int returns) {
         BlockPos place = arena.block(0, 0, 0);
         arena.level().setBlockAndUpdate(place, DRBlocks.BOSS_SPOT.get().defaultBlockState().setValue(BossSpot.FACING, Direction.NORTH));
         CompoundTag tag = new CompoundTag();
-        tag.putString("Boss", "divinerelics:traveller");
+        tag.putString("Boss", "divinerelics:" + boss);
         tag.putDouble("Wakes", WAKES);
         tag.putDouble("Range", RANGE);
         tag.putInt("Returns", returns);
@@ -62,6 +68,12 @@ public class BossSpotTests {
         return player;
     }
 
+    /** Somebody beats it, however strong it is. */
+    private static void beat(MiniBoss boss, TestPlayer by) {
+        boss.setLastHurtByPlayer(by);
+        boss.hurt(DamageSource.OUT_OF_WORLD, 1000000.0F);
+    }
+
     private static Traveller only(Arena arena) {
         List<Traveller> all = arena.find(Traveller.class);
         arena.expect(all.size() == 1, all.size() + " of them are there instead of one");
@@ -72,7 +84,7 @@ public class BossSpotTests {
      * WHAT: A boss lies asleep in its place as soon as anybody comes near, and nothing moves it. When somebody comes close enough who can fight it, it turns to them and introduces itself. There is only one.
      * WHY: MB-25.
      * HOW: A player in creative mode stands right beside the place, and one who can fight too far away to wake him. For three seconds exactly one Traveller has to sleep in the middle, turned as his place
-     * says, without a move and without a step. Then the second player comes close from the other side: about a second later he has to introduce himself in the same place, and be turned to that player soon after.
+     * says, without a move and without a step, also when something pulls at him as a fishing rod would. Then the second player comes close from the other side: about a second later he has to introduce himself in the same place, and be turned to that player soon after.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
     public static void bossSpot_sleepsUntilSomebodyComes(GameTestHelper helper) {
@@ -88,6 +100,7 @@ public class BossSpotTests {
                 arena.expect(arena.relative(boss.position()).horizontalDistance() < 0.05D, "he sleeps at " + arena.relative(boss.position()) + " and not in his place");
             });
         }
+        arena.after(65, () -> only(arena).setDeltaMovement(0.8D, 0.2D, 0.5D));
         arena.after(90, () -> player.setPos(arena.at(-3, 0, 0)));
         arena.after(90 + 4, () -> {
             Traveller boss = only(arena);
@@ -163,15 +176,56 @@ public class BossSpotTests {
     public static void bossSpot_isOverWhenItsBossIsBeaten(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         BlockPos place = spot(arena, 0);
-        visitor(arena, "Winner", 3);
+        TestPlayer player = visitor(arena, "Winner", 3);
         arena.after(LOOKS, () -> {
             Traveller boss = only(arena);
-            boss.hurt(DamageSource.OUT_OF_WORLD, 1000000.0F);
+            beat(boss, player);
             arena.expect(!isThere(arena, place), "the place is still there although he is beaten");
             arena.after(boss.getDeathTime() + 60, () -> {
                 arena.expect(arena.find(MiniBoss.class).isEmpty(), "he is there again");
                 arena.succeed();
             });
+        });
+    }
+
+    /**
+     * WHAT: If a boss dies without having been beaten by players, for instance because another boss has killed it, its place is not over. It lies there again as soon as the dead one is gone.
+     * WHY: MB-27.
+     * HOW: The Traveller dies of something that nobody has done. While he is dying nobody else may lie there. A little after he is gone a new one has to be there, with full health.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 500)
+    public static void bossSpot_isNotOverIfNobodyHasBeatenIt(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = spot(arena, 0);
+        visitor(arena, "Bystander", 3);
+        arena.after(LOOKS, () -> {
+            Traveller boss = only(arena);
+            boss.hurt(DamageSource.OUT_OF_WORLD, 1000000.0F);
+            arena.after(boss.getDeathTime() - 5, () -> arena.expect(only(arena) == boss, "another one is there already"));
+            arena.after(boss.getDeathTime() + 2 * LOOKS + 5, () -> {
+                arena.expect(isThere(arena, place), "the place is gone although no player has beaten him");
+                Traveller next = only(arena);
+                arena.expect(next != boss && next.getHealth() == next.getMaxHealth(), "he is not there again");
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Sigrun comes down in her place, from whatever side her visitor comes.
+     * WHY: MB-25.
+     * HOW: Her place looks north, and somebody comes from the south, right behind her. When her introduction is over she has to stand no more than two blocks away from her place, turned to the visitor.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 260)
+    public static void bossSpot_sigrunLandsInHerPlace(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        spot(arena, "sigrun", 0);
+        visitor(arena, "Challenger", 3.5);
+        arena.when(() -> arena.find(Sigrun.class).stream().anyMatch(MiniBoss::isIntroduced), () -> {
+            Sigrun boss = arena.find(Sigrun.class).get(0);
+            arena.expect(arena.relative(boss.position()).horizontalDistance() < 2.0D, "she has come down at " + arena.relative(boss.position()));
+            arena.expect(Mth.degreesDifferenceAbs(boss.getYRot(), Direction.SOUTH.toYRot()) < 45.0F, "she does not look at her visitor but to " + boss.getYRot());
+            arena.succeed();
         });
     }
 
@@ -184,8 +238,8 @@ public class BossSpotTests {
     public static void bossSpot_mayRestInsteadOfBeingOver(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         BlockPos place = spot(arena, 1);
-        visitor(arena, "Patient", 3);
-        arena.after(LOOKS, () -> only(arena).hurt(DamageSource.OUT_OF_WORLD, 1000000.0F));
+        TestPlayer player = visitor(arena, "Patient", 3);
+        arena.after(LOOKS, () -> beat(only(arena), player));
         arena.after(LOOKS + 1100, () -> arena.expect(isThere(arena, place) && arena.find(MiniBoss.class).isEmpty(), "the place does not rest"));
         arena.after(LOOKS + 1200 + LOOKS, () -> {
             only(arena);
@@ -229,7 +283,7 @@ public class BossSpotTests {
     /**
      * WHAT: Nobody can break the place, and nobody bumps into it.
      * WHY: MB-25.
-     * HOW: The strongest pickaxe makes no progress on it, an explosion beside it leaves it there, and it has no shape.
+     * HOW: The strongest pickaxe makes no progress on it, an explosion beside it leaves it there, the Wither and the dragon are not allowed to take it away, and it has no shape.
      */
     @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 40)
     public static void bossSpot_cannotBeBrokenOrFelt(GameTestHelper helper) {
@@ -242,6 +296,7 @@ public class BossSpotTests {
         Vec3 beside = Vec3.atCenterOf(place).add(1.5D, 0.0D, 0.0D);
         arena.level().explode(null, beside.x, beside.y, beside.z, 4.0F, Explosion.BlockInteraction.BREAK);
         arena.expect(isThere(arena, place), "the explosion broke it");
+        arena.expect(arena.level().getBlockState(place).is(BlockTags.WITHER_IMMUNE) && arena.level().getBlockState(place).is(BlockTags.DRAGON_IMMUNE), "a Wither or the dragon could take it away");
         arena.expect(arena.level().getBlockState(place).getShape(arena.level(), place).isEmpty(), "one can touch it");
         arena.succeed();
     }

@@ -229,6 +229,12 @@ public class Sigrun extends GreatBoss {
         }
     }
 
+    /** She is still behind the sky then. Her way down begins behind her, so she has to look at her visitor before that. */
+    @Override
+    protected boolean isSeenAsleep() {
+        return false;
+    }
+
     /** Her way down ends where she was called, so it begins behind that place and high above it. */
     private void comeOutOfTheSky() {
         Vec3 lands = this.position();
