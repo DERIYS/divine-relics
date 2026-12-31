@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.gametest.support;
 
+import net.minecraft.core.Registry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -48,13 +49,13 @@ public final class ClientCopy<E extends Entity> {
                 return new ClientCopy<>(messages, i + 1, id, copy);
             }
             PlayMessages.SpawnEntity spawned = messages.get(i) instanceof ClientboundCustomPayloadPacket custom ? spawnedByForge(custom) : null;
-            if (spawned != null && spawned.getEntityId() == entity.getId()) {
-                E copy = (E) entity.getType().create(entity.level);
+            if (spawned != null && spawned.getEntityId() == id) {
+                E copy = (E) Registry.ENTITY_TYPE.byId(spawned.getTypeId()).create(world);
                 copy.setId(spawned.getEntityId());
                 copy.syncPacketPositionCodec(spawned.getPosX(), spawned.getPosY(), spawned.getPosZ());
                 copy.absMoveTo(spawned.getPosX(), spawned.getPosY(), spawned.getPosZ(), spawned.getYaw() * 360 / 256.0F, spawned.getPitch() * 360 / 256.0F);
                 copy.lerpMotion(spawned.getVelX() / 8000.0D, spawned.getVelY() / 8000.0D, spawned.getVelZ() / 8000.0D);
-                return new ClientCopy<>(messages, i + 1, entity.getId(), copy);
+                return new ClientCopy<>(messages, i + 1, id, copy);
             }
         }
         return null;
