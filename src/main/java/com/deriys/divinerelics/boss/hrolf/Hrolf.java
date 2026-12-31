@@ -3,6 +3,7 @@ package com.deriys.divinerelics.boss.hrolf;
 import com.deriys.divinerelics.boss.BossVoice;
 import com.deriys.divinerelics.boss.GreatBoss;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
+import com.deriys.divinerelics.boss.hrolf.ship.RisenShips;
 import com.deriys.divinerelics.effects.Zapped;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.boss.hrolf.GraveShow;
@@ -23,6 +24,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -549,6 +551,8 @@ public class Hrolf extends GreatBoss {
     public void remove(@NotNull RemovalReason reason) {
         if (this.grave != null && !this.level.isClientSide && reason == RemovalReason.DISCARDED && !this.isDeadOrDying()) {
             HrolfGraveEntity.rise(this.level, this.grave, this.graveLooks, this.tookHilt);
+        } else if (this.grave != null && this.isDeadOrDying() && reason.shouldDestroy() && this.level instanceof ServerLevel world) {
+            RisenShips.melt(world, this.grave);
         }
         super.remove(reason);
     }

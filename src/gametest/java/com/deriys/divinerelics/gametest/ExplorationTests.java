@@ -96,7 +96,7 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "hrolf_grave");
 
     // ---------------------------------------------------------------- the guidebook
 

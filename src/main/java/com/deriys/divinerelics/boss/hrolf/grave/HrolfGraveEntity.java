@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.boss.hrolf.grave;
 
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
+import com.deriys.divinerelics.boss.hrolf.ship.RisenShips;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback;
 import com.deriys.divinerelics.entities.ai.thor.ThorShieldKnockback.OnShield;
 import com.deriys.divinerelics.entities.client.SyncedAnimationController;
@@ -16,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -29,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.core.PlayState;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
@@ -56,6 +59,9 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
     private long since;
     /** Whether somebody has given a hilt for it. Whoever is in creative mode keeps theirs. */
     private boolean hasHilt;
+    /** Where the middle of his ship is, counted from here, or null if the grave stands without one, as one from the creative menu does. */
+    @Nullable
+    private BlockPos ship;
 
     public HrolfGraveEntity(BlockPos pos, BlockState state) {
         super(DRBlockEntities.HROLF_GRAVE.get(), pos, state);
@@ -67,6 +73,11 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
 
     public Direction getFacing() {
         return this.getBlockState().getValue(HrolfGrave.FACING);
+    }
+
+    /** Whether his ship lies under it. */
+    public boolean hasShip() {
+        return this.ship != null;
     }
 
     /** The ground in its middle. */
@@ -100,6 +111,9 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
     private void burst() {
         this.change(GraveState.BURST);
         this.play("grave_burst");
+        if (this.ship != null && this.level instanceof ServerLevel world) {
+            RisenShips.rise(world, this.worldPosition.offset(this.ship), this.worldPosition, this.getFacing(), GraveState.WAKE.getTicks());
+        }
         Hrolf hrolf = DREntityTypes.HROLF.get().create(this.level);
         if (hrolf != null) {
             Vec3 place = this.getMiddle();
@@ -130,6 +144,7 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
      * @param givesHilt whether somebody has given one for it
      */
     public static void rise(Level level, BlockPos place, Direction facing, boolean givesHilt) {
+        BlockPos ship = level instanceof ServerLevel world ? RisenShips.sink(world, place) : null;
         BlockPos now = place;
         if (level.getBlockEntity(place) instanceof HrolfGraveEntity crumbling && !crumbling.getState().isWhole()) { // a whole one is another king's
             crumbling.hasHilt = false;
@@ -140,6 +155,10 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
                 now = now.immutable();
                 HrolfGrave.build(level, now, facing);
             }
+        }
+        if (ship != null && now != null && level.getBlockEntity(now) instanceof HrolfGraveEntity grave) {
+            grave.ship = ship.subtract(now);
+            grave.setChanged();
         }
         if (givesHilt) {
             Vec3 before = Vec3.atBottomCenterOf(now == null ? place : now).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(1.4D));
@@ -182,6 +201,9 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
         super.saveAdditional(tag);
         tag.putLong("Since", this.since);
         tag.putBoolean("HasHilt", this.hasHilt);
+        if (this.ship != null) {
+            tag.putLong("Ship", this.ship.asLong());
+        }
     }
 
     @Override
@@ -189,6 +211,7 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
         super.load(tag);
         this.since = tag.getLong("Since");
         this.hasHilt = tag.getBoolean("HasHilt");
+        this.ship = tag.contains("Ship") ? BlockPos.of(tag.getLong("Ship")) : null;
     }
 
     @Override

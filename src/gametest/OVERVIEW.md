@@ -1,6 +1,6 @@
 # All arena tests
 
-748 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+757 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -33,6 +33,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 7 |  |
+| [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 9 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 15 |  |
@@ -781,6 +782,19 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `bossSpot_mayRestInsteadOfBeingOver` | A place that has to serve everybody rests for so many minutes after its boss was beaten, and then it comes again. | MB-27 |
 | ✔ | `bossSpot_neverHasTwoBosses` | A place never has two of its boss, also not after a crash in which the world has forgotten one of them for a while. | MB-25 |
 | ✔ | `bossSpot_cannotBeBrokenOrFelt` | Nobody can break the place, and nobody bumps into it. | MB-25 |
+## King Hrolf's ship
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `hrolfShip_risesAndGoesBackExactly` | With the hilt the ship comes out of the ground, whole before he has introduced himself. When he goes back it sinks, and every block is again what it was. | KH-21, KH-24 |
+| ✔ | `hrolfShip_turnsRoundInTheMiddle` | He goes back while the ship still rises, and somebody wakes him again at once: it turns round where it is, stands whole in the end, and still goes back exactly. That is so whichever way the place lies. | KH-21, KH-24 |
+| ✔ | `hrolfShip_harmsNobody` | Nobody is buried, crushed, lifted or hurt by the change, wherever they stand. Where somebody stands the ship waits, and closes the gap when they have gone. | KH-22 |
+| ✔ | `hrolfShip_leavesWhatIsBuiltThere` | What somebody has built or stored in the place stays, with everything in it. The ship has a gap there. | KH-23 |
+| ✔ | `hrolfShip_cannotBeMined` | As long as he is out of his grave nobody in survival mode gets a block of the ship, neither by hand nor with a relic, an explosion or an axe, also after a restart. Everything else can be broken as always. | KH-25 |
+| ✔ | `hrolfShip_survivesARestart` | A restart in the middle of the change does nothing to it: it goes on, is whole, and goes back exactly. | KH-24 |
+| ✔ | `hrolfShip_waitsWhereNobodyIs` | If its part of the world is unloaded in the middle of the change, the ship waits, loads nothing by itself, and goes on when somebody comes back. | KH-24 |
+| ✔ | `hrolfShip_staysAsAWreck` | When he has fallen the ice breaks and the lanterns go out, but the wreck stays for good, and from then on it can be mined. One chest with gifts stands at the stern, and never a second one. | KH-26 |
+| ✔ | `hrolfShip_onlyBelongsToItsPlace` | A grave from the creative menu has no ship: nothing around it changes. | KH-21 |
 
 ## Thor: his defeat
 

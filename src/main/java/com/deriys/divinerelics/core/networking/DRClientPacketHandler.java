@@ -5,6 +5,7 @@ import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpear;
 import com.deriys.divinerelics.capabilities.stuck_spears.StuckSpearsProvider;
 import com.deriys.divinerelics.entities.client.blades.BladesClient;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
+import com.deriys.divinerelics.entities.client.boss.hrolf.ShipShow;
 import com.deriys.divinerelics.entities.client.gauntlet.GauntletClient;
 import com.deriys.divinerelics.entities.client.particle.SpearBlast;
 import com.deriys.divinerelics.core.networking.packets.MotosignirStrikeS2CPacket;
@@ -20,6 +21,8 @@ import com.deriys.divinerelics.flight.HammerFlight;
 import com.deriys.divinerelics.runic.RunicAction;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.event.DRClientGameEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -69,6 +72,10 @@ public final class DRClientPacketHandler {
 
     public static void handleGuardBreak(int playerId, BrokenGuard way) {
         withPlayer(playerId, player -> ShieldClient.hearBroken(player, way));
+    }
+
+    public static void handleHrolfShip(BlockPos middle, Direction looks, int way, int tick) {
+        ShipShow.begins(middle, looks, way, tick);
     }
 
     public static void handleHammerFlight(int playerId, HammerFlight.Kind kind, int duration, Vec3 heading, int hammerId, Vec3 hammerPlace, Vec3 hammerMotion) {
