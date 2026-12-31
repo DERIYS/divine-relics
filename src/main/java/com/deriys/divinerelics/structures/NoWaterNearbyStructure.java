@@ -19,6 +19,7 @@ import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -99,8 +101,8 @@ public class NoWaterNearbyStructure extends Structure {
      * and {@code max_unevenness} says how high the land may rise above it.
      */
     private final Optional<Direction> lakeSide;
-    /** So often it turns a structure with a lake side before it gives a place up. */
-    private static final int TURNS = 6;
+    /** Minecraft turns a structure by chance. So often it may, until all four sides have been looked at. */
+    private static final int TURNS = 24;
 
     public NoWaterNearbyStructure(Structure.StructureSettings config,
                                   Holder<StructureTemplatePool> startPool,
@@ -180,19 +182,25 @@ public class NoWaterNearbyStructure extends Structure {
         }
         int ground = shore.waterLevel();
         BlockPos start = new BlockPos(context.chunkPos().getMinBlockX(), ground, context.chunkPos().getMinBlockZ());
-        for (int turn = 0; turn < TURNS; turn++) {
+        Set<Rotation> refused = EnumSet.noneOf(Rotation.class);
+        for (int turn = 0; turn < TURNS && refused.size() < Rotation.values().length; turn++) {
             Optional<Structure.GenerationStub> planned = JigsawPlacement.addPieces(context, this.startPool, this.startJigsawName, this.size, start, false, Optional.empty(), this.maxDistanceFromCenter);
-            if (planned.isEmpty() || !isValidBiome(context, planned.get().position())) {
-                continue;
+            if (planned.isEmpty()) {
+                return Optional.empty();
             }
             List<StructurePiece> pieces = planned.get().getPiecesBuilder().build().pieces();
             if (pieces.isEmpty() || !(pieces.get(0) instanceof PoolElementStructurePiece first)) {
+                return Optional.empty();
+            }
+            if (refused.contains(first.getRotation())) {
                 continue;
             }
             Direction water = first.getRotation().rotate(this.lakeSide.get());
-            if (isLandBehindValid(context, first.getBoundingBox(), water, ground) && shore.suits(first.getBoundingBox(), water, most)) {
+            if (isValidBiome(context, planned.get().position()) && isLandBehindValid(context, first.getBoundingBox(), water, ground)
+                    && shore.suits(first.getBoundingBox(), water, most, this.foundationLayers.orElse(0) + 1)) {
                 return Optional.of(this.founded(context, planned.get().position(), pieces, ground));
             }
+            refused.add(first.getRotation());
         }
         return Optional.empty();
     }

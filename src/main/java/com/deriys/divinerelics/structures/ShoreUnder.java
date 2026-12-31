@@ -11,8 +11,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 record ShoreUnder(ChunkGenerator generator, LevelHeightAccessor heightAccessor, RandomState randomState) {
     /** So far apart are the measured columns along the shore. */
     private static final int GRID = 7;
-    /** How far outside the structure there still has to be water. */
-    private static final int[] OUT_ON_THE_LAKE = {4, 9};
+    /** Rows of columns that have to be mostly water, so many blocks out from the front edge of the structure. */
+    private static final int[] ON_THE_LAKE = {0, 4, 9};
 
     /** Height of the topmost layer of water in this world. */
     int waterLevel() {
@@ -22,31 +22,43 @@ record ShoreUnder(ChunkGenerator generator, LevelHeightAccessor heightAccessor, 
     /**
      * @param lakeSide where the structure looks onto the water, in the world
      * @param most     so many blocks the land may rise above the water
+     * @param deepest  so many blocks below the water the bed may lie under the structure: over deeper water it would hang
      */
-    boolean suits(BoundingBox footprint, Direction lakeSide, int most) {
+    boolean suits(BoundingBox footprint, Direction lakeSide, int most, int deepest) {
         boolean alongX = lakeSide.getAxis() == Direction.Axis.Z;
         int wide = alongX ? footprint.getXSpan() : footprint.getZSpan();
         int deep = alongX ? footprint.getZSpan() : footprint.getXSpan();
         int steps = (wide - 2) / GRID + 1;
-        int wetBehind = 0;
-        int wetBefore = 0;
-        for (int i = 0; i <= steps; i++) {
-            int along = (wide - 1) * i / steps;
-            for (int out : new int[]{1 - deep, (1 - deep) * 2 / 3, (1 - deep) / 3, 0}) {
-                Column column = this.at(footprint, lakeSide, along, out);
-                if (Math.abs(column.height() - this.waterLevel()) > (column.wet() ? 0 : most)) {
+        for (int out : new int[]{1 - deep, (1 - deep) * 2 / 3, (1 - deep) / 3, 0}) {
+            int wet = 0;
+            for (int i = 0; i <= steps; i++) {
+                Column column = this.at(footprint, lakeSide, (wide - 1) * i / steps, out);
+                if (Math.abs(column.height() - this.waterLevel()) > (column.wet() ? 0 : most) || column.depth() > deepest) {
                     return false;
                 }
-                wetBehind += column.wet() && out < (1 - deep) / 2 ? 1 : 0;
+                wet += column.wet() ? 1 : 0;
             }
-            for (int out : OUT_ON_THE_LAKE) {
-                wetBefore += this.at(footprint, lakeSide, along, out).wet() ? 1 : 0;
+            if (out == 1 - deep && wet * 6 > steps + 1) { // the row at the back is land
+                return false;
             }
         }
-        return wetBehind * 3 <= (steps + 1) * 2 && wetBefore * 3 >= (steps + 1) * OUT_ON_THE_LAKE.length * 2;
+        for (int out : ON_THE_LAKE) {
+            int wet = 0;
+            for (int i = 0; i <= steps; i++) {
+                wet += this.at(footprint, lakeSide, (wide - 1) * i / steps, out).wet() ? 1 : 0;
+            }
+            if (wet * 3 < (steps + 1) * 2) { // no bank may cut it off
+                return false;
+            }
+        }
+        return true;
     }
 
-    private record Column(int height, boolean wet) {
+    /** @param depth so many blocks of water stand over the bed */
+    private record Column(int height, int depth) {
+        boolean wet() {
+            return this.depth > 0;
+        }
     }
 
     /** The land so many blocks along the shore, and so many blocks out on the lake from the edge of the structure. */
@@ -63,6 +75,10 @@ record ShoreUnder(ChunkGenerator generator, LevelHeightAccessor heightAccessor, 
         };
         NoiseColumn column = this.generator.getBaseColumn(x, z, this.heightAccessor, this.randomState);
         int height = NoWaterNearbyStructure.surfaceY(column, this.heightAccessor);
-        return new Column(height, NoWaterNearbyStructure.isFluid(column, height));
+        int depth = 0;
+        while (height - depth > this.heightAccessor.getMinBuildHeight() && NoWaterNearbyStructure.isFluid(column, height - depth)) {
+            depth++;
+        }
+        return new Column(height, depth);
     }
 }

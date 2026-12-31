@@ -617,7 +617,8 @@ public class ExplorationTests {
      * WHAT: Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off.
      * WHY: WP-1, WP-2 (Decision).
      * HOW: Looks into the structure files: one boss spot with the right boss, one chest whose loot table exists and gives something, solid ground under the spot
-     *      and nothing but air within two blocks of it, five blocks high. Every plant has to stand on ground that holds it.
+     *      and nothing but air within two blocks of it, five blocks high. Every plant and every layer of snow has to lie on ground that holds it. Around the chest
+     *      the file says what is there, so that no earth of the land gets in. And no block of snow lies under plain air, where the game would grow a spike of ice.
      */
     @GameTest(template = Arena.SMALL, batch = "worldCreation")
     public static void wildPlaces_haveTheirBossAndTheirLoot(GameTestHelper helper) {
@@ -644,6 +645,17 @@ public class ExplorationTests {
                     place + " has something in the way of its boss: " + blocks.get(near) + " at " + near.subtract(spot)));
             blocks.forEach((at, state) -> arena.expect(!(state.getBlock() instanceof BushBlock) || !state.getFluidState().isEmpty() || holds(blocks.get(at.below()), state),
                     "In " + place + " a " + state.getBlock() + " at " + at + " stands on " + blocks.get(at.below()) + ", which does not hold it"));
+            blocks.forEach((at, state) -> {
+                BlockState below = blocks.get(at.below());
+                arena.expect(!state.is(Blocks.SNOW) || below != null && !below.is(Blocks.ICE) && !below.is(Blocks.PACKED_ICE) && below.isCollisionShapeFullBlock(arena.level(), at),
+                        "In " + place + " the snow at " + at + " lies on " + below + ", which does not hold it");
+                BlockState above = blocks.get(at.above());
+                arena.expect(!state.is(Blocks.SNOW_BLOCK) || at.getY() == template.getSize().getY() - 1 || above != null && !above.isAir(),
+                        "In " + place + " a spike of the ice spikes could start on the bare snow at " + at);
+            });
+            BlockPos chest = chests.get(0).pos;
+            arena.expect(blocks.containsKey(chest.above()) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> blocks.containsKey(chest.relative(side))),
+                    "In " + place + " the earth of the land could bury the chest at " + chest);
         });
         arena.succeed();
     }
@@ -659,8 +671,9 @@ public class ExplorationTests {
     /**
      * WHAT: The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it.
      * WHY: WP-6 (Decision).
-     * HOW: Lets the world generator plan the bay in several worlds. At each place the ground of the bay must be as high as the water of that world. Eight blocks
-     *      out on its lake side most of the land must lie under water, and in its back row most of it must be dry and less than six blocks higher.
+     * HOW: Lets the world generator plan the bay in several worlds. At each place the ground of the bay must be as high as the water of that world. Right before
+     *      it and eight blocks out on its lake side most of the land must lie under water, and in its back row most of it must be dry and less than six blocks
+     *      higher. Nowhere under it may the bed of the lake lie deeper than its foundation reaches.
      */
     @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
     public static void drekiDen_liesOnAShore(GameTestHelper helper) {
@@ -669,21 +682,29 @@ public class ExplorationTests {
         for (long seed = 0; seed < 8 && found < 6; seed++) {
             Plan plan = Plan.forSeed(arena.level().getServer(), seed);
             int water = plan.generator().getSeaLevel() - 1;
+            int foundation = 16;
             for (Site site : plan.sites(arena.level(), "dreki_den", 4)) {
                 PoolElementStructurePiece bay = (PoolElementStructurePiece) site.start().getPieces().get(0);
                 BoundingBox box = bay.getBoundingBox();
                 Direction lake = bay.getRotation().rotate(Direction.SOUTH);
-                arena.expect(box.minY() + 6 == water, "The ground of the bay is at " + (box.minY() + 6) + " and the water at " + water + ", at " + box.getCenter());
+                arena.expect(box.minY() + foundation == water, "The ground of the bay is at " + (box.minY() + foundation) + " and the water at " + water + ", at " + box.getCenter());
+                int near = 0;
                 int wet = 0;
                 int dry = 0;
                 for (int along = 0; along < 36; along += 5) {
                     BlockPos out = edge(box, lake, along).relative(lake, 8);
                     BlockPos back = edge(box, lake.getOpposite(), along);
+                    near += plan.isWet(arena.level(), edge(box, lake, along)) ? 1 : 0;
                     wet += plan.isWet(arena.level(), out) ? 1 : 0;
+                    for (int deep = 0; deep < 36; deep += 12) {
+                        BlockPos under = back.relative(lake, deep);
+                        int bed = plan.bedAt(arena.level(), under);
+                        arena.expect(bed >= box.minY() - 2, "The bay at " + box.getCenter() + " hangs over the lake: at " + under + " its bed is at " + bed + " and the bay ends at " + box.minY());
+                    }
                     dry += plan.isWet(arena.level(), back) ? 0 : 1;
                     arena.expect(Math.abs(plan.landAt(arena.level(), back.getX(), back.getZ()) - water) < 6, "Behind the bay at " + box.getCenter() + " the land is too high or too low");
                 }
-                arena.expect(wet >= 4 && dry >= 2, "At " + box.getCenter() + " only " + wet + " of 8 places before the bay are water, and " + dry + " behind it land");
+                arena.expect(near >= 4 && wet >= 4 && dry >= 5, "At " + box.getCenter() + " only " + near + " of 8 places right before the bay and " + wet + " further out are water, and " + dry + " behind it land");
                 found++;
             }
         }
@@ -1084,6 +1105,11 @@ public class ExplorationTests {
         /** Whether water covers the land here. */
         boolean isWet(ServerLevel level, BlockPos at) {
             return !this.generator.getBaseColumn(at.getX(), at.getZ(), level, this.random).getBlock(this.landAt(level, at.getX(), at.getZ())).getFluidState().isEmpty();
+        }
+
+        /** The topmost block here that is not water. */
+        int bedAt(ServerLevel level, BlockPos at) {
+            return this.generator.getFirstOccupiedHeight(at.getX(), at.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, this.random);
         }
 
         /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */

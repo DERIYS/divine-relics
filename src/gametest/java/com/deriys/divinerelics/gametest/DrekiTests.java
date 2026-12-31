@@ -915,8 +915,8 @@ public class DrekiTests {
     @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 1800)
     public static void drekiDen_isNoRefuge(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        // Layer 1 of the bay on the floor, and only as much of it as fits: x and z of the file are 18 larger here, y one larger.
-        BlockPos corner = arena.block(-18, -1, -18);
+        // Only as much of the bay as fits, without its foot in the ground: x and z of the file are 18 larger than here, y is 11 larger.
+        BlockPos corner = arena.block(-18, -11, -18);
         StructureTemplate bay = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", "dreki_den"));
         bay.placeInWorld(arena.level(), corner, corner, new StructurePlaceSettings().setKnownShape(true).setBoundingBox(BoundingBox.fromCorners(arena.block(-18, 0, -18), arena.block(17, 11, 17))),
                 arena.level().random, Block.UPDATE_CLIENTS);
@@ -933,10 +933,9 @@ public class DrekiTests {
             place[0] = onTheShore;
             arena.when(() -> !dreki.isInWater() && dreki.distanceBetweenBodies(husk) < 3.0D, () -> {
                 place[0] = onTheRock;
-                float health = husk.getHealth();
-                arena.after(100, () -> {
-                    float before = husk.getHealth();
-                    arena.when(() -> husk.getHealth() < before && before <= health, arena::succeed);
+                arena.after(100, () -> { // what it began on the shore is over by then
+                    float health = husk.getHealth();
+                    arena.when(() -> husk.getHealth() < health, arena::succeed);
                 });
             });
         });
