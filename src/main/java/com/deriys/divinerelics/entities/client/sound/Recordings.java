@@ -61,7 +61,7 @@ public final class Recordings {
     }
 
     /** The same, also if there is only something that stands in for a recording. */
-    static void playAnyway(SoundEvent event, SoundSource source, Vec3 place, double volume) {
+    public static void playAnyway(SoundEvent event, SoundSource source, Vec3 place, double volume) {
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(event, source, (float) volume, pitch(), SoundInstance.createUnseededRandom(), place.x, place.y, place.z));
     }
 

@@ -4,6 +4,7 @@ import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.blades.FireColors;
 import com.deriys.divinerelics.entities.client.blades.FireWheelEffects;
+import com.deriys.divinerelics.entities.client.sound.Recordings;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicEvent;
 import com.deriys.divinerelics.runic.Wave;
@@ -12,8 +13,10 @@ import com.deriys.divinerelics.runic.strikes.CycloneOfChaos;
 import com.deriys.divinerelics.runic.strikes.HeliosFlare;
 import com.deriys.divinerelics.runic.strikes.MeteoricSlam;
 import com.deriys.divinerelics.runic.strikes.NemeanCrush;
+import com.deriys.divinerelics.sound.RelicSound;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -38,6 +41,9 @@ final class BladesEffects implements AttackEffects {
         private Vec3 place;
         private boolean over;
     }
+
+    /** So many ticks before a burning piece lands one hears it rush down. The recording is loudest right before that. */
+    private static final int PIECE_RUSHES = 10;
 
     private final MeteorStones stones = new MeteorStones();
     private final Map<Player, Bite> bites = new WeakHashMap<>();
@@ -344,13 +350,15 @@ final class BladesEffects implements AttackEffects {
         }
     }
 
+    /** It is heard also if the attack has a recording, which can not know when it comes down. */
     private static void piece(Player player, Vec3 from, Vec3 to, int flies) {
         streamer(from.add(0.0D, 0.9D, 0.0D), to, flies, 0.20D, 9.0D);
+        RunicEffects.after(flies - PIECE_RUSHES, () -> Recordings.play(RelicSound.RUNIC_NEMEAN_CRUSH_PIECE_FALL.get(), SoundSource.PLAYERS, to, 1.0D));
         RunicEffects.after(flies, () -> {
             inferno(player, to, 0.85D, 0.7D, 0.95D, UP);
             FireWheelEffects.burn(RunicEffects.level(), to, false);
             RunicEffects.shake(to, 0.2D);
-            RunicEffects.sound(to, SoundEvents.GENERIC_EXPLODE, 0.5D, 1.3D);
+            Recordings.playAnyway(RelicSound.RUNIC_NEMEAN_CRUSH_PIECE_LAND.get(), SoundSource.PLAYERS, to, 1.0D);
         });
     }
 

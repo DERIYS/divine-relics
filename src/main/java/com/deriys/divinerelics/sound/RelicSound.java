@@ -42,7 +42,9 @@ public enum RelicSound implements Supplier<SoundEvent> {
     /** A runic attack from its beginning to its end, called like the attack. As long as one is missing, its effects make their own sounds. */
     RUNIC_WRATH_OF_THE_FROST_ANCIENT, RUNIC_STRIKE_OF_THE_UTGARD, RUNIC_IVALDIS_ANVIL, RUNIC_BREATH_OF_THAMUR, RUNIC_HULDRA_CHARGE, RUNIC_THRUST_OF_A_THOUSAND_SOLDIERS,
     RUNIC_ARTILLERY_OF_THE_ANCIENTS, RUNIC_FINGER_OF_RUIN, RUNIC_CYCLONE_OF_CHAOS, RUNIC_HELIOS_FLARE, RUNIC_NEMEAN_CRUSH, RUNIC_METEORIC_SLAM, RUNIC_THUNDERS_DRUM,
-    RUNIC_RIFT_OF_THRUDHEIM, RUNIC_HUNT_OF_MJOLNIR, RUNIC_FALLEN_STAR, RUNIC_THUNDERCLAP, RUNIC_EYE_OF_THE_STORM;
+    RUNIC_RIFT_OF_THRUDHEIM, RUNIC_HUNT_OF_MJOLNIR, RUNIC_FALLEN_STAR, RUNIC_THUNDERCLAP, RUNIC_EYE_OF_THE_STORM,
+    /** The burning pieces that come down after the Nemean Crush, each time at other moments. Its recording can not have them in it, so they are heard besides it. */
+    RUNIC_NEMEAN_CRUSH_PIECE_FALL, RUNIC_NEMEAN_CRUSH_PIECE_LAND;
 
     private final int reach;
     private RegistryObject<SoundEvent> event;
