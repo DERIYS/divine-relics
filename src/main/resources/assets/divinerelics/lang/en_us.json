@@ -270,6 +270,8 @@
   "sounds.divinerelics.mystic_gateway_refuse": "A rune goes dark",
   "sounds.divinerelics.mystic_gateway_open": "A gateway opens",
   "sounds.divinerelics.mystic_gateway_pass": "Somebody steps through the light",
+  "sounds.divinerelics.hrolf_grave_loop": "A grave hums",
+  "sounds.divinerelics.hrolf_grave_pulse": "Something stirs in a grave",
   "sounds.divinerelics.hrolf_grave_wake": "A grave awakens",
   "sounds.divinerelics.hrolf_grave_burst": "A grave bursts open",
   "sounds.divinerelics.hrolf_ship_rises": "A ship rises out of the ground",
