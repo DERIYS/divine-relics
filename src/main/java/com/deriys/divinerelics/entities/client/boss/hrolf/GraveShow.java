@@ -1,6 +1,5 @@
 package com.deriys.divinerelics.entities.client.boss.hrolf;
 
-import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.boss.hrolf.Hrolf;
 import com.deriys.divinerelics.boss.hrolf.grave.GraveState;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
@@ -51,7 +50,7 @@ public final class GraveShow {
     static double glow(HrolfGraveEntity grave, float partialTick) {
         double seconds = grave.getAge(partialTick) / 20.0D;
         return switch (grave.getState()) {
-            case ASLEEP -> BossGlow.at(ASLEEP, seconds % 4.0D);
+            case ASLEEP -> BossGlow.at(ASLEEP, seconds % 4.0D) * (grave.hasShip() ? 1.9D + 1.6D * GraveLight.longs(grave, partialTick) : 1.0D);
             case WAKE -> BossGlow.at(WAKES, seconds);
             case BURST -> BossGlow.at(BURSTS, seconds);
             case BROKEN -> 0.0D;
@@ -61,8 +60,10 @@ public final class GraveShow {
     /** Every tick of one of them on the client. */
     public static void tick(HrolfGraveEntity grave) {
         boolean wakes = grave.getState() == GraveState.WAKE;
-        if (grave.hasShip() && grave.getState() == GraveState.ASLEEP && RunicEffects.isNear(grave.getMiddle())) {
-            ShipShow.column(grave);
+        if ((wakes || grave.hasShip() && grave.getState() == GraveState.ASLEEP) && GraveLight.isNear(grave)) {
+            GraveLight.tick(grave);
+        } else {
+            GraveLight.forget(grave);
         }
         if (!wakes && grave.getState() != GraveState.BROKEN || !RunicEffects.isNear(grave.getMiddle())) {
             SHOWN.remove(grave);
@@ -103,10 +104,7 @@ public final class GraveShow {
                     return;
                 }
                 double strong = 0.25D + 0.75D * part;
-                double high = 1.2D + 6.5D * Curves.smooth(part * 1.4D);
-                Vec3 foot = ground.add(0.0D, 1.9D, 0.0D);
                 brush.haze(slot, 0.45D + 0.35D * part, 0.7D * strong, KingLight.KING);
-                brush.line(new Vec3[]{foot, foot.add(0.0D, high * 0.5D, 0.0D), foot.add(0.0D, high, 0.0D)}, 0.10D + 0.14D * part, at -> strong * (1.0D - 0.8D * at), KingLight.KING, 0.6D);
                 brush.field(ground, 2.2D + 3.0D * part, 0.5D * part, KingLight.KING);
             });
         }

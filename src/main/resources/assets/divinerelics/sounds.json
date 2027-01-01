@@ -4754,6 +4754,31 @@
         }
       ]
     },
+    "hrolf_grave_loop": {
+      "subtitle": "sounds.divinerelics.hrolf_grave_loop",
+      "sounds": [
+        {
+          "name": "divinerelics:hrolf_grave_loop",
+          "weight": 1000000,
+          "attenuation_distance": 16
+        }
+      ]
+    },
+    "hrolf_grave_pulse": {
+      "subtitle": "sounds.divinerelics.hrolf_grave_pulse",
+      "sounds": [
+        {
+          "name": "minecraft:entity.warden.heartbeat",
+          "type": "event",
+          "volume": 0.5
+        },
+        {
+          "name": "divinerelics:hrolf_grave_pulse",
+          "weight": 1000000,
+          "attenuation_distance": 16
+        }
+      ]
+    },
     "hrolf_ship_rises": {
       "subtitle": "sounds.divinerelics.hrolf_ship_rises",
       "sounds": [
