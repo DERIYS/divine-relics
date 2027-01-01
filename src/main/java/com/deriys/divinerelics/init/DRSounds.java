@@ -149,10 +149,14 @@ public class DRSounds {
 
     /** A Mystic Gateway builds itself up. The blows of its stones come on top of it, one by one. */
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_ASSEMBLE = registerSoundEvent("mystic_gateway_assemble");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_DISASSEMBLE = registerSoundEvent("mystic_gateway_disassemble");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_STONE = registerSoundEvent("mystic_gateway_stone");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_REFUSE = registerSoundEvent("mystic_gateway_refuse");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_OPEN = registerSoundEvent("mystic_gateway_open");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_PASS = registerSoundEvent("mystic_gateway_pass");
+    /** The hum of one that stands, and of its open door. */
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_LOOP = registerSoundEvent("mystic_gateway_loop");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_OPEN_LOOP = registerSoundEvent("mystic_gateway_open_loop");
 
     public static RegistryObject<SoundEvent> registerSoundEvent(String name) {
         return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name)));

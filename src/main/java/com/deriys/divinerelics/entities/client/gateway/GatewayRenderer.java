@@ -78,6 +78,18 @@ public class GatewayRenderer extends GeoBlockRenderer<MysticGatewayEntity> {
         if (buffers == null) {
             return;
         }
+        double falls = GatewayTimes.falling(gateway, partialTick);
+        if (falls >= 0.0D) {
+            for (int i = 0; i <= MOSS_STEPS; i++) {
+                int step = i;
+                this.strength = piece -> (int) (GatewayTimes.TIMES.stillClean(piece, falls) * MOSS_STEPS + 1.0E-4D) == step ? 1.0D : 0.0D;
+                super.render(model, gateway, partialTick, STONES[step], poseStack, buffers, null, light, overlay, red, green, blue, alpha);
+            }
+            this.strength = piece -> GatewayTimes.TIMES.fading(piece, falls);
+            super.render(model, gateway, partialTick, GLOW, poseStack, buffers, null, LightTexture.FULL_BRIGHT, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+            this.strength = piece -> 1.0D;
+            return;
+        }
         double t = GatewayTimes.seconds(gateway, partialTick);
         for (int i = 0; i <= MOSS_STEPS; i++) {
             int step = i;

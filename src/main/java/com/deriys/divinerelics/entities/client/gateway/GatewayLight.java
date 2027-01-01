@@ -42,6 +42,10 @@ final class GatewayLight {
         }
         GatewayPlace place = new GatewayPlace(gateway, poseStack);
         double seconds = gateway.getAge(partialTick) / 20.0D;
+        if (state == GatewayState.FALLING) {
+            GatewayDust.falling(buffers.getBuffer(UnshadedRenderType.LIGHTNING), place, seconds, brightness(light));
+            return;
+        }
         double now = GatewayTimes.seconds(gateway, partialTick);
         double open = state == GatewayState.OPEN ? gateway.isWayBack() ? 1.0D : GatewayTimes.part(seconds, 0.0D, SLIDES) : gateway.hasJustClosed() ? 1.0D - GatewayTimes.part(seconds * 20.0D, 0.0D, FADES) : 0.0D;
         if (open > 0.0D) {

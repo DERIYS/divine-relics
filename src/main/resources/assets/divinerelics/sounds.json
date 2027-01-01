@@ -4950,5 +4950,48 @@
           "weight": 1000000
         }
       ]
+    },
+    "mystic_gateway_disassemble": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_disassemble",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.deactivate",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:mystic_gateway_disassemble",
+          "weight": 1000000
+        }
+      ]
+    },
+    "mystic_gateway_loop": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_loop",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.ambient",
+          "type": "event",
+          "volume": 0.35
+        },
+        {
+          "name": "divinerelics:mystic_gateway_loop",
+          "weight": 1000000,
+          "attenuation_distance": 12
+        }
+      ]
+    },
+    "mystic_gateway_open_loop": {
+      "subtitle": "sounds.divinerelics.mystic_gateway_open_loop",
+      "sounds": [
+        {
+          "name": "minecraft:block.beacon.ambient",
+          "type": "event",
+          "volume": 0.7
+        },
+        {
+          "name": "divinerelics:mystic_gateway_open_loop",
+          "weight": 1000000,
+          "attenuation_distance": 20
+        }
+      ]
     }
   }
