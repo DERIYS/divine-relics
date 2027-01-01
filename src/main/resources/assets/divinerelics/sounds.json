@@ -303,109 +303,392 @@
     "draugr_attack": {
       "subtitle": "sounds.divinerelics.draugr_attack",
       "sounds": [
-        "divinerelics:draugr_attack"
+        "divinerelics:draugr_attack",
+        {
+          "name": "divinerelics:draugr_attack_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_attack_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_attack_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_attack_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_attack_5",
+          "weight": 1000000
+        }
       ]
     },
     "draugr_ambient_1": {
       "subtitle": "sounds.divinerelics.draugr_ambient_1",
       "sounds": [
-        "divinerelics:draugr_ambient_1"
+        "divinerelics:draugr_ambient_1",
+        {
+          "name": "divinerelics:draugr_ambient_1_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_ambient_1_2",
+          "weight": 1000000
+        }
       ]
     },
     "draugr_ambient_2": {
       "subtitle": "sounds.divinerelics.draugr_ambient_1",
       "sounds": [
-        "divinerelics:draugr_ambient_2"
+        "divinerelics:draugr_ambient_2",
+        {
+          "name": "divinerelics:draugr_ambient_2_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_ambient_2_2",
+          "weight": 1000000
+        }
       ]
     },
     "draugr_ambient_3": {
       "subtitle": "sounds.divinerelics.draugr_ambient_1",
       "sounds": [
-        "divinerelics:draugr_ambient_3"
+        "divinerelics:draugr_ambient_3",
+        {
+          "name": "divinerelics:draugr_ambient_3_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_ambient_3_2",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draugr_blow": {
+      "subtitle": "sounds.divinerelics.draugr_blow",
+      "sounds": [
+        {
+          "name": "divinerelics:draugr_blow_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_blow_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_blow_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_blow_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draugr_hurt": {
+      "subtitle": "sounds.divinerelics.draugr_hurt",
+      "sounds": [
+        {
+          "name": "minecraft:entity.skeleton.hurt",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:draugr_hurt_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_hurt_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_hurt_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_hurt_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_hurt_5",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draugr_death": {
+      "subtitle": "sounds.divinerelics.draugr_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.skeleton.death",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:draugr_death_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_death_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_death_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_death_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "draugr_step": {
+      "subtitle": "sounds.divinerelics.draugr_step",
+      "sounds": [
+        {
+          "name": "divinerelics:draugr_step_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_step_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_step_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_step_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:draugr_step_5",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_attack_1": {
       "subtitle": "sounds.divinerelics.hel_walker_attack_1",
       "sounds": [
-        "divinerelics:hel_walker_attack_1"
+        "divinerelics:hel_walker_attack_1",
+        {
+          "name": "divinerelics:hel_walker_attack_1_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_attack_1_2",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_attack_2": {
       "subtitle": "sounds.divinerelics.hel_walker_attack_1",
       "sounds": [
-        "divinerelics:hel_walker_attack_2"
+        "divinerelics:hel_walker_attack_2",
+        {
+          "name": "divinerelics:hel_walker_attack_2_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_attack_2_2",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_attack_3": {
       "subtitle": "sounds.divinerelics.hel_walker_attack_1",
       "sounds": [
-        "divinerelics:hel_walker_attack_3"
+        "divinerelics:hel_walker_attack_3",
+        {
+          "name": "divinerelics:hel_walker_attack_3_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_attack_3_2",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_ambient_1": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
       "sounds": [
-        "divinerelics:hel_walker_ambient_1"
+        "divinerelics:hel_walker_ambient_1",
+        {
+          "name": "divinerelics:hel_walker_ambient_1_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_ambient_2": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
       "sounds": [
-        "divinerelics:hel_walker_ambient_2"
+        "divinerelics:hel_walker_ambient_2",
+        {
+          "name": "divinerelics:hel_walker_ambient_2_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_ambient_3": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
       "sounds": [
-        "divinerelics:hel_walker_ambient_3"
+        "divinerelics:hel_walker_ambient_3",
+        {
+          "name": "divinerelics:hel_walker_ambient_3_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_ambient_4": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
       "sounds": [
-        "divinerelics:hel_walker_ambient_4"
+        "divinerelics:hel_walker_ambient_4",
+        {
+          "name": "divinerelics:hel_walker_ambient_4_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_ambient_5": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
       "sounds": [
-        "divinerelics:hel_walker_ambient_5"
+        "divinerelics:hel_walker_ambient_5",
+        {
+          "name": "divinerelics:hel_walker_ambient_5_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_ambient_6": {
       "subtitle": "sounds.divinerelics.hel_walker_ambient_1",
       "sounds": [
-        "divinerelics:hel_walker_ambient_6"
+        "divinerelics:hel_walker_ambient_6",
+        {
+          "name": "divinerelics:hel_walker_ambient_6_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_hit_1": {
       "subtitle": "sounds.divinerelics.hel_walker_hit_1",
       "sounds": [
-        "divinerelics:hel_walker_hit_1"
+        "divinerelics:hel_walker_hit_1",
+        {
+          "name": "divinerelics:hel_walker_hit_1_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_hit_2": {
       "subtitle": "sounds.divinerelics.hel_walker_hit_1",
       "sounds": [
-        "divinerelics:hel_walker_hit_2"
+        "divinerelics:hel_walker_hit_2",
+        {
+          "name": "divinerelics:hel_walker_hit_2_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_hit_3": {
       "subtitle": "sounds.divinerelics.hel_walker_hit_1",
       "sounds": [
-        "divinerelics:hel_walker_hit_3"
+        "divinerelics:hel_walker_hit_3",
+        {
+          "name": "divinerelics:hel_walker_hit_3_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_hit_4": {
       "subtitle": "sounds.divinerelics.hel_walker_hit_1",
       "sounds": [
-        "divinerelics:hel_walker_hit_4"
+        "divinerelics:hel_walker_hit_4",
+        {
+          "name": "divinerelics:hel_walker_hit_4_1",
+          "weight": 1000000
+        }
       ]
     },
     "hel_walker_hit_5": {
       "subtitle": "sounds.divinerelics.hel_walker_hit_1",
       "sounds": [
-        "divinerelics:hel_walker_hit_5"
+        "divinerelics:hel_walker_hit_5",
+        {
+          "name": "divinerelics:hel_walker_hit_5_1",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hel_walker_blow": {
+      "subtitle": "sounds.divinerelics.hel_walker_blow",
+      "sounds": [
+        {
+          "name": "divinerelics:hel_walker_blow_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_blow_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_blow_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_blow_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hel_walker_death": {
+      "subtitle": "sounds.divinerelics.hel_walker_death",
+      "sounds": [
+        {
+          "name": "minecraft:entity.stray.death",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hel_walker_death_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_death_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_death_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_death_4",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hel_walker_step": {
+      "subtitle": "sounds.divinerelics.hel_walker_step",
+      "sounds": [
+        {
+          "name": "divinerelics:hel_walker_step_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_step_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_step_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_step_4",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:hel_walker_step_5",
+          "weight": 1000000
+        }
       ]
     },
     "thor_fight_music": {
@@ -4907,7 +5190,19 @@
           "type": "event"
         },
         {
-          "name": "divinerelics:mystic_gateway_stone",
+          "name": "divinerelics:mystic_gateway_stone_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone_4",
           "weight": 1000000
         }
       ]

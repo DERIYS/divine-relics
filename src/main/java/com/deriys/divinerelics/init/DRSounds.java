@@ -23,6 +23,14 @@ public class DRSounds {
             registerSoundEvent("draugr_ambient_2");
     public static final RegistryObject<SoundEvent> DRAUGR_AMBIENT_3 =
             registerSoundEvent("draugr_ambient_3");
+    public static final RegistryObject<SoundEvent> DRAUGR_BLOW =
+            registerSoundEvent("draugr_blow");
+    public static final RegistryObject<SoundEvent> DRAUGR_HURT =
+            registerSoundEvent("draugr_hurt");
+    public static final RegistryObject<SoundEvent> DRAUGR_DEATH =
+            registerSoundEvent("draugr_death");
+    public static final RegistryObject<SoundEvent> DRAUGR_STEP =
+            registerSoundEvent("draugr_step");
 
     public static final RegistryObject<SoundEvent> HEL_WALKER_ATTACK_1 =
             registerSoundEvent("hel_walker_attack_1");
@@ -54,6 +62,12 @@ public class DRSounds {
             registerSoundEvent("hel_walker_hit_4");
     public static final RegistryObject<SoundEvent> HEL_WALKER_HIT_5 =
             registerSoundEvent("hel_walker_hit_5");
+    public static final RegistryObject<SoundEvent> HEL_WALKER_BLOW =
+            registerSoundEvent("hel_walker_blow");
+    public static final RegistryObject<SoundEvent> HEL_WALKER_DEATH =
+            registerSoundEvent("hel_walker_death");
+    public static final RegistryObject<SoundEvent> HEL_WALKER_STEP =
+            registerSoundEvent("hel_walker_step");
 
     public static final RegistryObject<SoundEvent> THOR_FIGHT_MUSIC =
             registerSoundEvent("thor_fight_music");

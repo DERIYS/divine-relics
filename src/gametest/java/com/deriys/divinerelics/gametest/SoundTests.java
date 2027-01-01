@@ -9,6 +9,7 @@ import com.deriys.divinerelics.entities.ai.thor.ThorAttackState;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
+import com.deriys.divinerelics.entities.entity.WalkingDead;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREffects;
@@ -503,6 +504,42 @@ public class SoundTests {
                 arena.expect(!player.heard(DRSounds.GUARDIAN_SHIELD_OPEN.get()), "The sound is heard twice, from the server and from the game of " + player.getName().getString());
             }
             arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: One hears the armor of a Draugr and of a Hel Walker when they walk, and their blade when it hits somebody. Hurt and dying they have voices of their own.
+     * WHY: SO-24.
+     * HOW: Each of them runs at a player. On the way its armor has to be heard. Its attack has to be heard before the first hit, and the blade once at whom it hits. Then it is struck twice, the second
+     * time to death.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 300)
+    public static void sounds_ofDraugrAndHelWalkers(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int[] done = {0};
+        speaks(arena, DREntityTypes.DRAUGR.get(), -12, List.of(DRSounds.DRAUGR_ATTACK.get()), DRSounds.DRAUGR_STEP.get(), DRSounds.DRAUGR_BLOW.get(), List.of(DRSounds.DRAUGR_HURT.get()), DRSounds.DRAUGR_DEATH.get(), () -> done[0]++);
+        speaks(arena, DREntityTypes.HEL_WALKER.get(), 12, List.of(DRSounds.HEL_WALKER_ATTACK_1.get(), DRSounds.HEL_WALKER_ATTACK_2.get(), DRSounds.HEL_WALKER_ATTACK_3.get()),
+                DRSounds.HEL_WALKER_STEP.get(), DRSounds.HEL_WALKER_BLOW.get(), List.of(DRSounds.HEL_WALKER_HIT_1.get(), DRSounds.HEL_WALKER_HIT_2.get(),
+                DRSounds.HEL_WALKER_HIT_3.get(), DRSounds.HEL_WALKER_HIT_4.get(), DRSounds.HEL_WALKER_HIT_5.get()), DRSounds.HEL_WALKER_DEATH.get(), () -> done[0]++);
+        arena.when(() -> done[0] == 2, arena::succeed);
+    }
+
+    private static void speaks(Arena arena, EntityType<? extends WalkingDead> type, double x, List<SoundEvent> attack, SoundEvent step, SoundEvent blow, List<SoundEvent> hurt, SoundEvent death, Runnable then) {
+        TestPlayer player = arena.player("Listener" + x, x, 0, -4);
+        WalkingDead walker = arena.spawn(type, x, 0, 4);
+        arena.when(() -> player.getHealth() < player.getMaxHealth(), () -> {
+            arena.expect(heard(player, step, player.position()) > 0, "one does not hear its armor as it comes");
+            long attacks = attack.stream().mapToLong(cry -> heard(player, cry, walker.position())).sum();
+            arena.expect(attacks >= 1, "one does not hear it attack");
+            expectHeard(arena, player, blow, player.position(), 1);
+            walker.invulnerableTime = 0;
+            walker.hurt(DamageSource.OUT_OF_WORLD, 1.0F);
+            long cries = hurt.stream().mapToLong(cry -> heard(player, cry, walker.position())).sum();
+            arena.expect(cries == 1, "it cried out " + cries + " times when it was hurt once");
+            walker.invulnerableTime = 0;
+            walker.hurt(DamageSource.OUT_OF_WORLD, 1000.0F);
+            expectHeard(arena, player, death, walker.position(), 1);
+            then.run();
         });
     }
 
