@@ -80,7 +80,7 @@ public class MysticGatewayTests {
     }
 
     /**
-     * WHAT: The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stands as long as nobody goes through. The seed is not used up. Without it only a message comes.
+     * WHAT: The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stands as long as somebody is near. The seed is not used up. Without it only a message comes.
      * WHY: MG-1.
      * HOW: A player clicks with a stick and reads the message, then with the seed. After 3 seconds it still builds, a moment later all nine blocks are whole, and still are after another 10 seconds.
      */
@@ -298,7 +298,7 @@ public class MysticGatewayTests {
                 arena.expect(state(arena, place) == GatewayState.WHOLE, "somebody is near, and it is " + state(arena, place));
                 player.setPos(arena.at(0, 0, 6));
             });
-            arena.after(whole + 230, () -> {
+            arena.after(whole + 250, () -> {
                 arena.expect(state(arena, place) == GatewayState.FALLING, "they have gone, and it is " + state(arena, place));
                 arena.succeed();
             });
@@ -306,9 +306,48 @@ public class MysticGatewayTests {
     }
 
     /**
+     * WHAT: A gateway that was only built up falls apart as well when everybody has gone, although nobody has been through.
+     * WHY: MG-11.
+     * HOW: A player builds it up and stays 10 seconds beside it. It has to stand. Then they go away, and 2 seconds later it has to fall, but not at once.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 600)
+    public static void mysticGateway_fallsApartUnused(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.BROKEN);
+        TestPlayer player = visitor(arena, "Curious", 0, DRItems.YGGDRASIL_SEED.get());
+        player.rightClickBlock(place, Direction.SOUTH);
+        arena.after(ASSEMBLES + 200, () -> {
+            arena.expect(state(arena, place) == GatewayState.WHOLE, "somebody is beside it, and it is " + state(arena, place));
+            player.setPos(arena.at(0, 0, 8));
+        });
+        arena.after(ASSEMBLES + 225, () -> arena.expect(state(arena, place) == GatewayState.WHOLE, "after one second it is " + state(arena, place)));
+        arena.after(ASSEMBLES + 250, () -> {
+            arena.expect(state(arena, place) == GatewayState.FALLING, "nobody is near, and it is " + state(arena, place));
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Whoever has built it up from farther away has half a minute to walk up to it. After that it falls, like every gateway that was left standing, in an older world or before a restart.
+     * WHY: MG-11.
+     * HOW: A whole gateway stands there, and nobody is near. It knows nothing of any visitor, as one from an older world. After 25 seconds it has to stand, after 33 it has to have begun to fall.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 800)
+    public static void mysticGateway_waitsForTheFirstOne(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        arena.player("Far away", 0, 0, 12);
+        arena.after(500, () -> arena.expect(state(arena, place) == GatewayState.WHOLE, "after 25 seconds it is " + state(arena, place)));
+        arena.after(660, () -> {
+            arena.expect(state(arena, place) == GatewayState.FALLING, "after 33 seconds it is " + state(arena, place));
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: Whoever stays near it keeps it standing for those who have gone in. Its door is open for 20 seconds all the same, and then closed. When they go as well, it falls apart.
      * WHY: MG-3, MG-11.
-     * HOW: One goes in, the other one stands 6 blocks away. The door has to be open after 19 seconds and closed after 21, and the gateway still whole 10 seconds later. Then the other one goes 9 blocks away.
+     * HOW: One goes in, the other one stands 5 blocks away, as far as one can click on it. The door has to be open after 19 seconds and closed after 21, and the gateway still whole 10 seconds later. Then the other one goes 9 blocks away.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
     public static void mysticGateway_waitsForWhoeverStaysNear(GameTestHelper helper) {
@@ -316,7 +355,7 @@ public class MysticGatewayTests {
         BlockPos place = gateway(arena, GatewayState.WHOLE);
         TestPlayer goes = visitor(arena, "Goes", 0, DRItems.YGGDRASIL_SEED.get());
         TestPlayer stays = visitor(arena, "Stays", 0, Items.STICK);
-        stays.setPos(arena.at(0, 0, 6));
+        stays.setPos(arena.at(0, 0, 5));
         goes.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
         arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> {
             stepIntoTheLight(arena, goes);
@@ -327,13 +366,13 @@ public class MysticGatewayTests {
             });
             arena.after(425, () -> {
                 arena.expect(!isInPeaks(stays), "somebody got through a closed door");
-                stays.setPos(arena.at(0, 0, 6));
+                stays.setPos(arena.at(0, 0, 5));
             });
             arena.after(620, () -> {
                 arena.expect(state(arena, place) == GatewayState.WHOLE, "somebody is near, and it is " + state(arena, place));
                 stays.setPos(arena.at(0, 0, 9));
             });
-            arena.after(650, () -> {
+            arena.after(670, () -> {
                 arena.expect(state(arena, place) == GatewayState.FALLING, "everybody has gone, and it is " + state(arena, place));
                 arena.succeed();
             });

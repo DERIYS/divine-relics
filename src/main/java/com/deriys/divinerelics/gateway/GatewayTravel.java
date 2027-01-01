@@ -121,7 +121,6 @@ public final class GatewayTravel {
             from.putString("World", player.level.dimension().location().toString());
             from.put("Place", NbtUtils.writeBlockPos(gateway.getBlockPos()));
             remembered(player).put(CAME_FROM, from);
-            gateway.isGoneThrough();
             ChunkPos here = new ChunkPos(gateway.getBlockPos());
             player.getLevel().getChunkSource().addRegionTicket(BEHIND_THE_DOOR, here, STILL_HERE, here); // or it would stand still half-way when nobody is left
             Vec3 place = ValkyriePeaks.ARRIVAL.add((player.getRandom().nextDouble() * 2.0D - 1.0D) * SIDEWAYS, 0.0D, 0.0D);

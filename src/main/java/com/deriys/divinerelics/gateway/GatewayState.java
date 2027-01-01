@@ -11,7 +11,7 @@ public enum GatewayState implements StringRepresentable {
     BROKEN(0, 0),
     /** The stones fly up and find their places. */
     ASSEMBLING(64, 7),
-    /** It stands until somebody has gone through and nobody is left near it. The door is the menu of the realms. */
+    /** It stands as long as somebody is near it. The door is the menu of the realms. */
     WHOLE(0, 6),
     /** Two beams of light climb up the edges of the door, while the world behind it is being made ready. */
     OPENING(90, 10),

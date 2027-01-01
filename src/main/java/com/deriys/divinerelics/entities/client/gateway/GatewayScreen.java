@@ -15,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
@@ -51,7 +50,6 @@ public class GatewayScreen extends Screen {
     private static final int SHORT_ANSWERS = 3;
     private static final double ANSWER_LASTS = 80.0D;
     private static final boolean[] FLICKERS = {true, false, true, true, false, true, false, true, false, false, true, false, false};
-    private static final double FARTHEST = 7.0D;
 
     private static final int TITLE = 0xE6ECF6;
     private static final int TEXT = 0x8F9BB0;
@@ -82,8 +80,8 @@ public class GatewayScreen extends Screen {
     @Override
     public void tick() {
         this.ticks++;
-        boolean stands = this.minecraft.level.getBlockEntity(this.gateway) instanceof MysticGatewayEntity entity && entity.getState() == GatewayState.WHOLE;
-        if (!stands || !this.minecraft.player.isAlive() || !YggdrasilSeed.isInHand(this.minecraft.player) || !this.minecraft.player.position().closerThan(Vec3.atBottomCenterOf(this.gateway), FARTHEST)) {
+        boolean stands = this.minecraft.level.getBlockEntity(this.gateway) instanceof MysticGatewayEntity entity && entity.getState() == GatewayState.WHOLE && entity.isNear(this.minecraft.player);
+        if (!stands || !this.minecraft.player.isAlive() || !YggdrasilSeed.isInHand(this.minecraft.player)) {
             this.onClose();
         }
     }
