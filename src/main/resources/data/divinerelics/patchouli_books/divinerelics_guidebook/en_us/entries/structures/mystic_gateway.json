@@ -25,7 +25,12 @@
     {
       "type": "patchouli:text",
       "title": "The realms",
-      "text": "Right-click the whole gateway with the seed, and its door shows the runes of the nine realms. All of them are locked. $(br2)A tenth rune glows in their middle, golden and apart. Choose it, and the door turns into light. For 20 seconds everybody can walk through, also friends without a seed. $(br2)On the other side stands a second gateway. It is always open and leads you back to where you came from. $(br2)As soon as nobody is near it any more, the gateway falls apart again. It wakes by itself for everybody who comes back."
+      "text": "Right-click the whole gateway with the seed, and its door shows the runes of the nine realms. All of them are locked. $(br2)A tenth rune glows in their middle, golden and apart. Choose it, and the door turns into light. For 20 seconds everybody can walk through, also friends without a seed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The way back",
+      "text": "On the other side stands a second gateway. It is always open and leads you back to where you came from. $(br2)As soon as nobody is near it any more, the gateway falls apart again. It wakes by itself for everybody who comes back."
     }
   ]
 }
