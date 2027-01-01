@@ -2,6 +2,7 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -14,24 +15,35 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.RecordItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -54,6 +66,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
@@ -99,7 +115,9 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "traveller_ruins");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "traveller_ruins", "hateful_hole", "frost_ancient_ring", "dreki_den");
+    /** The places of the mini bosses in the wild, and who sleeps there. */
+    private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful", "frost_ancient_ring", "frost_ancient", "dreki_den", "dreki");
 
     // ---------------------------------------------------------------- the guidebook
 
@@ -596,6 +614,151 @@ public class ExplorationTests {
     }
 
     /**
+     * WHAT: Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off.
+     * WHY: WP-1, WP-2 (Decision).
+     * HOW: Looks into the structure files: one boss spot with the right boss, one chest whose loot table exists and gives something, solid ground under the spot
+     *      and nothing but air within two blocks of it, five blocks high. Every plant and every layer of snow has to lie on ground that holds it. Around the chest
+     *      the file says what is there, so that no earth of the land gets in. And no block of snow lies under plain air, where the game would grow a spike of ice.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation")
+    public static void wildPlaces_haveTheirBossAndTheirLoot(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        WILD_PLACES.forEach((place, boss) -> {
+            StructureTemplate template = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", place));
+            List<StructureTemplate.StructureBlockInfo> spots = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), DRBlocks.BOSS_SPOT.get());
+            arena.expect(spots.size() == 1 && spots.get(0).nbt.getString("Boss").equals("divinerelics:" + boss), place + " has the wrong bosses: " + spots);
+            List<StructureTemplate.StructureBlockInfo> chests = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.CHEST);
+            arena.expect(chests.size() == 1, place + " has " + chests.size() + " chests");
+            LootTable loot = arena.level().getServer().getLootTables().get(new ResourceLocation(chests.get(0).nbt.getString("LootTable")));
+            arena.expect(!loot.getRandomItems(new LootContext.Builder(arena.level()).withRandom(arena.level().random).withParameter(LootContextParams.ORIGIN, arena.at(0, 0, 0))
+                    .create(LootContextParamSets.CHEST)).isEmpty(), "The chest of " + place + " is empty");
+            BlockPos spot = spots.get(0).pos;
+            CompoundTag file = template.save(new CompoundTag());
+            Map<BlockPos, BlockState> blocks = new HashMap<>();
+            ListTag palette = file.getList("palette", Tag.TAG_COMPOUND);
+            for (Tag entry : file.getList("blocks", Tag.TAG_COMPOUND)) {
+                ListTag at = ((CompoundTag) entry).getList("pos", Tag.TAG_INT);
+                blocks.put(new BlockPos(at.getInt(0), at.getInt(1), at.getInt(2)), NbtUtils.readBlockState(palette.getCompound(((CompoundTag) entry).getInt("state"))));
+            }
+            arena.expect(blocks.get(spot.below()).isCollisionShapeFullBlock(arena.level(), spot.below()), "The boss of " + place + " does not stand on solid ground");
+            BlockPos.betweenClosed(spot.offset(-2, 0, -2), spot.offset(2, 4, 2)).forEach(near -> arena.expect(near.equals(spot) || isFree(blocks.get(near)),
+                    place + " has something in the way of its boss: " + blocks.get(near) + " at " + near.subtract(spot)));
+            blocks.forEach((at, state) -> arena.expect(!(state.getBlock() instanceof BushBlock) || !state.getFluidState().isEmpty() || holds(blocks.get(at.below()), state),
+                    "In " + place + " a " + state.getBlock() + " at " + at + " stands on " + blocks.get(at.below()) + ", which does not hold it"));
+            blocks.forEach((at, state) -> {
+                BlockState below = blocks.get(at.below());
+                arena.expect(!state.is(Blocks.SNOW) || below != null && !below.is(Blocks.ICE) && !below.is(Blocks.PACKED_ICE) && below.isCollisionShapeFullBlock(arena.level(), at),
+                        "In " + place + " the snow at " + at + " lies on " + below + ", which does not hold it");
+                BlockState above = blocks.get(at.above());
+                arena.expect(!state.is(Blocks.SNOW_BLOCK) || at.getY() == template.getSize().getY() - 1 || above != null && !above.isAir(),
+                        "In " + place + " a spike of the ice spikes could start on the bare snow at " + at);
+            });
+            BlockPos chest = chests.get(0).pos;
+            arena.expect(blocks.containsKey(chest.above()) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> blocks.containsKey(chest.relative(side))),
+                    "In " + place + " the earth of the land could bury the chest at " + chest);
+        });
+        arena.succeed();
+    }
+
+    private static boolean isFree(BlockState state) {
+        return state == null || state.isAir() || state.is(Blocks.LIGHT);
+    }
+
+    private static boolean holds(BlockState ground, BlockState plant) {
+        return ground != null && ground.is(plant.is(Blocks.DEAD_BUSH) ? BlockTags.DEAD_BUSH_MAY_PLACE_ON : BlockTags.DIRT);
+    }
+
+    /**
+     * WHAT: The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it.
+     * WHY: WP-6 (Decision).
+     * HOW: Lets the world generator plan the bay in several worlds. At each place the ground of the bay must be as high as the water of that world. Right before
+     *      it and eight blocks out on its lake side most of the land must lie under water, and in its back row most of it must be dry and less than six blocks
+     *      higher. Nowhere under it may the bed of the lake lie deeper than its foundation reaches.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void drekiDen_liesOnAShore(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int found = 0;
+        for (long seed = 0; seed < 8 && found < 6; seed++) {
+            Plan plan = Plan.forSeed(arena.level().getServer(), seed);
+            int water = plan.generator().getSeaLevel() - 1;
+            int foundation = 16;
+            for (Site site : plan.sites(arena.level(), "dreki_den", 4)) {
+                PoolElementStructurePiece bay = (PoolElementStructurePiece) site.start().getPieces().get(0);
+                BoundingBox box = bay.getBoundingBox();
+                Direction lake = bay.getRotation().rotate(Direction.SOUTH);
+                arena.expect(box.minY() + foundation == water, "The ground of the bay is at " + (box.minY() + foundation) + " and the water at " + water + ", at " + box.getCenter());
+                int near = 0;
+                int wet = 0;
+                int dry = 0;
+                for (int along = 0; along < 36; along += 5) {
+                    BlockPos out = edge(box, lake, along).relative(lake, 8);
+                    BlockPos back = edge(box, lake.getOpposite(), along);
+                    near += plan.isWet(arena.level(), edge(box, lake, along)) ? 1 : 0;
+                    wet += plan.isWet(arena.level(), out) ? 1 : 0;
+                    for (int deep = 0; deep < 36; deep += 12) {
+                        BlockPos under = back.relative(lake, deep);
+                        int bed = plan.bedAt(arena.level(), under);
+                        arena.expect(bed >= box.minY() - 2, "The bay at " + box.getCenter() + " hangs over the lake: at " + under + " its bed is at " + bed + " and the bay ends at " + box.minY());
+                    }
+                    dry += plan.isWet(arena.level(), back) ? 0 : 1;
+                    arena.expect(Math.abs(plan.landAt(arena.level(), back.getX(), back.getZ()) - water) < 6, "Behind the bay at " + box.getCenter() + " the land is too high or too low");
+                }
+                arena.expect(near >= 4 && wet >= 4 && dry >= 5, "At " + box.getCenter() + " only " + near + " of 8 places right before the bay and " + wet + " further out are water, and " + dry + " behind it land");
+                found++;
+            }
+        }
+        arena.expect(found >= 3, "Test set-up: too few bays to say anything, only " + found);
+        arena.succeed();
+    }
+
+    /** A block at this side of the box, so many blocks along it. */
+    private static BlockPos edge(BoundingBox box, Direction side, int along) {
+        int x = side.getStepX() > 0 ? box.maxX() : side.getStepX() < 0 ? box.minX() : box.minX() + along;
+        int z = side.getStepZ() > 0 ? box.maxZ() : side.getStepZ() < 0 ? box.minZ() : box.minZ() + along;
+        return new BlockPos(x, 0, z);
+    }
+
+    /**
+     * WHAT: The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them.
+     * WHY: WP-5 (Decision).
+     * HOW: Takes the figures out of the structure file. A player reaches for every part of them with an empty hand and with a helmet, and strikes them with an axe.
+     */
+    @GameTest(template = Arena.SMALL, batch = "exploration")
+    public static void frozenTravellers_keepWhatTheyWear(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Thief", 0, 0, -2);
+        StructureTemplate template = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", "frost_ancient_ring"));
+        ListTag figures = template.save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND);
+        arena.expect(figures.size() == 2, "Test set-up: there should be two travellers, not " + figures.size());
+        for (Tag figure : figures) {
+            CompoundTag saved = ((CompoundTag) figure).getCompound("nbt");
+            ArmorStand traveller = arena.spawn(EntityType.ARMOR_STAND, 0, 0, 0);
+            Vec3 at = traveller.position();
+            traveller.load(saved);
+            traveller.setPos(at);
+            List<ItemStack> worn = new ArrayList<>();
+            traveller.getAllSlots().forEach(item -> worn.add(item.copy()));
+            arena.expect(worn.stream().filter(item -> !item.isEmpty()).count() >= 4, "Test set-up: a traveller wears nothing");
+            for (ItemStack hand : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_HELMET))) {
+                for (double height = 0.1D; height < 2.0D; height += 0.2D) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, hand.copy());
+                    traveller.interactAt(player, new Vec3(0.0D, height, 0.0D), InteractionHand.MAIN_HAND);
+                }
+            }
+            for (int blow = 0; blow < 3; blow++) {
+                traveller.hurt(DamageSource.playerAttack(player), 10.0F);
+            }
+            List<ItemStack> after = new ArrayList<>();
+            traveller.getAllSlots().forEach(after::add);
+            arena.expect(traveller.isAlive(), "A traveller was broken");
+            arena.expect(IntStream.range(0, worn.size()).allMatch(i -> ItemStack.matches(worn.get(i), after.get(i))), "A traveller wore " + worn + " and now " + after);
+            traveller.discard();
+        }
+        arena.succeed();
+    }
+
+    /**
      * WHAT: A world can be created with any seed.
      * WHY: EX-7 (Decision). The seeds 10, 22, 73, 86 and 98 are known to have been difficult.
      * HOW: For the seeds 0 to 300 the game decides for every chunk within 32 chunks of the middle whether a structure of the mod
@@ -746,7 +909,7 @@ public class ExplorationTests {
      * Has this part of the world generated, like for a player nearby, and goes on when it is there. Until then the game only
      * does its share of that work, for up to 50 milliseconds per tick (its normal speed), so the wait is as short as possible.
      */
-    static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
+    private static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
         List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).toList();
         chunks.forEach(chunk -> world.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 2, chunk));
         BooleanSupplier loaded = () -> chunks.stream().allMatch(chunk -> world.getChunkSource().getChunkNow(chunk.x, chunk.z) != null && world.areEntitiesLoaded(chunk.toLong()));
@@ -937,6 +1100,16 @@ public class ExplorationTests {
                 }
             }
             return StructureStart.INVALID_START;
+        }
+
+        /** Whether water covers the land here. */
+        boolean isWet(ServerLevel level, BlockPos at) {
+            return !this.generator.getBaseColumn(at.getX(), at.getZ(), level, this.random).getBlock(this.landAt(level, at.getX(), at.getZ())).getFluidState().isEmpty();
+        }
+
+        /** The topmost block here that is not water. */
+        int bedAt(ServerLevel level, BlockPos at) {
+            return this.generator.getFirstOccupiedHeight(at.getX(), at.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, this.random);
         }
 
         /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */

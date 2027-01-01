@@ -17,8 +17,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.jetbrains.annotations.NotNull;
@@ -75,10 +77,18 @@ public class Hateful extends MiniBoss {
     public Hateful(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.maxUpStep = 1.0F; // nothing in her movements looks like a jump, and a dash must not end at the first step
+        // Fire does her no harm, but Minecraft lets every mob walk round burning ground, and her own crust burns
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0.0F);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, 0.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return HatefulSettings.STATS.attributes(WALK);
+    }
+
+    @Override
+    protected @NotNull PathNavigation createNavigation(@NotNull Level level) {
+        return new HatefulWay(this, level);
     }
 
     @Override
