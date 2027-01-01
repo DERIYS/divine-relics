@@ -72,6 +72,14 @@ public enum RunicAttack {
             return stack.isEmpty() ? null : Arrays.stream(values()).filter(weapon -> stack.is(weapon.item.get())).findFirst().orElse(null);
         }
 
+        public Item item() {
+            return this.item.get();
+        }
+
+        public Component title() {
+            return Component.translatable(this.item().getDescriptionId());
+        }
+
         /** The attacks of this weapon that are light, or the ones that are heavy. */
         public List<RunicAttack> attacks(boolean heavy) {
             return Arrays.stream(RunicAttack.values()).filter(attack -> attack.weapon == this && attack.heavy == heavy).toList();

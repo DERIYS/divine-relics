@@ -1,6 +1,6 @@
 # All arena tests
 
-802 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+845 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -36,9 +36,12 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 11 |  |
 | [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 15 |  |
 | [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
-| [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
+| [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 17 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 22 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 24 |  |
+| [What the great bosses leave](java/com/deriys/divinerelics/gametest/GreatRewardsTests.java) | 3 |  |
+| [The crystals of the Bifröst](java/com/deriys/divinerelics/gametest/BifrostCrystalTests.java) | 6 |  |
+| [The way to the relics](java/com/deriys/divinerelics/gametest/ProgressionTests.java) | 31 |  |
 | [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 22 |  |
@@ -855,19 +858,19 @@ This list was made from the comments of the tests. If the two ever differ, the c
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `thorDefeat_leavesHisThingsWhereHeShootsUp` | The last blow does not kill Thor at once: he stays for his last words, and is gone after 13 seconds. What he owes only lies there once he shoots up into the sky, right where he does. | TH-15 TH-32 |
+| ✔ | `thorDefeat_leavesHisThingsWhereHeShootsUp` | The last blow does not kill Thor at once: he stays for his last words, and is gone after 13 seconds. What he owes is only there once he shoots up into the sky: the steel in the bag of whoever has fought him, the experience right where he does. | TH-15, TH-32 |
 | ✔ | `thorDefeat_looksAtWhoeverHasBeatenHim` | When Thor talks he looks at whoever has beaten him, also while they walk around him. | TH-33 |
-| ✔ | `thorDefeat_nobodyCanTouchHimAnyMore` | Once Thor is beaten nobody can strike, push or stop him any more, and he hurts nobody, although he was beaten in the middle of a blow. | TH-29 TH-35 |
+| ✔ | `thorDefeat_nobodyCanTouchHimAnyMore` | Once Thor is beaten nobody can strike, push or stop him any more, and he hurts nobody, although he was beaten in the middle of a blow. | TH-29, TH-35 |
 | ✔ | `thorDefeat_callsHisHammerOnceMore` | If Mjölnir is flying when Thor is beaten, it falls down and hurts nobody any more. He calls it once more, with a snap that is heard before it sets off, and has it in his hand three and a half seconds after the last blow. It breaks no blocks on its way. | TH-32, TH-35, SO-21 |
 | ✔ | `thorDefeat_comesDownFirst` | Struck in the air, Thor first comes down, and only then his last words begin. | TH-32 |
 | ✔ | `thorDefeat_owesNothingWhenHeIsInterrupted` | If Thor is removed before he has left, or his part of the world is not loaded any more, what he owes is not lost, and it is not there twice. | TH-36 |
 | ✔ | `thorDefeat_leavesNothingWithoutMobLoot` | If the game rule "doMobLoot" is switched off, Thor leaves nothing behind: no steel, no music disc and no experience. | TH-15 |
-| ✔ | `thorDefeat_everybodyHearsItFromHim` | Everybody up to 64 blocks away is told about Thor's defeat at once. Their own game lets his voice begin then and carries it along with him; the server sends no sound of its own, which would stay behind. | TH-31 TH-34 |
-| ✔ | `thorDefeat_endsHisShockwave` | A shockwave that is on its way when Thor is beaten dies away: it hurts nobody and breaks nothing any more. | TH-29 TH-35 |
+| ✔ | `thorDefeat_everybodyHearsItFromHim` | Everybody up to 64 blocks away is told about Thor's defeat at once. Their own game lets his voice begin then and carries it along with him; the server sends no sound of its own, which would stay behind. | TH-31, TH-34 |
+| ✔ | `thorDefeat_endsHisShockwave` | A shockwave that is on its way when Thor is beaten dies away: it hurts nobody and breaks nothing any more. | TH-29, TH-35 |
 | ✔ | `thorDefeat_newcomersHearNoFightMusic` | Whoever only comes when Thor is beaten already does not hear his fight music. | TH-16 |
 | ✔ | `thorDefeat_standsOnTheGroundOfAPool` | Beaten in shallow water Thor stands on its ground, not on its surface. | TH-32 |
 | ✔ | `thorDefeat_staysDownOnHisKnee` | Beaten while he is still down on his knee from his arrival, Thor stays there, and then goes on as always. | TH-32 |
-| ✔ | `thorDefeat_leavesTheStormOfAnotherThor` | When Thor leaves he takes his storm with him, but not that of another Thor who is still there. If he is removed before he has left, the storm ends all the same. | TH-3 TH-16 TH-36 |
+| ✔ | `thorDefeat_leavesTheStormOfAnotherThor` | When Thor leaves he takes his storm with him, but not that of another Thor who is still there. If he is removed before he has left, the storm ends all the same. | TH-3, TH-16, TH-36 |
 
 ## Draugr
 
@@ -920,11 +923,12 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | | Test | What should happen | Promise |
 |---|---|---|---|
 | ✔ | `brothers_openTheirOffersOnRightClick` | Right-clicking Brok or Sindri opens the trading screen with their offers. | BS-1 |
-| ✔ | `brothers_unlockTwoOffersPerLevel` | Both brothers start with two offers and get two more with every level, up to ten as a master (level 5). | BS-2 |
-| ✔ | `brothers_togetherSellEverythingFromTheGuidebook` | One Brok and one Sindri together sell everything the guidebook sends you to them for, and the trades really work. | BS-3 |
+| ✔ | `brothers_unlockTwoOffersPerLevel` | Both brothers start with two offers of materials and get two more with every level, up to six at level 3. What they join to relics is on offer from the beginning. | BS-2, BS-11 |
+| ✔ | `brothers_togetherSellEverythingFromTheGuidebook` | One Brok and one Sindri together sell everything the guidebook sends you to them for, and the trades really work. | BS-3, WR-7 |
 | ✔ | `brothers_tradingGrantsTradeRelations` | Trading with either brother grants the advancement "Trade Relations". | BS-10 |
 | ✔ | `brothers_tradingWithOthersGrantsNothing` | Trading with somebody else does not grant "Trade Relations". | BS-10 |
 | ✔ | `brothers_keepLevelAndExperienceWhenLoaded` | Level, experience and offers of the brothers are the same after the game was saved and loaded. | BS-9 |
+| ✔ | `brothers_fromOldWorldsHaveTheNewOffers` | A brother from a world of an older version, who saved offers that no longer exist, has the new ones as soon as he is loaded, and what was sold out still is. | BS-12 |
 | ✔ | `brothers_cannotBeHurtByPlayers` | Players cannot hurt the brothers, neither with a sword nor with an arrow. | BS-6 |
 | ✔ | `brothers_lightningDoesNotChangeThem` | Lightning does not turn the brothers into witches, as it does with villagers. | BS-6 |
 | ✔ | `brothers_neverBecomeZombies` | The brothers never turn into zombies. | BS-6 |
@@ -964,12 +968,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `advancements_areGrantedForTheirItems` | Getting an item grants the advancement whose text describes it, and no other. | EX-3 |
 | ✔ | `advancements_rawAsgardianSteelDoesNotCount` | "Obtain Asgardian Steel" is about the nuggets that ore gives. Raw Asgardian Steel alone does not count. | EX-9 |
 | ✔ | `advancements_areGrantedForFoundPlaces` | Entering a Brok and Sindri Shop, the Dwarven Mines or an Asgardian Crater grants the advancement for finding it. | EX-3 |
-| ✔ | `compass_findsTheNearestShopAndMines` | The Dwarven Compass tells the distance to the nearest Brok and Sindri Shop and, after shift + right-click, to the nearest Dwarven Mines. The game keeps running smoothly while it searches. | EX-4 EX-5 |
+| ✔ | `compass_findsTheNearestShopAndMines` | The Dwarven Compass tells the distance to the nearest Brok and Sindri Shop and, after shift + right-click, to the nearest Dwarven Mines. The game keeps running smoothly while it searches. | EX-4, EX-5 |
+| ✔ | `maps_findThePlacesOfTheBosses` | The dwarves' maps find the places of the bosses, which share one set of rules, and a place the player knows is left out. The game keeps running smoothly meanwhile. | WR-26, EX-5 |
 | ✔ | `compass_saysWhenNothingIsFound` | Where there is nothing to find, the compass says so. It neither names a distance nor freezes the game. | EX-5 |
-| ✔ | `structures_allAppearInANormalWorld` | Every structure of the mod can appear in a normal world. | EX-6 WP-3 WP-4 |
+| ✔ | `structures_allAppearInANormalWorld` | Every structure of the mod can appear in a normal world. | EX-6, WP-3, WP-4 |
 | ✔ | `structures_allTheirPartsAreUsed` | Every part that was built for the mod's structures really appears somewhere, for example each side room of the mines. | EX-6 |
 | ✔ | `shop_containsBrokAndSindri` | Every Brok and Sindri Shop contains both brothers. | EX-6 |
-| ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. | EX-6 |
+| ✔ | `runes_lieInChestsOfTheModsPlaces` | Some chests in the mod's own places hold a light rune, also in a place that was saved by an older version. A chest that a player has put there holds nothing, and neither does one beside the place. | WR-16 |
+| ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. What belongs to the way to the relics is there too: clay and a ring, a ring and a crystal. | EX-6, WR-9, WR-21 |
 | ✔ | `minesAndCraters_areNeverEmpty` | No mines and no crater come out empty: each one has its ore, wherever it is generated. | EX-6 |
 | ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
 | ✔ | `structures_standOnEvenLand` | Shops, taverns, temples, ice statues, craters and the entrances of the mines are not cut into the side of a mountain: the land under them is even enough. | EX-12 |
@@ -982,6 +988,61 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `frozenTravellers_keepWhatTheyWear` | The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them. | WP-5 |
 | ✔ | `worldCreation_worksForManySeeds` | A world can be created with any seed. | EX-7 |
 | ✔ | `musicDiscs_playInAJukebox` | The three music discs play in a jukebox and can be taken out again. | EX-8 |
+
+## The way to the relics
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `shards_everybodyWhoFoughtGetsTheirOwn` | Everybody who has fought a mini boss gets a shard of their own, right into the bag: who has struck it, and who was only struck by it. Who has only watched gets nothing, and nothing of it lies on the ground. | WR-1 |
+| ✔ | `shards_laterVictoriesGiveTwo` | The first victory over a kind gives one shard, every later one two, also when the player has died in between. Other kinds count for themselves. | WR-1, WR-2, WR-4 |
+| ✔ | `veterans_meetAStrongerBoss` | For somebody who has beaten its kind before, a mini boss is stronger: their blows take a third less of its health, and its blows hurt them a quarter more. For somebody new beside them nothing changes, and neither does another kind. | WR-3 |
+| ✔ | `shards_waitForWhoeverIsNotThere` | Whoever is dead or has lost their connection when the boss falls gets what they have earned as soon as they are back, and only once. Who has left the fight long before gets nothing. | WR-1, WR-5 |
+| ✔ | `shards_theBossRemembersWhoFoughtIt` | A boss still knows who has fought it after its part of the world was loaded again. | WR-5 |
+| ✔ | `shards_areNotLostOnTheGround` | With a full bag the shard lies at the player's feet, and nobody else can pick it up. Neither lava nor an explosion destroys it, and it never vanishes. | WR-1, WR-6 |
+| ✔ | `shards_notWhenAnotherBossKillsIt` | A boss that something else has killed, or that nobody has fought, gives nothing. | WR-1, MB-14 |
+| ✔ | `finds_everybodyTakesTheirsOnce` | What lies in an old place is there for everybody: each player gets one, and only one, also after the place was loaded again. | WR-8 |
+| ✔ | `finds_iceHasToBeOpened` | What is frozen into ice only comes out with a pickaxe or with fire. | WR-8 |
+| ✔ | `finds_cannotBeBroken` | Neither a player nor an explosion nor water takes a find away from the others. | WR-8 |
+| ✔ | `finds_lieInTheirPlaces` | Every ice statue, temple, tavern and mine brings its piece along, four kinds of places a ring of their own, and every meteor its crystal. | WR-9, WR-20, WR-21 |
+| ✔ | `trophies_openTheWayToThor` | Every victory gives a trophy, and with one of each kind the mead for Thor can be made. | WR-11, MT-9 |
+| ✔ | `thor_leavesEverybodyTheirOwnSteel` | Thor leaves everybody who has fought him 5 perfect ingots and a spark of their own. | TH-15 |
+| ✔ | `seed_itsPiecesJoinInTheBag` | The chest of each kind of boss place holds its own piece of the seed, and the pieces of all four join in the bag. Two equal ones stay apart. The Traveller's chest holds the hilt as well. | WR-12, WR-13 |
+| ✔ | `hilt_wakesWithEveryKind` | The hilt of Skofnung wakes rune by rune with every kind of mini boss its bearer has beaten, also before they found it. Only awake it opens the grave. | WR-13 |
+| ✔ | `runes_haveToBeFound` | A weapon fresh from the anvil knows one light runic attack and no heavy one. A stone teaches it another one for good, and then the mouse wheel finds it. A weapon of old knows all. | WR-14, WR-15, RU-2 |
+| ✔ | `runes_comeFromTheBossTheyFit` | Each boss gives the runes that fit it, one with every victory, until the player has them all. Every rune can be had somewhere. | WR-16, WR-17 |
+| ✔ | `runes_sindriExchangesThem` | Whoever brings Sindri a heavy rune can choose among the heavy ones they lack, and among nothing else, least of all what a boss carries that they have not beaten. Without a stone he exchanges nothing. | WR-18 |
+| ✔ | `runes_notInChestsElsewhere` | No rune lies in a chest outside of the mod's own places. | WR-16 |
+| ✔ | `fork_takesFourTonesAndWakes` | The mute fork takes a tone from every kind of mini boss its bearer beats from then on, and wakes with the fourth. What was beaten before does not count. It also hears a victory during which its bearer was dead. | WR-19 |
+| ✔ | `rings_oneFromEachKind` | Every kind of mini boss has one of the eight rings, for everybody once, and the rings join in one place of the bag. | WR-20 |
+| ✔ | `runes_noneComesTwice` | A boss gives each of its runes once, also if the weapon that has it is not in the bag. Whoever carries a new weapon without it gets it again. | WR-17 |
+| ✔ | `runes_notWhatAWeaponKnewBefore` | A boss does not give what a weapon of the player knows already, also if that weapon is not in the bag at that moment. | WR-17 |
+| ✔ | `treasures_areNotLostOnTheGround` | What one gets from Thor and what is made of it is not lost on the ground either. | WR-6 |
+| ✔ | `thor_leavesHisThingsAlsoMuchLater` | Thor also leaves his things if nobody was near him for a long time after his defeat. | TH-15, WR-5 |
+| ✔ | `runes_everyBrokHasHisOwn` | Every new Brok has a rune of his own, also those that come with a shop, whose file knows nothing of runes. | WR-16 |
+| ✔ | `handle_ofOldWorldsBecomesSteel` | A Leviathan Handle from an older world becomes the one perfect steel it has cost. | WR-10 |
+| ✔ | `thor_ofAnOlderVersionLeavesSteelOnTheGround` | A Thor who was saved on his way out by an older version leaves steel and spark on the ground, because nobody knows who has fought him. | TH-15 |
+| ✔ | `maps_twoAtOnceLeadToTwoPlaces` | Two maps that were bought at once do not lead to the same place. | WR-26 |
+| ✔ | `maps_rememberWhatWasTaken` | No map leads a second time to the same place. A temple where a player has only taken one of two things is still worth a way, until they have both. | WR-26 |
+| ✔ | `maps_leadWhereSomethingIsLeft` | Brok has maps to the places where a customer still has something to get, and to no others. If there is no such place in the world, the price comes back. | WR-26 |
+
+## The crystals of the Bifröst
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `crystal_threeWavesAndOneForEverybody` | Whoever touches the crystal calls three waves, for two players 6, 7 and 8. Everybody who is still there in the end gets a crystal and a rune, but only once from this crater. | WR-21 |
+| ✔ | `crystal_isLostByWhoeverRunsAway` | Whoever dies or runs away loses the crystal; the other one still gets theirs. | WR-22 |
+| ✔ | `crystal_sleepsWhenEverybodyIsGone` | If nobody is left, the wave vanishes and the crystal sleeps. After 20 minutes it is there again. | WR-22 |
+| ✔ | `crystal_goesOnAfterLoading` | A fight for a crystal goes on after the world was closed in the middle, and nobody wins it that way. | WR-21, WR-22 |
+| ✔ | `crystal_isNotWonByWaiting` | Nobody wins a crystal by waiting where the dead do not reach them: the next wave comes after 90 seconds, but as long as one of them is left nothing is won. After 8 minutes it is lost, and none of them stays behind. | WR-21, WR-22 |
+| ✔ | `crystal_waitsForALostConnection` | Whoever has just lost their connection when the crystal is won gets theirs when they are back, and only once. One of the dead who was not loaded at that moment is gone as soon as they are. | WR-22 |
+
+## What the great bosses leave
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `greatBosses_leaveWingsAndWrath` | Sigrun leaves everybody who has fought her the Valkyrie Wings and King Hrolf his charm, but only once, and each a heavy rune that the player lacks, for a weapon they carry first. | WR-23 |
+| ✔ | `wings_beatOnceInAWhile` | A right-click puts the Valkyrie Wings on. With them a player glides, and the wings never wear out. They beat once when asked, and again only after they have rested. | WR-24 |
+| ✔ | `wrath_ragesWhenHealthIsLow` | Whoever carries Berserker's Wrath rages when their health falls low: they hit 1.3 times as hard and are not thrown about, for 10 seconds. Then it rests, also after they have died. Without it nobody rages. | WR-25 |
 
 ## Settings
 

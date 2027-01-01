@@ -1,18 +1,30 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GHG",
-    "#G#",
-    " # "
+    "FGH",
+    "SMS",
+    "TGD"
   ],
   "key": {
-    "#": {
+    "F": {
+      "item": "divinerelics:frost_ancient_core"
+    },
+    "H": {
+      "item": "divinerelics:hateful_skull"
+    },
+    "T": {
+      "item": "divinerelics:traveller_helm"
+    },
+    "D": {
+      "item": "divinerelics:dreki_fang"
+    },
+    "S": {
       "item": "divinerelics:asgardian_steel_ingot"
     },
     "G": {
       "item": "minecraft:gold_ingot"
     },
-    "H": {
+    "M": {
       "item": "minecraft:honey_block"
     }
   },

@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.miniboss;
 
 import com.deriys.divinerelics.entities.ai.foes.Foes;
+import com.deriys.divinerelics.progression.Veterans;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -181,7 +182,7 @@ public final class BossFightGoal extends Goal {
         LivingEntity first = this.boss.mustAnswer();
         LivingEntity target = first == null ? chosen : this.goFor(first);
         boolean onlyTarget = this.insists > 0 && this.boss.getFoes().all().size() > 1;
-        if (this.boss.getRandom().nextDouble() < MiniBossSettings.STREAKS.get()) {
+        if (this.boss.getRandom().nextDouble() < Veterans.streaks(this.boss, target)) {
             LivingEntity foe = this.boss.getFoes().choose(one -> (one == target || !onlyTarget) && !this.streaksAt(one).isEmpty(), STAYS);
             if (foe != null) {
                 BossStreak streak = Foes.draw(this.streaksAt(foe), some -> some.moves().stream().mapToDouble(move -> this.boss.crowd(move, foe)).max().orElse(1.0D), this.boss.getRandom());

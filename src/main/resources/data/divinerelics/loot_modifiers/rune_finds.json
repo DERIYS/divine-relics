@@ -1,0 +1,16 @@
+{
+  "type": "divinerelics:rune_finds",
+  "conditions": [],
+  "structures": [
+    "divinerelics:dwarven_mines",
+    "divinerelics:tavern",
+    "divinerelics:kratos_temple",
+    "divinerelics:brok_and_sindri_shop",
+    "divinerelics:asgardian_crater",
+    "divinerelics:traveller_ruins",
+    "divinerelics:hateful_hole",
+    "divinerelics:frost_ancient_ring",
+    "divinerelics:dreki_den",
+    "divinerelics:hrolf_grave"
+  ]
+}

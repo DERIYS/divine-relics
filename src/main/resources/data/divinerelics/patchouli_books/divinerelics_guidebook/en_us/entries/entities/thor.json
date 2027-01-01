@@ -2,7 +2,6 @@
   "name": "Thor",
   "icon": "divinerelics:divine_mead",
   "category": "divinerelics:entities",
-  "advancement": "divinerelics:asgardian_steel_ingot",
   "pages": [
     {
       "type": "patchouli:text",
@@ -23,7 +22,13 @@
     {
       "type": "patchouli:crafting",
       "recipe": "divinerelics:divine_mead",
-      "text": "To summon and challenge the mighty $(l)God of Thunder$(), one must first procure $(l)Divine Mead$() — an elixir worthy of the attention of the Champion of Asgard himself. $(br2)Upon securing this sacred draught, seek out a flat expanse of land. There, with the $(l)Divine Mead$() in hand, right-click upon the earth’s surface. $(br2)Brace thyself, for thou art about to engage in a battle that shall be sung of in legends for generations to come..."
+      "text": "To summon and challenge the mighty $(l)God of Thunder$(), one must first procure $(l)Divine Mead$(). He only drinks with warriors, so it wants a $(l)trophy$() of each of the four creatures that guard the $(l:relics/the_way_to_the_relics)hearts of the relics$(). $(br2)Upon securing this sacred draught, seek out a flat expanse of land. There, with the $(l)Divine Mead$() in hand, right-click upon the earth’s surface. $(br2)Brace thyself, for thou art about to engage in a battle that shall be sung of in legends for generations to come..."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "What He Leaves",
+      "item": "divinerelics:bifrost_spark",
+      "text": "When Thor accepts his defeat, everybody who has fought him gets $(l:resources/perfect_asgardian_steel)Perfect Asgardian Steel$(): enough for a hammer like his own, and for the shaft of a spear. $(br2)Where he shoots up into the sky a $(l)spark of the Bifröst$() stays behind. It can bring a $(l:structures/mystic_gateway)broken seed$() back to life."
     }
   ]
 }

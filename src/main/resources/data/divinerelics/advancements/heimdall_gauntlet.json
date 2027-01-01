@@ -9,7 +9,7 @@
     "show_toast": true,
     "announce_to_chat": true
   },
-  "parent": "divinerelics:god_killer",
+  "parent": "divinerelics:asgardian_crater",
   "criteria": {
     "requirement": {
       "trigger": "minecraft:inventory_changed",

@@ -2,14 +2,22 @@ package com.deriys.divinerelics.entities.entity;
 
 import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.Joinings;
+import com.deriys.divinerelics.progression.RuneFinds;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class BrokEntity extends DwarfMerchantEntity {
     private static final Int2ObjectMap<VillagerTrades.ItemListing[]> TRADES = new Int2ObjectOpenHashMap<>();
@@ -37,24 +45,10 @@ public class BrokEntity extends DwarfMerchantEntity {
                         new ItemStack(DRItems.RAW_ASGARDIAN_STEEL.get(), 2),
                         new ItemStack(DRItems.HACKSILVER_INGOT.get(), 32),
                         new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), 2), 2, 16, 0.02F)});
-        TRADES.put(4, new VillagerTrades.ItemListing[]{
-                (trader, rand) -> new MerchantOffer(
-                        new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2),
-                        new ItemStack(DRItems.ASGARDIAN_STEEL_NUGGET.get(), 4),
-                        new ItemStack(DRItems.MOTOSIGNIR.get(), 1), 1, 120, 30F),
-                (trader, rand) -> new MerchantOffer(
-                        new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 3),
-                        new ItemStack(Items.SHIELD, 1),
-                        new ItemStack(DRItems.GUARDIAN_SHIELD.get(), 1), 1, 120, 30F)});
-        TRADES.put(5, new VillagerTrades.ItemListing[]{
-                (trader, rand) -> new MerchantOffer(
-                        new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2),
-                        new ItemStack(DRItems.FROZEN_FLAME.get(), 1), 1, 120, 40F),
-                (trader, rand) -> new MerchantOffer(
-                        new ItemStack(DRItems.MJOLNIR_HANDLE.get(), 1),
-                        new ItemStack(DRItems.MJOLNIR_HEAD.get(), 1),
-                        new ItemStack(DRItems.MJOLNIR.get(), 1), 1, 120, 40F)});
     }
+
+    /** Which one of the runes he sells he has right now. */
+    private int rune = this.random.nextInt(RuneFinds.LIGHT.size());
 
     public BrokEntity(EntityType<? extends BrokEntity> entityType, Level level) {
         super(entityType, level, "animation.brok.walk", "animation.brok.idle", "animation.brok.attack");
@@ -63,5 +57,39 @@ public class BrokEntity extends DwarfMerchantEntity {
     @Override
     protected Int2ObjectMap<VillagerTrades.ItemListing[]> getTradesByLevel() {
         return TRADES;
+    }
+
+    /** With every delivery he has another rune. His maps lead where the customer still has something to get. */
+    @Override
+    protected List<MerchantOffer> getSpecials(@Nullable Player customer) {
+        List<MerchantOffer> offers = new ArrayList<>(List.of(Joinings.rune(RuneFinds.LIGHT.get(this.rune))));
+        if (customer != null) {
+            offers.addAll(Joinings.maps(customer));
+        }
+        return offers;
+    }
+
+    @Override
+    protected void whenRestocked() {
+        this.rune = this.random.nextInt(RuneFinds.LIGHT.size());
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag compound) {
+        super.addAdditionalSaveData(compound);
+        compound.putInt("Rune", this.rune);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag compound) {
+        if (compound.contains("Rune")) { // first, because the offers are made of it. The one in the file of the shop has none yet
+            this.rune = Mth.clamp(compound.getInt("Rune"), 0, RuneFinds.LIGHT.size() - 1);
+        }
+        super.readAdditionalSaveData(compound);
+    }
+
+    @Override
+    protected List<MerchantOffer> getJoinings() {
+        return Joinings.ofBrok();
     }
 }

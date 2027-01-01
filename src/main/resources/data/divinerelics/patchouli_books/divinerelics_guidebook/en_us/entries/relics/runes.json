@@ -1,0 +1,27 @@
+{
+  "name": "Runes",
+  "icon": "divinerelics:rune_stone",
+  "category": "divinerelics:relics",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Four weapons can do more than strike: the $(l:relics/leviathan_axe)Leviathan Axe$(), the $(l:relics/blades_of_chaos)Blades of Chaos$(), $(l:relics/mjolnir)Mjölnir$() and the $(l:relics/draupnir_spear)Draupnir Spear$(). Their powers are written in $(l)runes$(), light ones and heavy ones. $(br2)A weapon fresh from the anvil knows a single light one. The others are out there on stones. Right-click with a stone, and its rune goes into the weapon in your bag. There it stays for good."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Light Runes",
+      "text": "They lie in chests of old places: in $(l:structures/dwarven_mines)mines$(), taverns and temples, and where somebody sleeps whom you had better not wake. $(br2)$(l:entities/huldra_brothers)Brok$() always has one for a good deal of hacksilver, another one with every delivery. $(br2)One of them, the $(l)Wrath of the Frost Ancient$(), is carried by nobody but him."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Heavy Runes",
+      "text": "These are not found, they are won. Whoever beats a great foe takes the rune that fits it:$(li)$(l)Frost Ancient:$() ice for the axe$(li)$(l)Hateful:$() fire for the blades$(li)$(l)Traveller$() and $(l)Dreki:$() war and storm for the spear$(li)$(l)Thor:$() lightning for the hammer$(li)$(l)Sigrun$() and $(l)King Hrolf:$() one that you still lack"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Twice the Same",
+      "text": "A stone you have twice is not lost. $(l)Sindri$() exchanges it for one of the same weight that you lack, and you choose which."
+    }
+  ]
+}

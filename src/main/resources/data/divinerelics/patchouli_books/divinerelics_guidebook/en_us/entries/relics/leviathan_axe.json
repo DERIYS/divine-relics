@@ -2,7 +2,6 @@
   "name": "§x§9§lLeviathan Axe",
   "icon": "divinerelics:leviathan_axe",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -16,7 +15,7 @@
     {
       "type": "patchouli:text",
       "title": "Runic Attacks",
-      "text": "The axe carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
+      "text": "The axe carries $(l:relics/runes)runes$(), a light and a heavy one at a time. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking, if it knows more than one. As soon as an attack has done its work you can move and hit again."
     },
     {
       "type": "patchouli:text",
@@ -24,30 +23,18 @@
       "text": "$(li)$(l)Wrath of the Frost Ancient:$() a beam of ice for as long as you hold the button.$(li)$(l)Strike of the Utgard:$() two crescents of frost ahead of you.$(li)$(l)Ivaldi's Anvil$() (heavy): the first wave freezes everybody around you in the air, the second one throws them away. Its spikes explode under whoever steps on them.$(li)$(l)Breath of Thamur$() (heavy): a blizzard rages around you."
     },
     {
-      "type": "patchouli:crafting",
-      "title": "Leviathan Handle",
-      "recipe": "divinerelics:leviathan_handle",
-      "text": "Obtaining this weapon involves both crafting and trading. $(br2)Firstly, one must craft the $(l)Leviathan Handle$()."
-    },
-    {
-      "type": "patchouli:crafting",
-      "title": "Leviathan Head",
-      "recipe": "divinerelics:leviathan_head",
+      "type": "patchouli:spotlight",
+      "title": "The Heart",
+      "item": "divinerelics:frozen_flame",
       "border": true,
-      "text": "Secondly, one will also need to craft the $(l)Leviathan Head$()."
+      "text": "The $(l)Frozen Flame$() is broken. Frost Ancients carry its shards, and $(l:entities/huldra_brothers)Brok and Sindri$() join them."
     },
     {
       "type": "patchouli:spotlight",
-      "title": "Frozen Flame",
-      "item": "divinerelics:frozen_flame",
+      "title": "The Head",
+      "item": "divinerelics:leviathan_head",
       "border": true,
-      "text": "Thirdly, one must obtain the $(l)Frozen Flame$(), the embodiment of icy fury, which can be purchased from $(l:entities/huldra_brothers)Brok and Sindri$()."
-    },
-    {
-      "type": "patchouli:crafting",
-      "recipe": "divinerelics:leviathan_axe",
-      "border": true,
-      "text": "Finally, to create the legendary $(l)Leviathan Axe$(), one must combine all three ingredients together."
+      "text": "The old head of the axe froze into the ice long ago, where $(l)giants of ice$() stand in the snow. Bring a pickaxe or fire. $(br2)Brok fits the two together."
     }
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "item": "divinerelics:leviathan_head"
+    },
+    "title": "Finders, Keepers",
+    "description": "Find the second piece of a relic in an old place",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "divinerelics:root",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "divinerelics:leviathan_head",
+              "divinerelics:chaos_chains",
+              "divinerelics:cracked_shield",
+              "divinerelics:urd_clay"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

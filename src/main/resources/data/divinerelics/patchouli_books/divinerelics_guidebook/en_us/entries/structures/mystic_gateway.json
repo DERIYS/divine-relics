@@ -5,7 +5,13 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(l)Mystic Gateways$() once joined the realms. The one beside $(l:structures/brok_and_sindri_shop)Brok and Sindri's shop$() has fallen to pieces, and moss grows over its stones. $(br2)It answers to one thing only: a $(l)Yggdrasil Seed$(). Take the seed into your main hand, go up to the stones and right-click them. They remember where they belong. The seed is not used up, and you keep it even when you die. $(br2)So far, such a seed can only be had in $(l)creative mode$()."
+      "text": "$(l)Mystic Gateways$() once joined the realms. The one beside $(l:structures/brok_and_sindri_shop)Brok and Sindri's shop$() has fallen to pieces, and moss grows over its stones. $(br2)It answers to one thing only: a $(l)Yggdrasil Seed$(). Take the seed into your main hand, go up to the stones and right-click them. They remember where they belong. The seed is not used up, and you keep it even when you die."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Broken Seed",
+      "item": "divinerelics:yggdrasil_seed_piece",
+      "text": "The seed broke into four pieces. One lies in the treasure of each kind of sleeper: in a $(l:structures/frozen_camps)Frozen Camp$(), a $(l:structures/draugr_holes)Draugr Hole$(), the $(l:structures/traveller_ruins)Traveller's Ruins$() and a $(l:structures/wrecks)Wreck$(). $(br2)With a spark of the Bifröst, which $(l:entities/thor)Thor$() leaves behind, Sindri makes it whole. One seed is enough for you and your friends."
     },
     {
       "type": "patchouli:image",

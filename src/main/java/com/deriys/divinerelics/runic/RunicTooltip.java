@@ -16,6 +16,8 @@ public final class RunicTooltip {
             RunicAttack attack = Runes.in(stack, heavy);
             if (attack != null) {
                 components.add(Component.literal(heavy ? "Heavy rune: " : "Light rune: ").append(attack.title()).withStyle(ChatFormatting.GRAY));
+            } else if (RunicAttack.Weapon.of(stack) != null) {
+                components.add(Component.literal(heavy ? "Heavy rune: none yet" : "Light rune: none yet").withStyle(ChatFormatting.DARK_GRAY));
             }
         }
     }

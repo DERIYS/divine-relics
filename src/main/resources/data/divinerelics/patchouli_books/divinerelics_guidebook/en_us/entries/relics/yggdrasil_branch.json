@@ -2,7 +2,6 @@
   "name": "§b§lYggdrasil Branch",
   "icon": "divinerelics:yggdrasil_branch",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -10,10 +9,17 @@
     },
     {
       "type": "patchouli:spotlight",
-      "title": "Obtaining",
-      "item": "divinerelics:yggdrasil_branch",
+      "title": "The Heart",
+      "item": "divinerelics:world_tree_heartwood",
       "border": true,
-      "text": "This legendary relic can only be obtained through trade with the masterful Huldra brothers, $(l:entities/huldra_brothers)Brok and Sindri$()."
+      "text": "Three splinters out of the teeth of Drekis are still alive. $(l:entities/huldra_brothers)Brok and Sindri$() let them grow together to $(l)heartwood$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "White Clay",
+      "item": "divinerelics:urd_clay",
+      "border": true,
+      "text": "Every day the Norns wash the World Tree with white clay from the well of Urd. Its water rises in the $(l:structures/dwarven_mines)Dwarven Mines$() too. $(br2)With the clay Sindri makes the heartwood bloom."
     }
   ]
 }

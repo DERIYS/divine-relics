@@ -3,6 +3,15 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.gateway.YggdrasilSeed;
 import com.deriys.divinerelics.items.*;
+import com.deriys.divinerelics.progression.BossKind;
+import com.deriys.divinerelics.progression.Gathering;
+import com.deriys.divinerelics.progression.MuteFork;
+import com.deriys.divinerelics.progression.RingPlace;
+import com.deriys.divinerelics.progression.SkofnungHilt;
+import com.deriys.divinerelics.progression.Treasure;
+import com.deriys.divinerelics.progression.map.DwarvenMap;
+import com.deriys.divinerelics.progression.reward.ValkyrieWings;
+import com.deriys.divinerelics.runic.RuneStone;
 import net.minecraft.world.item.*;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -22,9 +31,9 @@ public class DRItems {
             () -> new HeimdallGauntlet(new Item.Properties().fireResistant().stacksTo(1).tab(DRCreativeTab.MAINTAB)));
 
     public static final RegistryObject<Item> DRAUPNIR_RING = ITEMS.register("draupnir_ring",
-            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
+            () -> new Treasure(new Item.Properties().stacksTo(1).tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> DRAUPNIR_SPEAR_BASE = ITEMS.register("draupnir_spear_base",
-            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
+            () -> new Treasure(new Item.Properties().stacksTo(1).tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> DRAUPNIR_SPEAR = ITEMS.register("draupnir_spear",
             () -> new DraupnirSpear(DRTiers.DRAUPNIR, 0, 0, new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
@@ -32,9 +41,9 @@ public class DRItems {
             () -> new Item(new Item.Properties())); // for stuck spears rendering
 
     public static final RegistryObject<Item> MJOLNIR_HANDLE = ITEMS.register("mjolnir_handle",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
     public static final RegistryObject<Item> MJOLNIR_HEAD = ITEMS.register("mjolnir_head",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
     public static final RegistryObject<Item> MJOLNIR = ITEMS.register("mjolnir",
             () -> new Mjolnir(DRTiers.MJOLNIR, 0, 0, new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
@@ -44,12 +53,10 @@ public class DRItems {
     public static final RegistryObject<Item> YGGDRASIL_BRANCH = ITEMS.register("yggdrasil_branch",
             () -> new YggdrasilBranch(new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
-    public static final RegistryObject<Item> LEVIATHAN_HANDLE = ITEMS.register("leviathan_handle",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
     public static final RegistryObject<Item> LEVIATHAN_HEAD = ITEMS.register("leviathan_head",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> FROZEN_FLAME = ITEMS.register("frozen_flame",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).fireResistant().stacksTo(1)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> LEVIATHAN_AXE = ITEMS.register("leviathan_axe",
             () -> new LeviathanAxe(DRTiers.LEVIATHAN, 0, 0, new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
@@ -101,7 +108,7 @@ public class DRItems {
             () -> new HoeItem(DRTiers.ASGARDIAN_STEEL_TIER, -4, 0.0f, new Item.Properties().tab(DRCreativeTab.MAINTAB).rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> PERFECT_ASGARDIAN_STEEL_INGOT = ITEMS.register("perfect_asgardian_steel_ingot",
-            () -> new Item(new Item.Properties().fireResistant().tab(DRCreativeTab.MAINTAB)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
 
     public static final RegistryObject<Item> DWARVEN_COMPASS = ITEMS.register("dwarven_compass",
             () -> new DwarvenCompass(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
@@ -141,11 +148,57 @@ public class DRItems {
 
     /** What is left of King Hrolf's sword: the key to his grave. */
     public static final RegistryObject<Item> SKOFNUNG_HILT = ITEMS.register("skofnung_hilt",
-            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+            () -> new SkofnungHilt(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
 
     /** What the Mystic Gateways answer to. */
     public static final RegistryObject<Item> YGGDRASIL_SEED = ITEMS.register("yggdrasil_seed",
             () -> new YggdrasilSeed(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+
+    // What the mini bosses carry: pieces of the hearts of four relics, and the hearts that the dwarves make of them.
+    public static final RegistryObject<Item> FROZEN_FLAME_SHARD = treasure("frozen_flame_shard");
+    public static final RegistryObject<Item> CHAOS_FLAME_EMBER = treasure("chaos_flame_ember");
+    public static final RegistryObject<Item> TRAVELLER_PLATE = treasure("traveller_plate");
+    public static final RegistryObject<Item> WORLD_TREE_SPLINTER = treasure("world_tree_splinter");
+    public static final RegistryObject<Item> CHAOS_FLAME = treasure("chaos_flame");
+    public static final RegistryObject<Item> TRAVELLER_BREASTPLATE = treasure("traveller_breastplate");
+    public static final RegistryObject<Item> WORLD_TREE_HEARTWOOD = treasure("world_tree_heartwood");
+
+    // Their second pieces, which lie in old places.
+    public static final RegistryObject<Item> CHAOS_CHAINS = treasure("chaos_chains");
+    public static final RegistryObject<Item> CRACKED_SHIELD = treasure("cracked_shield");
+    public static final RegistryObject<Item> URD_CLAY = treasure("urd_clay");
+
+    // What Thor wants to see before he comes, and what he leaves.
+    public static final RegistryObject<Item> FROST_ANCIENT_CORE = treasure("frost_ancient_core");
+    public static final RegistryObject<Item> HATEFUL_SKULL = treasure("hateful_skull");
+    public static final RegistryObject<Item> TRAVELLER_HELM = treasure("traveller_helm");
+    public static final RegistryObject<Item> DREKI_FANG = treasure("dreki_fang");
+    public static final RegistryObject<Item> BIFROST_SPARK = treasure("bifrost_spark");
+    /** One piece of the seed lies in each kind of place of the mini bosses. */
+    public static final RegistryObject<Item> YGGDRASIL_SEED_PIECE = ITEMS.register("yggdrasil_seed_piece",
+            () -> new Gathering(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB), BossKind.values().length));
+
+    // What the great bosses leave.
+    public static final RegistryObject<Item> VALKYRIE_WINGS = ITEMS.register("valkyrie_wings",
+            () -> new ValkyrieWings(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+    public static final RegistryObject<Item> BERSERKERS_WRATH = ITEMS.register("berserkers_wrath",
+            () -> new Treasure(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+
+    public static final RegistryObject<Item> BIFROST_CRYSTAL = treasure("bifrost_crystal");
+    public static final RegistryObject<Item> DWARVEN_MAP = ITEMS.register("dwarven_map", () -> new DwarvenMap(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MUTE_FORK = ITEMS.register("mute_fork",
+            () -> new MuteFork(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+    /** The eight rings that have dripped from Draupnir, see {@link RingPlace}. */
+    public static final RegistryObject<Item> DRAUPNIR_RINGS = ITEMS.register("draupnir_rings",
+            () -> new Gathering(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB), RingPlace.values().length));
+
+    /** One item for all runic attacks: which one it is stands in the stone. */
+    public static final RegistryObject<Item> RUNE_STONE = ITEMS.register("rune_stone",
+            () -> new RuneStone(new Item.Properties().stacksTo(16).rarity(Rarity.RARE).tab(DRCreativeTab.MAINTAB)));
+
+    private static RegistryObject<Item> treasure(String name) {
+        return ITEMS.register(name, () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
+    }
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

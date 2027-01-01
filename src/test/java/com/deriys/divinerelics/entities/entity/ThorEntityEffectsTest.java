@@ -11,6 +11,7 @@ import com.deriys.divinerelics.thor.ThorHammer;
 import com.deriys.divinerelics.thor.ThorMusic;
 import com.deriys.divinerelics.capabilities.teammates.TeammatesProvider;
 import com.deriys.divinerelics.capabilities.teammates.Teammates;
+import com.deriys.divinerelics.progression.Fighters;
 import com.deriys.divinerelics.thor.ThorSounds;
 import com.deriys.divinerelics.util.AreaDamage;
 import com.electronwill.nightconfig.core.CommentedConfig;
@@ -415,6 +416,9 @@ class ThorEntityEffectsTest {
             Field music = ThorEntity.class.getDeclaredField("music");
             music.setAccessible(true);
             music.set(thor, new ThorMusic(thor));
+            Field fighters = ThorEntity.class.getDeclaredField("fighters");
+            fighters.setAccessible(true);
+            fighters.set(thor, new Fighters());
             Field defeat = ThorEntity.class.getDeclaredField("defeat");
             defeat.setAccessible(true);
             defeat.set(thor, new ThorDefeat(thor));

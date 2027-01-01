@@ -3,6 +3,8 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGrave;
 import com.deriys.divinerelics.miniboss.spot.BossSpot;
+import com.deriys.divinerelics.progression.crater.BifrostCrystal;
+import com.deriys.divinerelics.progression.find.Find;
 
 import com.deriys.divinerelics.gateway.MysticGateway;
 import net.minecraft.world.item.BlockItem;
@@ -64,6 +66,16 @@ public class DRBlocks {
     public static final RegistryObject<Block> BOSS_SPOT = BLOCKS.register("boss_spot",
             () -> new BossSpot(BlockBehaviour.Properties.of(Material.BARRIER).strength(-1.0F, 3600000.0F).noLootTable().noCollission().noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false)));
+
+    /** Something precious in an old place, which everybody may take once. There is no item for it: structures bring it along. */
+    public static final RegistryObject<Block> FIND = BLOCKS.register("find",
+            () -> new Find(BlockBehaviour.Properties.of(Material.BARRIER).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.GLASS)
+                    .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
+
+    /** A crystal in the core of an Asgardian meteor. Nobody can mine it: its light has to be endured. */
+    public static final RegistryObject<Block> BIFROST_CRYSTAL = BLOCKS.register("bifrost_crystal",
+            () -> new BifrostCrystal(BlockBehaviour.Properties.of(Material.BARRIER).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion().sound(SoundType.AMETHYST_CLUSTER)
+                    .lightLevel(state -> state.getValue(BifrostCrystal.STATE).getLight()).isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
 
     /** A Mystic Gateway, broken at first. Only creative players can break it. */
     public static final RegistryObject<Block> MYSTIC_GATEWAY = registerBlock("mystic_gateway",

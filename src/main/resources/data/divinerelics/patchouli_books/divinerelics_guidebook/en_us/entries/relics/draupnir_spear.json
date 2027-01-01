@@ -2,7 +2,6 @@
   "name": "§y§6§lDraupnir Spear",
   "icon": "divinerelics:draupnir_spear",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -11,12 +10,19 @@
     {
       "type": "patchouli:text",
       "title": "Runic Attacks",
-      "text": "The spear carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
+      "text": "The spear carries $(l:relics/runes)runes$(), a light and a heavy one at a time. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking, if it knows more than one. As soon as an attack has done its work you can move and hit again."
     },
     {
       "type": "patchouli:text",
       "title": "Runes of Wind",
       "text": "$(li)$(l)Huldra Charge:$() you shoot ahead and run somebody through.$(li)$(l)Thrust of a Thousand Soldiers:$() eight quick stabs and a great one.$(li)$(l)Artillery of the Ancients$() (heavy): spears rain on whoever stands ahead of you.$(li)$(l)The Finger of Ruin$() (heavy): a whirlwind walks ahead and carries enemies along.$(br2)Every spear they leave behind explodes when you strike the ground."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Eight Rings",
+      "item": "divinerelics:draupnir_rings",
+      "border": true,
+      "text": "Eight rings have dripped from $(l)Draupnir$(), and they are scattered over the world. Four were taken by the creatures that guard the $(l:relics/the_way_to_the_relics)hearts of the relics$(). The others lie deep in the $(l:structures/dwarven_mines)mines$(), in a $(l:structures/asgardian_craters)crater$(), in a temple and in a tavern. $(br2)With all eight Brok makes the ring whole again."
     },
     {
       "type": "patchouli:crafting",
@@ -26,16 +32,10 @@
     },
     {
       "type": "patchouli:spotlight",
-      "title": "Draupnir Ring",
-      "item": "divinerelics:draupnir_ring",
-      "border": true,
-      "text": "Secondly, one will need the $(l)Draupnir Ring$(), which can be purchased from $(l:entities/huldra_brothers)Brok and Sindri$()."
-    },
-    {
-      "type": "patchouli:spotlight",
+      "title": "The Spear",
       "item": "divinerelics:draupnir_spear",
       "border": true,
-      "text": "Which will both be given to the Huldra brothers to make the legendary $(l)Draupnir Spear$()."
+      "text": "Ring and shaft are joined by Sindri. The steel for the tip of the shaft only comes from $(l:entities/thor)Thor$()."
     }
   ]
 }

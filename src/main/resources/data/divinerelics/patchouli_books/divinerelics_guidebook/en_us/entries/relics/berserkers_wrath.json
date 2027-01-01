@@ -1,0 +1,12 @@
+{
+  "name": "Berserker's Wrath",
+  "icon": "divinerelics:berserkers_wrath",
+  "category": "divinerelics:relics",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "divinerelics:berserkers_wrath",
+      "text": "The charm of King Hrolf Kraki belongs to everybody who beats him on the $(l:structures/kings_ship)King's Ship$(). $(br2)Carry it with you. When your health falls low, his rage takes hold of you for ten seconds: you hit harder, and nobody throws you about. $(br2)Then it has to rest for some minutes."
+    }
+  ]
+}

@@ -119,7 +119,7 @@ All numbers are for the default settings.
 ## Runic attacks (RU)
 
 - **RU-1** The Leviathan Axe, the Draupnir Spear, the Blades of Chaos and Mjölnir each carry one light and one heavy runic attack. Hold the rune key (R) and click: left for the light one, right for the heavy one. *(Decision)*
-- **RU-2** Every weapon knows two of each kind, Mjölnir three. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one. The weapon remembers it. *(Decision)*
+- **RU-2** There are two of each kind for every weapon, for Mjölnir three. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one, among those the weapon knows (WR-14). The weapon remembers it. *(Decision)*
 - **RU-3** Heavy attacks are always stronger than light ones, against somebody without armor and against Thor. Against one enemy without armor a light one does 26 to 40 damage, a heavy one 50 to 85. One setting makes all of them stronger or weaker at once. *(Decision, Setting)*
 - **RU-4** An attack rests from the moment it lets go of the player, light and heavy ones each for themselves and for every weapon: 10 to 15 seconds and 30 to 60 seconds. Changing the rune does not shorten that. The server does not believe a client that ignores that. *(Setting, Decision)*
 - **RU-5** The player can walk, run, jump, turn and hit again as soon as the attack has done its work, while the weapon is still on its way back. If they have thrown it away and nothing is left in the hand, that is when they catch it. Before that they stand still or walk slowly, depending on the attack. Only the Hunt of Mjölnir never holds them (RU-27). *(Decision)*
@@ -225,7 +225,7 @@ All numbers are for the default settings.
 - **TH-12** His hammer respects the mobGriefing game rule. *(Changes)*
 - **TH-13** He is relentless: he does not lose interest in a living player he fights. *(Guide)*
 - **TH-14** He leaves dead players, spectators, creative players and players who left through a portal alone. *(Minecraft, Decision)*
-- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. While the game rule `doMobLoot` is switched off, he leaves nothing. *(Guide, Setting, Decision, Minecraft)*
+- **TH-15** Beaten by a player he leaves everybody who has fought him 5 Perfect Asgardian Steel Ingots and a spark of the Bifröst, in their own bags as in WR-1 and WR-5, and 2000 experience: when he shoots up into the sky (TH-32), the experience at the place from which he does. If he was saved on his way out by an older version, which did not know who had fought him, steel and spark lie on the ground. While the game rule `doMobLoot` is switched off, he leaves nothing. *(Guide, Setting, Decision, Minecraft)*
 - **TH-16** When he is beaten, the boss bar and the music end at once. The storm goes with him, twelve seconds later. *(Changes, Decision)*
 - **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
 - **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
@@ -447,8 +447,8 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 ## Brok and Sindri (BS)
 
 - **BS-1** They trade: a right-click opens their offers. *(Guide)*
-- **BS-2** They start with two offers and unlock two more per level, up to master (10). *(Changes; Minecraft)*
-- **BS-3** Together they sell everything the guidebook says can only be got from them: Motosignir, Guardian Shield, Heimdall's Gauntlet, Yggdrasil Branch, Frozen Flame, Draupnir Ring, Mjölnir (for handle and head), Draupnir Spear (for base and ring) and Asgardian Steel Ingots (from the raw steel). *(Guide)*
+- **BS-2** They start with two offers of materials and unlock two more per level, up to six at level 3. *(Changes; Minecraft)*
+- **BS-3** Together they make everything the guidebook says can only be got from them: the hearts of four relics (WR-2), Leviathan Axe, Blades of Chaos, Guardian Shield and Yggdrasil Branch (WR-7), Motosignir, Heimdall's Gauntlet, Draupnir Ring, Mjölnir (for handle and head), Draupnir Spear (for base and ring) and Asgardian Steel Ingots (from the raw steel). *(Guide)*
 - **BS-4** If they sell out by morning, they are restocked by midnight the same day, that is after 18000 ticks. *(Guide, Setting)*
 - **BS-5** The restock timer keeps running when the area is unloaded or the game restarted. *(Decision)*
 - **BS-6** Players cannot hurt them. Lightning does not change them, they never turn into zombies, never take jobs, never breed. *(Changes)*
@@ -456,6 +456,8 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **BS-8** They never despawn. *(Minecraft: villagers)*
 - **BS-9** Trade level and experience are kept when saved and loaded. *(Changes)*
 - **BS-10** Trading with them grants the "Trade Relations" advancement. *(Text)*
+- **BS-11** What they join to relics, and to the parts of relics, they do from the first visit on, for everybody and as often as somebody brings them the parts. It never sells out. *(Decision)*
+- **BS-12** Brothers from worlds of older versions have the offers of today when they are loaded, whatever they had saved. *(Decision)*
 
 ## The Mystic Gateway and the Valkyrie Peaks (MG, VP)
 
@@ -491,6 +493,35 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **MT-9** All recipes shown in the guidebook work and give the shown result. *(Guide)*
 - **MT-10** Netherite pickaxes still mine everything other mods mark as "needs netherite". *(Minecraft)*
 - **MT-11** Both steels' tools are repaired with their own ingot. *(Minecraft)*
+
+## The way to the relics (WR)
+
+- **WR-1** Everybody who has fought a mini boss gets a shard of their own when players have beaten it: of the Frozen Flame from the Frost Ancient, an ember of the Chaos Flame from the Hateful, an armour plate from the Traveller, a splinter of the World Tree from the Dreki. To have fought means to have struck it, or to have been struck at by it. It goes straight into the bag, unless the game rule `doMobLoot` is switched off; if the bag is full, it lies at the player's feet, and nobody else can pick it up. *(Decision: "shards for the items to trade the relic for", "Everybody who fought gets their own shards")*
+- **WR-2** The first victory over a kind gives one shard, every later one two. Three make the heart of a relic. All three numbers are settings. *(Setting, Decision: "after 2-3 kills of one boss we can craft the whole thing")*
+- **WR-3** From the second one on, a mini boss of the same kind is stronger, but only for whoever has beaten one: for them it seems to have 1.5 times its health, strikes 1.25 times as hard and lets its attacks follow one another more often. Somebody new at their side meets it as it always was. *(Setting, Decision)*
+- **WR-4** How often a player has beaten each kind is saved with them and survives their death. *(Decision)*
+- **WR-5** Whoever is dead or has lost their connection when the boss falls gets the same as soon as they are back. Who has not been in the fight for two minutes has left it and gets nothing. The boss knows who has fought it also after its part of the world was loaded again. *(Decision)*
+- **WR-6** Nothing of what one finds or is given on this way is lost on the ground: it neither burns nor vanishes there. That goes for perfect steel, Divine Mead and the parts of hammer and spear as well. *(Decision)*
+- **WR-7** A relic needs its heart and a second piece, which lies in an old place, and the dwarves join the two: Leviathan Axe (Frozen Flame, the old head in the ice statues), Blades of Chaos (Chaos Flame, the chains in Kratos' temple), Guardian Shield (breastplate, the cracked shield in the tavern), Yggdrasil Branch (heartwood, white clay in the Dwarven Mines). None of them needs perfect steel. *(Decision)*
+- **WR-8** Such a thing lies there for everybody: each player takes theirs with a right-click, once, and no longer sees it. Nobody can break it, and no water washes it away. What is frozen into ice only comes out with a pickaxe or with fire. *(Decision)*
+- **WR-9** Every new ice statue, temple, tavern and mine has its piece, and every new mine, crater, temple and tavern its ring (WR-20), in a place where one has to look for it. *(Decision)*
+- **WR-10** A Leviathan Handle from an older world, which the axe no longer needs, becomes the one perfect steel it has cost. *(Decision)*
+- **WR-11** Divine Mead needs a trophy of each of the four mini bosses. Every victory gives everybody who has fought a trophy of their own, besides the shards. *(Decision)*
+- **WR-12** The Yggdrasil Seed is broken into four pieces. One lies in the chest of each kind of place of a mini boss, for whoever opens it. Pieces in one bag join by themselves, as far as they are different; what one has twice stays apart. Sindri makes the whole one a seed with Thor's spark of the Bifröst. *(Decision)*
+- **WR-13** The hilt of Skofnung lies in the treasure of the Traveller's ruins, asleep. Each of the four kinds of mini bosses that whoever carries it has beaten lights one of its runes, also if that was before they had it. Only with all four it opens King Hrolf's grave. If he does not fall, it comes back awake. *(Decision)*
+- **WR-14** A weapon that the dwarves have just made knows one light runic attack: Strike of the Utgard, Huldra Charge, Cyclone of Chaos or Thunder's Drum. The others are on rune stones. A right-click with a stone puts its rune into the fitting weapon in the bag, for good. Where a weapon has no heavy rune yet, the key does nothing. *(Decision)*
+- **WR-15** Weapons that were made before there were stones know all of them, and so do those from the creative menu. *(Decision: "Weapons you already own keep everything")*
+- **WR-16** Four light runes lie in chests of the mod's own places, in 15 of 100, also in chests that were there before and that nobody has opened yet, and never in chests elsewhere. One that the finder lacks comes first. Brok sells one of them, another one after every delivery. *(Setting, Decision)*
+- **WR-17** All others come from bosses, for everybody who has fought, one with every victory until they have them all: the Frost Ancient's for the axe, also the light Wrath of the Frost Ancient, the Hateful's for the blades, the Traveller's and the Dreki's for the spear, and Thor's for the hammer. None that a player has ever had, on a stone or in a weapon, comes from a boss again, also if the weapon is in the air or lies at home. Only whoever carries a new weapon that lacks a rune gets it again. *(Decision)*
+- **WR-18** Whoever brings Sindri a rune gets one of the same weight that they lack, and chooses which. Runes that a boss carries are only among them if the player has beaten that boss. *(Decision: "No useless finds")*
+- **WR-19** Brok forges a mute fork. It takes a tone from every kind of mini boss that its bearer beats from then on, not from those they had beaten before. With all four it becomes Motosignir by itself. *(Decision)*
+- **WR-20** The Draupnir Ring is made of eight rings: one from each kind of mini boss, in the bag like the shards, and one each in the Dwarven Mines, an Asgardian Crater, the temple and the tavern, where everybody finds their own as in WR-8. They lie in one place of the bag and join by themselves. Brok makes the ring of them, and Sindri the spear with the shaft, which needs one perfect steel. *(Decision)*
+- **WR-21** In the core of every new Asgardian Crater stands a crystal of the Bifröst. Nobody can mine it. Whoever touches it calls three waves of Draugr and Hel Walkers, 4, 5 and 6 of them, and 2 more in each for every further player within 24 blocks. Everybody who is still there and alive after the third gets a crystal and a light rune of their own, only once from each crater. The next wave comes after 90 seconds at the latest, but nothing is won as long as one of the dead is left. Sindri makes Heimdall's Gauntlet of three crystals and Asgardian Steel. *(Setting, Decision)*
+- **WR-22** Whoever dies or goes more than 24 blocks away loses the crystal. If nobody is left, or if the dead are not beaten after 8 minutes, the crystal sinks back into the stone for 20 minutes. None of the dead stays behind, however it ends. Who loses the connection is not out: the crystal waits for them for a minute, and if the others win within two minutes, theirs waits as in WR-5. *(Setting, Decision: "Whoever runs away loses the crystal")*
+- **WR-23** Sigrun leaves everybody who has fought her the Valkyrie Wings, if they have none, and King Hrolf Berserker's Wrath. Each of them gives a heavy rune one still lacks as well, for a weapon one carries first. *(Decision)*
+- **WR-24** With the Valkyrie Wings one glides as with an elytra, and they never wear out. Pressing jump in flight lets them beat once, which carries their bearer up, every 6 seconds. The server believes nobody who beats more often. *(Setting, Decision: "every few seconds one strong beat carries you up")*
+- **WR-25** When the health of whoever carries Berserker's Wrath falls to 30 of 100 or less, they rage for 10 seconds: everything they do hurts 1.3 times as much, and nothing throws them about. Then it rests for 3 minutes, also after a death or a new start of the game. *(Setting, Decision)*
+- **WR-26** Brok sells maps to the places where the customer still has something to get, for 12 Hacksilver Ingots and paper. A boss is worth a map as long as the player lacks anything of it: victory, heart, ring, trophy, piece of the seed, hilt, tone or rune. Carried for a moment such a map becomes an ordinary one with a cross at the nearest place of its kind to which no map has led them yet, also if they have bought several at once, and where they have not taken everything they still lack. The game does not stop meanwhile. If there is none, the price comes back. *(Decision)*
 
 ## Exploring and progress (EX)
 

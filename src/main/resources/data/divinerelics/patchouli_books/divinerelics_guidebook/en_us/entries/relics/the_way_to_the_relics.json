@@ -1,0 +1,52 @@
+{
+  "name": "The Way to the Relics",
+  "icon": "divinerelics:frozen_flame_shard",
+  "category": "divinerelics:relics",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "No relic lies ready for the taking. Four of them have a $(l)heart$(), and the hearts are in pieces. $(br2)Four creatures carry them. Everybody who fights one gets their own share: $(l)one$() piece the first time, $(l)two$() every later time. $(br2)But the next one of its kind knows you. It takes more and strikes harder."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Frozen Flame",
+      "item": "divinerelics:frozen_flame_shard",
+      "text": "$(l:structures/frozen_camps)Frost Ancients$() carry shards of the $(l)Frozen Flame$(), the heart of the $(l:relics/leviathan_axe)Leviathan Axe$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Chaos Flame",
+      "item": "divinerelics:chaos_flame_ember",
+      "text": "In the $(l:structures/draugr_holes)Hateful$() glow embers of the $(l)Chaos Flame$(), the heart of the $(l:relics/blades_of_chaos)Blades of Chaos$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Breastplate",
+      "item": "divinerelics:traveller_plate",
+      "text": "The $(l:structures/traveller_ruins)Traveller$() wears armour that nothing breaks. Its plates become the heart of the $(l:relics/guardian_shield)Guardian Shield$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Heartwood",
+      "item": "divinerelics:world_tree_splinter",
+      "text": "Dragons gnaw at the roots of the World Tree. Its splinters still stick between the teeth of the $(l:structures/wrecks)Dreki$(): the heart of the $(l:relics/yggdrasil_branch)Yggdrasil Branch$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Brok and Sindri",
+      "text": "Three pieces and two ingots of $(l:resources/asgardian_steel)Asgardian Steel$(): out of that $(l:entities/huldra_brothers)Brok and Sindri$() make a heart. They join whatever belongs together from your first visit on, and as often as you like."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Second Piece",
+      "text": "A heart alone is no relic. To each of the four belongs a $(l)second piece$(), which somebody has lost, hidden or left behind in an old place. $(br2)Whoever comes near such a thing hears it $(l)chime$() softly. Everybody who finds it may take theirs: it is there for each of you once. $(br2)Then Brok or Sindri joins heart and piece."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "Maps",
+      "item": "divinerelics:dwarven_map",
+      "text": "Nobody has to search the world blindly. $(l:entities/huldra_brothers)Brok$() draws maps for a little hacksilver and a sheet of paper: to the places where you still have something to get, and never to one where you have already been. $(br2)The ink takes a moment to dry."
+    }
+  ]
+}

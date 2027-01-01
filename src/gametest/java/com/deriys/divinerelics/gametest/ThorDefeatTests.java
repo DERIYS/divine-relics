@@ -42,13 +42,17 @@ import java.util.List;
 @GameTestHolder(DivineRelics.MODID)
 @PrefixGameTestTemplate(false)
 public class ThorDefeatTests {
+    private static int steel(TestPlayer player) {
+        return player.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
+    }
+
     /** In these ticks after the last blow he says "Consider your blood debt paid" and "Be seeing ya". */
     private static final int[][] LINES = {{130, 165}, {205, 220}};
 
     /**
-     * WHAT: The last blow does not kill Thor at once: he stays for his last words, and is gone after 13 seconds. What he owes only lies there once he shoots up into the sky, right where he does.
+     * WHAT: The last blow does not kill Thor at once: he stays for his last words, and is gone after 13 seconds. What he owes is only there once he shoots up into the sky: the steel in the bag of whoever has fought him, the experience right where he does.
      * WHY: TH-15, TH-32 (Decision).
-     * HOW: A player strikes down a nearly dead Thor. In every tick until he leaves he must be there and nothing may lie around. Then ingots and experience must lie within a block and a half of the
+     * HOW: A player strikes down a nearly dead Thor. In every tick until he leaves he must be there, and there may be nothing of his yet. Then the player must have the ingots, and the experience must lie within a block and a half of the
      * place from which he jumps off, which is not the one where he was struck, and a moment later he must be gone.
      */
     @GameTest(template = Arena.LARGE, batch = "thorDefeat", timeoutTicks = 400)
@@ -62,7 +66,7 @@ public class ThorDefeatTests {
             int now = tick;
             arena.after(3 + now, () -> {
                 arena.expect(!thor.isRemoved() && thor.isDeadOrDying(), "Thor should still be there " + now + " ticks after the last blow");
-                arena.expect(arena.itemsOnGround(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()) == 0 && arena.find(ExperienceOrb.class).isEmpty(), "Thor should not leave anything behind yet, " + now + " ticks after the last blow");
+                arena.expect(steel(player) == 0 && arena.find(ExperienceOrb.class).isEmpty(), "Thor should not leave anything behind yet, " + now + " ticks after the last blow");
             });
         }
         arena.when(() -> !arena.find(ExperienceOrb.class).isEmpty(), () -> {
@@ -72,9 +76,8 @@ public class ThorDefeatTests {
             Vec3 jumpsOff = thor.defeat().takeOff();
             double walked = jumpsOff.subtract(thor.position()).horizontalDistance();
             arena.expect(walked > 0.6D, "Test set-up: he should have walked away from where he was struck, but only did for " + walked + " blocks");
-            List<ItemEntity> ingots = arena.find(ItemEntity.class);
-            arena.expect(ingots.stream().anyMatch(item -> item.getItem().is(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get())), "Thor should leave ingots behind");
-            for (Entity thing : ingots) {
+            arena.expect(steel(player) == 5, "Thor should leave the player 5 ingots, but they have " + steel(player));
+            for (Entity thing : arena.find(ItemEntity.class)) {
                 arena.expect(thing.distanceToSqr(jumpsOff) < 0.7D * 0.7D, "This should lie where Thor shoots up, but is " + Math.sqrt(thing.distanceToSqr(jumpsOff)) + " blocks away: " + thing);
             }
             for (Entity orb : arena.find(ExperienceOrb.class)) {
@@ -280,10 +283,9 @@ public class ThorDefeatTests {
             });
             arena.after(90, () -> {
                 arena.expect(arena.find(ThorEntity.class).isEmpty(), "Both Thors should be gone");
+                arena.expect(steel(player) == 10, "The player should have five ingots from each of them, but has " + steel(player));
                 for (Vec3 place : List.of(arena.at(-10, 0, -10), arena.at(10, 0, 10))) {
-                    int ingots = arena.find(ItemEntity.class).stream().filter(item -> item.distanceToSqr(place) < 36 && item.getItem().is(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get())).mapToInt(item -> item.getItem().getCount()).sum();
                     int experience = arena.find(ExperienceOrb.class).stream().filter(orb -> orb.distanceToSqr(place) < 36).mapToInt(ThorDefeatTests::worth).sum();
-                    arena.expect(ingots == 4, "There should be four ingots at " + arena.relative(place) + ", but there are " + ingots);
                     arena.expectNear(experience, 2000, 0, "Experience at " + arena.relative(place));
                 }
                 arena.succeed();

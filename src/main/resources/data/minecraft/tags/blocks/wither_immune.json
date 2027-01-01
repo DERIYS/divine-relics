@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "divinerelics:hrolf_grave",
+    "divinerelics:find",
+    "divinerelics:bifrost_crystal",
     "divinerelics:boss_spot",
     "divinerelics:mystic_gateway"
   ]

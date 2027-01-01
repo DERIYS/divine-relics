@@ -2,7 +2,6 @@
   "name": "§z§9§lMjölnir",
   "icon": "divinerelics:mjolnir",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -11,7 +10,7 @@
     {
       "type": "patchouli:text",
       "title": "Runic Attacks",
-      "text": "The hammer carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again. While the hammer carries you through the air, its runes are silent."
+      "text": "The hammer carries $(l:relics/runes)runes$(), a light and a heavy one at a time. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking, if it knows more than one. As soon as an attack has done its work you can move and hit again. While the hammer carries you through the air, its runes are silent."
     },
     {
       "type": "patchouli:text",

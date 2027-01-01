@@ -3,6 +3,7 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.render.WeaponRunes;
 import com.deriys.divinerelics.items.DwarvenCompass;
+import com.deriys.divinerelics.runic.RuneStone;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +17,7 @@ public class DRItemProperties {
         makeLit(DRItems.MJOLNIR.get(), WeaponRunes.MJOLNIR);
         makeUsing(DRItems.LEVIATHAN_AXE.get(), "using");
         makeLit(DRItems.LEVIATHAN_AXE.get(), WeaponRunes.LEVIATHAN_AXE);
+        ItemProperties.register(DRItems.RUNE_STONE.get(), new ResourceLocation(DivineRelics.MODID, "rune"), (stack, level, holder, seed) -> RuneStone.picture(stack) / 8.0F);
         makeDwarvenCompassAngle((DwarvenCompass) DRItems.DWARVEN_COMPASS.get());
     }
 

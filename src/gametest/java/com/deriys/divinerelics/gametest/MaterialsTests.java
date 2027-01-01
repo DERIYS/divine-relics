@@ -261,7 +261,7 @@ public class MaterialsTests {
     public static void guidebook_shownRecipesWork(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         TestPlayer crafter = arena.player("crafter", 0, 0, 0);
-        Set<String> promised = new TreeSet<>(List.of("divine_mead", "draupnir_spear_base", "leviathan_handle", "leviathan_head", "leviathan_axe",
+        Set<String> promised = new TreeSet<>(List.of("divine_mead", "draupnir_spear_base", 
                 "mjolnir_handle", "mjolnir_head", "compressed_hacksilver", "hacksilver_ingot", "raw_svartalfheim_steel", "svartalfheim_steel_ingot",
                 "raw_asgardian_steel", "dwarven_compass"));
         for (String kind : TOOL_KINDS) {

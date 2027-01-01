@@ -9,7 +9,7 @@
     "show_toast": true,
     "announce_to_chat": true
   },
-  "parent": "divinerelics:god_killer",
+  "parent": "divinerelics:first_shard",
   "criteria": {
     "requirement": {
       "trigger": "minecraft:inventory_changed",
