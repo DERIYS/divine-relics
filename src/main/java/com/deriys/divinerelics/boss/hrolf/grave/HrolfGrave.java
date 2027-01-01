@@ -3,6 +3,7 @@ package com.deriys.divinerelics.boss.hrolf.grave;
 import com.deriys.divinerelics.init.DRBlockEntities;
 import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.Gathering;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -99,6 +100,12 @@ public class HrolfGrave extends BaseEntityBlock {
             }
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("block.divinerelics.hrolf_grave.locked"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!Gathering.isWhole(key, DRItems.SKOFNUNG_HILT.get())) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("block.divinerelics.hrolf_grave.asleep"), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

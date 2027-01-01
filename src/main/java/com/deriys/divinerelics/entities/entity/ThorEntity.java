@@ -15,6 +15,9 @@ import com.deriys.divinerelics.entities.client.thor.DefeatShow;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.miniboss.BossSounds;
+import com.deriys.divinerelics.progression.Fighters;
+import com.deriys.divinerelics.progression.Fought;
+import com.deriys.divinerelics.progression.Victories;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorBlows;
 import com.deriys.divinerelics.thor.ThorCircles;
@@ -83,7 +86,7 @@ import java.util.List;
 
 import static com.deriys.divinerelics.items.DraupnirSpear.RAND;
 
-public class ThorEntity extends Monster implements IAnimatable {
+public class ThorEntity extends Monster implements IAnimatable, Fought {
     private static final AttributeModifier SLOW_SPEED_MODIFIER = new AttributeModifier("SlowSpeed", 0, AttributeModifier.Operation.MULTIPLY_BASE);
     private static final AttributeModifier FAST_SPEED_MODIFIER = new AttributeModifier("FastSpeed", DivineRelicsCommonConfig.THOR_SPEED_MODIFIER.get(), AttributeModifier.Operation.MULTIPLY_BASE);
     private static final EntityDataAccessor<Boolean> ATTACKING =
@@ -144,6 +147,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     /** Server: the current attack's progress (see {@link #startAttack}). */
     private final TimedAttack attack = new TimedAttack();
     /** Server: everybody who fights him. */
+    private final Fighters fighters = new Fighters();
     private final Foes foes = new Foes(this, foe -> ThorShieldKnockback.surfaceDistance(this, foe));
     private final ThorHammer hammer = new ThorHammer(this);
     private final ThorCircles circles = new ThorCircles(this);
@@ -223,6 +227,11 @@ public class ThorEntity extends Monster implements IAnimatable {
 
     public Foes getFoes() {
         return this.foes;
+    }
+
+    @Override
+    public Fighters getFighters() {
+        return this.fighters;
     }
 
     /** Whom he aims at now. Each red circle of his lightning may be for somebody else. */
@@ -599,6 +608,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         this.hammer.load(compoundTag);
         this.setWaitsForMjolnir(compoundTag.getBoolean("WaitsForMjolnir"));
         this.defeat.load(compoundTag);
+        this.fighters.load(compoundTag.getCompound("Fighters"));
         if (this.defeat.owesLoot() && compoundTag.getBoolean("HurtByPlayer")) {
             this.lastHurtByPlayerTime = PLAYER_REMEMBERED;
         }
@@ -608,6 +618,7 @@ public class ThorEntity extends Monster implements IAnimatable {
     public void addAdditionalSaveData(@NotNull CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
         compoundTag.putBoolean("SummoningComplete", this.isSummoningComplete());
+        compoundTag.put("Fighters", this.fighters.save());
         compoundTag.putBoolean("Attacking", this.isAttacking());
         compoundTag.putBoolean("HasMjolnirInHands", this.entityData.get(HAS_MJOLNIR_IN_HANDS));
         compoundTag.putBoolean("WaitsForMjolnir", this.waitsForMjolnir());
@@ -663,6 +674,7 @@ public class ThorEntity extends Monster implements IAnimatable {
             this.music.end();
             this.stopRiding();
             this.defeat.begin(damageSource, kneels);
+            this.fighters.ends(this.level.getGameTime()); // he leaves his things only when he goes, and until then he may not be loaded for a long time
         }
     }
 
@@ -709,7 +721,7 @@ public class ThorEntity extends Monster implements IAnimatable {
         Vec3 feet = this.position();
         this.setPos(place);
         if (beatenByPlayer && this.level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-            this.spawnAtLocation(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 4));
+            Victories.over(this);
             if (RAND.nextFloat() < 0.1) {
                 this.spawnAtLocation(new ItemStack(DRItems.ASGARDIAN_STEEL_NUGGET.get(), RAND.nextInt(3, 7)));
             }

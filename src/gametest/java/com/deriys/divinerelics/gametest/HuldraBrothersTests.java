@@ -131,6 +131,7 @@ public class HuldraBrothersTests {
         promised.put(DRItems.TRAVELLER_BREASTPLATE.get(), List.of(DRItems.TRAVELLER_PLATE.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.WORLD_TREE_HEARTWOOD.get(), List.of(DRItems.WORLD_TREE_SPLINTER.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.DRAUPNIR_RING.get(), List.of());
+        promised.put(DRItems.YGGDRASIL_SEED.get(), List.of(DRItems.YGGDRASIL_SEED_PIECE.get(), DRItems.BIFROST_SPARK.get()));
         promised.put(DRItems.MJOLNIR.get(), List.of(DRItems.MJOLNIR_HANDLE.get(), DRItems.MJOLNIR_HEAD.get()));
         promised.put(DRItems.DRAUPNIR_SPEAR.get(), List.of(DRItems.DRAUPNIR_SPEAR_BASE.get(), DRItems.DRAUPNIR_RING.get()));
         promised.put(DRItems.ASGARDIAN_STEEL_INGOT.get(), List.of(DRItems.RAW_ASGARDIAN_STEEL.get()));

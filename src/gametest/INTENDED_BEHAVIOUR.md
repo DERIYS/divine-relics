@@ -225,7 +225,7 @@ All numbers are for the default settings.
 - **TH-12** His hammer respects the mobGriefing game rule. *(Changes)*
 - **TH-13** He is relentless: he does not lose interest in a living player he fights. *(Guide)*
 - **TH-14** He leaves dead players, spectators, creative players and players who left through a portal alone. *(Minecraft, Decision)*
-- **TH-15** Beaten by a player he leaves Perfect Asgardian Steel Ingots and 2000 experience behind: when he shoots up into the sky (TH-32), and at the place from which he does. While the game rule `doMobLoot` is switched off, he leaves nothing. *(Guide, Setting, Decision, Minecraft)*
+- **TH-15** Beaten by a player he leaves everybody who has fought him 5 Perfect Asgardian Steel Ingots and a spark of the Bifröst, in their own bags as in WR-1 and WR-5, and 2000 experience: when he shoots up into the sky (TH-32), the experience at the place from which he does. While the game rule `doMobLoot` is switched off, he leaves nothing. *(Guide, Setting, Decision, Minecraft)*
 - **TH-16** When he is beaten, the boss bar and the music end at once. The storm goes with him, twelve seconds later. *(Changes, Decision)*
 - **TH-17** Fire does not hurt him, and lightning neither. *(Guide: God of Thunder)*
 - **TH-18** He survives being saved and loaded: health, hammer and an arrival that was under way continue. *(Changes)*
@@ -492,7 +492,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 
 ## The way to the relics (WR)
 
-- **WR-1** Everybody who has fought a mini boss gets a shard of their own when players have beaten it: of the Frozen Flame from the Frost Ancient, an ember of the Chaos Flame from the Hateful, an armour plate from the Traveller, a splinter of the World Tree from the Dreki. To have fought means to have struck it, or to have been struck at by it. It goes straight into the bag; if that is full, it lies at the player's feet, and nobody else can pick it up. *(Decision: "shards for the items to trade the relic for", "Everybody who fought gets their own shards")*
+- **WR-1** Everybody who has fought a mini boss gets a shard of their own when players have beaten it: of the Frozen Flame from the Frost Ancient, an ember of the Chaos Flame from the Hateful, an armour plate from the Traveller, a splinter of the World Tree from the Dreki. To have fought means to have struck it, or to have been struck at by it. It goes straight into the bag, unless the game rule `doMobLoot` is switched off; if the bag is full, it lies at the player's feet, and nobody else can pick it up. *(Decision: "shards for the items to trade the relic for", "Everybody who fought gets their own shards")*
 - **WR-2** The first victory over a kind gives one shard, every later one two. Three make the heart of a relic. All three numbers are settings. *(Setting, Decision: "after 2-3 kills of one boss we can craft the whole thing")*
 - **WR-3** From the second one on, a mini boss of the same kind is stronger, but only for whoever has beaten one: for them it seems to have 1.5 times its health, strikes 1.25 times as hard and lets its attacks follow one another more often. Somebody new at their side meets it as it always was. *(Setting, Decision)*
 - **WR-4** How often a player has beaten each kind is saved with them and survives their death. *(Decision)*
@@ -502,6 +502,9 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **WR-8** Such a thing lies there for everybody: each player takes theirs with a right-click, once, and no longer sees it. Nobody can break it, and no water washes it away. What is frozen into ice only comes out with a pickaxe or with fire. *(Decision)*
 - **WR-9** Every new ice statue, temple, tavern and mine has its piece, in a place where one has to look for it. *(Decision)*
 - **WR-10** A Leviathan Handle from an older world, which the axe no longer needs, becomes the one perfect steel it has cost. *(Decision)*
+- **WR-11** Divine Mead needs a trophy of each of the four mini bosses. Every victory gives everybody who has fought a trophy of their own, besides the shards. *(Decision)*
+- **WR-12** The Yggdrasil Seed is broken into four pieces. One lies in the chest of each kind of place of a mini boss, for whoever opens it. Two pieces in one bag join by themselves if they are different. Sindri makes the whole one a seed with Thor's spark of the Bifröst. *(Decision)*
+- **WR-13** The hilt of Skofnung lies in the treasure of the Traveller's ruins, asleep. Each of the four kinds of mini bosses that whoever carries it has beaten lights one of its runes, also if that was before they had it. Only with all four it opens King Hrolf's grave. If he does not fall, it comes back awake. *(Decision)*
 
 ## Exploring and progress (EX)
 

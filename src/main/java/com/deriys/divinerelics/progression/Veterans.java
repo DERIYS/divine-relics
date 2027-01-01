@@ -36,7 +36,7 @@ public final class Veterans {
     /** What a player takes from a boss, after its armor. */
     @SubscribeEvent
     public static void onBossDamaged(LivingDamageEvent event) {
-        if (event.getEntity() instanceof MiniBoss boss && event.getSource().getEntity() instanceof Player player && event.getAmount() > 0.0F && !player.level.isClientSide) {
+        if (event.getEntity() instanceof Fought boss && event.getSource().getEntity() instanceof Player player && event.getAmount() > 0.0F && !player.level.isClientSide) {
             boss.getFighters().fights(player.getUUID(), player.level.getGameTime()); // right before the blow that may kill it
         }
         if (isVeteran(event.getSource().getEntity(), event.getEntity())) {
@@ -55,7 +55,7 @@ public final class Veterans {
     /** Whoever stops its blows with a shield fights it too, so every blow counts, whatever becomes of it. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onStruckAt(LivingAttackEvent event) {
-        if (event.getEntity() instanceof Player player && event.getSource().getEntity() instanceof MiniBoss boss && !player.level.isClientSide && BossCompany.FIGHTS.test(player)) {
+        if (event.getEntity() instanceof Player player && event.getSource().getEntity() instanceof Fought boss && !player.level.isClientSide && BossCompany.FIGHTS.test(player)) {
             boss.getFighters().fights(player.getUUID(), player.level.getGameTime());
         }
     }

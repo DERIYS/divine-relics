@@ -1,5 +1,8 @@
 package com.deriys.divinerelics.gametest;
 
+import com.deriys.divinerelics.boss.hrolf.grave.GraveState;
+import com.deriys.divinerelics.boss.hrolf.grave.HrolfGrave;
+import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
@@ -8,6 +11,7 @@ import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Deeds;
+import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.progression.find.Find;
 import com.deriys.divinerelics.progression.find.FindPlace;
 import net.minecraft.core.BlockPos;
@@ -26,12 +30,18 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -348,5 +358,107 @@ public class ProgressionTests {
             arena.expect(new HashSet<>(found).equals(new HashSet<>(things)) && found.size() == things.size(), "In " + place + " should lie " + things + ", but there is " + found);
         });
         arena.succeed();
+    }
+
+    // ---------------------------------------------------------------- Thor, the seed and the hilt
+
+    /**
+     * WHAT: Every victory gives a trophy, and with one of each kind the mead for Thor can be made.
+     * WHY: WR-11, MT-9.
+     * HOW: A player beats each kind once. They must have one trophy of each, and the recipe of the mead must ask for exactly these.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void trophies_openTheWayToThor(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer hunter = arena.player("Hunter", 0, 0, 4);
+        List<ItemStack> wanted = arena.level().getRecipeManager().byKey(new ResourceLocation("divinerelics", "divine_mead")).orElseThrow().getIngredients().stream().flatMap(one -> Arrays.stream(one.getItems())).toList();
+        for (BossKind kind : BossKind.values()) {
+            beats(arena, hunter, kind);
+            arena.expect(hunter.getInventory().countItem(kind.trophy()) == 1, kind + " gave " + hunter.getInventory().countItem(kind.trophy()) + " trophies");
+            arena.expect(wanted.stream().filter(stack -> stack.is(kind.trophy())).count() == 1, "The mead does not ask for the trophy of " + kind);
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Thor leaves everybody who has fought him 5 perfect ingots and a spark of their own.
+     * WHY: TH-15.
+     * HOW: Two players strike a nearly dead Thor, one of them is dead when he goes and comes back later. A third one only looks on.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 400)
+    public static void thor_leavesEverybodyTheirOwnSteel(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer victor = arena.player("Victor", 0, 0, 4);
+        TestPlayer fallen = arena.player("Fallen", 3, 0, 4);
+        TestPlayer watcher = arena.player("Watcher", 12, 0, 12);
+        ThorEntity thor = arena.calmThor(0, 0, 0);
+        strikes(fallen, thor, 1.0F);
+        fallen.hurt(DamageSource.OUT_OF_WORLD, 100000.0F);
+        strikes(victor, thor, 100000.0F);
+        arena.when(thor::isRemoved, () -> {
+            TestPlayer risen = fallen.respawn(arena.at(3, 0, 4));
+            for (TestPlayer player : new TestPlayer[]{victor, risen}) {
+                int steel = player.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
+                arena.expect(steel == 5 && player.getInventory().countItem(DRItems.BIFROST_SPARK.get()) == 1, player.getName().getString() + " has " + steel + " ingots and " + player.getInventory().countItem(DRItems.BIFROST_SPARK.get()) + " sparks");
+            }
+            arena.expect(watcher.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()) == 0, "Who only looked on got steel");
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: The chest of each kind of boss place holds its own piece of the seed, and the pieces of all four join in the bag. Two equal ones stay apart. The Traveller's chest holds the hilt as well.
+     * WHY: WR-12, WR-13.
+     * HOW: Each loot table is rolled into the bag of a player, the first one twice. After two seconds there must be one whole piece and one single one.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 120)
+    public static void seed_itsPiecesJoinInTheBag(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer finder = arena.player("Finder", 0, 0, 4);
+        for (String place : List.of("frost_ancient_ring", "frost_ancient_ring", "hateful_hole", "traveller_ruins", "dreki_den")) {
+            List<ItemStack> loot = arena.level().getServer().getLootTables().get(new ResourceLocation("divinerelics", "chests/" + place))
+                    .getRandomItems(new LootContext.Builder(arena.level()).withRandom(arena.level().random).withParameter(LootContextParams.ORIGIN, finder.position()).create(LootContextParamSets.CHEST));
+            List<ItemStack> pieces = loot.stream().filter(stack -> stack.is(DRItems.YGGDRASIL_SEED_PIECE.get())).toList();
+            arena.expect(pieces.size() == 1 && Integer.bitCount(Gathering.getParts(pieces.get(0))) == 1, "In the chest of " + place + " there should be one piece of the seed");
+            arena.expect(loot.stream().anyMatch(stack -> stack.is(DRItems.SKOFNUNG_HILT.get())) == place.equals("traveller_ruins"), "The hilt should lie with the Traveller and nowhere else, wrong in " + place);
+            finder.getInventory().add(pieces.get(0));
+        }
+        arena.after(60, () -> {
+            List<Integer> parts = finder.getInventory().items.stream().filter(stack -> stack.is(DRItems.YGGDRASIL_SEED_PIECE.get())).map(stack -> Integer.bitCount(Gathering.getParts(stack))).sorted().toList();
+            arena.expect(parts.equals(List.of(1, 4)), "There should be one whole seed and one single piece, but the pieces have so many parts: " + parts);
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: The hilt of Skofnung wakes rune by rune with every kind of mini boss its bearer has beaten, also before they found it. Only awake it opens the grave.
+     * WHY: WR-13.
+     * HOW: A player beats three kinds and then gets the hilt: three runes glow, and the grave stays shut. They beat the fourth, and the grave opens.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void hilt_wakesWithEveryKind(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer hunter = arena.player("Hunter", 0, 0, 4);
+        beats(arena, hunter, BossKind.FROST_ANCIENT);
+        beats(arena, hunter, BossKind.HATEFUL);
+        beats(arena, hunter, BossKind.DREKI);
+        ItemStack hilt = hunter.hold(DRItems.SKOFNUNG_HILT.get());
+        BlockState stone = DRBlocks.HROLF_GRAVE.get().defaultBlockState();
+        arena.setBlock(0, 0, 0, stone);
+        arena.setBlock(0, 1, 0, stone.setValue(HrolfGrave.HALF, DoubleBlockHalf.UPPER));
+        arena.after(20, () -> {
+            arena.expect(Integer.bitCount(Gathering.getParts(hilt)) == 3, "Three runes should glow, but " + Integer.bitCount(Gathering.getParts(hilt)) + " do");
+            hunter.rightClickBlock(arena.block(0, 0, 0), Direction.SOUTH);
+            arena.expect(arena.level().getBlockState(arena.block(0, 0, 0)).getValue(HrolfGrave.STATE) == GraveState.ASLEEP && !hilt.isEmpty(), "The grave opens although one rune is dark");
+            beats(arena, hunter, BossKind.TRAVELLER);
+            arena.after(20, () -> {
+                arena.expect(Gathering.isWhole(hilt, DRItems.SKOFNUNG_HILT.get()), "With all four kinds beaten the hilt should be awake");
+                hunter.rightClickBlock(arena.block(0, 0, 0), Direction.SOUTH);
+                arena.expect(arena.level().getBlockState(arena.block(0, 0, 0)).getValue(HrolfGrave.STATE) == GraveState.WAKE, "The awake hilt does not open the grave");
+                arena.setBlock(0, 1, 0, Blocks.AIR);
+                arena.setBlock(0, 0, 0, Blocks.AIR);
+                arena.succeed();
+            });
+        });
     }
 }

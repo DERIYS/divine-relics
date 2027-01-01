@@ -12,6 +12,7 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.recall.ReturnFlight;
 import net.minecraft.core.BlockPos;
@@ -167,7 +168,7 @@ public class HrolfShipTests {
     /** Then they go out through the bow: where somebody stands, the deck would wait. */
     private static void putIn(Arena arena, TestPlayer player, BlockPos grave, Direction looks) {
         player.setPos(Vec3.atBottomCenterOf(grave.relative(looks, 3)));
-        player.hold(DRItems.SKOFNUNG_HILT.get());
+        player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         player.rightClickBlock(grave, looks);
         arena.after(3, () -> player.setPos(Vec3.atBottomCenterOf(grave.relative(looks, 17))));
     }

@@ -188,6 +188,30 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "divinerelics:yggdrasil_seed_piece",
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{Parts:4}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "divinerelics:skofnung_hilt"
+        }
+      ]
     }
   ]
 }

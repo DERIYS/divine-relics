@@ -1,5 +1,6 @@
 package com.deriys.divinerelics.init;
 
+import com.deriys.divinerelics.progression.Gathering;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +39,10 @@ public class DRCreativeTab {
 
             items.add(new ItemStack(DRItems.BLADES_OF_CHAOS.get()));
 
+            items.add(new ItemStack(DRItems.FROST_ANCIENT_CORE.get()));
+            items.add(new ItemStack(DRItems.HATEFUL_SKULL.get()));
+            items.add(new ItemStack(DRItems.TRAVELLER_HELM.get()));
+            items.add(new ItemStack(DRItems.DREKI_FANG.get()));
             items.add(new ItemStack(DRItems.DIVINE_MEAD.get()));
 
             items.add(new ItemStack(DRItems.FROZEN_FLAME_SHARD.get()));
@@ -51,9 +56,11 @@ public class DRCreativeTab {
             items.add(new ItemStack(DRItems.CRACKED_SHIELD.get()));
             items.add(new ItemStack(DRItems.URD_CLAY.get()));
 
-            items.add(new ItemStack(DRItems.SKOFNUNG_HILT.get()));
+            items.add(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
             items.add(new ItemStack(DRBlocks.HROLF_GRAVE.get()));
 
+            items.add(Gathering.whole(DRItems.YGGDRASIL_SEED_PIECE.get()));
+            items.add(new ItemStack(DRItems.BIFROST_SPARK.get()));
             items.add(new ItemStack(DRItems.YGGDRASIL_SEED.get()));
             items.add(new ItemStack(DRBlocks.MYSTIC_GATEWAY.get()));
 

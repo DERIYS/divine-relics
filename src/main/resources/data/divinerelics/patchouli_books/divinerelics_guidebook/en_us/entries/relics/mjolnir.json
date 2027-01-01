@@ -2,7 +2,6 @@
   "name": "§z§9§lMjölnir",
   "icon": "divinerelics:mjolnir",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",

@@ -12,17 +12,19 @@ import java.util.function.Supplier;
 
 /** The four mini bosses, and what each of them carries. Their names are saved with players and worlds, and so is their order, in things that remember several of them. */
 public enum BossKind {
-    FROST_ANCIENT(DREntityTypes.FROST_ANCIENT, DRItems.FROZEN_FLAME_SHARD),
-    HATEFUL(DREntityTypes.HATEFUL, DRItems.CHAOS_FLAME_EMBER),
-    TRAVELLER(DREntityTypes.TRAVELLER, DRItems.TRAVELLER_PLATE),
-    DREKI(DREntityTypes.DREKI, DRItems.WORLD_TREE_SPLINTER);
+    FROST_ANCIENT(DREntityTypes.FROST_ANCIENT, DRItems.FROZEN_FLAME_SHARD, DRItems.FROST_ANCIENT_CORE),
+    HATEFUL(DREntityTypes.HATEFUL, DRItems.CHAOS_FLAME_EMBER, DRItems.HATEFUL_SKULL),
+    TRAVELLER(DREntityTypes.TRAVELLER, DRItems.TRAVELLER_PLATE, DRItems.TRAVELLER_HELM),
+    DREKI(DREntityTypes.DREKI, DRItems.WORLD_TREE_SPLINTER, DRItems.DREKI_FANG);
 
     private final Supplier<? extends EntityType<?>> type;
     private final Supplier<Item> shard;
+    private final Supplier<Item> trophy;
 
-    BossKind(Supplier<? extends EntityType<?>> type, Supplier<Item> shard) {
+    BossKind(Supplier<? extends EntityType<?>> type, Supplier<Item> shard, Supplier<Item> trophy) {
         this.type = type;
         this.shard = shard;
+        this.trophy = trophy;
     }
 
     /** Which of them this is, or null. */
@@ -60,5 +62,10 @@ public enum BossKind {
     /** A piece of the heart of its relic. */
     public Item shard() {
         return this.shard.get();
+    }
+
+    /** The proof that somebody has beaten it. Thor only drinks with those who have all four. */
+    public Item trophy() {
+        return this.trophy.get();
     }
 }

@@ -3,6 +3,9 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.gateway.YggdrasilSeed;
 import com.deriys.divinerelics.items.*;
+import com.deriys.divinerelics.progression.BossKind;
+import com.deriys.divinerelics.progression.Gathering;
+import com.deriys.divinerelics.progression.SkofnungHilt;
 import com.deriys.divinerelics.progression.Treasure;
 import net.minecraft.world.item.*;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -140,7 +143,7 @@ public class DRItems {
 
     /** What is left of King Hrolf's sword: the key to his grave. */
     public static final RegistryObject<Item> SKOFNUNG_HILT = ITEMS.register("skofnung_hilt",
-            () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+            () -> new SkofnungHilt(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
 
     /** What the Mystic Gateways answer to. */
     public static final RegistryObject<Item> YGGDRASIL_SEED = ITEMS.register("yggdrasil_seed",
@@ -159,6 +162,16 @@ public class DRItems {
     public static final RegistryObject<Item> CHAOS_CHAINS = treasure("chaos_chains");
     public static final RegistryObject<Item> CRACKED_SHIELD = treasure("cracked_shield");
     public static final RegistryObject<Item> URD_CLAY = treasure("urd_clay");
+
+    // What Thor wants to see before he comes, and what he leaves.
+    public static final RegistryObject<Item> FROST_ANCIENT_CORE = treasure("frost_ancient_core");
+    public static final RegistryObject<Item> HATEFUL_SKULL = treasure("hateful_skull");
+    public static final RegistryObject<Item> TRAVELLER_HELM = treasure("traveller_helm");
+    public static final RegistryObject<Item> DREKI_FANG = treasure("dreki_fang");
+    public static final RegistryObject<Item> BIFROST_SPARK = treasure("bifrost_spark");
+    /** One piece of the seed lies in each kind of place of the mini bosses. */
+    public static final RegistryObject<Item> YGGDRASIL_SEED_PIECE = ITEMS.register("yggdrasil_seed_piece",
+            () -> new Gathering(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB), BossKind.values().length));
 
     private static RegistryObject<Item> treasure(String name) {
         return ITEMS.register(name, () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));

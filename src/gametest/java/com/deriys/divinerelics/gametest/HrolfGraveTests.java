@@ -8,6 +8,7 @@ import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.miniboss.BossMove;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -83,7 +84,7 @@ public class HrolfGraveTests {
         player.hold(Items.STICK);
         player.rightClickBlock(place.above(), Direction.SOUTH);
         arena.expect(state(arena, place) == GraveState.ASLEEP, "the grave woke by a stick");
-        ItemStack hilt = player.hold(DRItems.SKOFNUNG_HILT.get());
+        ItemStack hilt = player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         arena.after(5, () -> {
             player.rightClickBlock(place.above(), Direction.SOUTH);
             arena.expect(state(arena, place) == GraveState.WAKE, "the hilt did not wake the grave");
@@ -100,7 +101,7 @@ public class HrolfGraveTests {
             arena.expect(state(arena, place) == GraveState.BROKEN, "after its burst the grave is " + state(arena, place));
             arena.expect(arena.relative(player.position()).z > 5.5D, "the burst pushed the player only to " + arena.relative(player.position()));
             arena.expectNear(player.getHealth(), 20.0D, 0.01D, "health of the player after the burst");
-            ItemStack second = player.hold(DRItems.SKOFNUNG_HILT.get());
+            ItemStack second = player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
             player.setPos(arena.at(0, 0, 2.5));
             player.rightClickBlock(place, Direction.SOUTH);
             arena.expect(second.getCount() == 1 && state(arena, place) == GraveState.BROKEN, "a second hilt did something to the pieces");
@@ -164,7 +165,7 @@ public class HrolfGraveTests {
         Arena arena = Arena.of(helper);
         BlockPos place = grave(arena);
         TestPlayer player = visitor(arena, "Winner", 6);
-        player.hold(DRItems.SKOFNUNG_HILT.get());
+        player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         player.rightClickBlock(place, Direction.SOUTH);
         arena.after(WAKES + 100, () -> {
             Hrolf hrolf = arena.find(Hrolf.class).get(0);
@@ -188,7 +189,7 @@ public class HrolfGraveTests {
         Arena arena = Arena.of(helper);
         BlockPos place = grave(arena, Direction.EAST);
         TestPlayer player = visitor(arena, "Builder", 6);
-        player.hold(DRItems.SKOFNUNG_HILT.get());
+        player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         player.rightClickBlock(place, Direction.EAST);
         arena.after(WAKES + 80, () -> {
             arena.expect(isGone(arena, place), "Set-up: the grave is still there");
@@ -221,7 +222,7 @@ public class HrolfGraveTests {
         TestPlayer player = visitor(arena, "Loser", 6);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10000.0D);
         player.setHealth(10000.0F);
-        player.hold(DRItems.SKOFNUNG_HILT.get());
+        player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         player.rightClickBlock(place, Direction.SOUTH);
         arena.after(WAKES + 400, () -> {
             arena.expect(arena.find(Hrolf.class).size() == 1, "he went back although somebody was there");
@@ -247,7 +248,7 @@ public class HrolfGraveTests {
         BlockPos place = grave(arena);
         TestPlayer player = visitor(arena, "Creative", 6);
         player.setGameMode(GameType.CREATIVE);
-        ItemStack hilt = player.hold(DRItems.SKOFNUNG_HILT.get());
+        ItemStack hilt = player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         player.rightClickBlock(place, Direction.SOUTH);
         arena.expect(hilt.getCount() == 1 && state(arena, place) == GraveState.WAKE, "in creative mode the hilt is used up, or the grave does not wake");
         arena.after(WAKES + 40, () -> {
@@ -275,7 +276,7 @@ public class HrolfGraveTests {
         BlockPos place = grave(arena);
         TestPlayer player = visitor(arena, "Waits", 6);
         arena.expect(!arena.level().getBlockState(place).getCollisionShape(arena.level(), place).isEmpty(), "one can walk through the stone");
-        player.hold(DRItems.SKOFNUNG_HILT.get());
+        player.hold(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
         player.rightClickBlock(place, Direction.SOUTH);
         arena.after(20, () -> {
             HrolfGraveEntity grave = (HrolfGraveEntity) arena.level().getBlockEntity(place);

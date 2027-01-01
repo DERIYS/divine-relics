@@ -13,6 +13,9 @@ public final class ProgressionSettings {
     public static ForgeConfigSpec.DoubleValue VETERAN_DAMAGE;
     public static ForgeConfigSpec.DoubleValue VETERAN_STREAKS;
 
+    /** How much perfect steel Thor leaves everybody who has fought him. */
+    public static ForgeConfigSpec.IntValue THOR_STEEL;
+
     private ProgressionSettings() {
     }
 
@@ -29,5 +32,7 @@ public final class ProgressionSettings {
                 .defineInRange("Veteran Boss Damage", 1.25D, 0.0D, 100.0D);
         VETERAN_STREAKS = builder.comment("How often it lets several attacks follow one another when it goes for such a player, from 0 to 1, instead of \"Mini Boss Streaks\"")
                 .defineInRange("Veteran Boss Streaks", 0.8D, 0.0D, 1.0D);
+        THOR_STEEL = builder.comment("How many Perfect Asgardian Steel Ingots Thor leaves everybody who has fought him. Mjölnir needs four, the shaft of the Draupnir Spear one")
+                .defineInRange("Thor Perfect Steel", 5, 0, 64);
     }
 }

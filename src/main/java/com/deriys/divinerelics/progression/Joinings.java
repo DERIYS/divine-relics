@@ -39,6 +39,7 @@ public final class Joinings {
                 relic(DRItems.WORLD_TREE_HEARTWOOD.get(), 1, DRItems.URD_CLAY.get(), 1, DRItems.YGGDRASIL_BRANCH),
                 relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 4, DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 16, DRItems.HEIMDALL_GAUNTLET),
                 relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 1, DRItems.ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.DRAUPNIR_RING),
+                join(Gathering.whole(DRItems.YGGDRASIL_SEED_PIECE.get()), new ItemStack(DRItems.BIFROST_SPARK.get()), new ItemStack(DRItems.YGGDRASIL_SEED.get()), RELIC),
                 relic(DRItems.DRAUPNIR_SPEAR_BASE.get(), 1, DRItems.DRAUPNIR_RING.get(), 1, DRItems.DRAUPNIR_SPEAR));
     }
 

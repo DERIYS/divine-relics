@@ -11,6 +11,7 @@ import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.BossMove;
 import com.deriys.divinerelics.miniboss.BossSounds;
+import com.deriys.divinerelics.progression.Gathering;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -21,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -162,7 +162,7 @@ public class HrolfGraveEntity extends BlockEntity implements IAnimatable {
         }
         if (givesHilt) {
             Vec3 before = Vec3.atBottomCenterOf(now == null ? place : now).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(1.4D));
-            ItemEntity hilt = new ItemEntity(level, before.x, before.y + 0.4D, before.z, new ItemStack(DRItems.SKOFNUNG_HILT.get()), 0.0D, 0.1D, 0.0D);
+            ItemEntity hilt = new ItemEntity(level, before.x, before.y + 0.4D, before.z, Gathering.whole(DRItems.SKOFNUNG_HILT.get()), 0.0D, 0.1D, 0.0D);
             hilt.setUnlimitedLifetime();
             level.addFreshEntity(hilt);
         }

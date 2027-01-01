@@ -10,6 +10,7 @@ import com.deriys.divinerelics.entities.client.miniboss.BossViews;
 import com.deriys.divinerelics.miniboss.spot.BossCompany;
 import com.deriys.divinerelics.miniboss.spot.BossHome;
 import com.deriys.divinerelics.progression.Fighters;
+import com.deriys.divinerelics.progression.Fought;
 import com.deriys.divinerelics.progression.Victories;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.nbt.CompoundTag;
@@ -63,7 +64,7 @@ import java.util.function.Supplier;
  * What the mini bosses and the great bosses have in common: they introduce themselves, fight with a list of {@link BossMove}s, stagger, and die with a movement of their
  * own. The server decides when a move begins and what it hits; the clients only know which one is on and since when, and show everything else themselves.
  */
-public abstract class MiniBoss extends Monster implements IAnimatable {
+public abstract class MiniBoss extends Monster implements IAnimatable, Fought {
     /** An attack also strikes somebody who stands so many degrees aside. */
     private static final double LITTLE_ASIDE = 20.0D;
     /** Its moves are heard 64 blocks away, so that they lose little of their loudness in the fight: the music never gets quieter. */
@@ -329,6 +330,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         return this.foes;
     }
 
+    @Override
     public final Fighters getFighters() {
         return this.fighters;
     }
