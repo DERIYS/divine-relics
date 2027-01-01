@@ -501,6 +501,8 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **EX-9** "Obtain Asgardian Steel" is granted for nuggets, not for raw steel. *(Decision)*
 - **EX-10** A structure with a foundation has its floor at the height of the land and the foundation in it. It only stands where the land under it is dry and even enough and all four corners lie in a biome it belongs to. *(Decision)*
 - **EX-11** The places of the bosses share one set of rules: never two of them side by side, and at least six chunks away from every other structure of the mod, from villages and from pillager outposts. *(Decision)*
+- **EX-12** Shops, taverns, temples, ice statues, craters and the entrances of the mines stand on even land, not cut into the side of a mountain. *(Decision)*
+- **EX-13** The first shop of Brok and Sindri is not too far from where players start. *(Decision)*
 
 ## Places in the wild (WP)
 

@@ -1,6 +1,6 @@
 # All arena tests
 
-796 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+798 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -38,7 +38,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 19 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 21 |  |
 | [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
@@ -970,6 +970,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. | EX-6 |
 | ✔ | `minesAndCraters_areNeverEmpty` | No mines and no crater come out empty: each one has its ore, wherever it is generated. | EX-6 |
 | ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
+| ✔ | `structures_standOnEvenLand` | Shops, taverns, temples, ice statues, craters and the entrances of the mines are not cut into the side of a mountain: the land under them is even enough. | EX-12 |
+| ✔ | `shop_isNearWherePlayersStart` | Nobody has to walk for ever to the first shop of Brok and Sindri: everything in the mod begins there. | EX-13 |
 | ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
 | ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. | EX-11 |
 | ✔ | `wildPlaces_haveTheirBossAndTheirLoot` | Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off. | WP-1 WP-2 |

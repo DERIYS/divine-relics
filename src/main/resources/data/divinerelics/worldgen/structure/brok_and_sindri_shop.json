@@ -21,6 +21,10 @@
 
   "use_expansion_hack": false,
 
+  "foundation_layers": 0,
+  "max_unevenness": 7,
+  "turn_to_fit": true,
+
   "spawn_overrides": {
     "creature": {
       "bounding_box": "piece",

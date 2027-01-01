@@ -550,11 +550,64 @@ public class ExplorationTests {
     }
 
     /**
+     * WHAT: Shops, taverns, temples, ice statues, craters and the entrances of the mines are not cut into the side of a mountain: the land under them is even enough.
+     * WHY: EX-12 (Decision).
+     * HOW: Lets the world generator plan them in three worlds and measures the land under each one in a grid of its own. Its highest and lowest point may not lie
+     *      further apart than allowed for this kind, with two blocks to spare for what lies between the columns the structure looks at itself. The four highest
+     *      and the four lowest of 81 columns do not count: a cave may open there.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void structures_standOnEvenLand(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Map<String, Integer> most = Map.of(SHOP, 7, "tavern", 8, "kratos_temple", 8, "ice_statues", 10, CRATER, 7, MINES, 10);
+        most.forEach((name, limit) -> {
+            int found = 0;
+            for (long seed = 1; seed <= 3; seed++) {
+                Plan plan = Plan.forSeed(arena.level().getServer(), seed);
+                for (Site site : plan.sites(arena.level(), name, 3)) {
+                    BoundingBox box = site.start().getPieces().get(0).getBoundingBox();
+                    List<Integer> land = new ArrayList<>();
+                    for (int i = 0; i <= 8; i++) {
+                        for (int k = 0; k <= 8; k++) {
+                            land.add(plan.landAt(arena.level(), box.minX() + (box.getXSpan() - 1) * i / 8, box.minZ() + (box.getZSpan() - 1) * k / 8));
+                        }
+                    }
+                    Collections.sort(land);
+                    int uneven = land.get(land.size() - 5) - land.get(4); // the mouths of caves are holes of a few columns, no slope
+                    arena.expect(uneven <= limit + 2, "The land under the " + name + " at " + box.getCenter() + " in the world with the seed " + seed + " is " + uneven + " blocks uneven");
+                    found++;
+                }
+            }
+            arena.expect(found > 0, "Test set-up: not a single " + name + " to look at");
+        });
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Nobody has to walk for ever to the first shop of Brok and Sindri: everything in the mod begins there.
+     * WHY: EX-13 (Decision).
+     * HOW: Lets the world generator plan the shops of six worlds. In five of them the nearest one may be 3600 blocks from where players start, and in half of them 2600.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void shop_isNearWherePlayersStart(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        List<Integer> distances = new ArrayList<>();
+        for (long seed = 1; seed <= 6; seed++) {
+            Plan plan = Plan.forSeed(arena.level().getServer(), seed);
+            Vec3 start = Vec3.atCenterOf(plan.random().sampler().findSpawnPosition());
+            distances.add(plan.sites(arena.level(), SHOP, 5).stream().mapToInt(site -> (int) site.distanceTo(start)).min().orElse(Integer.MAX_VALUE));
+        }
+        Collections.sort(distances);
+        arena.expect(distances.get(4) <= 3600 && distances.get(2) <= 2600, "The nearest shops are too far away: " + distances);
+        arena.succeed();
+    }
+
+    /**
      * WHAT: A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry
      *      and all four corners lie in a biome it belongs to.
      *      Structures without one stand where they always did.
      * WHY: EX-10 (Decision).
-     * HOW: Takes the rules of the tavern, once as they are and once with three layers of foundation and at most five blocks of unevenness, and lets the
+     * HOW: Takes the rules of the tavern, once without anything about its land and once with three layers of foundation and at most five blocks of unevenness, and lets the
      *      world generator plan both at many places. Then the land under each place is measured at 81 places.
      */
     @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
@@ -564,8 +617,11 @@ public class ExplorationTests {
         int most = 5;
         Plan plan = Plan.forSeed(arena.level().getServer(), 1);
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, plan.registries());
-        Structure plain = structure(plan.registries(), "tavern");
-        JsonElement rules = Structure.DIRECT_CODEC.encodeStart(ops, plain).getOrThrow(false, problem -> { });
+        JsonElement rules = Structure.DIRECT_CODEC.encodeStart(ops, structure(plan.registries(), "tavern")).getOrThrow(false, problem -> { });
+        rules.getAsJsonObject().remove("foundation_layers");
+        rules.getAsJsonObject().remove("max_unevenness");
+        rules.getAsJsonObject().remove("turn_to_fit");
+        Structure plain = Structure.DIRECT_CODEC.parse(ops, rules).getOrThrow(false, problem -> { });
         rules.getAsJsonObject().addProperty("foundation_layers", layers);
         rules.getAsJsonObject().addProperty("max_unevenness", most);
         Structure founded = Structure.DIRECT_CODEC.parse(ops, rules).getOrThrow(false, problem -> { });

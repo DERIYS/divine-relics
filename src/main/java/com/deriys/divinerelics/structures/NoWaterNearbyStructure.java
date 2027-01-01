@@ -53,7 +53,8 @@ public class NoWaterNearbyStructure extends Structure {
                     Codec.intRange(1, 128).fieldOf("max_distance_from_center").forGetter(structure -> structure.maxDistanceFromCenter),
                     Codec.intRange(0, 32).optionalFieldOf("foundation_layers").forGetter(structure -> structure.foundationLayers),
                     Codec.intRange(0, 64).optionalFieldOf("max_unevenness").forGetter(structure -> structure.maxUnevenness),
-                    Direction.CODEC.optionalFieldOf("lake_side").forGetter(structure -> structure.lakeSide)
+                    Direction.CODEC.optionalFieldOf("lake_side").forGetter(structure -> structure.lakeSide),
+                    Codec.BOOL.optionalFieldOf("turn_to_fit", false).forGetter(structure -> structure.turnToFit)
             ).apply(instance, NoWaterNearbyStructure::new)).codec();
 
     public static final List<String> WATER_BIOMES = Arrays.asList(
@@ -101,6 +102,11 @@ public class NoWaterNearbyStructure extends Structure {
      * and {@code max_unevenness} says how high the land may rise above it.
      */
     private final Optional<Direction> lakeSide;
+    /**
+     * If the land does not suit it as it lies, it is turned to the other sides of its corner before the place is given up. That makes up for what the other rules
+     * refuse, without more possible places: others keep their distance from every possible place, also from those where nothing stands.
+     */
+    private final boolean turnToFit;
     /** Minecraft turns a structure by chance. So often it may, until all four sides have been looked at. */
     private static final int TURNS = 24;
 
@@ -113,7 +119,8 @@ public class NoWaterNearbyStructure extends Structure {
                                   int maxDistanceFromCenter,
                                   Optional<Integer> foundationLayers,
                                   Optional<Integer> maxUnevenness,
-                                  Optional<Direction> lakeSide)
+                                  Optional<Direction> lakeSide,
+                                  boolean turnToFit)
     {
         super(config);
         this.startPool = startPool;
@@ -125,6 +132,7 @@ public class NoWaterNearbyStructure extends Structure {
         this.foundationLayers = foundationLayers;
         this.maxUnevenness = maxUnevenness;
         this.lakeSide = lakeSide;
+        this.turnToFit = turnToFit;
     }
 
     @Override
@@ -147,30 +155,46 @@ public class NoWaterNearbyStructure extends Structure {
 
         BlockPos blockPos = new BlockPos(chunkPos.getMinBlockX(), startY + 2, chunkPos.getMinBlockZ());
 
-        Optional<Structure.GenerationStub> structurePiecesGenerator =
-                JigsawPlacement.addPieces(
-                        context,
-                        this.startPool,
-                        this.startJigsawName,
-                        this.size,
-                        blockPos,
-                        false,
-                        Optional.empty(), // Adds the terrain height's y value to the passed in blockpos's y value. (This uses WORLD_SURFACE_WG heightmap which stops at top water too)
-                        this.maxDistanceFromCenter); // Maximum limit for how far pieces can spawn from center. You cannot set this bigger than 128 or else pieces gets cutoff.
-
-        if (structurePiecesGenerator.isEmpty()) {
-            return structurePiecesGenerator;
+        boolean[] looked = new boolean[Rotation.values().length];
+        for (int turn = 0; turn < (this.turnToFit ? TURNS : 1); turn++) {
+            Optional<Structure.GenerationStub> planned = JigsawPlacement.addPieces(
+                    context,
+                    this.startPool,
+                    this.startJigsawName,
+                    this.size,
+                    blockPos,
+                    false,
+                    Optional.empty(), // Adds the terrain height's y value to the passed in blockpos's y value. (This uses WORLD_SURFACE_WG heightmap which stops at top water too)
+                    this.maxDistanceFromCenter); // Maximum limit for how far pieces can spawn from center. You cannot set this bigger than 128 or else pieces gets cutoff.
+            if (planned.isEmpty()) {
+                return planned;
+            }
+            // It is turned round the corner of the chunk, so its middle tells how.
+            BlockPos center = planned.get().position();
+            int side = (center.getX() < blockPos.getX() ? 1 : 0) + (center.getZ() < blockPos.getZ() ? 2 : 0);
+            if (looked[side]) {
+                continue;
+            }
+            looked[side] = true;
+            Optional<Structure.GenerationStub> suited = this.ifSuited(context, planned.get(), startY);
+            if (suited.isPresent()) {
+                return suited;
+            }
         }
+        return Optional.empty();
+    }
 
+    /** What is planned, fitted to its land, if the land suits it. */
+    private Optional<Structure.GenerationStub> ifSuited(Structure.GenerationContext context, Structure.GenerationStub planned, int startY) {
         // The pieces themselves are only assembled later (lazily), so the checks below are cheap and do not
         // consume any randomness: accepted structures generate exactly as before.
-        BlockPos center = structurePiecesGenerator.get().position();
+        BlockPos center = planned.position();
         if (!isValidBiome(context, center)
-                || isOnOpenWater(generator, heightAccessor, randomState, center)
+                || isOnOpenWater(context.chunkGenerator(), context.heightAccessor(), context.randomState(), center)
                 || (DivineRelicsCommonConfig.NO_WATER_NEARBY_USE.get() && !isFarFromWaterBiomes(context, center.getX(), startY, center.getZ()))) {
             return Optional.empty();
         }
-        return this.foundationLayers.isEmpty() && this.maxUnevenness.isEmpty() ? structurePiecesGenerator : this.fitToLand(context, structurePiecesGenerator.get());
+        return this.foundationLayers.isEmpty() && this.maxUnevenness.isEmpty() ? Optional.of(planned) : this.fitToLand(context, planned);
     }
 
     /** Turns the structure until its lake side looks onto water and the other one leans on land. */
