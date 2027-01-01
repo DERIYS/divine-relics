@@ -10,6 +10,7 @@ import com.deriys.divinerelics.entities.client.miniboss.traveller.TravellerRende
 import com.deriys.divinerelics.blades.Motions;
 import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.core.networking.DRMessages;
+import com.deriys.divinerelics.entities.client.gateway.GatewayRenderer;
 import com.deriys.divinerelics.entities.client.render.*;
 import com.deriys.divinerelics.init.*;
 import com.deriys.divinerelics.init.DRItemProperties;
@@ -113,6 +114,7 @@ public class DivineRelics
                 EntityRenderers.register(DREntityTypes.HROLF.get(), HrolfRenderer::new);
                 EntityRenderers.register(DREntityTypes.HROLF_FIRE.get(), NoopRenderer::new); // see HrolfFireView
                 BlockEntityRenderers.register(DRBlockEntities.HROLF_GRAVE.get(), HrolfGraveRenderer::new);
+                BlockEntityRenderers.register(DRBlockEntities.MYSTIC_GATEWAY.get(), GatewayRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_DRAUPNIR_SPEAR.get(), ThrownDraupnirSpearRenderer::new);
                 EntityRenderers.register(DREntityTypes.THROWN_MJOLNIR.get(), ThrownMjolnirRenderer::new);
                 EntityRenderers.register(DREntityTypes.RELIC_LIGHTNING.get(), RelicLightningRenderer::new);

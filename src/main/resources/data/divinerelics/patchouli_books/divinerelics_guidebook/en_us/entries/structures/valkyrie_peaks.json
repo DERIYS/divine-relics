@@ -1,0 +1,23 @@
+{
+  "name": "Valkyrie Peaks",
+  "icon": "divinerelics:yggdrasil_seed",
+  "category": "divinerelics:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Behind the golden rune of a $(l:structures/mystic_gateway)Mystic Gateway$() lie the $(l)Valkyrie Peaks$(), a court of stone among snowy mountains, apart from all realms. $(br2)Eight seats surround it. It looks empty, until somebody walks to its middle. Then a queen comes down from the sky, and she has not laid down her wings."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "divinerelics:textures/gui/entries/structures/valkyrie_peaks/1.png"
+      ],
+      "border": true,
+      "text": "The court of the $(l)Valkyrie Peaks$()"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "No pickaxe and no blast breaks a stone here, and nobody can build. There is room to fly with $(l:relics/mjolnir)Mjölnir$(), but no way out other than the gateway. $(br2)Whoever falls here returns to their bed, and their belongings stay behind. Your seed comes with you, so you can go back for them. $(br2)A hammer or axe you have thrown follows you through the light."
+    }
+  ]
+}

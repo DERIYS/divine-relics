@@ -1,6 +1,7 @@
 package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.DivineRelics;
+import com.deriys.divinerelics.gateway.YggdrasilSeed;
 import com.deriys.divinerelics.items.*;
 import net.minecraft.world.item.*;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -141,6 +142,10 @@ public class DRItems {
     /** What is left of King Hrolf's sword: the key to his grave. */
     public static final RegistryObject<Item> SKOFNUNG_HILT = ITEMS.register("skofnung_hilt",
             () -> new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+
+    /** What the Mystic Gateways answer to. */
+    public static final RegistryObject<Item> YGGDRASIL_SEED = ITEMS.register("yggdrasil_seed",
+            () -> new YggdrasilSeed(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

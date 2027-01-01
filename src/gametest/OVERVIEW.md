@@ -1,6 +1,6 @@
 # All arena tests
 
-778 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+796 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -34,6 +34,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 11 |  |
+| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 13 |  |
+| [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 19 |  |
@@ -818,6 +820,34 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hrolfShip_isGoneAlsoForAnOldWorld` | If the ship has sunk, but the world only remembers that it stood, nothing comes back, and there is one grave. | KH-24 |
 | ✔ | `hrolfShip_takesAnEarlierShipWithIt` | What an earlier version of the ship has put somewhere goes as well when it sinks. | KH-24 |
 | ✔ | `hrolfShip_leavesPicturesHanging` | A picture that hangs on a stone of the place, and one that hangs where the hull will be, stay where they are. | KH-23 |
+
+## The Mystic Gateway
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `mysticGateway_buildsItselfUpForTheSeed` | The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stays whole. The seed is not used up. Without it only a message comes. | MG-1 |
+| ✔ | `mysticGateway_wakesFromBetweenItsStones` | The stones of a broken gateway lie scattered on the ground. Whoever clicks on the ground between them with the seed means the gateway, but not from farther away. | MG-1 |
+| ✔ | `mysticGateway_believesNoForgedChoice` | The nine realms are closed. Without a seed in the main hand, from too far away, or while the gate still lies there, nobody opens the tenth one either, whatever their game claims. | MG-2 |
+| ✔ | `mysticGateway_takesFriendsThereAndBack` | When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. The door closes after 20 seconds. | MG-3, MG-4 |
+| ✔ | `mysticGateway_leadsHomeWithoutTheOldGate` | Whoever finds their gateway gone when they go back comes to where the world begins, and not into nothing. | MG-4 |
+| ✔ | `mysticGateway_thrownWeaponsComeAlong` | A thrown hammer and a thrown axe come along when their owner goes through a gateway, there and back. They could not be called from the other side. | MG-5 |
+| ✔ | `mysticGateway_doublesNoHammer` | Whoever throws the hammer in creative mode still has it, so it does not come along as a second one. | MG-5 |
+| ✔ | `mysticGateway_missesNobodyWhoIsFast` | Whoever goes through the light so fast that they are in front of it in one tick and behind it in the next is on the other side all the same, on foot and in the air. A slow line looks the same to the server. Whoever runs past the gateway stays here. | MG-3 |
+| ✔ | `mysticGateway_effectsComeAlong` | On the other side the player's own game still knows the effects they have and what they may do, there and back. | MG-9 |
+| ✔ | `mysticGateway_leadsIntoNoWall` | If everything around the old gateway is built up, one comes home to where the world begins, and not into a wall. | MG-4 |
+| ✔ | `mysticGateway_leadsNowhereWithoutAWayBack` | A door that would lead to a place without a way back does not open, and says so. Whoever is there without a way back is brought home. | MG-10 |
+| ✔ | `yggdrasilSeed_staysWithItsOwner` | Whoever dies keeps the seed, and only the seed: without it they could never get back to the things they have lost behind a gateway. | MG-6 |
+| ✔ | `mysticGateway_cannotBeBroken` | Nobody in survival mode can break a gateway, no explosion either. In creative mode all of it goes at once. | MG-7 |
+
+## The Valkyrie Peaks
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `valkyriePeaks_isTheMapThatWasBuilt` | The world is the map that was built for it: the court, its gate, the way back at the end of the way, and light that stands still. | VP-1, VP-2. That nothing lives there: PeaksLandTest, because the test server has another biome there |
+| ✔ | `valkyriePeaks_cannotBeChanged` | Nobody in survival mode can break or place anything there, no explosion can, and Mjölnir can neither. In creative mode everybody can. | VP-3 |
+| ✔ | `valkyriePeaks_theHammerFliesAndLeavesTheRocksWhole` | Mjölnir does not smash the rocks there, neither when it hits them nor on its way back. | VP-3, VP-5 |
+| ✔ | `valkyriePeaks_setsBackWhoeverGetsOut` | Whoever gets out of the walls all the same is set down under the great gate, softly. Players in creative mode may go where they like. | VP-4 |
+| ✔ | `valkyriePeaks_sigrunWaitsInTheMiddle` | Sigrun waits in the middle of the court, unseen, until somebody comes close. The fight may go everywhere between the walls: from no place there she goes back because she thinks that everybody has left. | VP-6 |
 
 ## Thor: his defeat
 
