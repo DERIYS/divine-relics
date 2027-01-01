@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Something that is only whole with all its parts, such as the pieces of the seed. It remembers which ones it has, so all of them need only one place in the bag: two of them with different parts join there by themselves. */
+/** Something that is only whole with all its parts, such as the pieces of the seed. It remembers which ones it has, so all of them need only one place in the bag: several of them join there by themselves, as far as their parts are different. */
 public class Gathering extends Treasure {
     /** One bit for each part. */
     private static final String PARTS = "Parts";
@@ -57,7 +57,7 @@ public class Gathering extends Treasure {
         return stack;
     }
 
-    static boolean has(ItemStack stack, int part) {
+    public static boolean has(ItemStack stack, int part) {
         return (getParts(stack) >> part & 1) != 0;
     }
 
@@ -69,15 +69,21 @@ public class Gathering extends Treasure {
 
     @Override
     public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity holder, int slot, boolean isSelected) {
-        int parts = getParts(stack);
-        if (level.isClientSide || parts == 0 || holder.tickCount % JOINS_EVERY != 0 || !(holder instanceof Player player)) {
+        if (level.isClientSide || getParts(stack) == 0 || holder.tickCount % JOINS_EVERY != 0 || !(holder instanceof Player player)) {
             return;
         }
-        for (ItemStack other : player.getInventory().items) {
-            if (other != stack && other.is(this) && getParts(other) != 0 && (getParts(other) & parts) == 0) {
+        boolean isBehind = false;
+        for (ItemStack other : player.getInventory().items) { // the first one in the bag takes what it lacks from all behind it, and leaves them what it has already
+            if (other == stack) {
+                isBehind = true;
+            } else if (isBehind && other.is(this) && (getParts(other) & ~getParts(stack)) != 0) {
+                int both = getParts(other) & getParts(stack);
                 add(stack, getParts(other));
-                other.shrink(1);
-                return;
+                if (both == 0) {
+                    other.shrink(1);
+                } else {
+                    other.getOrCreateTag().putInt(PARTS, both);
+                }
             }
         }
     }

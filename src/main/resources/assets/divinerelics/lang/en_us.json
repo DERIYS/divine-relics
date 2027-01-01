@@ -12,9 +12,12 @@
   "item.divinerelics.hel_walker_spawn_egg": "Hel Walker Spawn Egg",
 
   "item.divinerelics.divine_mead": "Divine Mead",
+  "item.divinerelics.divine_mead.about": "Put it on the ground, and Thor comes.",
 
   "item.divinerelics.mjolnir_handle": "§e§lMjölnir Handle",
+  "item.divinerelics.mjolnir_handle.about": "A bit short. Brok joins it with the head.",
   "item.divinerelics.mjolnir_head": "§e§lMjölnir Head",
+  "item.divinerelics.mjolnir_head.about": "Brok joins it with the handle.",
 
   "item.divinerelics.leviathan_head": "§e§lLeviathan Head",
   "item.divinerelics.leviathan_head.about": "The old head of the axe. All it lacks is its heart, the Frozen Flame.",
@@ -86,8 +89,29 @@
   "item.divinerelics.draupnir_rings.about": "Every ninth night eight rings drip from Draupnir. Brok can make it whole again with all of them.",
   "item.divinerelics.bifrost_crystal": "§d§lBifröst Crystal",
   "item.divinerelics.bifrost_crystal.about": "Heimdall's Gauntlet needs three of them. Everybody finds one in each crater.",
+  "item.divinerelics.valkyrie_wings": "§e§lValkyrie Wings",
+  "item.divinerelics.valkyrie_wings.about": "Glide with them as with an elytra. Jump in flight, and one strong beat carries you up.",
+  "item.divinerelics.berserkers_wrath": "§c§lBerserker's Wrath",
+  "item.divinerelics.berserkers_wrath.about": "Carry it with you. When your health falls low you rage: you hit harder, and nobody throws you about.",
+  "item.divinerelics.dwarven_map": "Dwarven Map",
+  "item.divinerelics.dwarven_map.place.frost_ancient_ring": "a Frozen Camp",
+  "item.divinerelics.dwarven_map.place.hateful_hole": "a Draugr Hole",
+  "item.divinerelics.dwarven_map.place.traveller_ruins": "the Traveller's Ruins",
+  "item.divinerelics.dwarven_map.place.dreki_den": "a Wreck",
+  "item.divinerelics.dwarven_map.place.ice_statues": "the Ice Statues",
+  "item.divinerelics.dwarven_map.place.kratos_temple": "Kratos' Temple",
+  "item.divinerelics.dwarven_map.place.tavern": "a Tavern",
+  "item.divinerelics.dwarven_map.place.asgardian_crater": "an Asgardian Crater",
+  "item.divinerelics.dwarven_map.place.dwarven_mines": "the Dwarven Mines",
+  "item.divinerelics.dwarven_map.place.hrolf_grave": "the King's Ship",
+  "item.divinerelics.dwarven_map.to": "Map to %s",
+  "item.divinerelics.dwarven_map.drawn": "The ink is dry. A red cross marks the place",
+  "item.divinerelics.dwarven_map.nowhere": "No such place is anywhere near. Brok gives you back what you have paid",
+  "item.divinerelics.dwarven_map.about": "The ink is still wet. Carry it for a moment, and the way will show.",
   "item.divinerelics.draupnir_ring": "§e§lDraupnir Ring",
+  "item.divinerelics.draupnir_ring.about": "Whole again. Sindri joins it with the shaft of the spear.",
   "item.divinerelics.draupnir_spear_base": "§e§lDraupnir Spear Base",
+  "item.divinerelics.draupnir_spear_base.about": "The shaft of the spear. Sindri joins it with the ring.",
 
   "item.divinerelics.hacksilver": "Hacksilver",
   "item.divinerelics.compressed_hacksilver": "Compressed Hacksilver",
@@ -113,6 +137,7 @@
   "item.divinerelics.asgardian_steel_hoe": "Asgardian Steel Hoe",
 
   "item.divinerelics.perfect_asgardian_steel_ingot": "§e§lPerfect Asgardian Steel Ingot",
+  "item.divinerelics.perfect_asgardian_steel_ingot.about": "From Thor. For a hammer like his, and for the shaft of a spear.",
 
   "item.divinerelics.thor_fight_music_disc": "Music Disc",
   "item.divinerelics.thor_fight_music_disc.desc": "Bear McCreary - The Hammer of Thor",
@@ -148,6 +173,7 @@
   "entity.divinerelics.thor_lightning_trap": "Thor's Lightning",
 
   "effect.divinerelics.bifrost_protection": "Bifrost Protection",
+  "effect.divinerelics.berserkers_wrath": "Berserker's Wrath",
   "effect.divinerelics.zapped": "Zapped",
 
   "block.divinerelics.find": "Lost Thing",
@@ -157,6 +183,7 @@
   "block.divinerelics.bifrost_crystal.begins": "The crystal flares up, and far too many see its light. Hold out!",
   "block.divinerelics.bifrost_crystal.won": "The crystal comes loose in your hand.",
   "block.divinerelics.bifrost_crystal.lost": "You have lost the crystal.",
+  "block.divinerelics.bifrost_crystal.too_long": "It has taken too long. The light goes out, and the dead go with it.",
   "block.divinerelics.bifrost_crystal.asleep": "It has sunk back into the stone. Give it some time",
   "block.divinerelics.bifrost_crystal.taken": "You have your crystal from here. Each crater only has one for you",
   "block.divinerelics.bifrost_crystal.peaceful": "In a peaceful world nobody follows its light",

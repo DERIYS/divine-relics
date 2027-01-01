@@ -16,6 +16,7 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class BrokEntity extends DwarfMerchantEntity {
@@ -58,10 +59,14 @@ public class BrokEntity extends DwarfMerchantEntity {
         return TRADES;
     }
 
-    /** With every delivery he has another rune. */
+    /** With every delivery he has another rune. His maps lead where the customer still has something to get. */
     @Override
     protected List<MerchantOffer> getSpecials(@Nullable Player customer) {
-        return List.of(Joinings.rune(RuneFinds.LIGHT.get(this.rune)));
+        List<MerchantOffer> offers = new ArrayList<>(List.of(Joinings.rune(RuneFinds.LIGHT.get(this.rune))));
+        if (customer != null) {
+            offers.addAll(Joinings.maps(customer));
+        }
+        return offers;
     }
 
     @Override
@@ -77,7 +82,9 @@ public class BrokEntity extends DwarfMerchantEntity {
 
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
-        this.rune = Mth.clamp(compound.getInt("Rune"), 0, RuneFinds.LIGHT.size() - 1); // first, because the offers are made of it
+        if (compound.contains("Rune")) { // first, because the offers are made of it. The one in the file of the shop has none yet
+            this.rune = Mth.clamp(compound.getInt("Rune"), 0, RuneFinds.LIGHT.size() - 1);
+        }
         super.readAdditionalSaveData(compound);
     }
 

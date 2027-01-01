@@ -2,6 +2,7 @@ package com.deriys.divinerelics.progression.find;
 
 import com.deriys.divinerelics.init.DRBlockEntities;
 import com.deriys.divinerelics.progression.Bag;
+import com.deriys.divinerelics.progression.map.VisitedPlaces;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -15,9 +16,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
@@ -47,6 +50,9 @@ public class FindEntity extends BlockEntity {
             this.setChanged();
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
             this.level.playSound(null, this.worldPosition, this.getBlockState().getValue(Find.PLACE) == FindPlace.FROZEN ? SoundEvents.GLASS_BREAK : SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.7F, 0.9F);
+            if (this.level.dimension() == Level.OVERWORLD) {
+                VisitedPlaces.add(finder, ForgeRegistries.ITEMS.getKey(this.thing.getItem()).getPath(), this.worldPosition);
+            }
             Bag.give(finder, this.thing.copy());
         }
     }

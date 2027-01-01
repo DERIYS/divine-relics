@@ -30,7 +30,9 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.storage.ChunkStorage;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -88,6 +90,9 @@ public final class StructureLocator {
 
     public static final int DEFAULT_SEARCH_RADIUS = 100;
 
+    /** So many blocks around a place that is to be avoided nothing counts. Two structures of one kind are always farther apart. */
+    private static final int SAME_PLACE = 96;
+
     private static final byte UNKNOWN = 0;
     private static final byte REJECTED = 1;
     private static final byte CANDIDATE = 2;
@@ -136,13 +141,18 @@ public final class StructureLocator {
      * {@link Status#UNKNOWN} instead of picking up an unrelated result.
      */
     public static long submit(ServerLevel level, @Nullable ResourceLocation structureId, BlockPos origin, int radius) {
+        return submit(level, structureId, origin, radius, List.of());
+    }
+
+    /** @param avoid nothing near one of these places is found */
+    public static long submit(ServerLevel level, @Nullable ResourceLocation structureId, BlockPos origin, int radius, List<BlockPos> avoid) {
         purgeExpiredTickets();
         long id;
         do {
             id = ThreadLocalRandom.current().nextLong();
         } while (id == 0L || TICKETS.containsKey(id));
 
-        Ticket ticket = new Ticket(level.dimension(), locate(level, structureId, origin, radius));
+        Ticket ticket = new Ticket(level.dimension(), locate(level, structureId, origin, radius, avoid));
         ticket.future.whenComplete((pos, error) -> ticket.completedAtMillis = System.currentTimeMillis());
         TICKETS.put(id, ticket);
         return id;
@@ -169,6 +179,10 @@ public final class StructureLocator {
      * Must be called on the server thread. The returned future is always completed on the server thread.
      */
     public static CompletableFuture<Optional<BlockPos>> locate(ServerLevel level, @Nullable ResourceLocation structureId, BlockPos origin, int radius) {
+        return locate(level, structureId, origin, radius, List.of());
+    }
+
+    private static CompletableFuture<Optional<BlockPos>> locate(ServerLevel level, @Nullable ResourceLocation structureId, BlockPos origin, int radius, List<BlockPos> avoid) {
         if (structureId == null || !level.getServer().getWorldData().worldGenSettings().generateStructures()) {
             // Without structure generation every prediction would be a phantom target.
             return CompletableFuture.completedFuture(Optional.empty());
@@ -190,6 +204,7 @@ public final class StructureLocator {
         }
 
         List<RandomSpreadStructurePlacement> placements = new ArrayList<>(1);
+        List<StructureSet> sets = new ArrayList<>(1);
         boolean unsupportedPlacement = false;
         for (Holder<StructureSet> setHolder : (Iterable<Holder<StructureSet>>) generator.possibleStructureSets()::iterator) {
             StructureSet set = setHolder.value();
@@ -203,15 +218,16 @@ public final class StructureLocator {
             if (!containsStructure) {
                 continue;
             }
-            if (set.placement() instanceof RandomSpreadStructurePlacement randomSpread && set.structures().size() == 1) {
+            if (set.placement() instanceof RandomSpreadStructurePlacement randomSpread) {
                 placements.add(randomSpread);
+                sets.add(set);
             } else {
                 unsupportedPlacement = true;
             }
         }
 
         if (unsupportedPlacement) {
-            // A datapack moved the structure into a weighted or concentric-ring set. Those need the full vanilla
+            // A datapack moved the structure into a concentric-ring set. Those need the full vanilla
             // logic, so keep behaving exactly like the compass always did rather than guessing.
             LOGGER.debug("Structure {} uses an unsupported placement, falling back to the vanilla locate", structureId);
             Pair<BlockPos, Holder<Structure>> result = generator.findNearestMapStructure(level, HolderSet.direct(holder.get()), origin, radius, false);
@@ -222,7 +238,7 @@ public final class StructureLocator {
         }
 
         CacheKey cacheKey = new CacheKey(level.getSeed(), level.dimension(), structureId);
-        Search search = new Search(level, structureId, structure, placements, origin, radius,
+        Search search = new Search(level, structureId, structure, placements, sets, avoid, origin, radius,
                 CELL_CACHE.computeIfAbsent(cacheKey, key -> new Long2ByteOpenHashMap()));
         scheduleScan(search);
         return search.result;
@@ -264,10 +280,13 @@ public final class StructureLocator {
                     for (int dz = -ring; dz <= ring; dz += step) {
                         ChunkPos chunk = placement.getPotentialStructureChunk(search.seed,
                                 originChunkX + spacing * dx, originChunkZ + spacing * dz);
-                        if (cellState(search, placement, chunk) != CANDIDATE) {
+                        if (cellState(search, placement, search.sets.get(p), chunk) != CANDIDATE) {
                             continue;
                         }
                         BlockPos locatePos = placement.getLocatePos(chunk);
+                        if (search.avoid.stream().anyMatch(known -> isSamePlace(known, locatePos))) {
+                            continue;
+                        }
                         long offX = locatePos.getX() - search.origin.getX();
                         long offZ = locatePos.getZ() - search.origin.getZ();
                         long distanceSqr = offX * offX + offZ * offZ;
@@ -303,7 +322,11 @@ public final class StructureLocator {
         return bound;
     }
 
-    private static byte cellState(Search search, RandomSpreadStructurePlacement placement, ChunkPos chunk) {
+    private static boolean isSamePlace(BlockPos one, BlockPos other) {
+        return Math.abs(one.getX() - other.getX()) <= SAME_PLACE && Math.abs(one.getZ() - other.getZ()) <= SAME_PLACE;
+    }
+
+    private static byte cellState(Search search, RandomSpreadStructurePlacement placement, StructureSet set, ChunkPos chunk) {
         long key = chunk.toLong();
         byte state;
         synchronized (search.cache) {
@@ -313,7 +336,7 @@ public final class StructureLocator {
             return state;
         }
         search.evaluatedCells++;
-        state = canGenerateAt(search, placement, chunk) ? CANDIDATE : REJECTED;
+        state = canGenerateAt(search, placement, set, chunk) ? CANDIDATE : REJECTED;
         synchronized (search.cache) {
             if (search.cache.size() >= MAX_CACHED_CELLS) {
                 search.cache.clear();
@@ -324,14 +347,40 @@ public final class StructureLocator {
     }
 
     /**
-     * Mirrors {@code ChunkGenerator.createStructures} for a single-structure random-spread set: placement
-     * (spread + frequency + exclusion zone), generation point and biome validation. Pure function of the seed.
+     * Mirrors {@code ChunkGenerator.createStructures} for a random-spread set: placement (spread + frequency + exclusion zone), and then the structures of the set, one after the other in an order that is drawn
+     * by their weights, until one of them fits there. Pure function of the seed.
      */
-    private static boolean canGenerateAt(Search search, RandomSpreadStructurePlacement placement, ChunkPos chunk) {
+    private static boolean canGenerateAt(Search search, RandomSpreadStructurePlacement placement, StructureSet set, ChunkPos chunk) {
         if (!placement.isStructureChunk(search.generator, search.randomState, search.seed, chunk.x, chunk.z)) {
             return false;
         }
-        Structure structure = search.structure;
+        List<StructureSet.StructureSelectionEntry> left = new ArrayList<>(set.structures());
+        if (!fits(search, search.structure, chunk)) { // most land is no good for it, and then the others do not matter
+            return false;
+        }
+        WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0L));
+        random.setLargeFeatureSeed(search.seed, chunk.x, chunk.z);
+        int weights = left.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum();
+        while (!left.isEmpty()) {
+            int drawn = random.nextInt(weights);
+            int place = 0;
+            while (place < left.size() - 1 && (drawn -= left.get(place).weight()) >= 0) {
+                place++;
+            }
+            StructureSet.StructureSelectionEntry entry = left.remove(place);
+            weights -= entry.weight();
+            if (entry.structure().value() == search.structure) {
+                return true;
+            }
+            if (fits(search, entry.structure().value(), chunk)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** Generation point and biome validation of one structure. */
+    private static boolean fits(Search search, Structure structure, ChunkPos chunk) {
         Structure.GenerationContext context = new Structure.GenerationContext(search.registryAccess, search.generator,
                 search.generator.getBiomeSource(), search.randomState, search.templateManager, search.seed, chunk,
                 search.heightAccessor, structure.biomes()::contains);
@@ -475,6 +524,9 @@ public final class StructureLocator {
         final ResourceLocation structureId;
         final Structure structure;
         final List<RandomSpreadStructurePlacement> placements;
+        /** The set of each placement. */
+        final List<StructureSet> sets;
+        final List<BlockPos> avoid;
         final int[] nextRing;
         /** Unconfirmed candidates, nearest first. */
         final List<Candidate> pending = new ArrayList<>();
@@ -494,12 +546,14 @@ public final class StructureLocator {
         int evaluatedCells;
 
         Search(ServerLevel level, ResourceLocation structureId, Structure structure, List<RandomSpreadStructurePlacement> placements,
-               BlockPos origin, int radius, Long2ByteOpenHashMap cache) {
+               List<StructureSet> sets, List<BlockPos> avoid, BlockPos origin, int radius, Long2ByteOpenHashMap cache) {
             this.level = level;
             this.server = level.getServer();
             this.structureId = structureId;
             this.structure = structure;
             this.placements = placements;
+            this.sets = sets;
+            this.avoid = avoid;
             this.nextRing = new int[placements.size()];
             this.origin = origin.immutable();
             this.radius = radius;

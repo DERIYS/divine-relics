@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "No relic lies ready for the taking. Four of them have a $(l)heart$(), and the hearts are in pieces. $(br2)Four creatures carry the pieces, each in a place of its own. Everybody who fights one of them gets their own share when it falls: $(l)one$() piece the first time, $(l)two$() every later time. $(br2)But nobody beats the same kind twice as easily. The next one knows you: it takes more, strikes harder and hardly lets you breathe."
+      "text": "No relic lies ready for the taking. Four of them have a $(l)heart$(), and the hearts are in pieces. $(br2)Four creatures carry them. Everybody who fights one gets their own share: $(l)one$() piece the first time, $(l)two$() every later time. $(br2)But the next one of its kind knows you. It takes more and strikes harder."
     },
     {
       "type": "patchouli:spotlight",
@@ -41,6 +41,12 @@
       "type": "patchouli:text",
       "title": "The Second Piece",
       "text": "A heart alone is no relic. To each of the four belongs a $(l)second piece$(), which somebody has lost, hidden or left behind in an old place. $(br2)Whoever comes near such a thing hears it $(l)chime$() softly. Everybody who finds it may take theirs: it is there for each of you once. $(br2)Then Brok or Sindri joins heart and piece."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "Maps",
+      "item": "divinerelics:dwarven_map",
+      "text": "Nobody has to search the world blindly. $(l:entities/huldra_brothers)Brok$() draws maps for a little hacksilver and a sheet of paper: to the places where you still have something to get, and never to one where you have already been. $(br2)The ink takes a moment to dry."
     }
   ]
 }

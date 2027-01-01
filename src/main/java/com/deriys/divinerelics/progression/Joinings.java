@@ -1,12 +1,14 @@
 package com.deriys.divinerelics.progression;
 
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.map.MapPlace;
 import com.deriys.divinerelics.runic.RuneStone;
 import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.RunicAttack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.ItemLike;
 
@@ -19,29 +21,30 @@ import java.util.function.Supplier;
 public final class Joinings {
     /** Nobody has to wait because somebody else was here before. */
     private static final int ALWAYS = 1_000_000;
-    private static final int HEART_STEEL = 2;
     /** How much they learn from it. */
     private static final int HEART = 10;
     private static final int RELIC = 30;
-    /** Ingots of hacksilver. */
-    private static final int RUNE_COSTS = 24;
-    private static final int EXCHANGE_COSTS = 8;
 
     private Joinings() {
     }
 
     /** A light rune that Brok happens to have. */
     public static MerchantOffer rune(RunicAttack attack) {
-        return new MerchantOffer(new ItemStack(DRItems.HACKSILVER_INGOT.get(), RUNE_COSTS), RuneStone.of(attack), 1, 5, 0.0F);
+        return new MerchantOffer(new ItemStack(DRItems.HACKSILVER_INGOT.get(), ProgressionSettings.RUNE_PRICE.get()), RuneStone.of(attack), 1, 5, 0.0F);
     }
 
-    /** Whoever brings a rune gets one of the same weight that they lack. They choose which. */
+    /** To places where this customer still has something to get. */
+    public static List<MerchantOffer> maps(Player customer) {
+        return MapPlace.wantedBy(customer).stream().map(place -> join(new ItemStack(DRItems.HACKSILVER_INGOT.get(), ProgressionSettings.MAP_PRICE.get()), new ItemStack(Items.PAPER), place.map(), 2)).toList();
+    }
+
+    /** Whoever brings a rune gets one of the same weight that they lack. They choose which, but not among those of bosses they have not beaten. */
     public static List<MerchantOffer> exchanges(Player customer) {
         List<MerchantOffer> offers = new ArrayList<>();
         for (boolean heavy : new boolean[]{false, true}) {
             if (customer.getInventory().items.stream().anyMatch(stack -> RuneStone.on(stack) != null && RuneStone.isHeavy(stack) == heavy)) {
-                Arrays.stream(RunicAttack.values()).filter(attack -> attack.heavy == heavy && RuneStone.lacks(customer, attack))
-                        .forEach(attack -> offers.add(join(RuneStone.any(heavy), new ItemStack(DRItems.HACKSILVER_INGOT.get(), EXCHANGE_COSTS), RuneStone.of(attack), 0)));
+                Arrays.stream(RunicAttack.values()).filter(attack -> attack.heavy == heavy && RuneStone.lacks(customer, attack) && RuneFinds.isOpenTo(customer, attack))
+                        .forEach(attack -> offers.add(join(RuneStone.any(heavy), new ItemStack(DRItems.HACKSILVER_INGOT.get(), ProgressionSettings.EXCHANGE_PRICE.get()), RuneStone.of(attack), 0)));
             }
         }
         return offers;
@@ -53,8 +56,8 @@ public final class Joinings {
                 heart(DRItems.TRAVELLER_PLATE, DRItems.TRAVELLER_BREASTPLATE),
                 relic(DRItems.FROZEN_FLAME.get(), 1, DRItems.LEVIATHAN_HEAD.get(), 1, DRItems.LEVIATHAN_AXE),
                 relic(DRItems.TRAVELLER_BREASTPLATE.get(), 1, DRItems.CRACKED_SHIELD.get(), 1, DRItems.GUARDIAN_SHIELD),
-                relic(DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 4, DRItems.HACKSILVER_INGOT.get(), 16, DRItems.MUTE_FORK),
-                join(Gathering.whole(DRItems.DRAUPNIR_RINGS.get()), new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), HEART_STEEL), new ItemStack(DRItems.DRAUPNIR_RING.get()), RELIC),
+                relic(DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 4, DRItems.HACKSILVER_INGOT.get(), ProgressionSettings.FORK_PRICE.get(), DRItems.MUTE_FORK),
+                join(Gathering.whole(DRItems.DRAUPNIR_RINGS.get()), new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), ProgressionSettings.JOINING_STEEL.get()), new ItemStack(DRItems.DRAUPNIR_RING.get()), RELIC),
                 relic(DRItems.MJOLNIR_HANDLE.get(), 1, DRItems.MJOLNIR_HEAD.get(), 1, DRItems.MJOLNIR));
     }
 
@@ -71,7 +74,7 @@ public final class Joinings {
 
     /** The steel for the relic goes in here, because a trade has room for two things only. */
     private static MerchantOffer heart(Supplier<Item> shard, Supplier<Item> heart) {
-        return join(new ItemStack(shard.get(), ProgressionSettings.SHARDS_NEEDED.get()), new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), HEART_STEEL), new ItemStack(heart.get()), HEART);
+        return join(new ItemStack(shard.get(), ProgressionSettings.SHARDS_NEEDED.get()), new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), ProgressionSettings.JOINING_STEEL.get()), new ItemStack(heart.get()), HEART);
     }
 
     private static MerchantOffer relic(ItemLike one, int ones, ItemLike other, int others, Supplier<Item> relic) {

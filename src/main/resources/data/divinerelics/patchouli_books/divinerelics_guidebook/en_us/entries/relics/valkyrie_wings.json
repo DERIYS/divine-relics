@@ -1,0 +1,12 @@
+{
+  "name": "Valkyrie Wings",
+  "icon": "divinerelics:valkyrie_wings",
+  "category": "divinerelics:relics",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "divinerelics:valkyrie_wings",
+      "text": "Sigrun leaves her wings to everybody who beats her on the $(l:structures/valkyrie_peaks)Valkyrie Peaks$(). $(br2)Worn on the back they glide like an elytra, and they never wear out. Press $(l)jump$() in flight, and one strong beat carries you up. Your hands stay free. $(br2)They need a few seconds between two beats."
+    }
+  ]
+}

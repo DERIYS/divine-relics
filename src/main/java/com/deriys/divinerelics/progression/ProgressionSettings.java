@@ -25,6 +25,22 @@ public final class ProgressionSettings {
     public static ForgeConfigSpec.DoubleValue CRYSTAL_RANGE;
     public static ForgeConfigSpec.IntValue CRYSTAL_SLEEP;
 
+    public static ForgeConfigSpec.DoubleValue WINGS_REST;
+    public static ForgeConfigSpec.DoubleValue WINGS_STRENGTH;
+    public static ForgeConfigSpec.DoubleValue WRATH_BELOW;
+    public static ForgeConfigSpec.DoubleValue WRATH_LASTS;
+    public static ForgeConfigSpec.DoubleValue WRATH_RESTS;
+    public static ForgeConfigSpec.DoubleValue WRATH_DAMAGE;
+
+    public static ForgeConfigSpec.IntValue CRYSTAL_NEXT;
+    public static ForgeConfigSpec.IntValue CRYSTAL_LIMIT;
+    /** What the dwarves ask for. */
+    public static ForgeConfigSpec.IntValue JOINING_STEEL;
+    public static ForgeConfigSpec.IntValue RUNE_PRICE;
+    public static ForgeConfigSpec.IntValue EXCHANGE_PRICE;
+    public static ForgeConfigSpec.IntValue MAP_PRICE;
+    public static ForgeConfigSpec.IntValue FORK_PRICE;
+
     private ProgressionSettings() {
     }
 
@@ -53,5 +69,31 @@ public final class ProgressionSettings {
                 .defineInRange("Bifröst Crystal Range", 24.0D, 16.0D, 100.0D);
         CRYSTAL_SLEEP = builder.comment("For how many minutes the crystal sinks back into the stone when everybody has died or run away")
                 .defineInRange("Bifröst Crystal Sleep", 20, 0, 10000);
+        CRYSTAL_NEXT = builder.comment("After how many seconds the next wave comes even if somebody of the last one is left. Nothing is won before all of them are dead")
+                .defineInRange("Bifröst Crystal Next Wave", 90, 5, 3600);
+        CRYSTAL_LIMIT = builder.comment("If the dead are not beaten after so many minutes, the crystal is lost")
+                .defineInRange("Bifröst Crystal Time Limit", 8, 1, 1000);
+        JOINING_STEEL = builder.comment("How many Asgardian Steel Ingots Brok and Sindri need for the heart of a relic, and for the Draupnir Ring")
+                .defineInRange("Joining Steel", 2, 1, 64);
+        RUNE_PRICE = builder.comment("How many Hacksilver Ingots Brok wants for a light rune")
+                .defineInRange("Rune Price", 24, 1, 64);
+        EXCHANGE_PRICE = builder.comment("How many Hacksilver Ingots Sindri wants for the exchange of a rune")
+                .defineInRange("Rune Exchange Price", 8, 1, 64);
+        MAP_PRICE = builder.comment("How many Hacksilver Ingots Brok wants for a map, besides paper")
+                .defineInRange("Map Price", 12, 1, 64);
+        FORK_PRICE = builder.comment("How many Hacksilver Ingots Brok wants for the mute fork, besides four Svartalfheim Steel Ingots")
+                .defineInRange("Mute Fork Price", 16, 1, 64);
+        WINGS_REST = builder.comment("How many seconds lie between two beats of the Valkyrie Wings")
+                .defineInRange("Valkyrie Wings Rest", 6.0D, 0.5D, 3600.0D);
+        WINGS_STRENGTH = builder.comment("How strongly a beat carries their bearer up, in blocks per tick. 1 is about 8 blocks higher")
+                .defineInRange("Valkyrie Wings Strength", 1.0D, 0.0D, 5.0D);
+        WRATH_BELOW = builder.comment("Whoever carries Berserker's Wrath begins to rage when this part of their health is left, from 0 to 1")
+                .defineInRange("Berserker's Wrath Below", 0.3D, 0.0D, 1.0D);
+        WRATH_LASTS = builder.comment("For how many seconds they rage")
+                .defineInRange("Berserker's Wrath Seconds", 10.0D, 0.0D, 3600.0D);
+        WRATH_RESTS = builder.comment("For how many minutes it has to rest afterwards")
+                .defineInRange("Berserker's Wrath Rest", 3.0D, 0.0D, 10000.0D);
+        WRATH_DAMAGE = builder.comment("So many times as hard they hit meanwhile, with everything")
+                .defineInRange("Berserker's Wrath Damage", 1.3D, 0.0D, 100.0D);
     }
 }

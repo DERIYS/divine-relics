@@ -16,7 +16,12 @@
     {
       "type": "patchouli:text",
       "title": "Heavy Runes",
-      "text": "These are not found, they are won. Whoever beats a great foe takes the rune that fits it:$(li)$(l)Frost Ancient:$() ice for the axe$(li)$(l)Hateful:$() fire for the blades$(li)$(l)Traveller$() and $(l)Dreki:$() war and storm for the spear$(li)$(l)Thor:$() lightning for the hammer$(br2)A stone you have twice is not lost. $(l)Sindri$() exchanges it for one of the same weight that you lack, and you choose which."
+      "text": "These are not found, they are won. Whoever beats a great foe takes the rune that fits it:$(li)$(l)Frost Ancient:$() ice for the axe$(li)$(l)Hateful:$() fire for the blades$(li)$(l)Traveller$() and $(l)Dreki:$() war and storm for the spear$(li)$(l)Thor:$() lightning for the hammer$(li)$(l)Sigrun$() and $(l)King Hrolf:$() one that you still lack"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Twice the Same",
+      "text": "A stone you have twice is not lost. $(l)Sindri$() exchanges it for one of the same weight that you lack, and you choose which."
     }
   ]
 }

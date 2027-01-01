@@ -54,6 +54,9 @@ public class DRCreativeTab {
                 items.add(RuneStone.of(attack));
             }
 
+            items.add(new ItemStack(DRItems.VALKYRIE_WINGS.get()));
+            items.add(new ItemStack(DRItems.BERSERKERS_WRATH.get()));
+
             items.add(new ItemStack(DRItems.FROZEN_FLAME_SHARD.get()));
             items.add(new ItemStack(DRItems.CHAOS_FLAME_EMBER.get()));
             items.add(new ItemStack(DRItems.CHAOS_FLAME.get()));
