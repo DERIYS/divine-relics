@@ -1,6 +1,6 @@
 # All arena tests
 
-751 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+756 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -26,6 +26,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
 | [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 23 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
+| [The Traveller's ruins](java/com/deriys/divinerelics/gametest/TravellerRuinsTests.java) | 3 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
 | [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 36 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 17 |  |
@@ -35,7 +36,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 11 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 14 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 16 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
@@ -599,6 +600,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `traveller_choosesByWhereHisEnemyIs` | By itself he spins only against somebody beside or behind him, and uses everything else only against somebody in front of him. The charge is for those far away. | TR-3, TR-5 |
 | ✔ | `traveller_doesHisStreaks` | His streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | TR-9, MB-16 |
 
+## The Traveller's ruins
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `ruins_standOnLevelDryLand` | The ruins stand on level land, at its middle height, and not in water. | TR-10 |
+| ✔ | `ruins_haveOneChestAndSolidGround` | In a real world the ruins stand complete, on solid ground, with exactly one chest, and that chest holds something. | TR-10, TR-11 |
+| ✔ | `ruins_hallIsAnArena` | The hall is a place to fight in: a level floor without holes, room and open sky around the Traveller, nothing in the middle. | TR-11 |
+
 ## The Frost Ancient
 
 | | Test | What should happen | Promise |
@@ -907,6 +916,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. | EX-6 |
 | ✔ | `minesAndCraters_areNeverEmpty` | No mines and no crater come out empty: each one has its ore, wherever it is generated. | EX-6 |
 | ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
+| ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
+| ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. | EX-11 |
 | ✔ | `worldCreation_worksForManySeeds` | A world can be created with any seed. | EX-7 |
 | ✔ | `musicDiscs_playInAJukebox` | The three music discs play in a jukebox and can be taken out again. | EX-8 |
 

@@ -1,0 +1,25 @@
+{
+  "structures": [
+    {
+      "structure": "divinerelics:traveller_ruins",
+      "weight": 10
+    }
+  ],
+  "placement": {
+    "type": "divinerelics:random_spread_apart",
+    "salt": 729140536,
+    "spacing": 30,
+    "separation": 20,
+    "apart_by": 6,
+    "apart_from": [
+      "divinerelics:asgardian_crater",
+      "divinerelics:brok_and_sindri_shop",
+      "divinerelics:dwarven_mines",
+      "divinerelics:ice_statues",
+      "divinerelics:kratos_temple",
+      "divinerelics:tavern",
+      "minecraft:villages",
+      "minecraft:pillager_outposts"
+    ]
+  }
+}

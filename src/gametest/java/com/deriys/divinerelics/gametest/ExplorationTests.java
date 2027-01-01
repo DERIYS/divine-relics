@@ -34,11 +34,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -66,6 +70,7 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -79,6 +84,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * Finding things and making progress: the guidebook, advancements, the Dwarven Compass, the structures in the world, world
@@ -93,7 +99,7 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "traveller_ruins");
 
     // ---------------------------------------------------------------- the guidebook
 
@@ -334,7 +340,7 @@ public class ExplorationTests {
         Arena arena = Arena.of(helper);
         Plan plan = Plan.forSeed(arena.level().getServer(), ExplorerWorld.SEED);
         for (String name : STRUCTURES) {
-            arena.expect(structureSets(plan.registries()).containsKey(name), "There are no rules where to generate the " + name);
+            arena.expect(setWith(plan.registries(), name) != null, "There are no rules where to generate the " + name);
             // About 10 x 10 possible places for each kind.
             List<Site> sites = plan.sites(arena.level(), name, 5);
             arena.expect(!sites.isEmpty(), "Not a single " + name + " would be generated in a large part of the world");
@@ -457,21 +463,135 @@ public class ExplorationTests {
     public static void structureSpacing_neverGoesInACircle(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         RegistryAccess registries = arena.level().registryAccess();
-        Map<String, String> avoids = new TreeMap<>();
+        Map<String, List<String>> avoids = new TreeMap<>();
         registries.registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).entrySet().forEach(entry -> {
             JsonElement rules = StructurePlacement.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, registries), entry.getValue().placement()).getOrThrow(false, problem -> { });
+            List<String> others = new ArrayList<>();
             if (rules.getAsJsonObject().has("exclusion_zone")) {
-                avoids.put(entry.getKey().location().toString(), rules.getAsJsonObject().getAsJsonObject("exclusion_zone").get("other_set").getAsString());
+                others.add(rules.getAsJsonObject().getAsJsonObject("exclusion_zone").get("other_set").getAsString());
             }
+            if (rules.getAsJsonObject().has("apart_from")) {
+                rules.getAsJsonObject().getAsJsonArray("apart_from").forEach(other -> others.add(other.getAsString()));
+            }
+            avoids.put(entry.getKey().location().toString(), others);
         });
-        arena.expect(!avoids.isEmpty(), "Test set-up: at least Minecraft's own pillager outposts keep away from villages");
+        arena.expect(avoids.values().stream().anyMatch(others -> !others.isEmpty()), "Test set-up: at least Minecraft's own pillager outposts keep away from villages");
         for (String start : avoids.keySet()) {
-            List<String> path = new ArrayList<>(List.of(start));
-            for (String next = avoids.get(start); next != null; next = avoids.get(next)) {
-                arena.expect(!path.contains(next), "These structures avoid each other in a circle: " + String.join(" -> ", path) + " -> " + next);
-                path.add(next);
+            followRules(arena, avoids, List.of(start));
+        }
+        arena.succeed();
+    }
+
+    private static void followRules(Arena arena, Map<String, List<String>> avoids, List<String> path) {
+        for (String next : avoids.getOrDefault(path.get(path.size() - 1), List.of())) {
+            arena.expect(!path.contains(next), "These structures avoid each other in a circle: " + String.join(" -> ", path) + " -> " + next);
+            List<String> longer = new ArrayList<>(path);
+            longer.add(next);
+            followRules(arena, avoids, longer);
+        }
+    }
+
+    /**
+     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts.
+     * WHY: EX-11 (Decision).
+     * HOW: Reads their rules, which have to name all these kinds of structures. In three worlds it goes through the places the rules allow
+     *      and looks around each of them for another structure. Some places have to be refused because of that.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void bossPlaces_keepAwayFromOtherStructures(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int kept = 0;
+        int refused = 0;
+        for (long seed = 0; seed < 3; seed++) {
+            Plan plan = Plan.forSeed(arena.level().getServer(), seed);
+            Map<String, StructureSet> others = structureSets(plan.registries());
+            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) others.remove("boss_places").placement();
+            for (String name : List.of("villages", "pillager_outposts")) {
+                others.put(name, plan.registries().registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).getOptional(new ResourceLocation(name)).orElseThrow());
+            }
+            for (int cellX = -10; cellX <= 10; cellX++) {
+                for (int cellZ = -10; cellZ <= 10; cellZ++) {
+                    ChunkPos chunk = places.getPotentialStructureChunk(seed, cellX * places.spacing(), cellZ * places.spacing());
+                    boolean isAllowed = places.isStructureChunk(plan.generator(), plan.random(), seed, chunk.x, chunk.z);
+                    String near = null;
+                    for (int x = chunk.x - 6; x <= chunk.x + 6; x++) {
+                        for (int z = chunk.z - 6; z <= chunk.z + 6; z++) {
+                            for (Map.Entry<String, StructureSet> other : others.entrySet()) {
+                                near = other.getValue().placement().isStructureChunk(plan.generator(), plan.random(), seed, x, z) ? other.getKey() : near;
+                            }
+                        }
+                    }
+                    arena.expect(isAllowed == (near == null), "The place of a boss at " + chunk + " in the world with the seed " + seed + (isAllowed ? " is allowed beside: " : " is refused, near: ") + near);
+                    kept += isAllowed ? 1 : 0;
+                    refused += isAllowed ? 0 : 1;
+                }
             }
         }
+        arena.expect(kept > 500 && refused > 50, "Test set-up: most places should be allowed and some refused, but it was " + kept + " and " + refused);
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry
+     *      and all four corners lie in a biome it belongs to.
+     *      Structures without one stand where they always did.
+     * WHY: EX-10 (Decision).
+     * HOW: Takes the rules of the tavern, once as they are and once with three layers of foundation and at most five blocks of unevenness, and lets the
+     *      world generator plan both at many places. Then the land under each place is measured at 81 places.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void structures_withAFoundationFitTheirLand(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int layers = 3;
+        int most = 5;
+        Plan plan = Plan.forSeed(arena.level().getServer(), 1);
+        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, plan.registries());
+        Structure plain = structure(plan.registries(), "tavern");
+        JsonElement rules = Structure.DIRECT_CODEC.encodeStart(ops, plain).getOrThrow(false, problem -> { });
+        rules.getAsJsonObject().addProperty("foundation_layers", layers);
+        rules.getAsJsonObject().addProperty("max_unevenness", most);
+        Structure founded = Structure.DIRECT_CODEC.parse(ops, rules).getOrThrow(false, problem -> { });
+        int built = 0;
+        int refused = 0;
+        for (int x = -60; x <= 60; x += 4) {
+            for (int z = -60; z <= 60 && (built < 6 || refused < 6); z += 4) {
+                ChunkPos chunk = new ChunkPos(x, z);
+                StructureStart before = plan.start(arena.level(), plain, chunk);
+                if (!before.isValid()) {
+                    continue;
+                }
+                BoundingBox old = before.getPieces().get(0).getBoundingBox();
+                arena.expect(old.minY() == plan.landAt(arena.level(), chunk.getMinBlockX(), chunk.getMinBlockZ()) + 1, "Without a foundation it does not stand where it always did, at " + chunk);
+                // The structure measures its land itself, every seven blocks at most. This looks at other columns, except at the edges.
+                List<Integer> land = new ArrayList<>();
+                boolean dry = true;
+                for (int i = 0; i <= 8; i++) {
+                    for (int k = 0; k <= 8; k++) {
+                        int columnX = old.minX() + (old.getXSpan() - 1) * i / 8;
+                        int columnZ = old.minZ() + (old.getZSpan() - 1) * k / 8;
+                        int top = plan.landAt(arena.level(), columnX, columnZ);
+                        land.add(top);
+                        dry &= top != plan.generator().getSeaLevel() - 1;
+                    }
+                }
+                int uneven = Collections.max(land) - Collections.min(land);
+                StructureStart after = plan.start(arena.level(), founded, chunk);
+                if (!after.isValid()) {
+                    refused++;
+                    arena.expect(uneven > most - 2 || !dry || !plan.isAtHome(founded, old), "Refused at " + chunk + " although the land is dry and only " + uneven + " blocks uneven");
+                    continue;
+                }
+                arena.expect(plan.isAtHome(founded, after.getPieces().get(0).getBoundingBox()), "The structure at " + chunk + " reaches into a biome where it does not belong");
+                built++;
+                PoolElementStructurePiece piece = (PoolElementStructurePiece) after.getPieces().get(0);
+                int ground = piece.getBoundingBox().minY() + layers;
+                arena.expect(uneven <= most + 2, "Built at " + chunk + " although the land is " + uneven + " blocks uneven");
+                arena.expect(ground >= Collections.min(land) && ground <= Collections.max(land), "Its floor is at " + ground + ", but the land at " + chunk + " lies between "
+                        + Collections.min(land) + " and " + Collections.max(land));
+                arena.expect(piece.getGroundLevelDelta() == layers + 1, "The land would be shaped to layer " + piece.getGroundLevelDelta() + " of the structure and not to its floor");
+            }
+        }
+        arena.expect(built >= 5 && refused >= 5, "Test set-up: too few places to say anything, " + built + " built and " + refused + " refused");
         arena.succeed();
     }
 
@@ -626,7 +746,7 @@ public class ExplorationTests {
      * Has this part of the world generated, like for a player nearby, and goes on when it is there. Until then the game only
      * does its share of that work, for up to 50 milliseconds per tick (its normal speed), so the wait is as short as possible.
      */
-    private static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
+    static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
         List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).toList();
         chunks.forEach(chunk -> world.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 2, chunk));
         BooleanSupplier loaded = () -> chunks.stream().allMatch(chunk -> world.getChunkSource().getChunkNow(chunk.x, chunk.z) != null && world.areEntitiesLoaded(chunk.toLong()));
@@ -721,8 +841,9 @@ public class ExplorationTests {
 
         /** The nearest place with this structure in this world, found by looking at every possible place around the middle. */
         static Site nearest(ServerLevel world, String structure, Vec3 from) {
-            return Plan.forSeed(world.getServer(), SEED).sites(world, structure, 3).stream()
-                    .min(Comparator.comparingDouble(site -> site.distanceTo(from)))
+            // Structures that are choosy about their land are farther away.
+            return IntStream.of(3, 9).mapToObj(spacings -> Plan.forSeed(world.getServer(), SEED).sites(world, structure, spacings)).filter(sites -> !sites.isEmpty()).findFirst().stream()
+                    .flatMap(List::stream).min(Comparator.comparingDouble(site -> site.distanceTo(from)))
                     .orElseThrow(() -> new IllegalStateException("The explorer world has no " + structure + " near its middle. If you changed the rules where structures"
                             + " stand, look for another SEED for it; if not, this structure is not generated any more"));
         }
@@ -776,18 +897,60 @@ public class ExplorationTests {
             return new Plan(registries, settings, generator, RandomState.create(generator.generatorSettings().value(), registries.registryOrThrow(Registry.NOISE_REGISTRY), seed));
         }
 
+        /** The structure as it would start in this chunk, whatever the rules about distances say. */
+        StructureStart start(ServerLevel level, Structure structure, ChunkPos chunk) {
+            return structure.generate(this.registries, this.generator, this.generator.getBiomeSource(), this.random, level.getServer().getStructureManager(),
+                    this.settings.seed(), chunk, 0, level, biome -> structure.biomes().contains(biome));
+        }
+
+        /** The topmost block of the land here, before anything is built or grows. Water counts. */
+        int landAt(ServerLevel level, int x, int z) {
+            return this.generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, this.random);
+        }
+
+        /** Whether all four corners of this building lie in a biome its structure belongs to. */
+        boolean isAtHome(Structure structure, BoundingBox box) {
+            for (int corner = 0; corner < 4; corner++) {
+                int x = corner % 2 == 0 ? box.minX() : box.maxX();
+                int z = corner / 2 == 0 ? box.minZ() : box.maxZ();
+                if (!structure.biomes().contains(this.generator.getBiomeSource().getNoiseBiome(x >> 2, box.getCenter().getY() >> 2, z >> 2, this.random.sampler()))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** Which structure of a set the game builds in this chunk: it draws one by weight, and if the land does not suit that one, another. */
+        private StructureStart built(ServerLevel level, StructureSet set, ChunkPos chunk) {
+            List<StructureSet.StructureSelectionEntry> left = new ArrayList<>(set.structures());
+            WorldgenRandom draw = new WorldgenRandom(new LegacyRandomSource(0L));
+            draw.setLargeFeatureSeed(this.settings.seed(), chunk.x, chunk.z);
+            while (!left.isEmpty()) {
+                int drawn = left.size() == 1 ? 0 : draw.nextInt(left.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum());
+                int choice = 0;
+                while ((drawn -= left.get(choice).weight()) >= 0) {
+                    choice++;
+                }
+                StructureStart start = this.start(level, left.remove(choice).structure().value(), chunk);
+                if (start.isValid()) {
+                    return start;
+                }
+            }
+            return StructureStart.INVALID_START;
+        }
+
         /** All places with this structure, at most so many "spacings" (average distances between two of them) away from the middle. */
         List<Site> sites(ServerLevel level, String structureName, int spacings) {
             Structure structure = structure(this.registries, structureName);
-            RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) structureSets(this.registries).get(structureName).placement();
+            StructureSet set = setWith(this.registries, structureName);
+            RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) set.placement();
             List<Site> sites = new ArrayList<>();
             for (int x = -spacings; x <= spacings; x++) {
                 for (int z = -spacings; z <= spacings; z++) {
                     ChunkPos chunk = placement.getPotentialStructureChunk(this.settings.seed(), x * placement.spacing(), z * placement.spacing());
                     if (placement.isStructureChunk(this.generator, this.random, this.settings.seed(), chunk.x, chunk.z)) {
-                        StructureStart start = structure.generate(this.registries, this.generator, this.generator.getBiomeSource(), this.random,
-                                level.getServer().getStructureManager(), this.settings.seed(), chunk, 0, level, biome -> structure.biomes().contains(biome));
-                        if (start.isValid()) {
+                        StructureStart start = this.built(level, set, chunk);
+                        if (start.isValid() && start.getStructure() == structure) {
                             sites.add(new Site(start));
                         }
                     }
@@ -803,6 +966,12 @@ public class ExplorationTests {
             throw new IllegalStateException("The structure " + name + " does not exist");
         }
         return structure;
+    }
+
+    /** The set this structure belongs to, or null. */
+    private static StructureSet setWith(RegistryAccess registries, String structureName) {
+        Structure structure = structure(registries, structureName);
+        return structureSets(registries).values().stream().filter(set -> set.structures().stream().anyMatch(entry -> entry.structure().value() == structure)).findFirst().orElse(null);
     }
 
     /** The rules where structures of the mod may stand, by name. */
