@@ -5,8 +5,14 @@ import com.deriys.divinerelics.boss.hrolf.ship.WayOut;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -15,12 +21,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Wherever somebody stands when King Hrolf's ship has risen round them, they can walk away (KH-22). */
@@ -65,6 +74,23 @@ class HrolfShipWaysTest {
         }
         assertTrue(shut > 10, "only " + shut + " places are shut in without a way: then this test does not find them");
         assertEquals(List.of(), stay, "these are still shut in when their way is open");
+    }
+
+    /** KH-24: what falls is not where it was. At the edge of the place there is no foundation, and the ship moves and restores blocks. */
+    @Test
+    void nothingInItsFilesFalls() throws IOException {
+        for (String file : List.of("structures/hrolf_grave.nbt", "boss/hrolf_ship.nbt")) {
+            try (InputStream in = BurialShip.class.getResourceAsStream("/data/divinerelics/" + file)) {
+                ListTag palette = NbtIo.readCompressed(in).getList("palette", Tag.TAG_COMPOUND);
+                assertTrue(palette.size() > 10, file + " is empty");
+                for (int i = 0; i < palette.size(); i++) {
+                    ResourceLocation name = new ResourceLocation(palette.getCompound(i).getString("Name"));
+                    if (name.getNamespace().equals("minecraft")) {
+                        assertFalse(Registry.BLOCK.get(name) instanceof Fallable, name + " in " + file + " can fall");
+                    }
+                }
+            }
+        }
     }
 
     @Test
