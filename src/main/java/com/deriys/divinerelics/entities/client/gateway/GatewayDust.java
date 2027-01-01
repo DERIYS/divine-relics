@@ -6,6 +6,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import java.util.List;
+
 /**
  * Dust, crumbs and sparks around a Mystic Gateway. Every one of them flies on a formula of the time alone, so everybody sees the same, and nothing has to be remembered. Units and seconds as in
  * {@link GatewayTimes}.
@@ -36,15 +38,24 @@ final class GatewayDust {
         return (int) ((color >> 16 & 255) * bright) << 16 | (int) ((color >> 8 & 255) * bright) << 8 | (int) ((color & 255) * bright);
     }
 
-    static void assembling(VertexConsumer buffer, GatewayPlace place, double t, double bright) {
+    private static void bursts(VertexConsumer buffer, GatewayPlace place, List<GatewayTimes.Event> events, double t, double bright) {
         int number = 0;
-        for (GatewayTimes.Event event : GatewayTimes.TIMES.events) {
+        for (GatewayTimes.Event event : events) {
             double age = t - event.t;
             if (age >= 0.0D && age <= LONGEST) {
                 burst(buffer, place, event, number, age, bright);
             }
             number++;
         }
+    }
+
+    /** Crumbs where a stone breaks loose, and a cloud where it comes down. */
+    static void falling(VertexConsumer buffer, GatewayPlace place, double t, double bright) {
+        bursts(buffer, place, GatewayTimes.TIMES.falls, t, bright);
+    }
+
+    static void assembling(VertexConsumer buffer, GatewayPlace place, double t, double bright) {
+        bursts(buffer, place, GatewayTimes.TIMES.events, t, bright);
         ring(buffer, place, t);
         for (var stone : GatewayTimes.TIMES.stones.values()) {
             if (stone.path != null) {
@@ -57,6 +68,7 @@ final class GatewayDust {
     private static double count(GatewayTimes.Event event) {
         double most = switch (event.kind) {
             case "lock" -> 11.0D;
+            case "blow" -> 20.0D;
             case "crumble" -> 7.0D;
             case "catch" -> 5.0D;
             case "open" -> 24.0D;
@@ -78,19 +90,20 @@ final class GatewayDust {
             double a = chance(k);
             double b = chance(k + 0.3D);
             double c = chance(k + 0.6D);
-            double u = age / (0.32D + b * (event.kind.equals("crumble") ? 0.7D : 0.6D));
+            boolean isBlow = event.kind.equals("blow");
+            double u = age / ((isBlow ? 0.5D : 0.32D) + b * (event.kind.equals("crumble") ? 0.7D : 0.6D));
             if (u > 1.0D) {
                 continue;
             }
             switch (event.kind) {
-                case "lock" -> {
+                case "lock", "blow" -> {
                     double[] rim = rim(lo, hi, chance(k + 0.9D));
                     double inside = 0.55D + 0.6D * chance(k + 0.4D);
                     double dx = (rim[0] - middleX) * inside;
                     double dz = (rim[1] - middleZ) * inside;
                     double far = Math.max(1.0E-3D, Math.sqrt(dx * dx + dz * dz));
                     double out = 1.0D + (7.0D + 15.0D * a) * (1.0D - Math.exp(-age * 5.0D)) * event.force / far;
-                    double y = lo[1] + (chance(k + 0.7D) - 0.35D) * 5.0D + (c * 7.0D + 2.0D) * (1.0D - Math.exp(-age * 3.0D)) - age * age * 14.0D;
+                    double y = lo[1] + (chance(k + 0.7D) - 0.35D) * 5.0D + (c * 7.0D + 2.0D) * (1.0D - Math.exp(-age * 3.0D)) - (isBlow ? 0.0D : age * age * 14.0D); // on the ground the dust stays in the air
                     place.speck(buffer, middleX + dx * out, Math.max(0.6D, y), middleZ + dz * out, (0.45D + a * 0.55D) * Math.min(1.0D, age * 14.0D + 0.15D) * (1.0D - u * u * 0.75D), darker(DUST[i % DUST.length], bright));
                 }
                 case "crumble" -> place.speck(buffer, lo[0] + a * (hi[0] - lo[0]), Math.max(0.4D, lo[1] + c * 4.0D + (hi[1] - lo[1]) * 0.3D * b + 6.0D * age - 130.0D * age * age), lo[2] + b * (hi[2] - lo[2]),

@@ -40,8 +40,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A Mystic Gateway. It lies broken until somebody brings a Yggdrasil Seed, builds itself up and stays whole. When somebody chooses a realm that is open, its door turns into light, and for a while everybody can
- * walk through, also without a seed. The one that stands in another world is the way back: always open, and it asks for nothing.
+ * A Mystic Gateway. It lies broken until somebody brings a Yggdrasil Seed, and builds itself up. When somebody chooses a realm that is open, its door turns into light, and for a while everybody can
+ * walk through, also without a seed. Once somebody has gone through and nobody is left near it, it falls apart again; whoever comes back through it finds it building itself up for them. The one that stands in another world is the way back: always open, and it asks for nothing.
  */
 public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
     private static final int STAYS_OPEN = 20 * DivineRelicsCommonConfig.MYSTIC_GATEWAY_STAYS_OPEN.get();
@@ -54,6 +54,17 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
     /** So far away it still remembers where somebody was in the last tick. */
     private static final double SEES = 24.0D;
     private static final int REFUSES = 0;
+    /** Whoever is so near keeps it standing: after somebody has gone in, and after somebody has come back out of it. */
+    private static final double NEAR = 8.0D;
+    private static final double NEAR_AFTER_COMING_BACK = 5.0D;
+    /** So many ticks nobody may be near, so that a friend right behind still gets through the open door, and that one sees the light fade before the stones fall. */
+    private static final int WAITS_WHILE_OPEN = 40;
+    private static final int WAITS = 12;
+    /** Whoever comes back sees nothing of the first moment. */
+    private static final int BEFORE_THE_WELCOME = 25;
+
+    /** After so many ticks of falling apart all its stones lie where they lie in the heap. A little later the animation ends, and GeckoLib would show the whole gate again. */
+    private static final double FALL_MOVES = 56.0D;
 
     private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
     /** Game time at which its state began: everybody sees it at the same moment of its animation. */
@@ -61,12 +72,20 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
     private boolean wayBack;
     /** Whether the light has just gone out of its door. */
     private boolean closed;
+    /** What has been done with it since it stands. */
+    private Use use = Use.NONE;
+    /** Server: for so many ticks nobody has been near. */
+    private int lonely;
+    /** Game time at which it builds itself up for somebody who comes back, or 0. */
+    private long welcomesAt;
     /** Server: where everybody near the open door was in the last tick. */
     private Map<UUID, Vec3> places = Map.of();
     /** Client: which realm it has refused last, and when. */
     @Nullable
     private Realm refused;
     private long refusedAt;
+
+    private enum Use {NONE, GONE_IN, COME_BACK}
 
     public MysticGatewayEntity(BlockPos pos, BlockState state) {
         super(DRBlockEntities.MYSTIC_GATEWAY.get(), pos, state);
@@ -131,8 +150,63 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
     public void assemble() {
         if (this.getState() == GatewayState.BROKEN) {
             this.expectVisitors();
-            this.change(GatewayState.ASSEMBLING);
-            this.play(DRSounds.MYSTIC_GATEWAY_ASSEMBLE.get(), 1.5F);
+            this.use = Use.NONE;
+            this.build();
+        }
+    }
+
+    private void build() {
+        this.welcomesAt = 0L;
+        this.lonely = 0;
+        this.change(GatewayState.ASSEMBLING);
+        this.play(DRSounds.MYSTIC_GATEWAY_ASSEMBLE.get(), 1.5F);
+    }
+
+    // ---------------------------------------------------------------- and falls apart again
+
+    /** Somebody has gone through. */
+    void isGoneThrough() {
+        this.use = Use.GONE_IN;
+        this.lonely = 0;
+        this.setChanged();
+    }
+
+    /** Somebody comes back through it. If it does not stand any more, it builds itself up before their eyes. */
+    void welcome() {
+        this.use = Use.COME_BACK;
+        this.lonely = 0;
+        long now = this.level.getGameTime();
+        if (this.getState() == GatewayState.BROKEN) {
+            this.welcomesAt = now + BEFORE_THE_WELCOME;
+        } else if (this.getState() == GatewayState.FALLING) {
+            this.welcomesAt = Math.max(now + BEFORE_THE_WELCOME, this.since + GatewayState.FALLING.getTicks() + WAITS);
+        }
+        this.setChanged();
+    }
+
+    /**
+     * Nobody has to see to it: once it has been used and everybody has gone, it falls apart.
+     *
+     * @param patience for so many ticks nobody may have been near
+     */
+    private void fallWhenLeft(int patience) {
+        if (this.use == Use.NONE) {
+            return;
+        }
+        boolean isOpen = this.getState() == GatewayState.OPEN;
+        double near = this.use == Use.COME_BACK && !isOpen ? NEAR_AFTER_COMING_BACK : NEAR;
+        boolean isSomebodyThere = !((ServerLevel) this.level).getPlayers(player -> player.isAlive() && !player.isSpectator() && player.position().closerThan(this.getMiddle(), near)).isEmpty();
+        this.lonely = isSomebodyThere ? 0 : this.lonely + 1;
+        if (this.lonely < patience) {
+            return;
+        }
+        this.lonely = 0;
+        if (isOpen) {
+            this.change(GatewayState.WHOLE); // first the light goes out
+        } else {
+            this.use = Use.NONE;
+            this.change(GatewayState.FALLING);
+            this.play(DRSounds.MYSTIC_GATEWAY_DISASSEMBLE.get(), 1.5F);
         }
     }
 
@@ -186,8 +260,14 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
         }
         GatewayState state = this.getState();
         double age = this.getAge(0.0F);
-        if (state == GatewayState.ASSEMBLING && age >= state.getTicks()) {
+        if (state == GatewayState.BROKEN && this.welcomesAt > 0L && this.level.getGameTime() >= this.welcomesAt) {
+            this.build();
+        } else if (state == GatewayState.ASSEMBLING && age >= state.getTicks()) {
             this.change(GatewayState.WHOLE);
+        } else if (state == GatewayState.FALLING && age >= state.getTicks()) {
+            this.change(GatewayState.BROKEN);
+        } else if (state == GatewayState.WHOLE) {
+            this.fallWhenLeft(WAITS);
         } else if (state == GatewayState.OPENING) {
             MinecraftServer server = ((ServerLevel) this.level).getServer();
             if (!GatewayTravel.prepare(server)) {
@@ -220,6 +300,9 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
             }
         }
         this.letThrough();
+        if (!this.wayBack) {
+            this.fallWhenLeft(WAITS_WHILE_OPEN);
+        }
     }
 
     /**
@@ -264,6 +347,8 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
         tag.putLong("Since", this.since);
         tag.putBoolean("WayBack", this.wayBack);
         tag.putBoolean("Closed", this.closed);
+        tag.putByte("Use", (byte) this.use.ordinal());
+        tag.putLong("WelcomesAt", this.welcomesAt);
     }
 
     @Override
@@ -272,6 +357,8 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
         this.since = tag.getLong("Since");
         this.wayBack = tag.getBoolean("WayBack");
         this.closed = tag.getBoolean("Closed");
+        this.use = Use.values()[Math.floorMod(tag.getByte("Use"), Use.values().length)];
+        this.welcomesAt = tag.getLong("WelcomesAt");
     }
 
     @Override
@@ -294,8 +381,10 @@ public class MysticGatewayEntity extends BlockEntity implements IAnimatable {
 
     private <E extends IAnimatable> PlayState animate(AnimationEvent<E> event) {
         GatewayState state = this.getState();
-        if (state == GatewayState.ASSEMBLING && event.getController() instanceof SyncedAnimationController<?> controller) {
-            controller.playSynced("animation.mystic_gateway.assemble", (int) this.since, Math.min(this.getAge(event.getPartialTick()), state.getTicks() - 0.1D));
+        boolean isMoving = state == GatewayState.ASSEMBLING || state == GatewayState.FALLING && this.getAge(event.getPartialTick()) < FALL_MOVES;
+        if (isMoving && event.getController() instanceof SyncedAnimationController<?> controller) {
+            boolean falls = state == GatewayState.FALLING;
+            controller.playSynced("animation.mystic_gateway." + (falls ? "fall_apart" : "assemble"), (int) this.since, Math.min(this.getAge(event.getPartialTick()), state.getTicks() - 0.1D));
         } else {
             event.getController().setAnimation(new AnimationBuilder().addAnimation("animation.mystic_gateway." + (state.stands() ? "whole" : "broken"), ILoopType.EDefaultLoopTypes.LOOP));
         }
