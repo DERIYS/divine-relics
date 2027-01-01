@@ -323,7 +323,7 @@ This goes for the four mini bosses, Sigrun, King Hrolf and Thor. With only one p
 - **TR-8** At two thirds and at one third of his health a part of his armor breaks off: first the plates of his left arm, then the front of the breastplate and the plume. He staggers each time, and his armor sinks to 22 and to 16. Everybody sees what he has lost, also after his part of the world was loaded again. *(Setting, Decision)*
 - **TR-9** His streaks: the spin throws somebody away, and he charges after them; the same after the burst out of the planted sword; the sweep, and the leaping slam after whom it has thrown, below half his health with more slams behind it. *(Decision)*
 - **TR-10** He is found in the Last Watch, the ruins of a keep in taigas, forests, plains and meadows. They stand on land that differs by at most eight blocks, at its middle height, never in water, and there is solid ground below them. *(Decision)*
-- **TR-11** Its hall is his arena: a level floor of 25 x 25 blocks, the middle free up to the sky, columns and rubble to hide behind only at the sides. He sleeps before the door; behind it is the only chest. There are two ways out: the gate and a gap in the west wall, three blocks wide. *(Decision)*
+- **TR-11** Its hall is his arena: a level floor of 25 x 25 blocks, the middle free up to the sky, columns and rubble to hide behind only at the sides. He sleeps before the door; behind it lies the treasure. Three more chests hold modest things the guards left behind: in the watch room of the tower, under the fallen stable, and in a cell somebody walled up. There are two ways out: the gate and a gap in the west wall, three blocks wide. *(Decision)*
 
 ## The Frost Ancient (FA)
 

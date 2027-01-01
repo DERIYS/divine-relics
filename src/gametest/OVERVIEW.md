@@ -609,7 +609,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | | Test | What should happen | Promise |
 |---|---|---|---|
 | ✔ | `ruins_standOnLevelDryLand` | The ruins stand on level land, at its middle height, and not in water. | TR-10 |
-| ✔ | `ruins_haveOneChestAndSolidGround` | In a real world the ruins stand complete, on solid ground, with exactly one chest, and that chest holds something. | TR-10, TR-11 |
+| ✔ | `ruins_haveTheirChestsAndSolidGround` | In a real world the ruins stand complete, on solid ground, with the treasure and three lesser chests, and each of them can be opened and holds something. | TR-10, TR-11 |
 | ✔ | `ruins_hallIsAnArena` | The hall is a place to fight in: a level floor without holes, room and open sky around the Traveller, nothing in the middle. | TR-11 |
 
 ## The Frost Ancient

@@ -14,8 +14,9 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -33,13 +34,15 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The Last Watch, the ruins where the Traveller stands: they are found on level, dry land, their floor is a place one can fight on, and the only chest
- * is his. How the ruins look is judged by eye, not here.
+ * The Last Watch, the ruins where the Traveller stands: they are found on level, dry land, their floor is a place one can fight on, and his
+ * treasure and the chests of the guards are there. How the ruins look is judged by eye, not here.
  */
 @GameTestHolder(DivineRelics.MODID)
 @PrefixGameTestTemplate(false)
 public class TravellerRuinsTests {
     private static final String RUINS = "traveller_ruins";
+    private static final String TREASURE = "divinerelics:chests/traveller_ruins";
+    private static final String SIDE = "divinerelics:chests/traveller_ruins_side";
     /** The layer of the building that lies on the grass around it. */
     private static final int GROUND = 9;
     /** Where feet stand in the hall, and how far the hall goes. */
@@ -93,33 +96,33 @@ public class TravellerRuinsTests {
     }
 
     /**
-     * WHAT: In a real world the ruins stand complete, on solid ground, with exactly one chest, and that chest holds something.
+     * WHAT: In a real world the ruins stand complete, on solid ground, with the treasure and three lesser chests, and each of them can be opened and holds something.
      * WHY: TR-10, TR-11 (Decision).
-     * HOW: Lets the explorer world generate the ruins nearest to the middle. Looks below the hall for holes, counts the chests, and opens
-     *      the only one.
+     * HOW: Lets the explorer world generate the ruins nearest to the middle. Looks below the hall for holes, counts the chests by what they
+     *      hold, and opens each of them.
      */
     @GameTest(template = Arena.SMALL, batch = "explorerWorld", timeoutTicks = 6000)
-    public static void ruins_haveOneChestAndSolidGround(GameTestHelper helper) {
+    public static void ruins_haveTheirChestsAndSolidGround(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         ServerLevel world = ExplorerWorld.open(arena);
         Site ruins = ExplorerWorld.nearest(world, RUINS, Vec3.ZERO);
         ExplorationTests.whenLoaded(arena, world, ruins.box(), () -> {
             BoundingBox box = ruins.start().getPieces().get(0).getBoundingBox();
-            List<ChestBlockEntity> chests = new ArrayList<>();
+            List<String> tables = new ArrayList<>();
             for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY() + GROUND, box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                 if (world.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-                    chests.add(chest);
+                    tables.add(chest.saveWithoutMetadata().getString(RandomizableContainerBlockEntity.LOOT_TABLE_TAG));
+                    arena.expect(!ChestBlock.isChestBlockedAt(world, pos), "The lid of the chest at " + pos.toShortString() + " of the ruins is blocked");
+                    chest.unpackLootTable(null);
+                    int stacks = 0;
+                    for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                        stacks += chest.getItem(slot).isEmpty() ? 0 : 1;
+                    }
+                    arena.expect(stacks >= 3, "The chest at " + pos.toShortString() + " of the ruins holds only " + stacks + " different things");
                 }
             }
-            arena.expect(chests.size() == 1, "The ruins at " + ruins.centre() + " should have one chest but have " + chests.size());
-            ChestBlockEntity chest = chests.get(0);
-            chest.unpackLootTable(null);
-            int stacks = 0;
-            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                ItemStack stack = chest.getItem(slot);
-                stacks += stack.isEmpty() ? 0 : 1;
-            }
-            arena.expect(stacks >= 3, "The chest of the ruins at " + ruins.centre() + " holds only " + stacks + " different things");
+            Collections.sort(tables);
+            arena.expect(tables.equals(List.of(TREASURE, SIDE, SIDE, SIDE)), "The chests of the ruins at " + ruins.centre() + " hold " + tables);
             BlockPos middle = box.getCenter();
             for (BlockPos pos : BlockPos.betweenClosed(middle.getX() - 9, box.minY() + 2, middle.getZ() - 9, middle.getX() + 9, box.minY() + FLOOR - 1, middle.getZ() + 9)) {
                 arena.expect(!world.getBlockState(pos).getCollisionShape(world, pos).isEmpty(), "There is a hole below the hall of the ruins at " + pos.toShortString());
