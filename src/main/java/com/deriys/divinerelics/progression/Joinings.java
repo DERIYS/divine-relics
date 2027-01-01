@@ -3,7 +3,6 @@ package com.deriys.divinerelics.progression;
 import com.deriys.divinerelics.init.DRItems;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.ItemLike;
 
@@ -26,7 +25,8 @@ public final class Joinings {
         return List.of(
                 heart(DRItems.FROZEN_FLAME_SHARD, DRItems.FROZEN_FLAME),
                 heart(DRItems.TRAVELLER_PLATE, DRItems.TRAVELLER_BREASTPLATE),
-                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 3, Items.SHIELD, 1, DRItems.GUARDIAN_SHIELD),
+                relic(DRItems.FROZEN_FLAME.get(), 1, DRItems.LEVIATHAN_HEAD.get(), 1, DRItems.LEVIATHAN_AXE),
+                relic(DRItems.TRAVELLER_BREASTPLATE.get(), 1, DRItems.CRACKED_SHIELD.get(), 1, DRItems.GUARDIAN_SHIELD),
                 relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.ASGARDIAN_STEEL_NUGGET.get(), 4, DRItems.MOTOSIGNIR),
                 relic(DRItems.MJOLNIR_HANDLE.get(), 1, DRItems.MJOLNIR_HEAD.get(), 1, DRItems.MJOLNIR));
     }
@@ -35,7 +35,8 @@ public final class Joinings {
         return List.of(
                 heart(DRItems.CHAOS_FLAME_EMBER, DRItems.CHAOS_FLAME),
                 heart(DRItems.WORLD_TREE_SPLINTER, DRItems.WORLD_TREE_HEARTWOOD),
-                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2, Items.BIRCH_LOG, 1, DRItems.YGGDRASIL_BRANCH),
+                relic(DRItems.CHAOS_FLAME.get(), 1, DRItems.CHAOS_CHAINS.get(), 1, DRItems.BLADES_OF_CHAOS),
+                relic(DRItems.WORLD_TREE_HEARTWOOD.get(), 1, DRItems.URD_CLAY.get(), 1, DRItems.YGGDRASIL_BRANCH),
                 relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 4, DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 16, DRItems.HEIMDALL_GAUNTLET),
                 relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 1, DRItems.ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.DRAUPNIR_RING),
                 relic(DRItems.DRAUPNIR_SPEAR_BASE.get(), 1, DRItems.DRAUPNIR_RING.get(), 1, DRItems.DRAUPNIR_SPEAR));

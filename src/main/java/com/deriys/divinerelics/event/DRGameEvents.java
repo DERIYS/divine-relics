@@ -17,6 +17,7 @@ import com.deriys.divinerelics.entities.entity.ThrownDraupnirSpear;
 import com.deriys.divinerelics.entities.entity.ThrownMjolnir;
 import com.deriys.divinerelics.flight.HammerDive;
 import com.deriys.divinerelics.flight.HammerFlight;
+import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.ShieldParry;
 import com.deriys.divinerelics.items.ShieldReactions;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
@@ -273,6 +275,8 @@ public class DRGameEvents {
     private static final Set<String> REMOVED_PROFESSIONS = Set.of("brok_master", "sindri_master");
     /** Mjölnir's flight with Riptide, which is gone. */
     private static final String REMOVED_SOUND = "mjolnir_riptide";
+    /** The Leviathan Axe no longer needs one. Whoever has made one gets back the steel it has cost. */
+    private static final String REMOVED_HANDLE = "leviathan_handle";
 
     /**
      * Brok and Sindri were once villagers with their own professions. Vanilla handed those professions out to
@@ -284,6 +288,11 @@ public class DRGameEvents {
         for (MissingMappingsEvent.Mapping<VillagerProfession> mapping : event.getMappings(ForgeRegistries.Keys.VILLAGER_PROFESSIONS, DivineRelics.MODID)) {
             if (REMOVED_PROFESSIONS.contains(mapping.getKey().getPath())) {
                 mapping.ignore();
+            }
+        }
+        for (MissingMappingsEvent.Mapping<Item> mapping : event.getMappings(ForgeRegistries.Keys.ITEMS, DivineRelics.MODID)) {
+            if (mapping.getKey().getPath().equals(REMOVED_HANDLE)) {
+                mapping.remap(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
             }
         }
         for (MissingMappingsEvent.Mapping<SoundEvent> mapping : event.getMappings(ForgeRegistries.Keys.SOUND_EVENTS, DivineRelics.MODID)) {

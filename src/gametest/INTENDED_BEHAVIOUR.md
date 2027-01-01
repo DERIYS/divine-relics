@@ -446,7 +446,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 
 - **BS-1** They trade: a right-click opens their offers. *(Guide)*
 - **BS-2** They start with two offers of materials and unlock two more per level, up to six at level 3. *(Changes; Minecraft)*
-- **BS-3** Together they sell everything the guidebook says can only be got from them: Motosignir, Guardian Shield, Heimdall's Gauntlet, Yggdrasil Branch, Frozen Flame, Draupnir Ring, Mjölnir (for handle and head), Draupnir Spear (for base and ring) and Asgardian Steel Ingots (from the raw steel). *(Guide)*
+- **BS-3** Together they make everything the guidebook says can only be got from them: the hearts of four relics (WR-2), Leviathan Axe, Blades of Chaos, Guardian Shield and Yggdrasil Branch (WR-7), Motosignir, Heimdall's Gauntlet, Draupnir Ring, Mjölnir (for handle and head), Draupnir Spear (for base and ring) and Asgardian Steel Ingots (from the raw steel). *(Guide)*
 - **BS-4** If they sell out by morning, they are restocked by midnight the same day, that is after 18000 ticks. *(Guide, Setting)*
 - **BS-5** The restock timer keeps running when the area is unloaded or the game restarted. *(Decision)*
 - **BS-6** Players cannot hurt them. Lightning does not change them, they never turn into zombies, never take jobs, never breed. *(Changes)*
@@ -498,6 +498,10 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **WR-4** How often a player has beaten each kind is saved with them and survives their death. *(Decision)*
 - **WR-5** Whoever is dead or has lost their connection when the boss falls gets the same as soon as they are back. Who has not been in the fight for two minutes has left it and gets nothing. The boss knows who has fought it also after its part of the world was loaded again. *(Decision)*
 - **WR-6** Nothing of what one finds on this way is lost on the ground: it neither burns nor vanishes there. *(Decision)*
+- **WR-7** A relic needs its heart and a second piece, which lies in an old place, and the dwarves join the two: Leviathan Axe (Frozen Flame, the old head in the ice statues), Blades of Chaos (Chaos Flame, the chains in Kratos' temple), Guardian Shield (breastplate, the cracked shield in the tavern), Yggdrasil Branch (heartwood, white clay in the Dwarven Mines). None of them needs perfect steel. *(Decision)*
+- **WR-8** Such a thing lies there for everybody: each player takes theirs with a right-click, once, and no longer sees it. Nobody can break it, and no water washes it away. What is frozen into ice only comes out with a pickaxe or with fire. *(Decision)*
+- **WR-9** Every new ice statue, temple, tavern and mine has its piece, in a place where one has to look for it. *(Decision)*
+- **WR-10** A Leviathan Handle from an older world, which the axe no longer needs, becomes the one perfect steel it has cost. *(Decision)*
 
 ## Exploring and progress (EX)
 

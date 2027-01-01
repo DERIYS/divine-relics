@@ -36,6 +36,11 @@
       "type": "patchouli:text",
       "title": "Brok and Sindri",
       "text": "Three pieces and two ingots of $(l:resources/asgardian_steel)Asgardian Steel$(): out of that $(l:entities/huldra_brothers)Brok and Sindri$() make a heart. They join whatever belongs together from your first visit on, and as often as you like."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Second Piece",
+      "text": "A heart alone is no relic. To each of the four belongs a $(l)second piece$(), which somebody has lost, hidden or left behind in an old place. $(br2)Whoever comes near such a thing hears it $(l)chime$() softly. Everybody who finds it may take theirs: it is there for each of you once. $(br2)Then Brok or Sindri joins heart and piece."
     }
   ]
 }

@@ -2,7 +2,6 @@
   "name": "§c§lBlades of Chaos",
   "icon": "divinerelics:blades_of_chaos",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -23,10 +22,18 @@
       "text": "$(li)$(l)Cyclone of Chaos:$() both blades circle around you.$(li)$(l)Helios Flare:$() a ball of fire bites into somebody and explodes.$(li)$(l)Nemean Crush$() (heavy): the blades crush what is between them.$(li)$(l)Meteoric Slam$() (heavy): stones rise from the ground ahead of you and fall as meteors."
     },
     {
-      "type": "patchouli:crafting",
-      "recipe": "divinerelics:blades_of_chaos",
+      "type": "patchouli:spotlight",
+      "title": "The Heart",
+      "item": "divinerelics:chaos_flame",
       "border": true,
-      "text": "Perfect steel for the blades, blaze rods for their fire, and chains that never let go of their master."
+      "text": "The $(l)Chaos Flame$() has gone out. Its last embers glow in the Hateful, and $(l:entities/huldra_brothers)Brok and Sindri$() kindle it again."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Chains",
+      "item": "divinerelics:chaos_chains",
+      "border": true,
+      "text": "Kratos hid the chains in the $(l)temple$() where he wanted to forget them. He did not leave them lying in the open. $(br2)Sindri forges blades, chains and fire into one. He will not touch them without gloves."
     }
   ]
 }

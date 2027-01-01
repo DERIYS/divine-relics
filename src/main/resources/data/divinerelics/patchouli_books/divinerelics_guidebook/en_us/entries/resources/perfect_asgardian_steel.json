@@ -12,10 +12,7 @@
       "type": "patchouli:relations",
       "entries": [
         "divinerelics:relics/motosignir",
-        "divinerelics:relics/guardian_shield",
         "divinerelics:relics/heimdall_gauntlet",
-        "divinerelics:relics/yggdrasil_branch",
-        "divinerelics:relics/leviathan_axe",
         "divinerelics:relics/draupnir_spear",
         "divinerelics:relics/mjolnir"
       ]

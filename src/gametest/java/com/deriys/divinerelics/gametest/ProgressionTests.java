@@ -2,26 +2,39 @@ package com.deriys.divinerelics.gametest;
 
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
+import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Deeds;
+import com.deriys.divinerelics.progression.find.Find;
+import com.deriys.divinerelics.progression.find.FindPlace;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 
 /** The way to the relics: what the mini bosses leave to whoever has fought them, and how they meet somebody who has beaten their kind before. */
 @GameTestHolder("divinerelics")
@@ -232,6 +245,108 @@ public class ProgressionTests {
         strikes(killer, victim, 100000.0F);
         arena.expect(victim.isDeadOrDying(), "Set-up: the Hateful should be dead");
         arena.expect(shards(player, BossKind.HATEFUL) == 0 && Deeds.beaten(player, BossKind.HATEFUL) == 0, "A victory of another boss counts for the player");
+        arena.succeed();
+    }
+
+    // ---------------------------------------------------------------- finds
+
+    /** Puts a find there. */
+    private static BlockPos find(Arena arena, int x, int y, int z, FindPlace place, Item thing) {
+        arena.setBlock(x, y, z, DRBlocks.FIND.get().defaultBlockState().setValue(Find.PLACE, place));
+        CompoundTag tag = new CompoundTag();
+        tag.put("Thing", new ItemStack(thing).save(new CompoundTag()));
+        arena.level().getBlockEntity(arena.block(x, y, z)).load(tag);
+        return arena.block(x, y, z);
+    }
+
+    /**
+     * WHAT: What lies in an old place is there for everybody: each player gets one, and only one, also after the place was loaded again.
+     * WHY: WR-8.
+     * HOW: One player right-clicks a find twice. It is saved and loaded, and they try once more. Then a second player takes theirs.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void finds_everybodyTakesTheirsOnce(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer first = arena.player("First", 0, 0, 2);
+        TestPlayer second = arena.player("Second", 2, 0, 2);
+        BlockPos pos = find(arena, 0, 0, 0, FindPlace.LYING, DRItems.CHAOS_CHAINS.get());
+        first.rightClickBlock(pos, Direction.UP);
+        first.rightClickBlock(pos, Direction.UP);
+        arena.expect(first.getInventory().countItem(DRItems.CHAOS_CHAINS.get()) == 1, "After two clicks the first player has " + first.getInventory().countItem(DRItems.CHAOS_CHAINS.get()));
+        CompoundTag saved = arena.level().getBlockEntity(pos).saveWithoutMetadata();
+        arena.setBlock(0, 0, 0, Blocks.AIR);
+        arena.setBlock(0, 0, 0, DRBlocks.FIND.get());
+        arena.level().getBlockEntity(pos).load(saved);
+        first.rightClickBlock(pos, Direction.UP);
+        arena.expect(first.getInventory().countItem(DRItems.CHAOS_CHAINS.get()) == 1, "After it was loaded again it gives the first player another one");
+        second.rightClickBlock(pos, Direction.UP);
+        arena.expect(second.getInventory().countItem(DRItems.CHAOS_CHAINS.get()) == 1, "There is none left for the second player");
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: What is frozen into ice only comes out with a pickaxe or with fire.
+     * WHY: WR-8.
+     * HOW: A player tries it with an empty hand, with a sword, and then with a wooden pickaxe. Another one uses flint and steel.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void finds_iceHasToBeOpened(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer miner = arena.player("Miner", 0, 0, 2);
+        TestPlayer burner = arena.player("Burner", 2, 0, 2);
+        BlockPos pos = find(arena, 0, 0, 0, FindPlace.FROZEN, DRItems.LEVIATHAN_HEAD.get());
+        for (Item tool : new Item[]{Items.AIR, Items.DIAMOND_SWORD}) {
+            miner.hold(tool);
+            miner.rightClickBlock(pos, Direction.SOUTH);
+            arena.expect(miner.getInventory().countItem(DRItems.LEVIATHAN_HEAD.get()) == 0, "It came out of the ice with " + tool);
+        }
+        miner.hold(Items.WOODEN_PICKAXE);
+        miner.rightClickBlock(pos, Direction.SOUTH);
+        arena.expect(miner.getInventory().countItem(DRItems.LEVIATHAN_HEAD.get()) == 1, "A pickaxe should open the ice");
+        burner.hold(Items.FLINT_AND_STEEL);
+        burner.rightClickBlock(pos, Direction.SOUTH);
+        arena.expect(burner.getInventory().countItem(DRItems.LEVIATHAN_HEAD.get()) == 1, "Fire should open the ice");
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Neither a player nor an explosion nor water takes a find away from the others.
+     * WHY: WR-8.
+     * HOW: A player in survival mode tries to break one, TNT goes off on it, and water flows over it for three seconds. A torch beside it must be washed away.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 120)
+    public static void finds_cannotBeBroken(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer vandal = arena.player("Vandal", 0, 0, 2);
+        vandal.hold(Items.NETHERITE_PICKAXE);
+        BlockPos pos = find(arena, 0, 0, 0, FindPlace.LYING, DRItems.URD_CLAY.get());
+        arena.expect(arena.level().getBlockState(pos).getDestroyProgress(vandal, arena.level(), pos) <= 0.0F, "A player can break it");
+        arena.expect(DRBlocks.FIND.get().getExplosionResistance() > 1000.0F, "An explosion breaks it");
+        arena.setBlock(2, 0, 0, Blocks.TORCH);
+        arena.setBlock(1, 0, 0, Blocks.WATER);
+        arena.after(60, () -> {
+            arena.expect(!arena.level().getBlockState(arena.block(2, 0, 0)).is(Blocks.TORCH), "Set-up: the water should have washed the torch away");
+            arena.expect(arena.level().getBlockState(pos).is(DRBlocks.FIND.get()), "Water has washed it away");
+            arena.setBlock(1, 0, 0, Blocks.AIR);
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: Every ice statue, temple, tavern and mine brings its piece along.
+     * WHY: WR-9.
+     * HOW: The files of the structures are built in memory, and the finds in them are read.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void finds_lieInTheirPlaces(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Map<String, List<Item>> lies = Map.of("ice_statues", List.of(DRItems.LEVIATHAN_HEAD.get()), "kratos_temple", List.of(DRItems.CHAOS_CHAINS.get()), "tavern", List.of(DRItems.CRACKED_SHIELD.get()),
+                "dwarven_mines/left_side", List.of(DRItems.URD_CLAY.get()));
+        lies.forEach((place, things) -> {
+            StructureTemplate template = arena.level().getStructureManager().get(new ResourceLocation("divinerelics", place)).orElseThrow();
+            List<Item> found = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), DRBlocks.FIND.get()).stream().map(block -> ItemStack.of(block.nbt.getCompound("Thing")).getItem()).toList();
+            arena.expect(new HashSet<>(found).equals(new HashSet<>(things)) && found.size() == things.size(), "In " + place + " should lie " + things + ", but there is " + found);
+        });
         arena.succeed();
     }
 }

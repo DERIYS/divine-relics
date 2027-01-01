@@ -70,7 +70,7 @@ public class GuardianShield extends ShieldItem {
 
     @Override
     public boolean isValidRepairItem(ItemStack shield, ItemStack repairedWith) {
-        return repairedWith.is(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
+        return repairedWith.is(DRItems.ASGARDIAN_STEEL_INGOT.get());
     }
 
     /** Whether the player raised the Guardian Shield recently enough that an attack hitting it now is parried. */

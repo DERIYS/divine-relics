@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "item": "divinerelics:frozen_flame_shard"
+    },
+    "title": "A Piece of the Heart",
+    "description": "Win a piece of the heart of a relic",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "divinerelics:root",
+  "criteria": {
+    "requirement": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "divinerelics:frozen_flame_shard",
+              "divinerelics:chaos_flame_ember",
+              "divinerelics:traveller_plate",
+              "divinerelics:world_tree_splinter"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

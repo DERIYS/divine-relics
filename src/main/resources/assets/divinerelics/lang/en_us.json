@@ -16,8 +16,8 @@
   "item.divinerelics.mjolnir_handle": "§e§lMjölnir Handle",
   "item.divinerelics.mjolnir_head": "§e§lMjölnir Head",
 
-  "item.divinerelics.leviathan_handle": "§e§lLeviathan Handle",
   "item.divinerelics.leviathan_head": "§e§lLeviathan Head",
+  "item.divinerelics.leviathan_head.about": "The old head of the axe. All it lacks is its heart, the Frozen Flame.",
   "item.divinerelics.frozen_flame": "§e§lFrozen Flame",
 
   "item.divinerelics.frozen_flame.about": "The heart of the Leviathan Axe.",
@@ -35,6 +35,12 @@
   "item.divinerelics.world_tree_splinter.about": "It was stuck between the teeth of a Dreki. The dwarves join the splinters to heartwood.",
   "item.divinerelics.world_tree_heartwood": "§e§lHeartwood of the World Tree",
   "item.divinerelics.world_tree_heartwood.about": "The heart of the Yggdrasil Branch.",
+  "item.divinerelics.chaos_chains": "§e§lChains of Chaos",
+  "item.divinerelics.chaos_chains.about": "They let go of nobody. All they lack is the Chaos Flame.",
+  "item.divinerelics.cracked_shield": "§e§lCracked Shield",
+  "item.divinerelics.cracked_shield.about": "It has held for longer than its owner. A Traveller's breastplate would make it whole.",
+  "item.divinerelics.urd_clay": "§e§lWhite Clay",
+  "item.divinerelics.urd_clay.about": "From the well of Urd. With it the Norns heal the World Tree, and the dwarves what is left of it.",
   "item.divinerelics.draupnir_ring": "§e§lDraupnir Ring",
   "item.divinerelics.draupnir_spear_base": "§e§lDraupnir Spear Base",
 
@@ -99,6 +105,8 @@
   "effect.divinerelics.bifrost_protection": "Bifrost Protection",
   "effect.divinerelics.zapped": "Zapped",
 
+  "block.divinerelics.find": "Lost Thing",
+  "block.divinerelics.find.frozen": "It is frozen solid. A pickaxe or fire would open the ice",
   "message.divinerelics.victory": "You have beaten the %s: %s × %s",
 
   "key.category.divinerelics.main": "Divine Relics",

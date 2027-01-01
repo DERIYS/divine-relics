@@ -28,7 +28,6 @@ public class DRCreativeTab {
             items.add(new ItemStack(DRItems.DRAUPNIR_SPEAR_BASE.get()));
             items.add(new ItemStack(DRItems.DRAUPNIR_SPEAR.get()));
 
-            items.add(new ItemStack(DRItems.LEVIATHAN_HANDLE.get()));
             items.add(new ItemStack(DRItems.LEVIATHAN_HEAD.get()));
             items.add(new ItemStack(DRItems.FROZEN_FLAME.get()));
             items.add(new ItemStack(DRItems.LEVIATHAN_AXE.get()));
@@ -48,6 +47,9 @@ public class DRCreativeTab {
             items.add(new ItemStack(DRItems.TRAVELLER_BREASTPLATE.get()));
             items.add(new ItemStack(DRItems.WORLD_TREE_SPLINTER.get()));
             items.add(new ItemStack(DRItems.WORLD_TREE_HEARTWOOD.get()));
+            items.add(new ItemStack(DRItems.CHAOS_CHAINS.get()));
+            items.add(new ItemStack(DRItems.CRACKED_SHIELD.get()));
+            items.add(new ItemStack(DRItems.URD_CLAY.get()));
 
             items.add(new ItemStack(DRItems.SKOFNUNG_HILT.get()));
             items.add(new ItemStack(DRBlocks.HROLF_GRAVE.get()));

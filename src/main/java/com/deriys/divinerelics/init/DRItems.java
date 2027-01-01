@@ -45,10 +45,8 @@ public class DRItems {
     public static final RegistryObject<Item> YGGDRASIL_BRANCH = ITEMS.register("yggdrasil_branch",
             () -> new YggdrasilBranch(new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
-    public static final RegistryObject<Item> LEVIATHAN_HANDLE = ITEMS.register("leviathan_handle",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
     public static final RegistryObject<Item> LEVIATHAN_HEAD = ITEMS.register("leviathan_head",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> FROZEN_FLAME = ITEMS.register("frozen_flame",
             () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> LEVIATHAN_AXE = ITEMS.register("leviathan_axe",
@@ -156,6 +154,11 @@ public class DRItems {
     public static final RegistryObject<Item> CHAOS_FLAME = treasure("chaos_flame");
     public static final RegistryObject<Item> TRAVELLER_BREASTPLATE = treasure("traveller_breastplate");
     public static final RegistryObject<Item> WORLD_TREE_HEARTWOOD = treasure("world_tree_heartwood");
+
+    // Their second pieces, which lie in old places.
+    public static final RegistryObject<Item> CHAOS_CHAINS = treasure("chaos_chains");
+    public static final RegistryObject<Item> CRACKED_SHIELD = treasure("cracked_shield");
+    public static final RegistryObject<Item> URD_CLAY = treasure("urd_clay");
 
     private static RegistryObject<Item> treasure(String name) {
         return ITEMS.register(name, () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
