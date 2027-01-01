@@ -3,6 +3,7 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.gateway.YggdrasilSeed;
 import com.deriys.divinerelics.items.*;
+import com.deriys.divinerelics.progression.Treasure;
 import net.minecraft.world.item.*;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -49,7 +50,7 @@ public class DRItems {
     public static final RegistryObject<Item> LEVIATHAN_HEAD = ITEMS.register("leviathan_head",
             () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).stacksTo(1)));
     public static final RegistryObject<Item> FROZEN_FLAME = ITEMS.register("frozen_flame",
-            () -> new Item(new Item.Properties().tab(DRCreativeTab.MAINTAB).fireResistant().stacksTo(1)));
+            () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
     public static final RegistryObject<Item> LEVIATHAN_AXE = ITEMS.register("leviathan_axe",
             () -> new LeviathanAxe(DRTiers.LEVIATHAN, 0, 0, new Item.Properties().stacksTo(1).fireResistant().tab(DRCreativeTab.MAINTAB)));
 
@@ -146,6 +147,19 @@ public class DRItems {
     /** What the Mystic Gateways answer to. */
     public static final RegistryObject<Item> YGGDRASIL_SEED = ITEMS.register("yggdrasil_seed",
             () -> new YggdrasilSeed(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+
+    // What the mini bosses carry: pieces of the hearts of four relics, and the hearts that the dwarves make of them.
+    public static final RegistryObject<Item> FROZEN_FLAME_SHARD = treasure("frozen_flame_shard");
+    public static final RegistryObject<Item> CHAOS_FLAME_EMBER = treasure("chaos_flame_ember");
+    public static final RegistryObject<Item> TRAVELLER_PLATE = treasure("traveller_plate");
+    public static final RegistryObject<Item> WORLD_TREE_SPLINTER = treasure("world_tree_splinter");
+    public static final RegistryObject<Item> CHAOS_FLAME = treasure("chaos_flame");
+    public static final RegistryObject<Item> TRAVELLER_BREASTPLATE = treasure("traveller_breastplate");
+    public static final RegistryObject<Item> WORLD_TREE_HEARTWOOD = treasure("world_tree_heartwood");
+
+    private static RegistryObject<Item> treasure(String name) {
+        return ITEMS.register(name, () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));
+    }
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

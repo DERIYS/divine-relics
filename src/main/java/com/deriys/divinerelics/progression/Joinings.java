@@ -1,0 +1,56 @@
+package com.deriys.divinerelics.progression;
+
+import com.deriys.divinerelics.init.DRItems;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.level.ItemLike;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+/** What Brok and Sindri make of the parts of a relic. */
+public final class Joinings {
+    /** Nobody has to wait because somebody else was here before. */
+    private static final int ALWAYS = 1_000_000;
+    private static final int HEART_STEEL = 2;
+    /** How much they learn from it. */
+    private static final int HEART = 10;
+    private static final int RELIC = 30;
+
+    private Joinings() {
+    }
+
+    public static List<MerchantOffer> ofBrok() {
+        return List.of(
+                heart(DRItems.FROZEN_FLAME_SHARD, DRItems.FROZEN_FLAME),
+                heart(DRItems.TRAVELLER_PLATE, DRItems.TRAVELLER_BREASTPLATE),
+                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 3, Items.SHIELD, 1, DRItems.GUARDIAN_SHIELD),
+                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.ASGARDIAN_STEEL_NUGGET.get(), 4, DRItems.MOTOSIGNIR),
+                relic(DRItems.MJOLNIR_HANDLE.get(), 1, DRItems.MJOLNIR_HEAD.get(), 1, DRItems.MJOLNIR));
+    }
+
+    public static List<MerchantOffer> ofSindri() {
+        return List.of(
+                heart(DRItems.CHAOS_FLAME_EMBER, DRItems.CHAOS_FLAME),
+                heart(DRItems.WORLD_TREE_SPLINTER, DRItems.WORLD_TREE_HEARTWOOD),
+                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2, Items.BIRCH_LOG, 1, DRItems.YGGDRASIL_BRANCH),
+                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 4, DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 16, DRItems.HEIMDALL_GAUNTLET),
+                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 1, DRItems.ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.DRAUPNIR_RING),
+                relic(DRItems.DRAUPNIR_SPEAR_BASE.get(), 1, DRItems.DRAUPNIR_RING.get(), 1, DRItems.DRAUPNIR_SPEAR));
+    }
+
+    /** The steel for the relic goes in here, because a trade has room for two things only. */
+    private static MerchantOffer heart(Supplier<Item> shard, Supplier<Item> heart) {
+        return join(new ItemStack(shard.get(), ProgressionSettings.SHARDS_NEEDED.get()), new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), HEART_STEEL), new ItemStack(heart.get()), HEART);
+    }
+
+    private static MerchantOffer relic(ItemLike one, int ones, ItemLike other, int others, Supplier<Item> relic) {
+        return join(new ItemStack(one, ones), new ItemStack(other, others), new ItemStack(relic.get()), RELIC);
+    }
+
+    private static MerchantOffer join(ItemStack one, ItemStack other, ItemStack whole, int learns) {
+        return new MerchantOffer(one, other, whole, ALWAYS, learns, 0.0F);
+    }
+}

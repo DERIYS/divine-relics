@@ -9,6 +9,8 @@ import com.deriys.divinerelics.entities.client.SyncedAnimationController;
 import com.deriys.divinerelics.entities.client.miniboss.BossViews;
 import com.deriys.divinerelics.miniboss.spot.BossCompany;
 import com.deriys.divinerelics.miniboss.spot.BossHome;
+import com.deriys.divinerelics.progression.Fighters;
+import com.deriys.divinerelics.progression.Victories;
 import com.deriys.divinerelics.util.GroundSurface;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -99,6 +101,8 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     private final BossBalance balance = new BossBalance(MiniBossSettings::pauseTicks, MiniBossSettings::restTicks);
     /** Server: everybody who fights it. */
     private final Foes foes = new Foes(this, this::distanceBetweenBodies);
+    /** Server: who has fought it lately, whatever it remembers of them. */
+    private final Fighters fighters = new Fighters();
     /** Server: whom the blows of the current move are meant for, one after the other, if there are several. */
     private List<LivingEntity> inTurn = List.of();
     /** While something strikes that it has thrown before: whether that was the last blow of its attack. Otherwise null. */
@@ -323,6 +327,10 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
 
     public final Foes getFoes() {
         return this.foes;
+    }
+
+    public final Fighters getFighters() {
+        return this.fighters;
     }
 
     /** So many times as likely it does this because of how many it would reach. */
@@ -896,6 +904,9 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
             if (this.home != null) {
                 this.home.lostIt(this, isBeaten);
             }
+            if (isBeaten) {
+                Victories.over(this);
+            }
         }
     }
 
@@ -1054,6 +1065,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Introduced", this.isIntroduced());
         tag.putInt("Staggers", this.staggers);
+        tag.put("Fighters", this.fighters.save());
         if (this.home != null) {
             tag.put("Home", this.home.save());
             tag.putBoolean("Asleep", this.isAsleep());
@@ -1072,6 +1084,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         super.readAdditionalSaveData(tag);
         this.entityData.set(INTRODUCED, tag.getBoolean("Introduced"));
         this.staggers = tag.getInt("Staggers");
+        this.fighters.load(tag.getCompound("Fighters"));
         this.home = tag.contains("Home") ? BossHome.load(tag.getCompound("Home")) : null;
         this.entityData.set(ASLEEP, this.home != null && tag.getBoolean("Asleep"));
         int[] pauses = tag.getIntArray("Pauses");

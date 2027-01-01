@@ -20,6 +20,21 @@
   "item.divinerelics.leviathan_head": "§e§lLeviathan Head",
   "item.divinerelics.frozen_flame": "§e§lFrozen Flame",
 
+  "item.divinerelics.frozen_flame.about": "The heart of the Leviathan Axe.",
+  "item.divinerelics.frozen_flame_shard": "§bShard of the Frozen Flame",
+  "item.divinerelics.frozen_flame_shard.about": "From a Frost Ancient. The dwarves join the shards to the Frozen Flame.",
+  "item.divinerelics.chaos_flame_ember": "§cEmber of the Chaos Flame",
+  "item.divinerelics.chaos_flame_ember.about": "From a Hateful. The dwarves kindle the Chaos Flame with them.",
+  "item.divinerelics.chaos_flame": "§e§lChaos Flame",
+  "item.divinerelics.chaos_flame.about": "The heart of the Blades of Chaos.",
+  "item.divinerelics.traveller_plate": "§3Traveller's Armour Plate",
+  "item.divinerelics.traveller_plate.about": "From a Traveller. The dwarves rivet the plates to his breastplate.",
+  "item.divinerelics.traveller_breastplate": "§e§lTraveller's Breastplate",
+  "item.divinerelics.traveller_breastplate.about": "The heart of the Guardian Shield.",
+  "item.divinerelics.world_tree_splinter": "§aSplinter of the World Tree",
+  "item.divinerelics.world_tree_splinter.about": "It was stuck between the teeth of a Dreki. The dwarves join the splinters to heartwood.",
+  "item.divinerelics.world_tree_heartwood": "§e§lHeartwood of the World Tree",
+  "item.divinerelics.world_tree_heartwood.about": "The heart of the Yggdrasil Branch.",
   "item.divinerelics.draupnir_ring": "§e§lDraupnir Ring",
   "item.divinerelics.draupnir_spear_base": "§e§lDraupnir Spear Base",
 
@@ -83,6 +98,8 @@
 
   "effect.divinerelics.bifrost_protection": "Bifrost Protection",
   "effect.divinerelics.zapped": "Zapped",
+
+  "message.divinerelics.victory": "You have beaten the %s: %s × %s",
 
   "key.category.divinerelics.main": "Divine Relics",
   "key.category.divinerelics.use_guardian_shield": "Use Offhand Shield with Relic Weapon",

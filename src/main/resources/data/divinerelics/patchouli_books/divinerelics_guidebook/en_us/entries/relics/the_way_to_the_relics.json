@@ -1,0 +1,41 @@
+{
+  "name": "The Way to the Relics",
+  "icon": "divinerelics:frozen_flame_shard",
+  "category": "divinerelics:relics",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "No relic lies ready for the taking. Four of them have a $(l)heart$(), and the hearts are in pieces. $(br2)Four creatures carry the pieces, each in a place of its own. Everybody who fights one of them gets their own share when it falls: $(l)one$() piece the first time, $(l)two$() every later time. $(br2)But nobody beats the same kind twice as easily. The next one knows you: it takes more, strikes harder and hardly lets you breathe."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Frozen Flame",
+      "item": "divinerelics:frozen_flame_shard",
+      "text": "$(l:structures/frozen_camps)Frost Ancients$() carry shards of the $(l)Frozen Flame$(), the heart of the $(l:relics/leviathan_axe)Leviathan Axe$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Chaos Flame",
+      "item": "divinerelics:chaos_flame_ember",
+      "text": "In the $(l:structures/draugr_holes)Hateful$() glow embers of the $(l)Chaos Flame$(), the heart of the $(l:relics/blades_of_chaos)Blades of Chaos$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Breastplate",
+      "item": "divinerelics:traveller_plate",
+      "text": "The $(l:structures/traveller_ruins)Traveller$() wears armour that nothing breaks. Its plates become the heart of the $(l:relics/guardian_shield)Guardian Shield$()."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "title": "The Heartwood",
+      "item": "divinerelics:world_tree_splinter",
+      "text": "Dragons gnaw at the roots of the World Tree. Its splinters still stick between the teeth of the $(l:structures/wrecks)Dreki$(): the heart of the $(l:relics/yggdrasil_branch)Yggdrasil Branch$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Brok and Sindri",
+      "text": "Three pieces and two ingots of $(l:resources/asgardian_steel)Asgardian Steel$(): out of that $(l:entities/huldra_brothers)Brok and Sindri$() make a heart. They join whatever belongs together from your first visit on, and as often as you like."
+    }
+  ]
+}

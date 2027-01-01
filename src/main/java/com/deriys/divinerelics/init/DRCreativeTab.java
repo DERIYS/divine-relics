@@ -41,6 +41,14 @@ public class DRCreativeTab {
 
             items.add(new ItemStack(DRItems.DIVINE_MEAD.get()));
 
+            items.add(new ItemStack(DRItems.FROZEN_FLAME_SHARD.get()));
+            items.add(new ItemStack(DRItems.CHAOS_FLAME_EMBER.get()));
+            items.add(new ItemStack(DRItems.CHAOS_FLAME.get()));
+            items.add(new ItemStack(DRItems.TRAVELLER_PLATE.get()));
+            items.add(new ItemStack(DRItems.TRAVELLER_BREASTPLATE.get()));
+            items.add(new ItemStack(DRItems.WORLD_TREE_SPLINTER.get()));
+            items.add(new ItemStack(DRItems.WORLD_TREE_HEARTWOOD.get()));
+
             items.add(new ItemStack(DRItems.SKOFNUNG_HILT.get()));
             items.add(new ItemStack(DRBlocks.HROLF_GRAVE.get()));
 

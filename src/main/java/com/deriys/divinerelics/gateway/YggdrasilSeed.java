@@ -2,6 +2,7 @@ package com.deriys.divinerelics.gateway;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.util.PlayerMemory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -65,14 +66,6 @@ public class YggdrasilSeed extends Item {
 
     // ---------------------------------------------------------------- it stays with its owner
 
-    private static CompoundTag remembered(Player player) {
-        CompoundTag data = player.getPersistentData();
-        if (!data.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
-            data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
-        }
-        return data.getCompound(Player.PERSISTED_NBT_TAG); // Forge hands this one on to the player who comes back
-    }
-
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         if (event.getEntity() instanceof Player player && !player.level.isClientSide) {
@@ -85,14 +78,14 @@ public class YggdrasilSeed extends Item {
                 return isSeed;
             });
             if (!kept.isEmpty()) {
-                remembered(player).put(KEPT, kept);
+                PlayerMemory.of(player).put(KEPT, kept);
             }
         }
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        CompoundTag data = remembered(event.getEntity());
+        CompoundTag data = PlayerMemory.of(event.getEntity());
         for (Tag seed : data.getList(KEPT, Tag.TAG_COMPOUND)) {
             event.getEntity().getInventory().placeItemBackInInventory(ItemStack.of((CompoundTag) seed));
         }

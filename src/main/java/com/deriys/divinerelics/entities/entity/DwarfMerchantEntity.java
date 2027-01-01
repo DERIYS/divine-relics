@@ -40,6 +40,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.core.IAnimatable;
@@ -51,18 +52,19 @@ import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 import software.bernie.geckolib3.util.GeckoLibUtil;
 
+import java.util.List;
+
 /**
  * Brok and Sindri: merchants and nothing else.
  * <p>
  * They are built on {@link AbstractVillager}, the merchant base shared with the wandering trader, not on
  * {@code Villager}. So they have no profession, brain, job site, bed or gossip, never breed, take no part in raids and
- * are never turned into zombie villagers or witches. What they keep is the trading: offers that unlock level by level
- * (Novice to Master) as they gain trading experience, and their own restock timer.
+ * are never turned into zombie villagers or witches. What they keep is the trading: materials that unlock level by level
+ * as they gain trading experience, and their own restock timer. What they join to relics they do for everybody from the
+ * beginning, as often as somebody brings them the parts.
  */
 public abstract class DwarfMerchantEntity extends AbstractVillager implements IAnimatable {
     private static final int RESTOCK_INTERVAL = DivineRelicsCommonConfig.BROK_AND_SINDRI_RESTOCK_TIME.get();
-    /** Offers unlocked per level, as vanilla villagers do (every level of the dwarves has exactly this many). */
-    private static final int OFFERS_PER_LEVEL = 2;
     /** Ticks after a level-up trade until the new offers appear, as for villagers (and only once trading ended). */
     private static final int LEVEL_UP_DELAY = 40;
     private static final byte HAPPY_PARTICLES_EVENT = 14;
@@ -99,8 +101,15 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         this.attackAnimation = attackAnimation;
     }
 
-    /** This dwarf's trades: for each level (1 to 5), the offers it unlocks. */
+    /** This dwarf's trades: for each level, from 1 on, the offers it unlocks. */
     protected abstract Int2ObjectMap<VillagerTrades.ItemListing[]> getTradesByLevel();
+
+    /** What this dwarf makes of the parts somebody brings. It never sells out. */
+    protected abstract List<MerchantOffer> getJoinings();
+
+    private int getLastLevel() {
+        return this.getTradesByLevel().size();
+    }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -214,9 +223,27 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
 
     @Override
     protected void updateTrades() {
-        VillagerTrades.ItemListing[] listings = this.getTradesByLevel().get(this.tradeLevel);
-        if (listings != null) {
-            this.addOffersFromItemListings(this.getOffers(), listings, OFFERS_PER_LEVEL);
+        MerchantOffers before = this.offers == null ? new MerchantOffers() : this.offers;
+        MerchantOffers now = new MerchantOffers();
+        for (int level = 1; level <= this.tradeLevel; level++) {
+            for (VillagerTrades.ItemListing listing : this.getTradesByLevel().get(level)) {
+                MerchantOffer offer = listing.getOffer(this, this.random);
+                before.stream().filter(old -> isSameTrade(old, offer)).findFirst().ifPresent(old -> sell(offer, old.getUses()));
+                now.add(offer);
+            }
+        }
+        now.addAll(this.getJoinings());
+        this.offers = now;
+    }
+
+    private static boolean isSameTrade(MerchantOffer one, MerchantOffer other) {
+        return one.getMaxUses() == other.getMaxUses() && ItemStack.matches(one.getBaseCostA(), other.getBaseCostA()) && ItemStack.matches(one.getCostB(), other.getCostB())
+                && ItemStack.matches(one.getResult(), other.getResult());
+    }
+
+    private static void sell(MerchantOffer offer, int times) {
+        for (int i = 0; i < times; i++) {
+            offer.increaseUses();
         }
     }
 
@@ -225,7 +252,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         int playerXp = 3 + this.random.nextInt(4);
         this.tradeXp += offer.getXp();
         this.tradedRecently = true;
-        if (VillagerData.canLevelUp(this.tradeLevel) && this.tradeXp >= VillagerData.getMaxXpPerLevel(this.tradeLevel)) {
+        if (this.tradeLevel < this.getLastLevel() && this.tradeXp >= VillagerData.getMaxXpPerLevel(this.tradeLevel)) {
             this.levelUpTimer = LEVEL_UP_DELAY;
             playerXp += 5;
         }
@@ -317,7 +344,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
             // Saved while they were still villagers (older versions and the shop structure itself).
             this.tradeLevel = compound.getCompound("VillagerData").getInt("level");
         }
-        this.tradeLevel = Math.max(1, Math.min(this.tradeLevel, VillagerData.MAX_VILLAGER_LEVEL));
+        this.tradeLevel = Math.max(1, Math.min(this.tradeLevel, this.getLastLevel()));
         this.tradeXp = compound.getInt("Xp");
         if (compound.contains("LastRestockTime")) {
             this.lastRestockTime = compound.getLong("LastRestockTime");
@@ -326,10 +353,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
         // was reloaded, and players who came and went (or restarted the game) could wait for a restock forever.
         this.waitsForGoods = compound.getBoolean("NeedsRestock");
         if (this.offers != null) {
-            // Villagers could save reputation discounts; the brothers never give any.
-            for (MerchantOffer offer : this.offers) {
-                offer.resetSpecialPriceDiff();
-            }
+            this.updateTrades(); // what was saved may come from an older version, with other trades, or from before somebody changed the settings
         }
     }
 

@@ -445,7 +445,7 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 ## Brok and Sindri (BS)
 
 - **BS-1** They trade: a right-click opens their offers. *(Guide)*
-- **BS-2** They start with two offers and unlock two more per level, up to master (10). *(Changes; Minecraft)*
+- **BS-2** They start with two offers of materials and unlock two more per level, up to six at level 3. *(Changes; Minecraft)*
 - **BS-3** Together they sell everything the guidebook says can only be got from them: Motosignir, Guardian Shield, Heimdall's Gauntlet, Yggdrasil Branch, Frozen Flame, Draupnir Ring, Mjölnir (for handle and head), Draupnir Spear (for base and ring) and Asgardian Steel Ingots (from the raw steel). *(Guide)*
 - **BS-4** If they sell out by morning, they are restocked by midnight the same day, that is after 18000 ticks. *(Guide, Setting)*
 - **BS-5** The restock timer keeps running when the area is unloaded or the game restarted. *(Decision)*
@@ -454,6 +454,8 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **BS-8** They never despawn. *(Minecraft: villagers)*
 - **BS-9** Trade level and experience are kept when saved and loaded. *(Changes)*
 - **BS-10** Trading with them grants the "Trade Relations" advancement. *(Text)*
+- **BS-11** What they join to relics, and to the parts of relics, they do from the first visit on, for everybody and as often as somebody brings them the parts. It never sells out. *(Decision)*
+- **BS-12** Brothers from worlds of older versions have the offers of today when they are loaded, whatever they had saved. *(Decision)*
 
 ## The Mystic Gateway and the Valkyrie Peaks (MG, VP)
 
@@ -487,6 +489,15 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **MT-9** All recipes shown in the guidebook work and give the shown result. *(Guide)*
 - **MT-10** Netherite pickaxes still mine everything other mods mark as "needs netherite". *(Minecraft)*
 - **MT-11** Both steels' tools are repaired with their own ingot. *(Minecraft)*
+
+## The way to the relics (WR)
+
+- **WR-1** Everybody who has fought a mini boss gets a shard of their own when players have beaten it: of the Frozen Flame from the Frost Ancient, an ember of the Chaos Flame from the Hateful, an armour plate from the Traveller, a splinter of the World Tree from the Dreki. To have fought means to have struck it, or to have been struck at by it. It goes straight into the bag; if that is full, it lies at the player's feet, and nobody else can pick it up. *(Decision: "shards for the items to trade the relic for", "Everybody who fought gets their own shards")*
+- **WR-2** The first victory over a kind gives one shard, every later one two. Three make the heart of a relic. All three numbers are settings. *(Setting, Decision: "after 2-3 kills of one boss we can craft the whole thing")*
+- **WR-3** From the second one on, a mini boss of the same kind is stronger, but only for whoever has beaten one: for them it seems to have 1.5 times its health, strikes 1.25 times as hard and lets its attacks follow one another more often. Somebody new at their side meets it as it always was. *(Setting, Decision)*
+- **WR-4** How often a player has beaten each kind is saved with them and survives their death. *(Decision)*
+- **WR-5** Whoever is dead or has lost their connection when the boss falls gets the same as soon as they are back. Who has not been in the fight for two minutes has left it and gets nothing. The boss knows who has fought it also after its part of the world was loaded again. *(Decision)*
+- **WR-6** Nothing of what one finds on this way is lost on the ground: it neither burns nor vanishes there. *(Decision)*
 
 ## Exploring and progress (EX)
 

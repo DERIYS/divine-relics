@@ -1,0 +1,64 @@
+package com.deriys.divinerelics.progression;
+
+import com.deriys.divinerelics.init.DREntityTypes;
+import com.deriys.divinerelics.init.DRItems;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Locale;
+import java.util.function.Supplier;
+
+/** The four mini bosses, and what each of them carries. Their names are saved with players and worlds, and so is their order, in things that remember several of them. */
+public enum BossKind {
+    FROST_ANCIENT(DREntityTypes.FROST_ANCIENT, DRItems.FROZEN_FLAME_SHARD),
+    HATEFUL(DREntityTypes.HATEFUL, DRItems.CHAOS_FLAME_EMBER),
+    TRAVELLER(DREntityTypes.TRAVELLER, DRItems.TRAVELLER_PLATE),
+    DREKI(DREntityTypes.DREKI, DRItems.WORLD_TREE_SPLINTER);
+
+    private final Supplier<? extends EntityType<?>> type;
+    private final Supplier<Item> shard;
+
+    BossKind(Supplier<? extends EntityType<?>> type, Supplier<Item> shard) {
+        this.type = type;
+        this.shard = shard;
+    }
+
+    /** Which of them this is, or null. */
+    @Nullable
+    public static BossKind of(@Nullable Entity entity) {
+        if (entity != null) {
+            for (BossKind kind : values()) {
+                if (entity.getType() == kind.type.get()) {
+                    return kind;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return null if nothing is called that */
+    @Nullable
+    public static BossKind byId(String id) {
+        for (BossKind kind : values()) {
+            if (kind.id().equals(id)) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    public String id() {
+        return this.name().toLowerCase(Locale.ROOT);
+    }
+
+    public EntityType<?> type() {
+        return this.type.get();
+    }
+
+    /** A piece of the heart of its relic. */
+    public Item shard() {
+        return this.shard.get();
+    }
+}

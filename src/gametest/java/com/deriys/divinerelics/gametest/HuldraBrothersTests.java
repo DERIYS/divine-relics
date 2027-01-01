@@ -84,9 +84,9 @@ public class HuldraBrothersTests {
     }
 
     /**
-     * WHAT: Both brothers start with two offers and get two more with every level, up to ten as a master (level 5).
-     * WHY: BS-2 (Changes, Minecraft).
-     * HOW: A player buys everything again and again until each brother is a master, and counts the offers at every visit. Between two
+     * WHAT: Both brothers start with two offers of materials and get two more with every level, up to six at level 3. What they join to relics is on offer from the beginning.
+     * WHY: BS-2, BS-11 (Changes, Minecraft, Decision).
+     * HOW: A player buys everything again and again until each brother has nothing more to learn, and counts the offers at every visit. Between two
      * visits the shelves are refilled by the test, so nobody has to wait for the restocking.
      */
     @GameTest(template = Arena.SMALL, batch = "brothers", timeoutTicks = 1500)
@@ -97,10 +97,11 @@ public class HuldraBrothersTests {
             Set<Integer> levels = new HashSet<>();
             becomeMaster(arena, arena.player("regular", 0, 0, 3), brother, shop -> {
                 levels.add(shop.getVillagerLevel());
-                arena.expect(shop.getOffers().size() == 2 * shop.getVillagerLevel(),
-                        name(brother) + " has " + shop.getOffers().size() + " offers at level " + shop.getVillagerLevel() + ", should be " + 2 * shop.getVillagerLevel());
+                long materials = shop.getOffers().stream().filter(offer -> !isJoining(offer)).count();
+                arena.expect(materials == 2L * shop.getVillagerLevel(), name(brother) + " has " + materials + " offers of materials at level " + shop.getVillagerLevel() + ", should be " + 2 * shop.getVillagerLevel());
+                arena.expect(shop.getOffers().stream().anyMatch(HuldraBrothersTests::isJoining), name(brother) + " joins nothing at level " + shop.getVillagerLevel());
             }, () -> {
-                arena.expect(levels.equals(Set.of(1, 2, 3, 4, 5)), name(brother) + " should go through the levels 1 to 5, but it was " + levels);
+                arena.expect(levels.equals(Set.of(1, 2, 3)), name(brother) + " should go through the levels 1 to 3, but it was " + levels);
                 masters.add(brother);
                 if (masters.size() == 2) {
                     arena.succeed();
@@ -123,7 +124,10 @@ public class HuldraBrothersTests {
         promised.put(DRItems.GUARDIAN_SHIELD.get(), List.of());
         promised.put(DRItems.HEIMDALL_GAUNTLET.get(), List.of());
         promised.put(DRItems.YGGDRASIL_BRANCH.get(), List.of());
-        promised.put(DRItems.FROZEN_FLAME.get(), List.of());
+        promised.put(DRItems.FROZEN_FLAME.get(), List.of(DRItems.FROZEN_FLAME_SHARD.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
+        promised.put(DRItems.CHAOS_FLAME.get(), List.of(DRItems.CHAOS_FLAME_EMBER.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
+        promised.put(DRItems.TRAVELLER_BREASTPLATE.get(), List.of(DRItems.TRAVELLER_PLATE.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
+        promised.put(DRItems.WORLD_TREE_HEARTWOOD.get(), List.of(DRItems.WORLD_TREE_SPLINTER.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.DRAUPNIR_RING.get(), List.of());
         promised.put(DRItems.MJOLNIR.get(), List.of(DRItems.MJOLNIR_HANDLE.get(), DRItems.MJOLNIR_HEAD.get()));
         promised.put(DRItems.DRAUPNIR_SPEAR.get(), List.of(DRItems.DRAUPNIR_SPEAR_BASE.get(), DRItems.DRAUPNIR_RING.get()));
@@ -230,6 +234,33 @@ public class HuldraBrothersTests {
                 });
             });
         }
+    }
+
+    /**
+     * WHAT: A brother from a world of an older version, who saved offers that no longer exist, has the new ones as soon as he is loaded, and what was sold out still is.
+     * WHY: BS-12 (Decision).
+     * HOW: Brok is saved as such a master: with level 5, his first offer sold out, and the Frozen Flame for perfect steel. After loading, that trade must be gone and the shards must be on offer.
+     */
+    @GameTest(template = Arena.SMALL, batch = "brothers")
+    public static void brothers_fromOldWorldsHaveTheNewOffers(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("old friend", 0, 0, 3);
+        AbstractVillager brok = bothBrothers(arena).stream().filter(brother -> brother.getType() == DREntityTypes.BROK.get()).findFirst().orElseThrow();
+        MerchantOffer first = brok.getOffers().get(0);
+        while (!first.isOutOfStock()) {
+            first.increaseUses();
+        }
+        brok.getOffers().removeIf(HuldraBrothersTests::isJoining);
+        brok.getOffers().add(new MerchantOffer(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2), new ItemStack(DRItems.FROZEN_FLAME.get()), 1, 120, 40F));
+        CompoundTag saved = saveAndRemove(brok);
+        saved.putInt("TradeLevel", 5);
+        AbstractVillager loaded = load(arena, saved);
+        ClientboundMerchantOffersPacket shop = open(arena, player, loaded);
+        List<MerchantOffer> flames = shop.getOffers().stream().filter(offer -> offer.getResult().is(DRItems.FROZEN_FLAME.get())).toList();
+        arena.expect(flames.size() == 1 && flames.get(0).getCostA().is(DRItems.FROZEN_FLAME_SHARD.get()), "Brok should make the Frozen Flame of shards and nothing else, but offers it " + flames.size() + " times");
+        arena.expect(shop.getVillagerLevel() == 3 && shop.getOffers().stream().filter(offer -> !isJoining(offer)).count() == 6, "He should be at level 3 with six offers of materials, is at " + shop.getVillagerLevel());
+        arena.expect(shop.getOffers().get(0).isOutOfStock(), "What was sold out is there again after loading");
+        arena.succeed();
     }
 
     // ---------------------------------------------------------------- safety
@@ -595,12 +626,17 @@ public class HuldraBrothersTests {
         player.getInventory().clearContent();
     }
 
-    /** Buys everything that is on offer until it is sold out. */
+    /** What they make of the parts somebody brings. It never sells out. */
+    private static boolean isJoining(MerchantOffer offer) {
+        return offer.getMaxUses() > 1000;
+    }
+
+    /** Buys all materials that are on offer until they are sold out. */
     private static void sellOut(Arena arena, TestPlayer player, AbstractVillager brother) {
         ClientboundMerchantOffersPacket shop = open(arena, player, brother);
         for (int i = 0; i < shop.getOffers().size(); i++) {
             MerchantOffer offer = shop.getOffers().get(i);
-            for (int left = offer.getMaxUses() - offer.getUses(); left > 0; left--) {
+            for (int left = isJoining(offer) ? 0 : offer.getMaxUses() - offer.getUses(); left > 0; left--) {
                 buy(arena, player, shop, i);
             }
         }
@@ -612,7 +648,7 @@ public class HuldraBrothersTests {
         brother.getOffers().forEach(MerchantOffer::resetUses); // refills the shelves
         ClientboundMerchantOffersPacket shop = open(arena, player, brother);
         everyVisit.accept(shop);
-        if (shop.getVillagerLevel() >= 5) {
+        if (shop.getVillagerLevel() >= 3) {
             player.closeContainer();
             master.run();
         } else {
