@@ -5190,7 +5190,19 @@
           "type": "event"
         },
         {
-          "name": "divinerelics:mystic_gateway_stone",
+          "name": "divinerelics:mystic_gateway_stone_1",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone_2",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone_3",
+          "weight": 1000000
+        },
+        {
+          "name": "divinerelics:mystic_gateway_stone_4",
           "weight": 1000000
         }
       ]
