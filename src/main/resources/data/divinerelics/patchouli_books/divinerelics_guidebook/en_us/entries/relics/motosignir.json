@@ -2,7 +2,6 @@
   "name": "§6§lMotosignir",
   "icon": "divinerelics:motosignir",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -10,10 +9,10 @@
     },
     {
       "type": "patchouli:spotlight",
-      "title": "Obtaining",
-      "item": "divinerelics:motosignir",
+      "title": "The Mute Fork",
+      "item": "divinerelics:mute_fork",
       "border": true,
-      "text": "This legendary relic can only be obtained through trade with the masterful Huldra brothers, $(l:entities/huldra_brothers)Brok and Sindri$()."
+      "text": "Brok forges you the fork, but it is mute. A tone has to be taught to it. $(br2)Carry it with you when you beat the four creatures that guard the $(l:relics/the_way_to_the_relics)hearts of the relics$(), one of each kind. It takes its tone from the roar of each. With the fourth it wakes."
     }
   ]
 }

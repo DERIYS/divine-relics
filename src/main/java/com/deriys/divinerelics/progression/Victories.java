@@ -72,7 +72,13 @@ public final class Victories {
     private static List<ItemStack> spoils(ServerPlayer player, BossKind kind) {
         int shards = Deeds.isVeteran(player, kind) ? ProgressionSettings.LATER_SHARDS.get() : ProgressionSettings.FIRST_SHARDS.get();
         Deeds.hasBeaten(player, kind.id());
-        return List.of(new ItemStack(kind.shard(), shards), new ItemStack(kind.trophy()), rune(player, kind.runes()));
+        return List.of(new ItemStack(kind.shard(), shards), new ItemStack(kind.trophy()), ring(player, kind), rune(player, kind.runes()));
+    }
+
+    /** Its ring of Draupnir, if the player does not have it, nor what becomes of it. */
+    private static ItemStack ring(ServerPlayer player, BossKind kind) {
+        boolean has = Bag.has(player, thing -> thing.is(DRItems.DRAUPNIR_RING.get()) || thing.is(DRItems.DRAUPNIR_SPEAR.get()) || thing.is(DRItems.DRAUPNIR_RINGS.get()) && Gathering.has(thing, kind.ordinal()));
+        return has ? ItemStack.EMPTY : Gathering.of(DRItems.DRAUPNIR_RINGS.get(), kind.ordinal());
     }
 
     /** One of these runes that the player lacks. Nothing if they have all of them. */

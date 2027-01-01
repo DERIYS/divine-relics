@@ -3,6 +3,7 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGraveEntity;
 import com.deriys.divinerelics.miniboss.spot.BossSpotEntity;
+import com.deriys.divinerelics.progression.crater.CrystalEntity;
 import com.deriys.divinerelics.progression.find.FindEntity;
 
 import com.deriys.divinerelics.gateway.MysticGatewayEntity;
@@ -27,6 +28,9 @@ public class DRBlockEntities {
 
     public static final RegistryObject<BlockEntityType<FindEntity>> FIND = BLOCK_ENTITIES.register("find",
             () -> BlockEntityType.Builder.of(FindEntity::new, DRBlocks.FIND.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<CrystalEntity>> BIFROST_CRYSTAL = BLOCK_ENTITIES.register("bifrost_crystal",
+            () -> BlockEntityType.Builder.of(CrystalEntity::new, DRBlocks.BIFROST_CRYSTAL.get()).build(null));
 
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);

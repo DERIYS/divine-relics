@@ -19,14 +19,17 @@ public class DRCreativeTab {
             super.fillItemList(items);
             items.clear();
 
+            items.add(new ItemStack(DRItems.MUTE_FORK.get()));
             items.add(new ItemStack(DRItems.MOTOSIGNIR.get()));
 
+            items.add(new ItemStack(DRItems.BIFROST_CRYSTAL.get()));
             items.add(new ItemStack(DRItems.HEIMDALL_GAUNTLET.get()));
 
             items.add(new ItemStack(DRItems.GUARDIAN_SHIELD.get()));
 
             items.add(new ItemStack(DRItems.YGGDRASIL_BRANCH.get()));
 
+            items.add(Gathering.whole(DRItems.DRAUPNIR_RINGS.get()));
             items.add(new ItemStack(DRItems.DRAUPNIR_RING.get()));
             items.add(new ItemStack(DRItems.DRAUPNIR_SPEAR_BASE.get()));
             items.add(new ItemStack(DRItems.DRAUPNIR_SPEAR.get()));

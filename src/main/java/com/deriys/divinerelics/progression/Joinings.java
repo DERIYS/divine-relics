@@ -53,7 +53,8 @@ public final class Joinings {
                 heart(DRItems.TRAVELLER_PLATE, DRItems.TRAVELLER_BREASTPLATE),
                 relic(DRItems.FROZEN_FLAME.get(), 1, DRItems.LEVIATHAN_HEAD.get(), 1, DRItems.LEVIATHAN_AXE),
                 relic(DRItems.TRAVELLER_BREASTPLATE.get(), 1, DRItems.CRACKED_SHIELD.get(), 1, DRItems.GUARDIAN_SHIELD),
-                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.ASGARDIAN_STEEL_NUGGET.get(), 4, DRItems.MOTOSIGNIR),
+                relic(DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 4, DRItems.HACKSILVER_INGOT.get(), 16, DRItems.MUTE_FORK),
+                join(Gathering.whole(DRItems.DRAUPNIR_RINGS.get()), new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), HEART_STEEL), new ItemStack(DRItems.DRAUPNIR_RING.get()), RELIC),
                 relic(DRItems.MJOLNIR_HANDLE.get(), 1, DRItems.MJOLNIR_HEAD.get(), 1, DRItems.MJOLNIR));
     }
 
@@ -63,8 +64,7 @@ public final class Joinings {
                 heart(DRItems.WORLD_TREE_SPLINTER, DRItems.WORLD_TREE_HEARTWOOD),
                 relic(DRItems.CHAOS_FLAME.get(), 1, DRItems.CHAOS_CHAINS.get(), 1, DRItems.BLADES_OF_CHAOS),
                 relic(DRItems.WORLD_TREE_HEARTWOOD.get(), 1, DRItems.URD_CLAY.get(), 1, DRItems.YGGDRASIL_BRANCH),
-                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 4, DRItems.SVARTALFHEIM_STEEL_INGOT.get(), 16, DRItems.HEIMDALL_GAUNTLET),
-                relic(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), 1, DRItems.ASGARDIAN_STEEL_INGOT.get(), 2, DRItems.DRAUPNIR_RING),
+                relic(DRItems.BIFROST_CRYSTAL.get(), 3, DRItems.ASGARDIAN_STEEL_INGOT.get(), 4, DRItems.HEIMDALL_GAUNTLET),
                 join(Gathering.whole(DRItems.YGGDRASIL_SEED_PIECE.get()), new ItemStack(DRItems.BIFROST_SPARK.get()), new ItemStack(DRItems.YGGDRASIL_SEED.get()), RELIC),
                 relic(DRItems.DRAUPNIR_SPEAR_BASE.get(), 1, DRItems.DRAUPNIR_RING.get(), 1, DRItems.DRAUPNIR_SPEAR));
     }

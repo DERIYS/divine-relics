@@ -3,6 +3,7 @@ package com.deriys.divinerelics.gametest;
 import com.deriys.divinerelics.boss.hrolf.grave.GraveState;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGrave;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
+import com.deriys.divinerelics.event.DRGameEvents;
 import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
@@ -15,6 +16,7 @@ import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.progression.RuneFinds;
 import com.deriys.divinerelics.progression.find.Find;
 import com.deriys.divinerelics.progression.find.FindPlace;
+import com.deriys.divinerelics.progression.map.MapPlace;
 import com.deriys.divinerelics.runic.RuneStone;
 import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.RunicAction;
@@ -27,6 +29,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -48,7 +51,10 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.MissingMappingsEvent;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -355,20 +361,29 @@ public class ProgressionTests {
     }
 
     /**
-     * WHAT: Every ice statue, temple, tavern and mine brings its piece along.
-     * WHY: WR-9.
+     * WHAT: Every ice statue, temple, tavern and mine brings its piece along, four kinds of places a ring of their own, and every meteor its crystal.
+     * WHY: WR-9, WR-20, WR-21.
      * HOW: The files of the structures are built in memory, and the finds in them are read.
      */
     @GameTest(template = Arena.SMALL, batch = BATCH)
     public static void finds_lieInTheirPlaces(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
-        Map<String, List<Item>> lies = Map.of("ice_statues", List.of(DRItems.LEVIATHAN_HEAD.get()), "kratos_temple", List.of(DRItems.CHAOS_CHAINS.get()), "tavern", List.of(DRItems.CRACKED_SHIELD.get()),
-                "dwarven_mines/left_side", List.of(DRItems.URD_CLAY.get()));
+        Item rings = DRItems.DRAUPNIR_RINGS.get();
+        Map<String, List<Item>> lies = Map.of("ice_statues", List.of(DRItems.LEVIATHAN_HEAD.get()), "kratos_temple", List.of(DRItems.CHAOS_CHAINS.get(), rings), "tavern", List.of(DRItems.CRACKED_SHIELD.get(), rings),
+                "dwarven_mines/left_side", List.of(DRItems.URD_CLAY.get()), "dwarven_mines/right_side", List.of(rings), "asgardian_crater/bottom", List.of(rings));
+        Set<Integer> ringsThere = new HashSet<>();
         lies.forEach((place, things) -> {
             StructureTemplate template = arena.level().getStructureManager().get(new ResourceLocation("divinerelics", place)).orElseThrow();
-            List<Item> found = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), DRBlocks.FIND.get()).stream().map(block -> ItemStack.of(block.nbt.getCompound("Thing")).getItem()).toList();
+            List<ItemStack> stacks = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), DRBlocks.FIND.get()).stream().map(block -> ItemStack.of(block.nbt.getCompound("Thing"))).toList();
+            stacks.stream().filter(stack -> stack.is(rings)).forEach(stack -> ringsThere.add(Gathering.getParts(stack)));
+            List<Item> found = stacks.stream().map(ItemStack::getItem).toList();
             arena.expect(new HashSet<>(found).equals(new HashSet<>(things)) && found.size() == things.size(), "In " + place + " should lie " + things + ", but there is " + found);
         });
+        arena.expect(ringsThere.equals(Set.of(16, 32, 64, 128)), "The four places should have four different rings, but have " + ringsThere);
+        for (int i = 1; i <= 4; i++) {
+            StructureTemplate meteor = arena.level().getStructureManager().get(new ResourceLocation("divinerelics", "asgardian_crater/meteors/meteor" + i)).orElseThrow();
+            arena.expect(meteor.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), DRBlocks.BIFROST_CRYSTAL.get()).size() == 1, "There is no crystal in meteor " + i);
+        }
         arena.succeed();
     }
 
@@ -540,14 +555,19 @@ public class ProgressionTests {
     }
 
     /**
-     * WHAT: Whoever brings Sindri a heavy rune can choose among the heavy ones they lack, and among nothing else. Without a stone he exchanges nothing.
+     * WHAT: Whoever brings Sindri a heavy rune can choose among the heavy ones they lack, and among nothing else, least of all what a boss carries that they have not beaten. Without a stone he exchanges nothing.
      * WHY: WR-18.
-     * HOW: A player opens his offers without a stone, and then with the Breath of Thamur and an old pair of blades, which know everything.
+     * HOW: A player who has beaten a Traveller, a Dreki and a Hateful opens his offers without a stone, and then with the Breath of Thamur and an old pair of blades, which know everything. Only the runes of the
+     *      spear are left for them: they have not beaten Thor or the Frost Ancient.
      */
     @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 60)
     public static void runes_sindriExchangesThem(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         TestPlayer player = arena.player("Trader", 0, 0, 3);
+        beats(arena, player, BossKind.TRAVELLER);
+        beats(arena, player, BossKind.DREKI);
+        beats(arena, player, BossKind.HATEFUL);
+        player.getInventory().clearContent();
         AbstractVillager sindri = arena.spawn(DREntityTypes.SINDRI.get(), 0, 0, 0);
         player.rightClickEntity(sindri);
         arena.expect(sindri.getOffers().stream().noneMatch(offer -> offer.getResult().is(DRItems.RUNE_STONE.get())), "Sindri offers runes to somebody who brings none");
@@ -556,7 +576,7 @@ public class ProgressionTests {
         player.getInventory().add(new ItemStack(DRItems.BLADES_OF_CHAOS.get()));
         player.rightClickEntity(sindri);
         List<MerchantOffer> offers = sindri.getOffers().stream().filter(offer -> offer.getResult().is(DRItems.RUNE_STONE.get())).toList();
-        Set<RunicAttack> lacking = Arrays.stream(RunicAttack.values()).filter(attack -> attack.heavy && attack != RunicAttack.BREATH_OF_THAMUR && attack.weapon != RunicAttack.Weapon.BLADES_OF_CHAOS).collect(Collectors.toSet());
+        Set<RunicAttack> lacking = Set.of(RunicAttack.ARTILLERY_OF_THE_ANCIENTS, RunicAttack.FINGER_OF_RUIN);
         arena.expect(offers.stream().map(offer -> RuneStone.on(offer.getResult())).collect(Collectors.toSet()).equals(lacking), "He should offer " + lacking + ", but offers " + offers.stream().map(offer -> RuneStone.on(offer.getResult())).toList());
         ItemStack silver = new ItemStack(DRItems.HACKSILVER_INGOT.get(), 8);
         arena.expect(offers.get(0).satisfiedBy(RuneStone.of(RunicAttack.BREATH_OF_THAMUR), silver), "He does not take a heavy rune");
@@ -579,5 +599,225 @@ public class ProgressionTests {
             arena.expect(loot.stream().noneMatch(stack -> stack.is(DRItems.RUNE_STONE.get())), "A rune lies in a chest outside of the mod's places");
         }
         arena.succeed();
+    }
+
+    // ---------------------------------------------------------------- the fork and the rings
+
+    /**
+     * WHAT: The mute fork takes a tone from every kind of mini boss its bearer beats from then on, and wakes with the fourth. What was beaten before does not count. It also hears a victory during which its bearer
+     * was dead.
+     * WHY: WR-19.
+     * HOW: A player beats a Hateful and then gets a fork: no tone. They beat all kinds, the last one while they are dead, with the fork kept for them until they are back.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void fork_takesFourTonesAndWakes(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Bearer", 0, 0, 4);
+        beats(arena, player, BossKind.HATEFUL);
+        ItemStack fork = new ItemStack(DRItems.MUTE_FORK.get());
+        player.getInventory().setItem(9, fork);
+        arena.after(20, () -> {
+            arena.expect(Gathering.getParts(fork) == 0, "The fork has a tone of a boss that was beaten before");
+            beats(arena, player, BossKind.HATEFUL);
+            beats(arena, player, BossKind.TRAVELLER);
+            beats(arena, player, BossKind.DREKI);
+            arena.after(20, () -> {
+                arena.expect(Integer.bitCount(Gathering.getParts(fork)) == 3, "The fork should have three tones, has " + Integer.bitCount(Gathering.getParts(fork)));
+                MiniBoss last = still(arena, BossKind.FROST_ANCIENT, 0, -8);
+                strikes(player, last, 2.0F);
+                player.getInventory().setItem(9, ItemStack.EMPTY);
+                player.hurt(DamageSource.OUT_OF_WORLD, 100000.0F);
+                strikes(player, last, 100000.0F);
+                TestPlayer risen = player.respawn(arena.at(0, 0, 4));
+                risen.getInventory().setItem(9, fork);
+                arena.after(20, () -> {
+                    arena.expect(risen.getInventory().getItem(9).is(DRItems.MOTOSIGNIR.get()), "The fork should have become Motosignir, but there is " + risen.getInventory().getItem(9));
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: Every kind of mini boss has one of the eight rings, for everybody once, and the rings join in one place of the bag.
+     * WHY: WR-20.
+     * HOW: A player beats all four kinds, and one of them twice. A moment later they must have a single thing with four of eight rings.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void rings_oneFromEachKind(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer hunter = arena.player("Hunter", 0, 0, 4);
+        for (BossKind kind : BossKind.values()) {
+            beats(arena, hunter, kind);
+        }
+        arena.after(50, () -> {
+            beats(arena, hunter, BossKind.DREKI);
+            arena.after(20, () -> {
+                List<ItemStack> rings = hunter.getInventory().items.stream().filter(stack -> stack.is(DRItems.DRAUPNIR_RINGS.get())).toList();
+                arena.expect(rings.size() == 1 && Gathering.getParts(rings.get(0)) == 15, "There should be one thing with the first four rings, but there are " + rings.stream().map(Gathering::getParts).toList());
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: A boss gives each of its runes once, also if the weapon that has it is not in the bag. Whoever carries a new weapon without it gets it again.
+     * WHY: WR-17.
+     * HOW: A player beats a Dreki, puts the stone away and beats another one: no stone. Then they hold a spear fresh from the anvil and beat a third one.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void runes_noneComesTwice(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer hunter = arena.player("Hunter", 0, 0, 4);
+        beats(arena, hunter, BossKind.DREKI);
+        arena.expect(hunter.getInventory().countItem(DRItems.RUNE_STONE.get()) == 1, "Set-up: the first Dreki should give its rune");
+        hunter.getInventory().clearContent();
+        beats(arena, hunter, BossKind.DREKI);
+        arena.expect(hunter.getInventory().countItem(DRItems.RUNE_STONE.get()) == 0, "The same rune comes again, although it may be in a spear that was thrown");
+        hunter.hold(Runes.forged(DRItems.DRAUPNIR_SPEAR.get()));
+        beats(arena, hunter, BossKind.DREKI);
+        arena.expect(hunter.getInventory().countItem(DRItems.RUNE_STONE.get()) == 1, "With a new spear the rune should come again");
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: What one gets from Thor and what is made of it is not lost on the ground either.
+     * WHY: WR-6.
+     * HOW: Asks each of these things how long it lies there, and whether fire or an explosion destroys it.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void treasures_areNotLostOnTheGround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        for (Item item : List.of(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), DRItems.DRAUPNIR_RING.get(), DRItems.DRAUPNIR_SPEAR_BASE.get(), DRItems.MJOLNIR_HANDLE.get(), DRItems.MJOLNIR_HEAD.get(), DRItems.DIVINE_MEAD.get(), DRItems.SKOFNUNG_HILT.get(),
+                DRItems.VALKYRIE_WINGS.get(), DRItems.BERSERKERS_WRATH.get(), DRItems.RUNE_STONE.get())) {
+            arena.expect(item.getEntityLifespan(new ItemStack(item), arena.level()) > 1_000_000, item + " vanishes");
+            arena.expect(!item.canBeHurtBy(DamageSource.LAVA) && !item.canBeHurtBy(DamageSource.explosion((LivingEntity) null)), item + " can be destroyed");
+        }
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Thor also leaves his things if nobody was near him for a long time after his defeat.
+     * WHY: TH-15, WR-5.
+     * HOW: A player beats him. A second later he is saved as somebody would find him whose part of the world was not loaded for 2401 ticks: in his file the fight is so much longer ago. Then he is loaded again.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void thor_leavesHisThingsAlsoMuchLater(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer victor = arena.player("Victor", 0, 0, 4);
+        ThorEntity thor = arena.calmThor(0, 0, 0);
+        strikes(victor, thor, 100000.0F);
+        arena.after(20, () -> {
+            CompoundTag saved = new CompoundTag();
+            thor.save(saved);
+            CompoundTag fighters = saved.getCompound("Fighters");
+            fighters.getAllKeys().forEach(key -> fighters.putLong(key, fighters.getLong(key) - 2401));
+            thor.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            arena.expect(victor.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()) == 0, "Set-up: he should not have left anything yet");
+            arena.add(EntityType.loadEntityRecursive(saved, arena.level(), entity -> entity));
+            arena.after(20, () -> {
+                arena.expect(victor.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()) == 5, "The steel is lost, the player has " + victor.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()));
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Every new Brok has a rune of his own, also those that come with a shop, whose file knows nothing of runes.
+     * WHY: WR-16.
+     * HOW: Loads 24 Broks from such a file and looks at what they sell: there must be at least three different runes.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void runes_everyBrokHasHisOwn(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        AbstractVillager brok = arena.spawn(DREntityTypes.BROK.get(), 0, 0, 0);
+        CompoundTag file = brok.saveWithoutId(new CompoundTag());
+        file.remove("Rune");
+        file.remove("Offers");
+        Set<RunicAttack> runes = new HashSet<>();
+        for (int i = 0; i < 24; i++) {
+            AbstractVillager other = DREntityTypes.BROK.get().create(arena.level());
+            other.load(file);
+            other.getOffers().stream().map(offer -> RuneStone.on(offer.getResult())).filter(Objects::nonNull).forEach(runes::add);
+        }
+        arena.expect(runes.size() >= 3, "24 Broks only have these runes: " + runes);
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: A Leviathan Handle from an older world becomes the one perfect steel it has cost.
+     * WHY: WR-10.
+     * HOW: Tells the mod what Forge tells it when a world knows an item that no longer exists, and looks at what it puts in its place.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void handle_ofOldWorldsBecomesSteel(GameTestHelper helper) throws ReflectiveOperationException {
+        Arena arena = Arena.of(helper);
+        MissingMappingsEvent.Mapping<Item> handle = new MissingMappingsEvent.Mapping<>(ForgeRegistries.ITEMS, ForgeRegistries.ITEMS, new ResourceLocation("divinerelics", "leviathan_handle"), 4711);
+        DRGameEvents.onMissingMappings(new MissingMappingsEvent(ForgeRegistries.Keys.ITEMS, ForgeRegistries.ITEMS, List.of(handle)));
+        Field target = MissingMappingsEvent.Mapping.class.getDeclaredField("target");
+        target.setAccessible(true);
+        arena.expect(target.get(handle) == DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), "The handle becomes " + target.get(handle));
+        arena.succeed();
+    }
+
+    // ---------------------------------------------------------------- maps
+
+    /**
+     * WHAT: No map leads a second time to the same place. A temple where a player has only taken one of two things is still worth a way, until they have both.
+     * WHY: WR-26.
+     * HOW: A player takes the chains out of a find, and it must not count as done. They take a ring 15 blocks beside it, lose both, and now it must. A map that has led them to another temple must be remembered.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void maps_rememberWhatWasTaken(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Traveller", 0, 0, 2);
+        BlockPos chains = find(arena, 0, 0, 0, FindPlace.LYING, DRItems.CHAOS_CHAINS.get());
+        BlockPos ring = find(arena, 12, 0, 9, FindPlace.LYING, DRItems.DRAUPNIR_RINGS.get());
+        player.rightClickBlock(chains, Direction.UP);
+        player.getInventory().clearContent();
+        arena.expect(MapPlace.KRATOS_TEMPLE.avoidedBy(player).isEmpty(), "A temple counts as done although its ring is still there");
+        player.setPos(arena.at(12, 0, 7));
+        player.rightClickBlock(ring, Direction.UP);
+        player.getInventory().clearContent();
+        arena.expect(MapPlace.KRATOS_TEMPLE.avoidedBy(player).equals(List.of(chains)), "The temple should be done now, but these are: " + MapPlace.KRATOS_TEMPLE.avoidedBy(player));
+        arena.expect(MapPlace.TAVERN.avoidedBy(player).isEmpty(), "A tavern counts as done because of a temple");
+        BlockPos other = new BlockPos(5000, 70, 5000);
+        MapPlace.KRATOS_TEMPLE.hasLed(player, other);
+        player.hurt(DamageSource.OUT_OF_WORLD, 100000.0F);
+        TestPlayer risen = player.respawn(arena.at(0, 0, 2));
+        arena.expect(MapPlace.KRATOS_TEMPLE.avoidedBy(risen).contains(other), "After a death a map would lead to the same place again");
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Brok has maps to the places where a customer still has something to get, and to no others. If there is no such place in the world, the price comes back.
+     * WHY: WR-26.
+     * HOW: A player without anything opens his offers, and once more with an axe and a whole hilt: then the statues are done, but the Frost Ancient is not, because he was never beaten. Then they carry a map in the flat world of the tests, where no structures are.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 200)
+    public static void maps_leadWhereSomethingIsLeft(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Traveller", 0, 0, 3);
+        AbstractVillager brok = arena.spawn(DREntityTypes.BROK.get(), 0, 0, 0);
+        player.rightClickEntity(brok);
+        Set<String> first = mapsOf(brok);
+        arena.expect(first.size() == 9 && first.contains("ice_statues") && first.contains("dwarven_mines") && !first.contains("hrolf_grave"), "For a beginner there should be maps to everything but the king, but there are " + first);
+        player.closeContainer();
+        player.getInventory().add(new ItemStack(DRItems.LEVIATHAN_AXE.get()));
+        player.getInventory().add(Gathering.whole(DRItems.SKOFNUNG_HILT.get()));
+        player.rightClickEntity(brok);
+        Set<String> second = mapsOf(brok);
+        arena.expect(!second.contains("ice_statues") && second.contains("frost_ancient_ring") && second.contains("hrolf_grave") && second.contains("tavern"), "With the axe and the hilt there are maps to " + second);
+        ItemStack map = brok.getOffers().stream().map(MerchantOffer::getResult).filter(stack -> stack.is(DRItems.DWARVEN_MAP.get())).findFirst().orElseThrow().copy();
+        player.closeContainer();
+        player.getInventory().setItem(20, map);
+        arena.when(() -> player.getInventory().countItem(DRItems.DWARVEN_MAP.get()) == 0, () -> {
+            arena.expect(player.getInventory().countItem(DRItems.HACKSILVER_INGOT.get()) == 12 && player.getInventory().countItem(Items.PAPER) == 1, "The price has not come back");
+            arena.succeed();
+        });
+    }
+
+    private static Set<String> mapsOf(AbstractVillager brok) {
+        return brok.getOffers().stream().map(MerchantOffer::getResult).filter(stack -> stack.is(DRItems.DWARVEN_MAP.get())).map(stack -> stack.getTag().getString("Place")).collect(Collectors.toSet());
     }
 }

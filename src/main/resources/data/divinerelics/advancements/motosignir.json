@@ -9,7 +9,7 @@
     "show_toast": true,
     "announce_to_chat": true
   },
-  "parent": "divinerelics:god_killer",
+  "parent": "divinerelics:brok_and_sindri_trade",
   "criteria": {
     "requirement": {
       "trigger": "minecraft:inventory_changed",

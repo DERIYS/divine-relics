@@ -2,7 +2,6 @@
   "name": "§3§lHeimdall's Gauntlet",
   "icon": "divinerelics:heimdall_gauntlet",
   "category": "divinerelics:relics",
-  "advancement": "divinerelics:god_killer",
   "pages": [
     {
       "type": "patchouli:text",
@@ -14,10 +13,14 @@
     },
     {
       "type": "patchouli:spotlight",
-      "title": "Obtaining",
-      "item": "divinerelics:heimdall_gauntlet",
+      "title": "Crystals of the Bifröst",
+      "item": "divinerelics:bifrost_crystal",
       "border": true,
-      "text": "This legendary relic can only be obtained through trade with the masterful Huldra brothers, $(l:entities/huldra_brothers)Brok and Sindri$()."
+      "text": "The stones that fell from Asgard carry its light in their core. Break the $(l)crystal$() of an $(l:structures/asgardian_craters)Asgardian Crater$() loose, and the dead see it from afar. $(br2)Hold out three waves of $(l:entities/draugr)Draugr$() and $(l:entities/hel_walkers)Hel Walkers$(), and do not leave the crater: whoever runs away loses the crystal."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Everybody who holds out gets a crystal, but only one from each crater. $(br2)With $(l)three$() of them and four ingots of $(l:resources/asgardian_steel)Asgardian Steel$() Sindri makes the gauntlet."
     }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "state=whole": {
+      "model": "divinerelics:block/bifrost_crystal"
+    },
+    "state=calls": {
+      "model": "divinerelics:block/bifrost_crystal"
+    },
+    "state=asleep": {
+      "model": "divinerelics:block/bifrost_crystal_asleep"
+    }
+  }
+}

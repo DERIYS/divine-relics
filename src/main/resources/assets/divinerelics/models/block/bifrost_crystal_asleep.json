@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "c": "divinerelics:item/bifrost_crystal",
+    "particle": "divinerelics:item/bifrost_crystal"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        8
+      ],
+      "to": [
+        13,
+        5,
+        8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            10,
+            13,
+            15
+          ],
+          "texture": "#c"
+        },
+        "south": {
+          "uv": [
+            3,
+            10,
+            13,
+            15
+          ],
+          "texture": "#c"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        3
+      ],
+      "to": [
+        8,
+        5,
+        13
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            3,
+            10,
+            13,
+            15
+          ],
+          "texture": "#c"
+        },
+        "east": {
+          "uv": [
+            3,
+            10,
+            13,
+            15
+          ],
+          "texture": "#c"
+        }
+      }
+    }
+  ]
+}

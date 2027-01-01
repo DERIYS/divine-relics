@@ -5,6 +5,8 @@ import com.deriys.divinerelics.gateway.YggdrasilSeed;
 import com.deriys.divinerelics.items.*;
 import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Gathering;
+import com.deriys.divinerelics.progression.MuteFork;
+import com.deriys.divinerelics.progression.RingPlace;
 import com.deriys.divinerelics.progression.SkofnungHilt;
 import com.deriys.divinerelics.progression.Treasure;
 import com.deriys.divinerelics.runic.RuneStone;
@@ -173,6 +175,13 @@ public class DRItems {
     /** One piece of the seed lies in each kind of place of the mini bosses. */
     public static final RegistryObject<Item> YGGDRASIL_SEED_PIECE = ITEMS.register("yggdrasil_seed_piece",
             () -> new Gathering(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB), BossKind.values().length));
+
+    public static final RegistryObject<Item> BIFROST_CRYSTAL = treasure("bifrost_crystal");
+    public static final RegistryObject<Item> MUTE_FORK = ITEMS.register("mute_fork",
+            () -> new MuteFork(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB)));
+    /** The eight rings that have dripped from Draupnir, see {@link RingPlace}. */
+    public static final RegistryObject<Item> DRAUPNIR_RINGS = ITEMS.register("draupnir_rings",
+            () -> new Gathering(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB), RingPlace.values().length));
 
     /** One item for all runic attacks: which one it is stands in the stone. */
     public static final RegistryObject<Item> RUNE_STONE = ITEMS.register("rune_stone",

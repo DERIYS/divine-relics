@@ -1,8 +1,11 @@
 package com.deriys.divinerelics.runic;
 
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.Bag;
 import com.deriys.divinerelics.progression.Treasure;
+import com.deriys.divinerelics.util.PlayerMemory;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,6 +27,7 @@ public class RuneStone extends Treasure {
     private static final String RUNE = "Rune";
     /** So that the dwarves can ask for any light one, or for any heavy one. */
     private static final String HEAVY = "Heavy";
+    private static final String GIVEN = "divinerelics_boss_runes";
 
     public RuneStone(Properties properties) {
         super(properties);
@@ -55,12 +59,29 @@ public class RuneStone extends Treasure {
 
     /** Whether a player has this attack neither on a stone nor in a weapon that they carry or keep in their ender chest. */
     public static boolean lacks(Player player, RunicAttack attack) {
-        List<ItemStack> things = new ArrayList<>(player.getInventory().items);
-        things.addAll(player.getInventory().offhand);
-        for (int i = 0; i < player.getEnderChestInventory().getContainerSize(); i++) {
-            things.add(player.getEnderChestInventory().getItem(i));
+        return !Bag.has(player, thing -> on(thing) == attack || Runes.knows(thing, attack));
+    }
+
+    /** Whether a boss has given them this one before. It may be in a weapon that lies somewhere else, or is in the air. */
+    public static boolean wasGiven(Player player, RunicAttack attack) {
+        return PlayerMemory.of(player).getCompound(GIVEN).getBoolean(attack.id());
+    }
+
+    /**
+     * What a boss gives: the first of its runes that the player has neither now nor has been given before. Whoever stands there with a new weapon, because the old one is lost, gets its runes again.
+     *
+     * @return nothing if there is none left for them
+     */
+    public static ItemStack give(Player player, List<RunicAttack> runes) {
+        for (RunicAttack attack : runes) {
+            if (lacks(player, attack) && (!wasGiven(player, attack) || Bag.has(player, thing -> RunicAttack.Weapon.of(thing) == attack.weapon))) {
+                CompoundTag given = PlayerMemory.of(player).getCompound(GIVEN);
+                given.putBoolean(attack.id(), true);
+                PlayerMemory.of(player).put(GIVEN, given);
+                return of(attack);
+            }
         }
-        return things.stream().noneMatch(thing -> on(thing) == attack || Runes.knows(thing, attack));
+        return ItemStack.EMPTY;
     }
 
     @Override

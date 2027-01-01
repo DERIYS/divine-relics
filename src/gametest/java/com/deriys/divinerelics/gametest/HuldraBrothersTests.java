@@ -120,17 +120,17 @@ public class HuldraBrothersTests {
     public static void brothers_togetherSellEverythingFromTheGuidebook(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         Map<Item, List<Item>> promised = new LinkedHashMap<>(); // item -> ingredients the guidebook names
-        promised.put(DRItems.MOTOSIGNIR.get(), List.of());
+        promised.put(DRItems.MUTE_FORK.get(), List.of());
         promised.put(DRItems.GUARDIAN_SHIELD.get(), List.of(DRItems.TRAVELLER_BREASTPLATE.get(), DRItems.CRACKED_SHIELD.get()));
         promised.put(DRItems.LEVIATHAN_AXE.get(), List.of(DRItems.FROZEN_FLAME.get(), DRItems.LEVIATHAN_HEAD.get()));
         promised.put(DRItems.BLADES_OF_CHAOS.get(), List.of(DRItems.CHAOS_FLAME.get(), DRItems.CHAOS_CHAINS.get()));
-        promised.put(DRItems.HEIMDALL_GAUNTLET.get(), List.of());
+        promised.put(DRItems.HEIMDALL_GAUNTLET.get(), List.of(DRItems.BIFROST_CRYSTAL.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.YGGDRASIL_BRANCH.get(), List.of(DRItems.WORLD_TREE_HEARTWOOD.get(), DRItems.URD_CLAY.get()));
         promised.put(DRItems.FROZEN_FLAME.get(), List.of(DRItems.FROZEN_FLAME_SHARD.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.CHAOS_FLAME.get(), List.of(DRItems.CHAOS_FLAME_EMBER.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.TRAVELLER_BREASTPLATE.get(), List.of(DRItems.TRAVELLER_PLATE.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
         promised.put(DRItems.WORLD_TREE_HEARTWOOD.get(), List.of(DRItems.WORLD_TREE_SPLINTER.get(), DRItems.ASGARDIAN_STEEL_INGOT.get()));
-        promised.put(DRItems.DRAUPNIR_RING.get(), List.of());
+        promised.put(DRItems.DRAUPNIR_RING.get(), List.of(DRItems.DRAUPNIR_RINGS.get()));
         promised.put(DRItems.YGGDRASIL_SEED.get(), List.of(DRItems.YGGDRASIL_SEED_PIECE.get(), DRItems.BIFROST_SPARK.get()));
         promised.put(DRItems.MJOLNIR.get(), List.of(DRItems.MJOLNIR_HANDLE.get(), DRItems.MJOLNIR_HEAD.get()));
         promised.put(DRItems.DRAUPNIR_SPEAR.get(), List.of(DRItems.DRAUPNIR_SPEAR_BASE.get(), DRItems.DRAUPNIR_RING.get()));

@@ -19,6 +19,12 @@ public final class ProgressionSettings {
     /** How often a chest in one of the mod's places has a rune. */
     public static ForgeConfigSpec.DoubleValue RUNE_CHANCE;
 
+    /** The waves that the light of a Bifröst crystal calls. */
+    public static ForgeConfigSpec.IntValue CRYSTAL_WAVE;
+    public static ForgeConfigSpec.IntValue CRYSTAL_MORE;
+    public static ForgeConfigSpec.DoubleValue CRYSTAL_RANGE;
+    public static ForgeConfigSpec.IntValue CRYSTAL_SLEEP;
+
     private ProgressionSettings() {
     }
 
@@ -39,5 +45,13 @@ public final class ProgressionSettings {
                 .defineInRange("Thor Perfect Steel", 5, 0, 64);
         RUNE_CHANCE = builder.comment("How likely a chest in one of the places of this mod holds a light rune besides everything else, from 0 to 1. Chests elsewhere never do")
                 .defineInRange("Runes In Chests", 0.15D, 0.0D, 1.0D);
+        CRYSTAL_WAVE = builder.comment("How many Draugr and Hel Walkers the light of a Bifröst crystal calls in the first of its three waves. Every further wave has one more")
+                .defineInRange("Bifröst Crystal First Wave", 4, 1, 50);
+        CRYSTAL_MORE = builder.comment("How many more there are in each wave for every further player who holds out with the first one")
+                .defineInRange("Bifröst Crystal Wave Per Player", 2, 0, 50);
+        CRYSTAL_RANGE = builder.comment("Whoever goes farther away from the crystal than so many blocks loses it")
+                .defineInRange("Bifröst Crystal Range", 24.0D, 16.0D, 100.0D);
+        CRYSTAL_SLEEP = builder.comment("For how many minutes the crystal sinks back into the stone when everybody has died or run away")
+                .defineInRange("Bifröst Crystal Sleep", 20, 0, 10000);
     }
 }
