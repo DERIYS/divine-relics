@@ -15,6 +15,10 @@
     {
       "structure": "divinerelics:dreki_den",
       "weight": 10
+    },
+    {
+      "structure": "divinerelics:hrolf_grave",
+      "weight": 5
     }
   ],
   "placement": {

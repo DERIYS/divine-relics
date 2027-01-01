@@ -115,7 +115,7 @@ public class ExplorationTests {
     private static final String SHOP = "brok_and_sindri_shop";
     private static final String MINES = "dwarven_mines";
     private static final String CRATER = "asgardian_crater";
-    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "traveller_ruins", "hateful_hole", "frost_ancient_ring", "dreki_den");
+    private static final List<String> STRUCTURES = List.of(SHOP, MINES, CRATER, "tavern", "kratos_temple", "ice_statues", "traveller_ruins", "hateful_hole", "frost_ancient_ring", "dreki_den", "hrolf_grave");
     /** The places of the mini bosses in the wild, and who sleeps there. */
     private static final Map<String, String> WILD_PLACES = Map.of("hateful_hole", "hateful", "frost_ancient_ring", "frost_ancient", "dreki_den", "dreki");
 
@@ -909,7 +909,7 @@ public class ExplorationTests {
      * Has this part of the world generated, like for a player nearby, and goes on when it is there. Until then the game only
      * does its share of that work, for up to 50 milliseconds per tick (its normal speed), so the wait is as short as possible.
      */
-    private static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
+    static void whenLoaded(Arena arena, ServerLevel world, BoundingBox box, Runnable action) {
         List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(box.minX() >> 4, box.minZ() >> 4), new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4)).toList();
         chunks.forEach(chunk -> world.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, 2, chunk));
         BooleanSupplier loaded = () -> chunks.stream().allMatch(chunk -> world.getChunkSource().getChunkNow(chunk.x, chunk.z) != null && world.areEntitiesLoaded(chunk.toLong()));

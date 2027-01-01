@@ -1,0 +1,24 @@
+{
+  "name": "King's Ship",
+  "icon": "divinerelics:hrolf_grave",
+  "category": "divinerelics:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In the snow of the far north stand stones in the shape of a ship, and in their middle a grave. $(br2)Here lies $(l)King Hrolf Kraki$(), the greatest of the berserkers, among his twelve men. Robbers have felled the stone at the bow and taken the hilt of his sword $(l)Skofnung$(). There is a narrow slot in the stone over his grave."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Whoever brings the hilt back should look around first. A pair of antlers stands out of the snow behind the grave, and dark wood all around it. $(br2)The small ship of stones is not the only one here. $(br2)If nobody is left to fight him, the king goes back to rest and returns the hilt. If he falls, his ship stays, and with it what was laid into his grave."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "divinerelics:textures/gui/entries/structures/kings_ship/1.png",
+        "divinerelics:textures/gui/entries/structures/kings_ship/2.png"
+      ],
+      "border": true,
+      "text": "The $(l)King's Ship$(), before and after the hilt"
+    }
+  ]
+}

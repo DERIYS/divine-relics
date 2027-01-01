@@ -4471,6 +4471,45 @@
         }
       ]
     },
+    "hrolf_ship_rises": {
+      "subtitle": "sounds.divinerelics.hrolf_ship_rises",
+      "sounds": [
+        {
+          "name": "minecraft:entity.warden.emerge",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_ship_rises",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_ship_sinks": {
+      "subtitle": "sounds.divinerelics.hrolf_ship_sinks",
+      "sounds": [
+        {
+          "name": "minecraft:entity.warden.dig",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_ship_sinks",
+          "weight": 1000000
+        }
+      ]
+    },
+    "hrolf_ship_melts": {
+      "subtitle": "sounds.divinerelics.hrolf_ship_melts",
+      "sounds": [
+        {
+          "name": "minecraft:block.glass.break",
+          "type": "event"
+        },
+        {
+          "name": "divinerelics:hrolf_ship_melts",
+          "weight": 1000000
+        }
+      ]
+    },
     "hrolf_fire_launch": {
       "subtitle": "sounds.divinerelics.hrolf_fire_launch",
       "sounds": [
