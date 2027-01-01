@@ -36,8 +36,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.core.PlayState;
@@ -100,6 +102,12 @@ public abstract class WalkingDead extends Monster implements IAnimatable {
 
     protected abstract SoundEvent getAttackSound();
 
+    /** Its blade when it hits somebody. */
+    protected abstract SoundEvent getBlowSound();
+
+    /** What one hears of its armor at every step, besides the ground. */
+    protected abstract SoundEvent getArmorSound();
+
     /** What a hit does to its victim besides the damage. */
     protected abstract void afflict(LivingEntity victim);
 
@@ -130,9 +138,11 @@ public abstract class WalkingDead extends Monster implements IAnimatable {
         // The swing always happens; it only lands on a target that is still alive, within reach and not behind a wall.
         LivingEntity target = this.attack.getTarget();
         if (target != null && this.attack.targetInReach(this, TimedAttack.meleeRangeSqr(this, target, ATTACK_RANGE))
-                && this.hasLineOfSight(target) && this.doHurtTarget(target) && target.isAlive()
-                && !(target instanceof Player player && player.getAbilities().instabuild)) {
-            this.afflict(target);
+                && this.hasLineOfSight(target) && this.doHurtTarget(target)) {
+            this.level.playSound(null, target.getX(), target.getY(0.5D), target.getZ(), this.getBlowSound(), SoundSource.HOSTILE, 1.0F, this.getVoicePitch());
+            if (target.isAlive() && !(target instanceof Player player && player.getAbilities().instabuild)) {
+                this.afflict(target);
+            }
         }
     }
 
@@ -170,6 +180,12 @@ public abstract class WalkingDead extends Monster implements IAnimatable {
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Villager.class, true));
         this.goalSelector.addGoal(4, new FloatGoal(this));
+    }
+
+    @Override
+    protected void playStepSound(@NotNull BlockPos pos, @NotNull BlockState state) {
+        super.playStepSound(pos, state);
+        this.playSound(this.getArmorSound(), 1.0F, this.getVoicePitch());
     }
 
     @Override

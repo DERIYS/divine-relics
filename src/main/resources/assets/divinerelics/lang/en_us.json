@@ -133,12 +133,19 @@
 
   "sounds.divinerelics.draugr_attack": "Draugr attacks",
   "sounds.divinerelics.draugr_ambient_1": "Draugr ambient sound",
+  "sounds.divinerelics.draugr_blow": "Draugr's blade hits",
+  "sounds.divinerelics.draugr_hurt": "Draugr is hurt",
+  "sounds.divinerelics.draugr_death": "Draugr dies",
+  "sounds.divinerelics.draugr_step": "Draugr's armor clinks",
 
 
   "sounds.divinerelics.hel_walker_attack_1": "Hel Walker attacks",
   "sounds.divinerelics.hel_walker_ambient_1": "Hel Walker ambient sound",
 
   "sounds.divinerelics.hel_walker_hit_1": "Hel Walker is hit",
+  "sounds.divinerelics.hel_walker_blow": "Hel Walker's blade hits",
+  "sounds.divinerelics.hel_walker_death": "Hel Walker dies",
+  "sounds.divinerelics.hel_walker_step": "Hel Walker's armor clinks",
 
   "sounds.divinerelics.thor_fight_music": "Bear McCreary - The Hammer of Thor",
 

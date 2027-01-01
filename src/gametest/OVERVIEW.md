@@ -1,6 +1,6 @@
 # All arena tests
 
-796 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+797 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -1004,6 +1004,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_ofHammerAndAxeLastOverTheirWholeWay` | Players are told about the hammer and the axe over the whole way they fly. | SO-11 |
 | ✔ | `sounds_ofADodgeReachTheAttackerClearly` | Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly, once. Others hear it as well. | SO-13 |
 | ✔ | `sounds_ofAnOpeningShieldDoNotStayBehind` | The server does not tie the sound of a Guardian Shield that opens to a place, where it would stay behind. | SO-16 |
+| ✔ | `sounds_ofDraugrAndHelWalkers` | One hears the armor of a Draugr and of a Hel Walker when they walk, and their blade when it hits somebody. Hurt and dying they have voices of their own. | SO-24 |
 | ✔ | `sounds_ofAMiniBossInPain` | Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more. | SO-8, SO-9 |
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 | ✔ | `sounds_ofAKingWhoShouts` | King Hrolf shouts with his blows and is silent otherwise. Sometimes he shouts words before a great attack, never the same ones twice in a row. Whoever breaks his attack off does not hear the end of his shout. | SO-19, SO-20, SO-8 |

@@ -4,7 +4,6 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -84,6 +83,16 @@ public class HelWalkerEntity extends WalkingDead {
     }
 
     @Override
+    protected SoundEvent getBlowSound() {
+        return DRSounds.HEL_WALKER_BLOW.get();
+    }
+
+    @Override
+    protected SoundEvent getArmorSound() {
+        return DRSounds.HEL_WALKER_STEP.get();
+    }
+
+    @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {
         return this.hitSounds[RAND.nextInt(this.hitSounds.length)]; // was nextInt(0, 3): hit sounds 4 and 5 never played
     }
@@ -96,7 +105,7 @@ public class HelWalkerEntity extends WalkingDead {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.STRAY_DEATH;
+        return DRSounds.HEL_WALKER_DEATH.get();
     }
 
     @Override
