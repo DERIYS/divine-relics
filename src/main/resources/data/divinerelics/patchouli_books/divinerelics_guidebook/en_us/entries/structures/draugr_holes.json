@@ -1,0 +1,20 @@
+{
+  "name": "Draugr Holes",
+  "icon": "minecraft:gilded_blackstone",
+  "category": "divinerelics:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In the dark conifer woods lie small burial grounds that nobody visits any more. In some of them the ground has torn open: black crust, still glowing, has crept out of the grave mound and over the graves. $(br2)Such a $(l)Draugr Hole$() can be seen from afar by its smoke, and by night by its glow. $(br2)Whoever comes too close wakes $(l)The Hateful$(), who sleeps under the crust. The innermost cracks burn everybody but her."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "divinerelics:textures/gui/entries/structures/draugr_holes/1.png",
+        "divinerelics:textures/gui/entries/structures/draugr_holes/2.png"
+      ],
+      "border": true,
+      "text": "A $(l)Draugr Hole$() in an old conifer wood. What was buried with its owner still lies in the chamber."
+    }
+  ]
+}

@@ -61,6 +61,9 @@ public final class GraveShow {
     /** Every tick of one of them on the client. */
     public static void tick(HrolfGraveEntity grave) {
         boolean wakes = grave.getState() == GraveState.WAKE;
+        if (grave.hasShip() && grave.getState() == GraveState.ASLEEP && RunicEffects.isNear(grave.getMiddle())) {
+            ShipShow.column(grave);
+        }
         if (!wakes && grave.getState() != GraveState.BROKEN || !RunicEffects.isNear(grave.getMiddle())) {
             SHOWN.remove(grave);
             return;
@@ -83,6 +86,9 @@ public final class GraveShow {
         Vec3 ahead = Vec3.atLowerCornerOf(grave.getFacing().getNormal());
         Vec3 slot = ground.add(0.0D, SLOT, 0.0D).add(ahead.scale(SLOT_AHEAD));
         double lasts = GraveState.WAKE.getTicks();
+        if (grave.hasShip()) {
+            ShipShow.trembles(grave, tick);
+        }
         Supplier<Boolean> alive = () -> !grave.isRemoved() && grave.getState() == GraveState.WAKE;
         if (tick < 9) {
             KingShapes.glint(slot.add(ahead.scale(0.5D)), 1, 0.14D, 0.02D);

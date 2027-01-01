@@ -1,0 +1,20 @@
+{
+  "name": "Frozen Camps",
+  "icon": "minecraft:blue_ice",
+  "category": "divinerelics:structures",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A dark root, thick as a house, that comes out of the snow and curls against the sky: in the white plains one sees it from far away. $(br2)Beside it, in the lee of a wave of ice, a trader once made camp. The sledge is still there, and so are those who ran. $(br2)Between the root and the wave lie four heaps of rock. Three of them are heaps of rock. The fourth is a $(l)Frost Ancient$(), who sleeps until somebody comes close."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "divinerelics:textures/gui/entries/structures/frozen_camps/1.png",
+        "divinerelics:textures/gui/entries/structures/frozen_camps/2.png"
+      ],
+      "border": true,
+      "text": "A $(l)Frozen Camp$() in the plains. The trader's goods are still on the sledge."
+    }
+  ]
+}

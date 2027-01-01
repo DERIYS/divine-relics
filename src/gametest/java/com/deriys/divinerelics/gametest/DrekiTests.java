@@ -12,9 +12,11 @@ import com.deriys.divinerelics.miniboss.dreki.DrekiBody.Place;
 import com.deriys.divinerelics.miniboss.dreki.DrekiMoves;
 import com.deriys.divinerelics.miniboss.dreki.DrekiPart;
 import com.deriys.divinerelics.miniboss.dreki.DrekiSpark;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +27,9 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -900,6 +905,40 @@ public class DrekiTests {
         Husk husk = arena.dummy(0, 5, 9, 1000);
         Dreki dreki = hunts(arena, 0, 0, -9, husk);
         arena.when(() -> dreki.distanceBetweenBodies(husk) < 2.5D && arena.relative(dreki.position()).y > 3.5D, arena::succeed);
+    }
+
+    /**
+     * WHAT: In its own bay there is no safe place: it follows its enemy into the pool, comes ashore again after them, and spits at them when they stand on the rocks.
+     * WHY: WP-7, DK-12.
+     * HOW: The bay as it stands in the world is put into the arena. Its enemy waits in the deep pool first, then on the shore, then on a rock four blocks high.
+     */
+    @GameTest(template = Arena.LARGE, batch = "dreki", timeoutTicks = 1800)
+    public static void drekiDen_isNoRefuge(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        // Only as much of the bay as fits, without its foot in the ground: x and z of the file are 18 larger than here, y is 11 larger.
+        BlockPos corner = arena.block(-18, -11, -18);
+        StructureTemplate bay = arena.level().getStructureManager().getOrCreate(new ResourceLocation("divinerelics", "dreki_den"));
+        bay.placeInWorld(arena.level(), corner, corner, new StructurePlaceSettings().setKnownShape(true).setBoundingBox(BoundingBox.fromCorners(arena.block(-18, 0, -18), arena.block(17, 11, 17))),
+                arena.level().random, Block.UPDATE_CLIENTS);
+        arena.level().removeBlock(arena.block(1, 6, 4), false);
+        Vec3 inThePool = arena.at(0, 3.5, 10);
+        Vec3 onTheShore = arena.at(-4, 6, -5);
+        Vec3 onTheRock = arena.at(-12, 10, -12);
+        Husk husk = arena.dummy(0, 3.5, 10, 2000);
+        husk.setNoGravity(true);
+        Vec3[] place = {inThePool};
+        arena.everyTick(() -> husk.setPos(place[0]));
+        Dreki dreki = hunts(arena, 1, 6, -2, husk);
+        arena.when(() -> dreki.isInWater() && dreki.distanceBetweenBodies(husk) < 2.5D, () -> {
+            place[0] = onTheShore;
+            arena.when(() -> !dreki.isInWater() && dreki.distanceBetweenBodies(husk) < 3.0D, () -> {
+                place[0] = onTheRock;
+                arena.after(100, () -> { // what it began on the shore is over by then
+                    float health = husk.getHealth();
+                    arena.when(() -> husk.getHealth() < health, arena::succeed);
+                });
+            });
+        });
     }
 
     /**

@@ -1,0 +1,18 @@
+{
+  "type": "divinerelics:valkyrie_peaks",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "divinerelics:valkyrie_peaks",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 1
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

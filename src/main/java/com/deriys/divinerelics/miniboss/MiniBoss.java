@@ -740,11 +740,19 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     public final void sleepsAt(BossHome home) {
         this.home = home;
         this.entityData.set(ASLEEP, true);
+        this.updateControlFlags(); // the game itself does that only every few ticks, and it could look round or walk off before
         this.bossEvent.setVisible(false);
     }
 
     public final boolean isAsleep() {
         return this.entityData.get(ASLEEP);
+    }
+
+    /** Somebody has done something to it, or to what it guards. If it sleeps and can fight them, it wakes. */
+    public final void disturb(@Nullable Entity by) {
+        if (this.isAsleep() && !this.level.isClientSide && this.level.getDifficulty() != Difficulty.PEACEFUL && by instanceof Player && BossCompany.FIGHTS.test(by)) {
+            this.wakeUp();
+        }
     }
 
     private void wakeUp() {
@@ -860,9 +868,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         if (!this.isIntroduced() && !source.isBypassInvul()) {
-            if (this.isAsleep() && !this.level.isClientSide && this.level.getDifficulty() != Difficulty.PEACEFUL && source.getEntity() instanceof Player player && BossCompany.FIGHTS.test(player)) {
-                this.wakeUp();
-            }
+            this.disturb(source.getEntity());
             return false;
         }
         this.healthBeforeBlow = this.getHealth();
@@ -981,7 +987,7 @@ public abstract class MiniBoss extends Monster implements IAnimatable {
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0D) {
             @Override
             public boolean canUse() {
-                return MiniBoss.this.getMove() == null && super.canUse(); // a move plays out in its place, also when there is no enemy any more
+                return MiniBoss.this.getMove() == null && !MiniBoss.this.isAsleep() && super.canUse(); // a move plays out in its place, also when there is no enemy any more
             }
         });
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 12.0F));

@@ -133,6 +133,7 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.ConfigValue<Integer> THOR_XP_AMOUNT;
 
     public static final ForgeConfigSpec.ConfigValue<Integer> BROK_AND_SINDRI_RESTOCK_TIME;
+    public static final ForgeConfigSpec.ConfigValue<Integer> MYSTIC_GATEWAY_STAYS_OPEN;
 
     public static final ForgeConfigSpec.ConfigValue<Integer> HACKSILVER_ORE_VEINS_PER_CHUNK;
     public static final ForgeConfigSpec.ConfigValue<Integer> HACKSILVER_ORE_VEIN_SIZE;
@@ -393,6 +394,9 @@ public class DivineRelicsCommonConfig {
 
         BROK_AND_SINDRI_RESTOCK_TIME = BUILDER.comment("Brok and Sindri restock time in ticks")
                 .define("Restock time", 18000);
+
+        MYSTIC_GATEWAY_STAYS_OPEN = BUILDER.comment("How many seconds the door of light of a Mystic Gateway stays open after somebody has chosen an open realm. Until then everybody can walk through, also without a Yggdrasil Seed")
+                .defineInRange("Mystic Gateway stays open", 20, 5, 600);
 
         HACKSILVER_ORE_VEINS_PER_CHUNK = BUILDER.comment("How many Hacksilver Ore Veins spawns in one chunk (this uses commonOrePlacement")
                 .define("Hacksilver Veins", 8);

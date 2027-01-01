@@ -1,6 +1,6 @@
 # All arena tests
 
-754 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+796 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -24,19 +24,22 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Hel Walkers](java/com/deriys/divinerelics/gametest/HelWalkerTests.java) | 18 |  |
 | [Mini bosses: what they share](java/com/deriys/divinerelics/gametest/MiniBossTests.java) | 40 |  |
 | [Several players against one boss](java/com/deriys/divinerelics/gametest/SeveralPlayersTests.java) | 17 |  |
-| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 23 |  |
+| [The Hateful](java/com/deriys/divinerelics/gametest/HatefulTests.java) | 24 |  |
 | [The Traveller](java/com/deriys/divinerelics/gametest/TravellerTests.java) | 21 |  |
 | [The Traveller's ruins](java/com/deriys/divinerelics/gametest/TravellerRuinsTests.java) | 3 |  |
 | [The Frost Ancient](java/com/deriys/divinerelics/gametest/FrostAncientTests.java) | 19 |  |
-| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 36 |  |
+| [The Dreki](java/com/deriys/divinerelics/gametest/DrekiTests.java) | 37 |  |
 | [Great bosses: what they share](java/com/deriys/divinerelics/gametest/GreatBossTests.java) | 17 |  |
 | [Sigrun, Queen of the Valkyries](java/com/deriys/divinerelics/gametest/SigrunTests.java) | 33 |  |
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
-| [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 9 |  |
+| [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 11 |  |
+| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 13 |  |
+| [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 16 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 19 |  |
+| [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
@@ -573,6 +576,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `hatefulDash_goesStraightOnAScreen` | She only dashes at somebody she is facing, and on the screen of a player she takes the same straight way as on the server. | HA-12, MB-13 |
 | ✔ | `hatefulDash_rightAfterACleaveOnAScreen` | When a dash follows right on a cleave that still carries her, she dashes on the screen of a player as well. | MB-13 |
 | ✔ | `hateful_doesHerStreaks` | Her streaks: the attacks follow one another in the right order, and each reaches whoever the one before has thrown. | HA-15, MB-16 |
+| ✔ | `hateful_walksOverBurningGround` | She walks over burning ground as if it were any other, and it does not hurt her. A wall of it stops her like any wall: she walks round it. | HA-16 |
 
 ## The Traveller
 
@@ -665,6 +669,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `drekiHunt_runsFromWhoeverStaysBehindIt` | Nobody can stay behind it for ever, where nothing of it gets to them: after a while it runs off. | DK-5, DK-11 |
 | ✔ | `drekiHunt_spitsAtWhoeverIsTooHigh` | Whoever stands on something it cannot climb is not safe there: it keeps some distance and spits at them. | DK-11 |
 | ✔ | `drekiHunt_climbsToItsEnemy` | It climbs a slope to its enemy and does not only spit at them because they stand higher. | DK-11 |
+| ✔ | `drekiDen_isNoRefuge` | In its own bay there is no safe place: it follows its enemy into the pool, comes ashore again after them, and spits at them when they stand on the rocks. | WP-7 DK-12 |
 | ✔ | `drekiHunt_goesIntoTheWater` | Whoever jumps into the water before it is not safe there: it goes in after them. | DK-12 |
 | ✔ | `drekiHunt_bitesIntoAHole` | A hole in the ground is no safe place either: it bites into it. | DK-11 |
 | ✔ | `drekiHunt_spitsInASmallRoom` | Also in a small room, where it cannot get away far, it spits at whoever stands too high. | DK-11 |
@@ -785,6 +790,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 |---|---|---|---|
 | ✔ | `bossSpot_sleepsUntilSomebodyComes` | A boss lies asleep in its place as soon as anybody comes near, and nothing moves it. When somebody comes close enough who can fight it, it turns to them and introduces itself. There is only one. | MB-25 |
 | ✔ | `bossSpot_wakesWhenItsBossIsStruck` | Whoever strikes a sleeping boss wakes it, also from afar. That first blow does nothing to it. | MB-25 |
+| ✔ | `bossSpot_guardsItsTreasure` | Whoever opens a treasure near a sleeping boss that nobody has opened yet wakes it, also from farther away than it would wake by itself. Other chests do not matter. | MB-25 |
+| ✔ | `bossSpot_guardsItsTreasureFromBreaking` | Whoever breaks the treasure to get at what is in it wakes the boss as well. | MB-25 |
 | ✔ | `bossSpot_takesItsBossBackHealed` | When nobody is left whom it could fight, a boss goes back to its place after half a minute and has all of its health when somebody comes again. A boss from a spawn egg stays. | MB-26 |
 | ✔ | `bossSpot_isOverWhenItsBossIsBeaten` | Once a boss is beaten its place is over, and it does not come again. | MB-27 |
 | ✔ | `bossSpot_isNotOverIfNobodyHasBeatenIt` | If a boss dies without having been beaten by players, for instance because another boss has killed it, its place is not over. It lies there again as soon as the dead one is gone. | MB-27 |
@@ -792,6 +799,55 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `bossSpot_mayRestInsteadOfBeingOver` | A place that has to serve everybody rests for so many minutes after its boss was beaten, and then it comes again. | MB-27 |
 | ✔ | `bossSpot_neverHasTwoBosses` | A place never has two of its boss, also not after a crash in which the world has forgotten one of them for a while. | MB-25 |
 | ✔ | `bossSpot_cannotBeBrokenOrFelt` | Nobody can break the place, and nobody bumps into it. | MB-25 |
+## King Hrolf's ship
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `hrolfShip_risesAndGoesBackExactly` | With the hilt the ship comes out of the ground, whole before he has introduced himself. When he goes back it sinks, and every block is again what it was. | KH-21, KH-24 |
+| ✔ | `hrolfShip_risesTowardsTheSouth` | That is so as well where the grave looks south. | KH-21, KH-24 |
+| ✔ | `hrolfShip_risesTowardsTheWest` | That is so as well where the grave looks west. | KH-21, KH-24 |
+| ✔ | `hrolfShip_turnsRoundInTheMiddle` | He goes back while the ship still rises, and somebody wakes him again at once: it turns round where it is, stands whole in the end, and still goes back exactly. That is so whichever way the place lies. | KH-21, KH-24 |
+| ✔ | `hrolfShip_harmsNobody` | Nobody is buried, crushed, lifted or hurt by the change, wherever they stand. Where somebody stands the ship waits, and closes the gap when they have gone. | KH-22 |
+| ✔ | `hrolfShip_leavesWhatIsBuiltThere` | What somebody has built or stored in the place stays, with everything in it. The ship has a gap there. | KH-23 |
+| ✔ | `hrolfShip_cannotBeMined` | As long as he is out of his grave nobody in survival mode gets a block of the ship, neither by hand nor with a relic, an explosion or an axe, also after a restart. Everything else can be broken as always. | KH-25 |
+| ✔ | `hrolfShip_survivesARestart` | A restart in the middle of the change does nothing to it: it goes on, is whole, and goes back exactly. | KH-24 |
+| ✔ | `hrolfShip_waitsWhereNobodyIs` | If its part of the world is unloaded in the middle of the change, the ship waits, loads nothing by itself, and goes on when somebody comes back. | KH-24 |
+| ✔ | `hrolfShip_staysAsAWreck` | When he has fallen the ice breaks and the lanterns go out, but the wreck stays for good, and from then on it can be mined. One chest with gifts stands at the stern, and never a second one. | KH-26 |
+| ✔ | `hrolfShip_onlyBelongsToItsPlace` | A grave from the creative menu has no ship: nothing around it changes. | KH-21 |
+| ✔ | `hrolfShip_shutsNobodyIn` | Nobody is shut in between the ribs. Whoever would have no way out gets one to the deck, and it closes behind them. | KH-22 |
+| ✔ | `hrolfShip_sinksInSnowAndWater` | Snow that falls on the ship during the fight does not stay in the air when it sinks. Water that runs over the deck does not make the ship forget what was there. Whoever stands on it when it sinks is not hurt. | KH-22, KH-24 |
+| ✔ | `hrolfShip_comesHomeWithoutItsKing` | A crash leaves no ship behind that nobody can get rid of. If its king is nowhere, the ship sinks, all blocks are what they were, and the grave stands there again, without a second hilt. | KH-24 |
+| ✔ | `hrolfShip_isGoneAlsoForAnOldWorld` | If the ship has sunk, but the world only remembers that it stood, nothing comes back, and there is one grave. | KH-24 |
+| ✔ | `hrolfShip_takesAnEarlierShipWithIt` | What an earlier version of the ship has put somewhere goes as well when it sinks. | KH-24 |
+| ✔ | `hrolfShip_leavesPicturesHanging` | A picture that hangs on a stone of the place, and one that hangs where the hull will be, stay where they are. | KH-23 |
+
+## The Mystic Gateway
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `mysticGateway_buildsItselfUpForTheSeed` | The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stays whole. The seed is not used up. Without it only a message comes. | MG-1 |
+| ✔ | `mysticGateway_wakesFromBetweenItsStones` | The stones of a broken gateway lie scattered on the ground. Whoever clicks on the ground between them with the seed means the gateway, but not from farther away. | MG-1 |
+| ✔ | `mysticGateway_believesNoForgedChoice` | The nine realms are closed. Without a seed in the main hand, from too far away, or while the gate still lies there, nobody opens the tenth one either, whatever their game claims. | MG-2 |
+| ✔ | `mysticGateway_takesFriendsThereAndBack` | When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. The door closes after 20 seconds. | MG-3, MG-4 |
+| ✔ | `mysticGateway_leadsHomeWithoutTheOldGate` | Whoever finds their gateway gone when they go back comes to where the world begins, and not into nothing. | MG-4 |
+| ✔ | `mysticGateway_thrownWeaponsComeAlong` | A thrown hammer and a thrown axe come along when their owner goes through a gateway, there and back. They could not be called from the other side. | MG-5 |
+| ✔ | `mysticGateway_doublesNoHammer` | Whoever throws the hammer in creative mode still has it, so it does not come along as a second one. | MG-5 |
+| ✔ | `mysticGateway_missesNobodyWhoIsFast` | Whoever goes through the light so fast that they are in front of it in one tick and behind it in the next is on the other side all the same, on foot and in the air. A slow line looks the same to the server. Whoever runs past the gateway stays here. | MG-3 |
+| ✔ | `mysticGateway_effectsComeAlong` | On the other side the player's own game still knows the effects they have and what they may do, there and back. | MG-9 |
+| ✔ | `mysticGateway_leadsIntoNoWall` | If everything around the old gateway is built up, one comes home to where the world begins, and not into a wall. | MG-4 |
+| ✔ | `mysticGateway_leadsNowhereWithoutAWayBack` | A door that would lead to a place without a way back does not open, and says so. Whoever is there without a way back is brought home. | MG-10 |
+| ✔ | `yggdrasilSeed_staysWithItsOwner` | Whoever dies keeps the seed, and only the seed: without it they could never get back to the things they have lost behind a gateway. | MG-6 |
+| ✔ | `mysticGateway_cannotBeBroken` | Nobody in survival mode can break a gateway, no explosion either. In creative mode all of it goes at once. | MG-7 |
+
+## The Valkyrie Peaks
+
+| | Test | What should happen | Promise |
+|---|---|---|---|
+| ✔ | `valkyriePeaks_isTheMapThatWasBuilt` | The world is the map that was built for it: the court, its gate, the way back at the end of the way, and light that stands still. | VP-1, VP-2. That nothing lives there: PeaksLandTest, because the test server has another biome there |
+| ✔ | `valkyriePeaks_cannotBeChanged` | Nobody in survival mode can break or place anything there, no explosion can, and Mjölnir can neither. In creative mode everybody can. | VP-3 |
+| ✔ | `valkyriePeaks_theHammerFliesAndLeavesTheRocksWhole` | Mjölnir does not smash the rocks there, neither when it hits them nor on its way back. | VP-3, VP-5 |
+| ✔ | `valkyriePeaks_setsBackWhoeverGetsOut` | Whoever gets out of the walls all the same is set down under the great gate, softly. Players in creative mode may go where they like. | VP-4 |
+| ✔ | `valkyriePeaks_sigrunWaitsInTheMiddle` | Sigrun waits in the middle of the court, unseen, until somebody comes close. The fight may go everywhere between the walls: from no place there she goes back because she thinks that everybody has left. | VP-6 |
 
 ## Thor: his defeat
 
@@ -908,7 +964,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `advancements_areGrantedForFoundPlaces` | Entering a Brok and Sindri Shop, the Dwarven Mines or an Asgardian Crater grants the advancement for finding it. | EX-3 |
 | ✔ | `compass_findsTheNearestShopAndMines` | The Dwarven Compass tells the distance to the nearest Brok and Sindri Shop and, after shift + right-click, to the nearest Dwarven Mines. The game keeps running smoothly while it searches. | EX-4 EX-5 |
 | ✔ | `compass_saysWhenNothingIsFound` | Where there is nothing to find, the compass says so. It neither names a distance nor freezes the game. | EX-5 |
-| ✔ | `structures_allAppearInANormalWorld` | Every structure of the mod can appear in a normal world. | EX-6 |
+| ✔ | `structures_allAppearInANormalWorld` | Every structure of the mod can appear in a normal world. | EX-6 WP-3 WP-4 |
 | ✔ | `structures_allTheirPartsAreUsed` | Every part that was built for the mod's structures really appears somewhere, for example each side room of the mines. | EX-6 |
 | ✔ | `shop_containsBrokAndSindri` | Every Brok and Sindri Shop contains both brothers. | EX-6 |
 | ✔ | `minesAndCraters_containTheirOres` | The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. | EX-6 |
@@ -916,6 +972,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
 | ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
 | ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. | EX-11 |
+| ✔ | `wildPlaces_haveTheirBossAndTheirLoot` | Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off. | WP-1 WP-2 |
+| ✔ | `drekiDen_liesOnAShore` | The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it. | WP-6 |
+| ✔ | `frozenTravellers_keepWhatTheyWear` | The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them. | WP-5 |
 | ✔ | `worldCreation_worksForManySeeds` | A world can be created with any seed. | EX-7 |
 | ✔ | `musicDiscs_playInAJukebox` | The three music discs play in a jukebox and can be taken out again. | EX-8 |
 

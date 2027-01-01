@@ -276,7 +276,7 @@ What the Hateful, the Traveller, the Frost Ancient and the Dreki have in common.
 - **MB-22** When a boss is so badly hurt that it changes, nothing stops that: neither a parry nor a runic attack brings it down in the middle of it, only afterwards again. A blow that lands before it begins still brings it down first. That goes for the Hateful's roar and for the Dreki's first storm, and for every boss that becomes another one in a second phase. *(Decision: "make sure the phase change can't be interrupted by parrying or runic attacks")*
 - **MB-23** Bringing a boss down is a chance to strike, and no way to keep it from fighting. After it is up again, another parry does it only after 30 seconds, another runic attack only after a minute, and so does another blow in the right moment: a weapon thrown at Sigrun in the air, breaking off an attack of King Hrolf, or freeing somebody from the jaws of the Dreki. For 10 seconds none of them does it, whatever has brought it down before. The parry stops its blow all the same and hurts the boss, and runic attacks and thrown weapons do their damage; it only goes on fighting meanwhile. While it lies there because of one of them, one runic attack may keep it down (MB-21), but not a second one, whoever it comes from. That a boss staggers because it is badly hurt does not depend on any of this. The pauses are kept when it is loaded again. *(Setting, Decision: "make it so that it is an opportunity for a player to give more damage (during staggering) but not the strategy")*
 - **MB-24** When a boss is brought down in the middle of a movement, or begins the next one before the last is over, its feet stay above the ground, and it goes from one pose to the other the short way round, never upside down. In the air its legs may hang. *(Decision: "sometimes king hrolf kraki's model goes partly in the ground, during stagger or some other animations")*
-- **MB-25** A boss that belongs to a structure lies there asleep, in the first picture of its introduction, as soon as anybody comes within 48 blocks. It wakes when somebody comes close who can fight it, or strikes it: then it turns to them and introduces itself. That first blow does nothing to it. On Peaceful it sleeps on, whatever one does. Nothing drags it out of its place, and its music only begins when it wakes (MB-18). A place never has two of its boss. One neither sees nor feels the place itself, and nobody can break it. *(Decision: the four mini bosses have structures of their own)*
+- **MB-25** A boss that belongs to a structure lies there asleep, in the first picture of its introduction, as soon as anybody comes within 48 blocks. It wakes when somebody comes close who can fight it, or strikes it, or opens or breaks a treasure near it that nobody has opened yet: then it turns to them and introduces itself. That first blow does nothing to it. On Peaceful it sleeps on, whatever one does. Nothing drags it out of its place, and its music only begins when it wakes (MB-18). A place never has two of its boss. One neither sees nor feels the place itself, and nobody can break it. *(Decision: the four mini bosses have structures of their own)*
 - **MB-26** When nobody whom it could fight has been near its place for half a minute, because they are dead or have gone away, the boss goes back there. The next one who comes meets it with full health. That is so as well if its part of the world was not loaded meanwhile. A boss from a spawn egg has no place and stays where it is. *(Setting, Decision: "if no players for a certain period of time they dispawn and go back to their spots (in their structure) with full health, like the berserker does")*
 - **MB-27** Once players have beaten a boss its place is over. If something else has killed it, it lies there again. A place that has to serve everybody, such as the only arena of its world, rests for a while instead and then has its boss again. *(Decision: less grinding of one boss, more exploring)*
 
@@ -309,6 +309,7 @@ This goes for the four mini bosses, Sigrun, King Hrolf and Thor. With only one p
 - **HA-13** Until right before each blow she turns after her enemy, also between two blows of one attack: to walk aside is not enough. Whoever runs away from her or sprints aside in the last moment escapes, and after the last blow she does not turn any more. *(Decision)*
 - **HA-14** Nobody is safe right in front of her: flurry and cleave strike whoever is less than a block away, also beside her, and the slam whoever is about half a block away. Only behind her back they do not. *(Decision)*
 - **HA-15** Her streaks: the fan of flames, the dash behind it, the cleaves; the dash and the cleaves; the cleaves and the fire spin; the flurry, and the fan after whom it has thrown back. Below 60 percent of her health also the cleaves, the fire spin and the slam. When a roar is due, that comes first. *(Decision)*
+- **HA-16** Burning ground does not stop her: she walks across it as over any other, unhurt. Through a wall of it she does not go. *(Decision)*
 
 ## The Traveller (TR)
 
@@ -416,6 +417,12 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **KH-18** His grave is a rune stone two blocks high that only creative players can break. The key is the broken hilt of Skofnung. Without it the stone says that something is missing, and nothing else happens. Both are only in the creative menu for now. *(Decision: "Creative menu for now")*
 - **KH-19** With the hilt the grave wakes: the hilt is used up, the runes light up, and after 2.6 seconds the stone bursts. Whoever stands close is pushed back without being hurt, and he stands there and introduces himself. The pieces lie there for a moment, crumble to dust, and a second and a half later nothing is left of the grave: one grave, one Hrolf. *(Decision: "make sure his grave is destroyed after the breaking animation")*
 - **KH-20** If he falls, his grave does not come back. If he has nobody left to fight for half a minute, because they are dead or have gone away, he goes back; the grave stands there again, or close by if something has been built in its place, and gives the hilt back. That is so as well if his part of the world was not loaded meanwhile. Whoever is in creative mode keeps their hilt and gets none back. *(Setting, Decision)*
+- **KH-21** His burial place lies in snowy land, rarer than the places of the mini bosses, on ground that is even enough and not in water: a small stone ship round his grave, with a pair of antlers and twelve stubs of dark wood in the snow around it. When the stone bursts, the ship under it comes out of the ground, and it is whole before he has introduced himself: a level deck under open sky, 30 blocks across, a hull with ribs, a beast at the stern, ice and lanterns. One can get out at the bow and in two places at the sides. A grave from the creative menu has no ship. *(Decision: "some kind of structure with the grave in the middle, that transforms into the full arena when the grave is activated")*
+- **KH-22** Nobody is buried, crushed, lifted, shut in or hurt by the change, wherever they stand, also on top of the ship when it goes. Where somebody stands the ship waits with that block until they have gone, and whoever would have no way out gets one to the deck. *(Decision)*
+- **KH-23** Whatever somebody has built or stored in the place stays, and the ship has a gap there. It only takes what grows or lies there by itself, and what belongs to the place. *(Decision)*
+- **KH-24** If he goes back, the ship sinks and every block is again what it was, also when he is woken again in the middle, after a restart, and if that part of the world was not loaded meanwhile. If the game has crashed and its king is nowhere, the ship sinks by itself and the grave stands there again. *(Decision)*
+- **KH-25** As long as he is out of his grave nobody but creative players gets a block of the ship, neither by hand nor with a relic, an explosion, a piston or an axe. Otherwise one could wake him again and again for its wood. *(Decision)*
+- **KH-26** If he falls, the ice breaks and the lanterns go out, but the wreck stays for good and can be mined. One chest with gifts stands at the stern, once. *(Decision)*
 
 ## Draugr and Hel Walkers (DR, HW)
 
@@ -448,6 +455,25 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **BS-9** Trade level and experience are kept when saved and loaded. *(Changes)*
 - **BS-10** Trading with them grants the "Trade Relations" advancement. *(Text)*
 
+## The Mystic Gateway and the Valkyrie Peaks (MG, VP)
+
+- **MG-1** A broken Mystic Gateway is a heap of stones and boards. A right-click with a Yggdrasil Seed in the main hand, on it or on the ground between its stones, lets it build itself up in 3.2 seconds. It stays whole, and the seed is not used up. Without a seed a message says that something is missing. *(Decision: "the gatway assembles", "just builds up when the player approaches the gateway with the stone in main hand and right clicks")*
+- **MG-2** The same click on a whole gateway opens the menu of the realms. All nine realms are closed: their dim runes flicker and go dark. Apart from them, in the middle, glows the rune of the Valkyrie Peaks. The server believes no choice of somebody who has no seed in the main hand, stands more than 8 blocks away or in front of a gate that is not whole. *(Decision: "all of them are closed for the player", "i want a separate realm with a separate rune")*
+- **MG-3** The door turns into light after 4.5 seconds, and only when the land behind it is ready. For 20 seconds everybody can walk through, also without a seed, and however fast they are. *(Decision: "yes"; Setting)*
+- **MG-4** A second gateway stands behind the arrival. It is always open and asks for nothing. It leads each player back to the gateway they have come through, or, if that is gone or built up, to their bed or to where the world begins. *(Decision)*
+- **MG-5** A hammer or an axe that its owner has thrown comes along through the door, there and back. *(Decision)*
+- **MG-6** The Yggdrasil Seed stays with its owner when they die. *(Decision: "yes")*
+- **MG-7** Only creative players can break a gateway, and then all of it goes at once. *(Decision)*
+- **MG-8** Every new shop of Brok and Sindri has a broken gateway beside it, where it blocks nothing. *(Decision: "appear broken in the brok and sindri's shop")*
+- **MG-9** On the other side the player's own game still knows their effects and what they may do. *(Minecraft: its own portals)*
+- **MG-10** The door only opens if there is a way back on the other side. Otherwise it closes again and says that the light finds nothing there. Whoever is there without a way back is brought home. *(Decision)*
+- **VP-1** The Valkyrie Peaks are a small world of their own: the map as it was built, a round court among snowy peaks. They also appear in worlds that were there before. *(Decision: "Yes, use it as it is", "hidden rock simplified")*
+- **VP-2** The evening light stands still there, the sky is always clear, snow drifts by, and nothing lives there by itself. *(Decision)*
+- **VP-3** Only creative players can break or place anything there. No explosion and no weapon breaks a block. *(Decision: "yes")*
+- **VP-4** Nobody gets out, or sees where the world ends: rock and invisible walls close it on all sides, and an invisible lid 97 blocks above the court. Whoever gets out all the same is set down under the great gate, softly. *(Decision: "just make sure the player can't reach the end")*
+- **VP-6** Sigrun belongs to the middle of the court. She comes down from the sky when somebody comes within 30 blocks, fights everywhere between the walls, goes back with full health when nobody is left there, and is ready again an hour after she was beaten. *(Decision)*
+- **VP-5** Mjölnir, runic attacks and gliding work there as everywhere else. *(Decision)*
+
 ## Materials, tools and recipes (MT)
 
 - **MT-1** Hacksilver Ore drops Hacksilver, 4 make one Compressed Hacksilver, which smelts into an ingot. *(Guide)*
@@ -475,6 +501,16 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **EX-9** "Obtain Asgardian Steel" is granted for nuggets, not for raw steel. *(Decision)*
 - **EX-10** A structure with a foundation has its floor at the height of the land and the foundation in it. It only stands where the land under it is dry and even enough and all four corners lie in a biome it belongs to. *(Decision)*
 - **EX-11** The places of the bosses share one set of rules: never two of them side by side, and at least six chunks away from every other structure of the mod, from villages and from pillager outposts. *(Decision)*
+
+## Places in the wild (WP)
+
+- **WP-1** A mini boss of the wild has a place of its own, where it sleeps until somebody comes. Around it there is nothing in its way. *(Decision)*
+- **WP-2** Each of these places has one chest with loot of its own, modest for now. *(Decision)*
+- **WP-3** The Hateful sleeps in a Draugr Hole: a crust of black plates that has broken out of a grave mound in a conifer wood. *(Ragnarök; Decision)*
+- **WP-4** The Frost Ancient sleeps in the snow, in the lee of a breaking wave of ice: one of four heaps of rock beside an abandoned camp. *(Ragnarök; Decision)*
+- **WP-5** The travellers who are frozen there stay as they are. Nobody gets their armor or breaks them. *(Decision)*
+- **WP-6** The Dreki sleeps in the pool of a bay where a longship lies bitten in two. The bay always lies on a shore, exactly at the height of the water. *(Ragnarök; Decision)*
+- **WP-7** Nowhere in that bay is one safe from it: not in the pool, not on the shore, not on the rocks. *(Decision)*
 
 ## Settings (ST)
 

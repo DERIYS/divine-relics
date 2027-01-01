@@ -3,6 +3,8 @@ package com.deriys.divinerelics.init;
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.boss.hrolf.grave.HrolfGrave;
 import com.deriys.divinerelics.miniboss.spot.BossSpot;
+
+import com.deriys.divinerelics.gateway.MysticGateway;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -62,6 +64,11 @@ public class DRBlocks {
     public static final RegistryObject<Block> BOSS_SPOT = BLOCKS.register("boss_spot",
             () -> new BossSpot(BlockBehaviour.Properties.of(Material.BARRIER).strength(-1.0F, 3600000.0F).noLootTable().noCollission().noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false)));
+
+    /** A Mystic Gateway, broken at first. Only creative players can break it. */
+    public static final RegistryObject<Block> MYSTIC_GATEWAY = registerBlock("mystic_gateway",
+            () -> new MysticGateway(BlockBehaviour.Properties.of(Material.STONE).strength(-1.0F, 3600000.0F).noLootTable().noOcclusion()
+                    .lightLevel(state -> state.getValue(MysticGateway.STATE).getLight())), DRCreativeTab.MAINTAB);
 
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> block, CreativeModeTab tab) {
         RegistryObject<T> toReturn = BLOCKS.register(name, block);

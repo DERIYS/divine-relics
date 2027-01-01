@@ -44,6 +44,9 @@ public class DRCreativeTab {
             items.add(new ItemStack(DRItems.SKOFNUNG_HILT.get()));
             items.add(new ItemStack(DRBlocks.HROLF_GRAVE.get()));
 
+            items.add(new ItemStack(DRItems.YGGDRASIL_SEED.get()));
+            items.add(new ItemStack(DRBlocks.MYSTIC_GATEWAY.get()));
+
             items.add(new ItemStack(DRItems.HACKSILVER.get()));
             items.add(new ItemStack(DRItems.COMPRESSED_HACKSILVER.get()));
             items.add(new ItemStack(DRItems.HACKSILVER_INGOT.get()));

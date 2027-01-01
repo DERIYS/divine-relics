@@ -147,6 +147,13 @@ public class DRSounds {
     public static final RegistryObject<SoundEvent> SCAPE_THEME =
             registerSoundEvent("scape_theme");
 
+    /** A Mystic Gateway builds itself up. The blows of its stones come on top of it, one by one. */
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_ASSEMBLE = registerSoundEvent("mystic_gateway_assemble");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_STONE = registerSoundEvent("mystic_gateway_stone");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_REFUSE = registerSoundEvent("mystic_gateway_refuse");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_OPEN = registerSoundEvent("mystic_gateway_open");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_PASS = registerSoundEvent("mystic_gateway_pass");
+
     public static RegistryObject<SoundEvent> registerSoundEvent(String name) {
         return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name)));
     }
