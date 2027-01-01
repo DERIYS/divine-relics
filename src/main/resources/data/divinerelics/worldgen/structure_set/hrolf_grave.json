@@ -1,0 +1,26 @@
+{
+  "structures": [
+    {
+      "structure": "divinerelics:hrolf_grave",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "divinerelics:random_spread_apart",
+    "salt": 913570284,
+    "spacing": 16,
+    "separation": 10,
+    "apart_by": 6,
+    "apart_from": [
+      "divinerelics:boss_places",
+      "divinerelics:asgardian_crater",
+      "divinerelics:brok_and_sindri_shop",
+      "divinerelics:dwarven_mines",
+      "divinerelics:ice_statues",
+      "divinerelics:kratos_temple",
+      "divinerelics:tavern",
+      "minecraft:villages",
+      "minecraft:pillager_outposts"
+    ]
+  }
+}
