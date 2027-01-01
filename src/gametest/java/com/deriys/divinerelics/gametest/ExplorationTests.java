@@ -510,7 +510,8 @@ public class ExplorationTests {
     }
 
     /**
-     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts.
+     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. King Hrolf's grave has rules of its own and keeps away from
+     *      the other bosses, too.
      * WHY: EX-11 (Decision).
      * HOW: Reads their rules, which have to name all these kinds of structures. In three worlds it goes through the places the rules allow
      *      and looks around each of them for another structure. Some places have to be refused because of that.
@@ -520,10 +521,15 @@ public class ExplorationTests {
         Arena arena = Arena.of(helper);
         int kept = 0;
         int refused = 0;
-        for (long seed = 0; seed < 3; seed++) {
+        for (int run = 0; run < 6; run++) {
+            long seed = run / 2;
+            boolean isGrave = run % 2 == 1;
             Plan plan = Plan.forSeed(arena.level().getServer(), seed);
             Map<String, StructureSet> others = structureSets(plan.registries());
-            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) others.remove("boss_places").placement();
+            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) others.remove(isGrave ? "hrolf_grave" : "boss_places").placement();
+            if (!isGrave) {
+                others.remove("hrolf_grave"); // it keeps away from them, they do not have to
+            }
             for (String name : List.of("villages", "pillager_outposts")) {
                 others.put(name, plan.registries().registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).getOptional(new ResourceLocation(name)).orElseThrow());
             }
@@ -547,6 +553,46 @@ public class ExplorationTests {
         }
         arena.expect(kept > 500 && refused > 50, "Test set-up: most places should be allowed and some refused, but it was " + kept + " and " + refused);
         arena.succeed();
+    }
+
+    /**
+     * WHAT: King Hrolf's grave is at most 5000 blocks from the spawn, in at least 95 of 100 worlds.
+     * WHY: KH-27 (Decision: "his arena was 12k blocks from spawn, this is too rare, 5k tops").
+     * HOW: In forty worlds the world generator plans the places around the spawn, the nearest first, until it finds one where the grave would really be built. At most two worlds may have none within
+     *      5000 blocks, and in half of them it has to be much nearer.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void hrolfGrave_isNotTooFarFromTheSpawn(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        int worlds = 40;
+        double farthest = 5000.0D;
+        List<Double> found = new ArrayList<>();
+        for (long seed = 1; seed <= worlds; seed++) {
+            Plan plan = Plan.forSeed(arena.level().getServer(), seed);
+            Structure grave = structure(plan.registries(), "hrolf_grave");
+            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) setWith(plan.registries(), "hrolf_grave").placement();
+            BlockPos spawn = plan.random().sampler().findSpawnPosition();
+            int cells = (int) Math.ceil(farthest / 16.0D / places.spacing()) + 2;
+            long world = seed;
+            List<ChunkPos> near = new ArrayList<>();
+            for (int x = -cells; x <= cells; x++) {
+                for (int z = -cells; z <= cells; z++) {
+                    near.add(places.getPotentialStructureChunk(world, (spawn.getX() >> 4) + x * places.spacing(), (spawn.getZ() >> 4) + z * places.spacing()));
+                }
+            }
+            near.removeIf(chunk -> far(chunk, spawn) > farthest);
+            near.sort(Comparator.comparingDouble(chunk -> far(chunk, spawn)));
+            near.stream().filter(chunk -> places.isStructureChunk(plan.generator(), plan.random(), world, chunk.x, chunk.z) && plan.start(arena.level(), grave, chunk).isValid())
+                    .findFirst().ifPresent(chunk -> found.add(far(chunk, spawn)));
+        }
+        Collections.sort(found);
+        arena.expect(found.size() >= worlds - 2, "Only " + found.size() + " of " + worlds + " worlds have his grave within " + farthest + " blocks of the spawn");
+        arena.expect(found.get(worlds / 2) < farthest / 2.0D, "In half of the worlds his grave is farther than " + found.get(worlds / 2) + " blocks from the spawn");
+        arena.succeed();
+    }
+
+    private static double far(ChunkPos chunk, BlockPos from) {
+        return Math.hypot(chunk.getMiddleBlockX() - from.getX(), chunk.getMiddleBlockZ() - from.getZ());
     }
 
     /**

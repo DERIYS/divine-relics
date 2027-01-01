@@ -5,7 +5,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(l)Mystic Gateways$() once joined the realms. The one beside $(l:structures/brok_and_sindri_shop)Brok and Sindri's shop$() has fallen to pieces, and moss grows over its stones. $(br2)It answers to one thing only: a $(l)Yggdrasil Seed$(). Take the seed into your main hand, go up to the stones and right-click them. They remember where they belong, and the gateway stays whole from then on. The seed is not used up, and you keep it even when you die. $(br2)So far, such a seed can only be had in $(l)creative mode$()."
+      "text": "$(l)Mystic Gateways$() once joined the realms. The one beside $(l:structures/brok_and_sindri_shop)Brok and Sindri's shop$() has fallen to pieces, and moss grows over its stones. $(br2)It answers to one thing only: a $(l)Yggdrasil Seed$(). Take the seed into your main hand, go up to the stones and right-click them. They remember where they belong. The seed is not used up, and you keep it even when you die. $(br2)So far, such a seed can only be had in $(l)creative mode$()."
     },
     {
       "type": "patchouli:image",
@@ -19,7 +19,7 @@
     {
       "type": "patchouli:text",
       "title": "The realms",
-      "text": "Right-click the whole gateway with the seed, and its door shows the runes of the nine realms. All of them are locked. $(br2)A tenth rune glows in their middle, golden and apart. Choose it, and the door turns into light. For 20 seconds everybody can walk through, also friends without a seed. $(br2)On the other side stands a second gateway. It is always open and leads you back to where you came from."
+      "text": "Right-click the whole gateway with the seed, and its door shows the runes of the nine realms. All of them are locked. $(br2)A tenth rune glows in their middle, golden and apart. Choose it, and the door turns into light. For 20 seconds everybody can walk through, also friends without a seed. $(br2)On the other side stands a second gateway. It is always open and leads you back to where you came from. $(br2)Once the last of you has gone through, the gateway falls apart behind you. It wakes again for everybody who comes back, and falls when they leave it."
     }
   ]
 }

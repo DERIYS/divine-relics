@@ -17,16 +17,11 @@ import static com.deriys.divinerelics.entities.client.runic.Shapes.both;
 import static com.deriys.divinerelics.entities.client.runic.Shapes.some;
 
 /**
- * What one sees of King Hrolf's ship besides its blocks: the column of light over his grave, the snow that flies off the deck, earth and splinters where the hull breaks out of the ground, the falling ice.
+ * What one sees of King Hrolf's ship besides its blocks: the snow that flies off the deck, earth and splinters where the hull breaks out of the ground, the falling ice.
  * It goes by the same clock as {@link BurialShip}.
  */
 @OnlyIn(Dist.CLIENT)
 public final class ShipShow {
-    /** The column over a grave that sleeps: a new one every so often, each fades in and out, so that together they stand still. */
-    private static final int COLUMN_EVERY = 40;
-    private static final double COLUMN_LASTS = 80.0D;
-    private static final double COLUMN_HIGH = 48.0D;
-
     /** At these ticks something of it begins, and shakes the ground. As in {@link BurialShip}. */
     private static final int DECK = 52;
     private static final int DECK_LASTS = 32;
@@ -42,19 +37,6 @@ public final class ShipShow {
     }
 
     // ---------------------------------------------------------------- the grave
-
-    static void column(HrolfGraveEntity grave) {
-        if ((int) grave.getAge(0.0F) % COLUMN_EVERY != 0) {
-            return;
-        }
-        Vec3 foot = grave.getMiddle().add(0.0D, 1.9D, 0.0D);
-        KingShapes.light(COLUMN_LASTS, 0.0D, (brush, age, part) -> {
-            if (!grave.isRemoved()) {
-                double strong = 0.38D * Math.sin(Math.PI * part);
-                brush.line(new Vec3[]{foot, foot.add(0.0D, COLUMN_HIGH * 0.5D, 0.0D), foot.add(0.0D, COLUMN_HIGH, 0.0D)}, 0.34D, at -> strong * (1.0D - at), KingLight.KING, 0.7D);
-            }
-        });
-    }
 
     /** The hilt is in: snow trickles off the ribs that stand out of the ground, and shows where the hull will come. */
     static void trembles(HrolfGraveEntity grave, int tick) {

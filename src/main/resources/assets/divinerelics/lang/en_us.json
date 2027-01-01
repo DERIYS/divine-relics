@@ -133,12 +133,19 @@
 
   "sounds.divinerelics.draugr_attack": "Draugr attacks",
   "sounds.divinerelics.draugr_ambient_1": "Draugr ambient sound",
+  "sounds.divinerelics.draugr_blow": "Draugr's blade hits",
+  "sounds.divinerelics.draugr_hurt": "Draugr is hurt",
+  "sounds.divinerelics.draugr_death": "Draugr dies",
+  "sounds.divinerelics.draugr_step": "Draugr's armor clinks",
 
 
   "sounds.divinerelics.hel_walker_attack_1": "Hel Walker attacks",
   "sounds.divinerelics.hel_walker_ambient_1": "Hel Walker ambient sound",
 
   "sounds.divinerelics.hel_walker_hit_1": "Hel Walker is hit",
+  "sounds.divinerelics.hel_walker_blow": "Hel Walker's blade hits",
+  "sounds.divinerelics.hel_walker_death": "Hel Walker dies",
+  "sounds.divinerelics.hel_walker_step": "Hel Walker's armor clinks",
 
   "sounds.divinerelics.thor_fight_music": "Bear McCreary - The Hammer of Thor",
 
@@ -266,10 +273,15 @@
   "realm.divinerelics.valkyrie_peaks": "Valkyrie Peaks",
   "realm.divinerelics.valkyrie_peaks.about": "A court of stone among the snow, apart from all realms. A queen waits there.",
   "sounds.divinerelics.mystic_gateway_assemble": "A gateway builds itself up",
+  "sounds.divinerelics.mystic_gateway_disassemble": "A gateway falls apart",
+  "sounds.divinerelics.mystic_gateway_loop": "A gateway hums",
+  "sounds.divinerelics.mystic_gateway_open_loop": "An open gateway hums",
   "sounds.divinerelics.mystic_gateway_stone": "Stone falls onto stone",
   "sounds.divinerelics.mystic_gateway_refuse": "A rune goes dark",
   "sounds.divinerelics.mystic_gateway_open": "A gateway opens",
   "sounds.divinerelics.mystic_gateway_pass": "Somebody steps through the light",
+  "sounds.divinerelics.hrolf_grave_loop": "A grave hums",
+  "sounds.divinerelics.hrolf_grave_pulse": "Something stirs in a grave",
   "sounds.divinerelics.hrolf_grave_wake": "A grave awakens",
   "sounds.divinerelics.hrolf_grave_burst": "A grave bursts open",
   "sounds.divinerelics.hrolf_ship_rises": "A ship rises out of the ground",

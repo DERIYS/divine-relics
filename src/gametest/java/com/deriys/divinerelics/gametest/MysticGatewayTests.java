@@ -80,7 +80,7 @@ public class MysticGatewayTests {
     }
 
     /**
-     * WHAT: The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stays whole. The seed is not used up. Without it only a message comes.
+     * WHAT: The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stands as long as nobody goes through. The seed is not used up. Without it only a message comes.
      * WHY: MG-1.
      * HOW: A player clicks with a stick and reads the message, then with the seed. After 3 seconds it still builds, a moment later all nine blocks are whole, and still are after another 10 seconds.
      */
@@ -155,9 +155,9 @@ public class MysticGatewayTests {
     }
 
     /**
-     * WHAT: When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. The door closes after 20 seconds.
+     * WHAT: When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through.
      * WHY: MG-3, MG-4.
-     * HOW: One player with a seed opens it, a friend without one follows. Both have to stand near the arrival, step into the light behind them, and stand in front of their own gateway again. Then the door has to close, and not let anybody through.
+     * HOW: One player with a seed opens it, a friend without one follows. Both have to stand near the arrival, step into the light behind them, and stand in front of their own gateway again. Once it is whole, nobody gets through its closed door.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
     public static void mysticGateway_takesFriendsThereAndBack(GameTestHelper helper) {
@@ -269,6 +269,75 @@ public class MysticGatewayTests {
         int hammers = player.getInventory().countItem(DRItems.MJOLNIR.get());
         int axes = player.getInventory().countItem(DRItems.LEVIATHAN_AXE.get());
         arena.expect(hammers == 1 && axes == 1, "the player has " + hammers + " hammers and " + axes + " axes");
+    }
+
+    /**
+     * WHAT: When the only player has gone in, the gateway falls apart behind them. When they come back it builds itself up for them, stands as long as they are near, and falls apart again when they have gone.
+     * WHY: MG-11.
+     * HOW: A player goes in alone. Their gateway has to fall and then lie there as a heap. They come back: it has to build itself up by itself and stay whole while they stand 4 blocks away. Then they go 6 blocks away.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
+    public static void mysticGateway_fallsApartBehindTheLastOne(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        TestPlayer player = visitor(arena, "Alone", 0, DRItems.YGGDRASIL_SEED.get());
+        player.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+        arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> stepIntoTheLight(arena, player));
+        arena.when(() -> isInPeaks(player), () -> {
+            arena.after(20, () -> arena.expect(state(arena, place) == GatewayState.OPEN, "a friend right behind would stand before a closed door: it is " + state(arena, place)));
+            arena.after(70, () -> arena.expect(state(arena, place) == GatewayState.FALLING, "nobody is left, and it is " + state(arena, place)));
+            arena.after(70 + GatewayState.FALLING.getTicks(), () -> {
+                arena.expect(state(arena, place) == GatewayState.BROKEN, "it has fallen, and it is " + state(arena, place));
+                stepIntoTheWayBack(player);
+            });
+            arena.after(75 + GatewayState.FALLING.getTicks(), () -> arena.expect(!isInPeaks(player) && arena.relative(player.position()).horizontalDistance() < 3.5D, "the player did not come back to the heap"));
+            arena.after(110 + GatewayState.FALLING.getTicks(), () -> arena.expect(state(arena, place) == GatewayState.ASSEMBLING, "it does not welcome them, but is " + state(arena, place)));
+            int whole = 120 + GatewayState.FALLING.getTicks() + ASSEMBLES;
+            arena.after(whole, () -> player.setPos(arena.at(0, 0, 4)));
+            arena.after(whole + 200, () -> {
+                arena.expect(state(arena, place) == GatewayState.WHOLE, "somebody is near, and it is " + state(arena, place));
+                player.setPos(arena.at(0, 0, 6));
+            });
+            arena.after(whole + 230, () -> {
+                arena.expect(state(arena, place) == GatewayState.FALLING, "they have gone, and it is " + state(arena, place));
+                arena.succeed();
+            });
+        });
+    }
+
+    /**
+     * WHAT: Whoever stays near it keeps it standing for those who have gone in. Its door is open for 20 seconds all the same, and then closed. When they go as well, it falls apart.
+     * WHY: MG-3, MG-11.
+     * HOW: One goes in, the other one stands 6 blocks away. The door has to be open after 19 seconds and closed after 21, and the gateway still whole 10 seconds later. Then the other one goes 9 blocks away.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = LONG)
+    public static void mysticGateway_waitsForWhoeverStaysNear(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        BlockPos place = gateway(arena, GatewayState.WHOLE);
+        TestPlayer goes = visitor(arena, "Goes", 0, DRItems.YGGDRASIL_SEED.get());
+        TestPlayer stays = visitor(arena, "Stays", 0, Items.STICK);
+        stays.setPos(arena.at(0, 0, 6));
+        goes.sendToServer(new GatewayChoiceC2SPacket(place, Realm.VALKYRIE_PEAKS));
+        arena.when(() -> state(arena, place) == GatewayState.OPEN, () -> {
+            stepIntoTheLight(arena, goes);
+            arena.after(380, () -> arena.expect(state(arena, place) == GatewayState.OPEN && isInPeaks(goes), "after 19 seconds the door is " + state(arena, place)));
+            arena.after(420, () -> {
+                arena.expect(state(arena, place) == GatewayState.WHOLE, "after 21 seconds the door is " + state(arena, place));
+                stepIntoTheLight(arena, stays);
+            });
+            arena.after(425, () -> {
+                arena.expect(!isInPeaks(stays), "somebody got through a closed door");
+                stays.setPos(arena.at(0, 0, 6));
+            });
+            arena.after(620, () -> {
+                arena.expect(state(arena, place) == GatewayState.WHOLE, "somebody is near, and it is " + state(arena, place));
+                stays.setPos(arena.at(0, 0, 9));
+            });
+            arena.after(650, () -> {
+                arena.expect(state(arena, place) == GatewayState.FALLING, "everybody has gone, and it is " + state(arena, place));
+                arena.succeed();
+            });
+        });
     }
 
     /**

@@ -51,6 +51,8 @@ public final class GatewayTravel {
     /** If the computer is too slow for that, the door does not wait longer than so many ticks for more than what lies around the arrival. */
     private static final int PATIENCE = 800;
     private static final int AROUND_THE_ARRIVAL = 3;
+    /** Around the gateway itself. */
+    private static final int STILL_HERE = 2;
     private static final String CAME_FROM = "divinerelics_came_from";
     /** Beside each other, or they would all stand in one place. */
     private static final double SIDEWAYS = 1.4D;
@@ -119,6 +121,9 @@ public final class GatewayTravel {
             from.putString("World", player.level.dimension().location().toString());
             from.put("Place", NbtUtils.writeBlockPos(gateway.getBlockPos()));
             remembered(player).put(CAME_FROM, from);
+            gateway.isGoneThrough();
+            ChunkPos here = new ChunkPos(gateway.getBlockPos());
+            player.getLevel().getChunkSource().addRegionTicket(BEHIND_THE_DOOR, here, STILL_HERE, here); // or it would stand still half-way when nobody is left
             Vec3 place = ValkyriePeaks.ARRIVAL.add((player.getRandom().nextDouble() * 2.0D - 1.0D) * SIDEWAYS, 0.0D, 0.0D);
             go(player, peaks, place, ValkyriePeaks.TO_THE_COURT);
         }
@@ -137,7 +142,15 @@ public final class GatewayTravel {
                 Direction facing = gateway.getValue(MysticGateway.FACING);
                 Vec3 free = before(player, level, Vec3.atBottomCenterOf(place), facing);
                 if (free != null) {
-                    go(player, level, free, facing.toYRot());
+                    float yaw = facing.toYRot();
+                    if (!gateway.getValue(MysticGateway.STATE).stands()) { // they look at it while it builds itself up
+                        Vec3 look = Vec3.atBottomCenterOf(place).subtract(free);
+                        yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+                    }
+                    if (level.getBlockEntity(place) instanceof MysticGatewayEntity home) {
+                        home.welcome();
+                    }
+                    go(player, level, free, yaw);
                     return;
                 }
             }

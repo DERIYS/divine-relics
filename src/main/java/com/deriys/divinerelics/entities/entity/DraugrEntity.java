@@ -4,7 +4,6 @@ import com.deriys.divinerelics.config.DivineRelicsCommonConfig;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,8 +75,18 @@ public class DraugrEntity extends WalkingDead {
     }
 
     @Override
+    protected SoundEvent getBlowSound() {
+        return DRSounds.DRAUGR_BLOW.get();
+    }
+
+    @Override
+    protected SoundEvent getArmorSound() {
+        return DRSounds.DRAUGR_STEP.get();
+    }
+
+    @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SKELETON_HURT;
+        return DRSounds.DRAUGR_HURT.get();
     }
 
     @Nullable
@@ -88,7 +97,7 @@ public class DraugrEntity extends WalkingDead {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SKELETON_DEATH;
+        return DRSounds.DRAUGR_DEATH.get();
     }
 
     @Override

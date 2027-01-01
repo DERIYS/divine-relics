@@ -1,6 +1,6 @@
 # All arena tests
 
-796 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+800 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -34,14 +34,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [King Hrolf Kraki](java/com/deriys/divinerelics/gametest/HrolfTests.java) | 28 |  |
 | [King Hrolf's grave](java/com/deriys/divinerelics/gametest/HrolfGraveTests.java) | 8 |  |
 | [Places of the bosses](java/com/deriys/divinerelics/gametest/BossSpotTests.java) | 11 |  |
-| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 13 |  |
+| [The Mystic Gateway](java/com/deriys/divinerelics/gametest/MysticGatewayTests.java) | 15 |  |
 | [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 16 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 19 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 20 |  |
 | [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
-| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
+| [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 22 |  |
 | [Showroom (to watch)](java/com/deriys/divinerelics/gametest/ShowroomTests.java) | 5 |  |
 | [The test equipment itself](java/com/deriys/divinerelics/gametest/TestEquipmentTests.java) | 4 |  |
 
@@ -825,12 +825,14 @@ This list was made from the comments of the tests. If the two ever differ, the c
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `mysticGateway_buildsItselfUpForTheSeed` | The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stays whole. The seed is not used up. Without it only a message comes. | MG-1 |
+| ✔ | `mysticGateway_buildsItselfUpForTheSeed` | The heap of stones builds itself up when somebody touches it with the seed, in 3.2 seconds, and stands as long as nobody goes through. The seed is not used up. Without it only a message comes. | MG-1 |
 | ✔ | `mysticGateway_wakesFromBetweenItsStones` | The stones of a broken gateway lie scattered on the ground. Whoever clicks on the ground between them with the seed means the gateway, but not from farther away. | MG-1 |
 | ✔ | `mysticGateway_believesNoForgedChoice` | The nine realms are closed. Without a seed in the main hand, from too far away, or while the gate still lies there, nobody opens the tenth one either, whatever their game claims. | MG-2 |
-| ✔ | `mysticGateway_takesFriendsThereAndBack` | When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. The door closes after 20 seconds. | MG-3, MG-4 |
+| ✔ | `mysticGateway_takesFriendsThereAndBack` | When the door is open, everybody can walk through, also without a seed. They arrive in front of the second gateway, which leads each of them back to the one they have come through. | MG-3, MG-4 |
 | ✔ | `mysticGateway_leadsHomeWithoutTheOldGate` | Whoever finds their gateway gone when they go back comes to where the world begins, and not into nothing. | MG-4 |
 | ✔ | `mysticGateway_thrownWeaponsComeAlong` | A thrown hammer and a thrown axe come along when their owner goes through a gateway, there and back. They could not be called from the other side. | MG-5 |
+| ✔ | `mysticGateway_fallsApartBehindTheLastOne` | When the only player has gone in, the gateway falls apart behind them. When they come back it builds itself up for them, stands as long as they are near, and falls apart again when they have gone. | MG-11 |
+| ✔ | `mysticGateway_waitsForWhoeverStaysNear` | Whoever stays near it keeps it standing for those who have gone in. Its door is open for 20 seconds all the same, and then closed. When they go as well, it falls apart. | MG-3, MG-11 |
 | ✔ | `mysticGateway_doublesNoHammer` | Whoever throws the hammer in creative mode still has it, so it does not come along as a second one. | MG-5 |
 | ✔ | `mysticGateway_missesNobodyWhoIsFast` | Whoever goes through the light so fast that they are in front of it in one tick and behind it in the next is on the other side all the same, on foot and in the air. A slow line looks the same to the server. Whoever runs past the gateway stays here. | MG-3 |
 | ✔ | `mysticGateway_effectsComeAlong` | On the other side the player's own game still knows the effects they have and what they may do, there and back. | MG-9 |
@@ -971,7 +973,8 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `minesAndCraters_areNeverEmpty` | No mines and no crater come out empty: each one has its ore, wherever it is generated. | EX-6 |
 | ✔ | `structureSpacing_neverGoesInACircle` | The rules which structure keeps its distance from which other one never go round in a circle. | EX-7 |
 | ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
-| ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. | EX-11 |
+| ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. King Hrolf's grave has rules of its own and keeps away from the other bosses, too. | EX-11 |
+| ✔ | `hrolfGrave_isNotTooFarFromTheSpawn` | King Hrolf's grave is at most 5000 blocks from the spawn, in at least 95 of 100 worlds. | KH-27 |
 | ✔ | `wildPlaces_haveTheirBossAndTheirLoot` | Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off. | WP-1 WP-2 |
 | ✔ | `drekiDen_liesOnAShore` | The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it. | WP-6 |
 | ✔ | `frozenTravellers_keepWhatTheyWear` | The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them. | WP-5 |
@@ -1004,6 +1007,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `sounds_ofHammerAndAxeLastOverTheirWholeWay` | Players are told about the hammer and the axe over the whole way they fly. | SO-11 |
 | ✔ | `sounds_ofADodgeReachTheAttackerClearly` | Whoever attacks somebody who slips aside under Bifrost Protection hears that clearly, once. Others hear it as well. | SO-13 |
 | ✔ | `sounds_ofAnOpeningShieldDoNotStayBehind` | The server does not tie the sound of a Guardian Shield that opens to a place, where it would stay behind. | SO-16 |
+| ✔ | `sounds_ofDraugrAndHelWalkers` | One hears the armor of a Draugr and of a Hel Walker when they walk, and their blade when it hits somebody. Hurt and dying they have voices of their own. | SO-24 |
 | ✔ | `sounds_ofAMiniBossInPain` | Whoever loses much health at once is heard to be badly hurt. A move that is broken off is not heard any more. | SO-8, SO-9 |
 | ✔ | `sounds_ofWhatMiniBossesThrow` | What the mini bosses throw or send off is heard where it starts, where it meets somebody, and where it ends. | SO-7 |
 | ✔ | `sounds_ofAKingWhoShouts` | King Hrolf shouts with his blows and is silent otherwise. Sometimes he shouts words before a great attack, never the same ones twice in a row. Whoever breaks his attack off does not hear the end of his shout. | SO-19, SO-20, SO-8 |

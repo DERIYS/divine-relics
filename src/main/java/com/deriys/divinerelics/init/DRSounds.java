@@ -23,6 +23,14 @@ public class DRSounds {
             registerSoundEvent("draugr_ambient_2");
     public static final RegistryObject<SoundEvent> DRAUGR_AMBIENT_3 =
             registerSoundEvent("draugr_ambient_3");
+    public static final RegistryObject<SoundEvent> DRAUGR_BLOW =
+            registerSoundEvent("draugr_blow");
+    public static final RegistryObject<SoundEvent> DRAUGR_HURT =
+            registerSoundEvent("draugr_hurt");
+    public static final RegistryObject<SoundEvent> DRAUGR_DEATH =
+            registerSoundEvent("draugr_death");
+    public static final RegistryObject<SoundEvent> DRAUGR_STEP =
+            registerSoundEvent("draugr_step");
 
     public static final RegistryObject<SoundEvent> HEL_WALKER_ATTACK_1 =
             registerSoundEvent("hel_walker_attack_1");
@@ -54,6 +62,12 @@ public class DRSounds {
             registerSoundEvent("hel_walker_hit_4");
     public static final RegistryObject<SoundEvent> HEL_WALKER_HIT_5 =
             registerSoundEvent("hel_walker_hit_5");
+    public static final RegistryObject<SoundEvent> HEL_WALKER_BLOW =
+            registerSoundEvent("hel_walker_blow");
+    public static final RegistryObject<SoundEvent> HEL_WALKER_DEATH =
+            registerSoundEvent("hel_walker_death");
+    public static final RegistryObject<SoundEvent> HEL_WALKER_STEP =
+            registerSoundEvent("hel_walker_step");
 
     public static final RegistryObject<SoundEvent> THOR_FIGHT_MUSIC =
             registerSoundEvent("thor_fight_music");
@@ -149,10 +163,14 @@ public class DRSounds {
 
     /** A Mystic Gateway builds itself up. The blows of its stones come on top of it, one by one. */
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_ASSEMBLE = registerSoundEvent("mystic_gateway_assemble");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_DISASSEMBLE = registerSoundEvent("mystic_gateway_disassemble");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_STONE = registerSoundEvent("mystic_gateway_stone");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_REFUSE = registerSoundEvent("mystic_gateway_refuse");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_OPEN = registerSoundEvent("mystic_gateway_open");
     public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_PASS = registerSoundEvent("mystic_gateway_pass");
+    /** The hum of one that stands, and of its open door. */
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_LOOP = registerSoundEvent("mystic_gateway_loop");
+    public static final RegistryObject<SoundEvent> MYSTIC_GATEWAY_OPEN_LOOP = registerSoundEvent("mystic_gateway_open_loop");
 
     public static RegistryObject<SoundEvent> registerSoundEvent(String name) {
         return SOUND_EVENTS.register(name, () -> new SoundEvent(new ResourceLocation(DivineRelics.MODID, name)));

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * When what happens while a Mystic Gateway builds itself up, in seconds. How its stones move is in its animation; the way each of them flies and where it lands is written down for light and dust in
+ * When what happens while a Mystic Gateway builds itself up and falls apart, in seconds. How its stones move is in its animation; the way each of them flies and where it lands is written down for light and dust in
  * {@code gateway/mystic_gateway.json}. Places are in units, 16 to a block: x to the left of somebody who stands in front of it, y up, z to the back.
  */
 @OnlyIn(Dist.CLIENT)
@@ -33,6 +33,9 @@ final class GatewayTimes {
     private static final double LIGHT_IS_UP = 2.9D;
     private static final double RUNES = 2.5D;
     private static final double BETWEEN_RUNES = 0.08D;
+    private static final double GOES_OUT = 0.05D;
+    private static final double IS_OUT = 0.45D;
+    private static final double MOSS_GROWS = 1.4D;
     private static final double[] CATCHES = {1.0D, 0.2D, 0.9D, 0.5D, 1.0D, 0.8D};
     /** How the rune of a closed realm tries to wake and dies, every tenth of a second. */
     private static final double[] REFUSED = {0.5D, 1.0D, 0.9D, 1.0D, 0.7D, 1.0D, 0.3D, 0.8D, 0.15D, 0.5D, 0.1D, 0.25D};
@@ -46,6 +49,9 @@ final class GatewayTimes {
         double[] at;
         double lift;
         double lock;
+        /** When it breaks loose and when it lies still while the gate falls apart. */
+        double breaks;
+        double lands;
         /** Where it is on its way up, seen from its place in the whole gate. Only the stones that fly far have one. */
         @Nullable
         double[][] path;
@@ -69,6 +75,8 @@ final class GatewayTimes {
     List<String> runes;
     Map<String, Piece> stones;
     List<Event> events;
+    /** The same while it falls apart. */
+    List<Event> falls;
 
     private static Vec3 vec(double[] place) {
         return new Vec3(place[0], place[1], place[2]);
@@ -94,6 +102,11 @@ final class GatewayTimes {
             return Math.min(gateway.getAge(partialTick) / 20.0D, WHOLE);
         }
         return gateway.getState().stands() ? 10.0D + (gateway.getLevel().getGameTime() % 72000L + partialTick) / 20.0D : 0.0D;
+    }
+
+    /** Seconds since it began to fall apart, or below 0 if it does not. */
+    static double falling(MysticGatewayEntity gateway, float partialTick) {
+        return gateway.getState() == GatewayState.FALLING ? gateway.getAge(partialTick) / 20.0D : -1.0D;
     }
 
     static double part(double t, double from, double to) {
@@ -127,6 +140,22 @@ final class GatewayTimes {
         }
         double age = t - RUNES - rune * BETWEEN_RUNES;
         return age < 0.0D ? woken : age < 0.3D ? CATCHES[(int) (age * 20.0D)] : 0.92D + 0.08D * Math.sin(t * 2.0D + rune);
+    }
+
+    /** The light goes out before the first stone falls, and the runes flicker. */
+    double fading(String piece, double t) {
+        Piece stone = this.stones.get(piece);
+        double gone = 1.0D - smooth(part(t, GOES_OUT, IS_OUT));
+        if (stone == null || piece.startsWith("disc")) {
+            return 0.0D;
+        }
+        return this.runes.contains(piece) && Math.sin(t * 47.0D + stone.at[1]) < -0.2D ? gone * 0.2D : gone;
+    }
+
+    /** How clean a piece still is: the moss comes back once it lies there. */
+    double stillClean(String piece, double t) {
+        Piece stone = this.stones.get(piece);
+        return stone == null || stone.lands <= 0.0D ? 1.0D - smooth(t / MOSS_GROWS) : 1.0D - smooth((t - stone.lands) / MOSS_GROWS);
     }
 
     /** How much of its moss and soil a piece has lost. */
