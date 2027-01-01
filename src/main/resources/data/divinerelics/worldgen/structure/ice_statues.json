@@ -1,6 +1,6 @@
 {
   // The base structure class to use for the behavior of the structure. (Like extra terrain checks and such)
-  "type": "minecraft:jigsaw",
+  "type": "divinerelics:no_water_nearby",
 
   // the path to the template pool json file to use
   "start_pool": "divinerelics:ice_statues/start_pool",
@@ -37,6 +37,11 @@
 
   // Keep this false. This is only for vanilla legacy villages to make it spawn properly. We don't need no hacks here!
   "use_expansion_hack": false,
+
+  // The lowest layer of the file takes the place of the ground, at the middle height of the land. Land with more than 10 blocks between its highest and lowest point is refused.
+  "foundation_layers": 0,
+  "max_unevenness": 10,
+  "turn_to_fit": true,
 
   // What mobs can spawn over time in the structure.
   // Make sure you add the mob to the right category (monster, creature, etc)
