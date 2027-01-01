@@ -26,7 +26,6 @@
       "other_set": "divinerelics:dwarven_mines"
     },
 
-    "frequency": 0.3,
-    "frequency_reduction_method": "legacy_type_1"
+    "frequency": 0.68
   }
 }

@@ -26,7 +26,6 @@
       "other_set": "divinerelics:tavern"
     },
 
-    "frequency": 0.2,
-    "frequency_reduction_method": "legacy_type_1"
+    "frequency": 0.39
   }
 }
