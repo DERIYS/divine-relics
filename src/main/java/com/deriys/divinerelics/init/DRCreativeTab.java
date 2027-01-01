@@ -1,6 +1,8 @@
 package com.deriys.divinerelics.init;
 
 import com.deriys.divinerelics.progression.Gathering;
+import com.deriys.divinerelics.runic.RuneStone;
+import com.deriys.divinerelics.runic.RunicAttack;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -44,6 +46,10 @@ public class DRCreativeTab {
             items.add(new ItemStack(DRItems.TRAVELLER_HELM.get()));
             items.add(new ItemStack(DRItems.DREKI_FANG.get()));
             items.add(new ItemStack(DRItems.DIVINE_MEAD.get()));
+
+            for (RunicAttack attack : RunicAttack.values()) {
+                items.add(RuneStone.of(attack));
+            }
 
             items.add(new ItemStack(DRItems.FROZEN_FLAME_SHARD.get()));
             items.add(new ItemStack(DRItems.CHAOS_FLAME_EMBER.get()));

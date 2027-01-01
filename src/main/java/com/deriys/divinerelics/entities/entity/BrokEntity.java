@@ -3,13 +3,18 @@ package com.deriys.divinerelics.entities.entity;
 import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.progression.Joinings;
+import com.deriys.divinerelics.progression.RuneFinds;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -41,6 +46,9 @@ public class BrokEntity extends DwarfMerchantEntity {
                         new ItemStack(DRItems.ASGARDIAN_STEEL_INGOT.get(), 2), 2, 16, 0.02F)});
     }
 
+    /** Which one of the runes he sells he has right now. */
+    private int rune = this.random.nextInt(RuneFinds.LIGHT.size());
+
     public BrokEntity(EntityType<? extends BrokEntity> entityType, Level level) {
         super(entityType, level, "animation.brok.walk", "animation.brok.idle", "animation.brok.attack");
     }
@@ -48,6 +56,29 @@ public class BrokEntity extends DwarfMerchantEntity {
     @Override
     protected Int2ObjectMap<VillagerTrades.ItemListing[]> getTradesByLevel() {
         return TRADES;
+    }
+
+    /** With every delivery he has another rune. */
+    @Override
+    protected List<MerchantOffer> getSpecials(@Nullable Player customer) {
+        return List.of(Joinings.rune(RuneFinds.LIGHT.get(this.rune)));
+    }
+
+    @Override
+    protected void whenRestocked() {
+        this.rune = this.random.nextInt(RuneFinds.LIGHT.size());
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag compound) {
+        super.addAdditionalSaveData(compound);
+        compound.putInt("Rune", this.rune);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag compound) {
+        this.rune = Mth.clamp(compound.getInt("Rune"), 0, RuneFinds.LIGHT.size() - 1); // first, because the offers are made of it
+        super.readAdditionalSaveData(compound);
     }
 
     @Override

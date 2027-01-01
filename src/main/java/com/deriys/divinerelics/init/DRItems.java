@@ -7,6 +7,7 @@ import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.progression.SkofnungHilt;
 import com.deriys.divinerelics.progression.Treasure;
+import com.deriys.divinerelics.runic.RuneStone;
 import net.minecraft.world.item.*;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -172,6 +173,10 @@ public class DRItems {
     /** One piece of the seed lies in each kind of place of the mini bosses. */
     public static final RegistryObject<Item> YGGDRASIL_SEED_PIECE = ITEMS.register("yggdrasil_seed_piece",
             () -> new Gathering(new Item.Properties().rarity(Rarity.EPIC).tab(DRCreativeTab.MAINTAB), BossKind.values().length));
+
+    /** One item for all runic attacks: which one it is stands in the stone. */
+    public static final RegistryObject<Item> RUNE_STONE = ITEMS.register("rune_stone",
+            () -> new RuneStone(new Item.Properties().stacksTo(16).rarity(Rarity.RARE).tab(DRCreativeTab.MAINTAB)));
 
     private static RegistryObject<Item> treasure(String name) {
         return ITEMS.register(name, () -> new Treasure(new Item.Properties().tab(DRCreativeTab.MAINTAB)));

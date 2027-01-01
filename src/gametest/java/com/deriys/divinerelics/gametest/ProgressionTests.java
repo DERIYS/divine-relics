@@ -12,8 +12,14 @@ import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Deeds;
 import com.deriys.divinerelics.progression.Gathering;
+import com.deriys.divinerelics.progression.RuneFinds;
 import com.deriys.divinerelics.progression.find.Find;
 import com.deriys.divinerelics.progression.find.FindPlace;
+import com.deriys.divinerelics.runic.RuneStone;
+import com.deriys.divinerelics.runic.Runes;
+import com.deriys.divinerelics.runic.RunicAction;
+import com.deriys.divinerelics.runic.RunicAttack;
+import com.deriys.divinerelics.runic.RunicServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,10 +31,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -41,10 +49,14 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** The way to the relics: what the mini bosses leave to whoever has fought them, and how they meet somebody who has beaten their kind before. */
 @GameTestHolder("divinerelics")
@@ -460,5 +472,112 @@ public class ProgressionTests {
                 arena.succeed();
             });
         });
+    }
+
+    // ---------------------------------------------------------------- runes
+
+    private static int known(ItemStack weapon) {
+        return (int) Arrays.stream(RunicAttack.values()).filter(attack -> Runes.knows(weapon, attack)).count();
+    }
+
+    /**
+     * WHAT: A weapon fresh from the anvil knows one light runic attack and no heavy one. A stone teaches it another one for good, and then the mouse wheel finds it. A weapon of old knows all.
+     * WHY: WR-14, WR-15, RU-2.
+     * HOW: A player holds a new axe and asks for the heavy attack by the message their own game would send: nothing may happen. Then they use the stone, and the same message works. The stone is used up, and a
+     * second one is not.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void runes_haveToBeFound(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Runes", 0, 0, 0);
+        for (RunicAttack.Weapon weapon : RunicAttack.Weapon.values()) {
+            Item item = weapon.item();
+            ItemStack fresh = Runes.forged(item);
+            arena.expect(known(fresh) == 1 && Runes.in(fresh, false) == Runes.first(weapon) && Runes.in(fresh, true) == null, weapon + " should begin with one light attack, but knows " + known(fresh));
+            arena.expect(known(new ItemStack(item)) == weapon.attacks(false).size() + weapon.attacks(true).size(), weapon + " of old has forgotten some of its attacks");
+        }
+        ItemStack axe = player.hold(Runes.forged(DRItems.LEVIATHAN_AXE.get()));
+        RunicServer.handle(player, RunicAction.begin(RunicAttack.BREATH_OF_THAMUR));
+        arena.expect(RunicServer.of(player) == null || RunicServer.of(player).act() == null, "The axe does an attack that it does not know");
+        player.getInventory().setItem(20, axe);
+        player.hold(RuneStone.of(RunicAttack.BREATH_OF_THAMUR));
+        player.rightClick();
+        arena.expect(Runes.in(axe, true) == RunicAttack.BREATH_OF_THAMUR && known(axe) == 2 && player.getMainHandItem().isEmpty(), "The stone has not taught the axe its rune");
+        ItemStack again = player.hold(RuneStone.of(RunicAttack.BREATH_OF_THAMUR));
+        player.rightClick();
+        arena.expect(again.getCount() == 1, "A rune that the axe knows already was used up");
+        player.getInventory().setItem(20, ItemStack.EMPTY);
+        player.hold(axe);
+        RunicServer.handle(player, RunicAction.begin(RunicAttack.BREATH_OF_THAMUR));
+        arena.expect(RunicServer.of(player).act() != null && RunicServer.of(player).act().attack() == RunicAttack.BREATH_OF_THAMUR, "The axe does not do what it has learned");
+        arena.after(5, () -> {
+            player.hold(Items.AIR);
+            arena.after(5, arena::succeed);
+        });
+    }
+
+    /**
+     * WHAT: Each boss gives the runes that fit it, one with every victory, until the player has them all. Every rune can be had somewhere.
+     * WHY: WR-16, WR-17.
+     * HOW: A player beats five Frost Ancients and counts the stones. Then the lists of all sources together have to hold every attack once.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void runes_comeFromTheBossTheyFit(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer hunter = arena.player("Hunter", 0, 0, 4);
+        for (int i = 1; i <= 5; i++) {
+            beats(arena, hunter, BossKind.FROST_ANCIENT);
+            long stones = hunter.getInventory().items.stream().map(RuneStone::on).filter(Objects::nonNull).distinct().count();
+            arena.expect(stones == Math.min(i, 3) && hunter.getInventory().countItem(DRItems.RUNE_STONE.get()) == stones, "After " + i + " victories the player has " + hunter.getInventory().countItem(DRItems.RUNE_STONE.get()) + " stones with "
+                    + stones + " runes");
+        }
+        List<RunicAttack> all = new ArrayList<>(RuneFinds.LIGHT);
+        Arrays.stream(BossKind.values()).forEach(kind -> all.addAll(kind.runes()));
+        all.addAll(RunicAttack.Weapon.MJOLNIR.attacks(true));
+        Arrays.stream(RunicAttack.Weapon.values()).forEach(weapon -> all.add(Runes.first(weapon)));
+        arena.expect(all.size() == RunicAttack.values().length && new HashSet<>(all).size() == all.size(), "Some attacks cannot be had, or twice: " + all);
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: Whoever brings Sindri a heavy rune can choose among the heavy ones they lack, and among nothing else. Without a stone he exchanges nothing.
+     * WHY: WR-18.
+     * HOW: A player opens his offers without a stone, and then with the Breath of Thamur and an old pair of blades, which know everything.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 60)
+    public static void runes_sindriExchangesThem(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Trader", 0, 0, 3);
+        AbstractVillager sindri = arena.spawn(DREntityTypes.SINDRI.get(), 0, 0, 0);
+        player.rightClickEntity(sindri);
+        arena.expect(sindri.getOffers().stream().noneMatch(offer -> offer.getResult().is(DRItems.RUNE_STONE.get())), "Sindri offers runes to somebody who brings none");
+        player.closeContainer();
+        player.getInventory().add(RuneStone.of(RunicAttack.BREATH_OF_THAMUR));
+        player.getInventory().add(new ItemStack(DRItems.BLADES_OF_CHAOS.get()));
+        player.rightClickEntity(sindri);
+        List<MerchantOffer> offers = sindri.getOffers().stream().filter(offer -> offer.getResult().is(DRItems.RUNE_STONE.get())).toList();
+        Set<RunicAttack> lacking = Arrays.stream(RunicAttack.values()).filter(attack -> attack.heavy && attack != RunicAttack.BREATH_OF_THAMUR && attack.weapon != RunicAttack.Weapon.BLADES_OF_CHAOS).collect(Collectors.toSet());
+        arena.expect(offers.stream().map(offer -> RuneStone.on(offer.getResult())).collect(Collectors.toSet()).equals(lacking), "He should offer " + lacking + ", but offers " + offers.stream().map(offer -> RuneStone.on(offer.getResult())).toList());
+        ItemStack silver = new ItemStack(DRItems.HACKSILVER_INGOT.get(), 8);
+        arena.expect(offers.get(0).satisfiedBy(RuneStone.of(RunicAttack.BREATH_OF_THAMUR), silver), "He does not take a heavy rune");
+        arena.expect(!offers.get(0).satisfiedBy(RuneStone.of(RunicAttack.HELIOS_FLARE), silver), "He takes a light rune for a heavy one");
+        player.closeContainer();
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: No rune lies in a chest outside of the mod's own places.
+     * WHY: WR-16.
+     * HOW: A chest of a village is opened 400 times here, where no such place is: no rune may be in it. That they are in the real places is looked at in the game.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH)
+    public static void runes_notInChestsElsewhere(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        LootContext.Builder here = new LootContext.Builder(arena.level()).withRandom(arena.level().random).withParameter(LootContextParams.ORIGIN, arena.at(0, 0, 0));
+        for (int i = 0; i < 400; i++) {
+            List<ItemStack> loot = arena.level().getServer().getLootTables().get(new ResourceLocation("minecraft", "chests/village/village_toolsmith")).getRandomItems(here.create(LootContextParamSets.CHEST));
+            arena.expect(loot.stream().noneMatch(stack -> stack.is(DRItems.RUNE_STONE.get())), "A rune lies in a chest outside of the mod's places");
+        }
+        arena.succeed();
     }
 }

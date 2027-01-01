@@ -119,7 +119,7 @@ All numbers are for the default settings.
 ## Runic attacks (RU)
 
 - **RU-1** The Leviathan Axe, the Draupnir Spear, the Blades of Chaos and Mjölnir each carry one light and one heavy runic attack. Hold the rune key (R) and click: left for the light one, right for the heavy one. *(Decision)*
-- **RU-2** Every weapon knows two of each kind, Mjölnir three. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one. The weapon remembers it. *(Decision)*
+- **RU-2** There are two of each kind for every weapon, for Mjölnir three. With the rune key held, the mouse wheel changes the light one, while sneaking the heavy one, among those the weapon knows (WR-14). The weapon remembers it. *(Decision)*
 - **RU-3** Heavy attacks are always stronger than light ones, against somebody without armor and against Thor. Against one enemy without armor a light one does 26 to 40 damage, a heavy one 50 to 85. One setting makes all of them stronger or weaker at once. *(Decision, Setting)*
 - **RU-4** An attack rests from the moment it lets go of the player, light and heavy ones each for themselves and for every weapon: 10 to 15 seconds and 30 to 60 seconds. Changing the rune does not shorten that. The server does not believe a client that ignores that. *(Setting, Decision)*
 - **RU-5** The player can walk, run, jump, turn and hit again as soon as the attack has done its work, while the weapon is still on its way back. If they have thrown it away and nothing is left in the hand, that is when they catch it. Before that they stand still or walk slowly, depending on the attack. Only the Hunt of Mjölnir never holds them (RU-27). *(Decision)*
@@ -505,6 +505,11 @@ What she shares with King Hrolf and the mini bosses stands above. All her damage
 - **WR-11** Divine Mead needs a trophy of each of the four mini bosses. Every victory gives everybody who has fought a trophy of their own, besides the shards. *(Decision)*
 - **WR-12** The Yggdrasil Seed is broken into four pieces. One lies in the chest of each kind of place of a mini boss, for whoever opens it. Two pieces in one bag join by themselves if they are different. Sindri makes the whole one a seed with Thor's spark of the Bifröst. *(Decision)*
 - **WR-13** The hilt of Skofnung lies in the treasure of the Traveller's ruins, asleep. Each of the four kinds of mini bosses that whoever carries it has beaten lights one of its runes, also if that was before they had it. Only with all four it opens King Hrolf's grave. If he does not fall, it comes back awake. *(Decision)*
+- **WR-14** A weapon that the dwarves have just made knows one light runic attack: Strike of the Utgard, Huldra Charge, Cyclone of Chaos or Thunder's Drum. The others are on rune stones. A right-click with a stone puts its rune into the fitting weapon in the bag, for good. Where a weapon has no heavy rune yet, the key does nothing. *(Decision)*
+- **WR-15** Weapons that were made before there were stones know all of them, and so do those from the creative menu. *(Decision: "Weapons you already own keep everything")*
+- **WR-16** Four light runes lie in chests of the mod's own places, in 15 of 100, also in chests that were there before and that nobody has opened yet, and never in chests elsewhere. One that the finder lacks comes first. Brok sells one of them, another one after every delivery. *(Setting, Decision)*
+- **WR-17** All others come from bosses, for everybody who has fought, one with every victory until they have them all: the Frost Ancient's for the axe, also the light Wrath of the Frost Ancient, the Hateful's for the blades, the Traveller's and the Dreki's for the spear, and Thor's for the hammer. *(Decision)*
+- **WR-18** Whoever brings Sindri a rune gets one of the same weight that they lack, and chooses which. *(Decision: "No useless finds")*
 
 ## Exploring and progress (EX)
 

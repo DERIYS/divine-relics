@@ -1,11 +1,17 @@
 package com.deriys.divinerelics.progression;
 
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.runic.RuneStone;
+import com.deriys.divinerelics.runic.Runes;
+import com.deriys.divinerelics.runic.RunicAttack;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.ItemLike;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -17,8 +23,28 @@ public final class Joinings {
     /** How much they learn from it. */
     private static final int HEART = 10;
     private static final int RELIC = 30;
+    /** Ingots of hacksilver. */
+    private static final int RUNE_COSTS = 24;
+    private static final int EXCHANGE_COSTS = 8;
 
     private Joinings() {
+    }
+
+    /** A light rune that Brok happens to have. */
+    public static MerchantOffer rune(RunicAttack attack) {
+        return new MerchantOffer(new ItemStack(DRItems.HACKSILVER_INGOT.get(), RUNE_COSTS), RuneStone.of(attack), 1, 5, 0.0F);
+    }
+
+    /** Whoever brings a rune gets one of the same weight that they lack. They choose which. */
+    public static List<MerchantOffer> exchanges(Player customer) {
+        List<MerchantOffer> offers = new ArrayList<>();
+        for (boolean heavy : new boolean[]{false, true}) {
+            if (customer.getInventory().items.stream().anyMatch(stack -> RuneStone.on(stack) != null && RuneStone.isHeavy(stack) == heavy)) {
+                Arrays.stream(RunicAttack.values()).filter(attack -> attack.heavy == heavy && RuneStone.lacks(customer, attack))
+                        .forEach(attack -> offers.add(join(RuneStone.any(heavy), new ItemStack(DRItems.HACKSILVER_INGOT.get(), EXCHANGE_COSTS), RuneStone.of(attack), 0)));
+            }
+        }
+        return offers;
     }
 
     public static List<MerchantOffer> ofBrok() {
@@ -49,7 +75,7 @@ public final class Joinings {
     }
 
     private static MerchantOffer relic(ItemLike one, int ones, ItemLike other, int others, Supplier<Item> relic) {
-        return join(new ItemStack(one, ones), new ItemStack(other, others), new ItemStack(relic.get()), RELIC);
+        return join(new ItemStack(one, ones), new ItemStack(other, others), Runes.forged(relic.get()), RELIC);
     }
 
     private static MerchantOffer join(ItemStack one, ItemStack other, ItemStack whole, int learns) {

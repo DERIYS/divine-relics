@@ -97,7 +97,7 @@ public class HuldraBrothersTests {
             Set<Integer> levels = new HashSet<>();
             becomeMaster(arena, arena.player("regular", 0, 0, 3), brother, shop -> {
                 levels.add(shop.getVillagerLevel());
-                long materials = shop.getOffers().stream().filter(offer -> !isJoining(offer)).count();
+                long materials = shop.getOffers().stream().filter(HuldraBrothersTests::isMaterial).count();
                 arena.expect(materials == 2L * shop.getVillagerLevel(), name(brother) + " has " + materials + " offers of materials at level " + shop.getVillagerLevel() + ", should be " + 2 * shop.getVillagerLevel());
                 arena.expect(shop.getOffers().stream().anyMatch(HuldraBrothersTests::isJoining), name(brother) + " joins nothing at level " + shop.getVillagerLevel());
             }, () -> {
@@ -261,7 +261,7 @@ public class HuldraBrothersTests {
         ClientboundMerchantOffersPacket shop = open(arena, player, loaded);
         List<MerchantOffer> flames = shop.getOffers().stream().filter(offer -> offer.getResult().is(DRItems.FROZEN_FLAME.get())).toList();
         arena.expect(flames.size() == 1 && flames.get(0).getCostA().is(DRItems.FROZEN_FLAME_SHARD.get()), "Brok should make the Frozen Flame of shards and nothing else, but offers it " + flames.size() + " times");
-        arena.expect(shop.getVillagerLevel() == 3 && shop.getOffers().stream().filter(offer -> !isJoining(offer)).count() == 6, "He should be at level 3 with six offers of materials, is at " + shop.getVillagerLevel());
+        arena.expect(shop.getVillagerLevel() == 3 && shop.getOffers().stream().filter(HuldraBrothersTests::isMaterial).count() == 6, "He should be at level 3 with six offers of materials, is at " + shop.getVillagerLevel());
         arena.expect(shop.getOffers().get(0).isOutOfStock(), "What was sold out is there again after loading");
         arena.succeed();
     }
@@ -632,6 +632,10 @@ public class HuldraBrothersTests {
     /** What they make of the parts somebody brings. It never sells out. */
     private static boolean isJoining(MerchantOffer offer) {
         return offer.getMaxUses() > 1000;
+    }
+
+    private static boolean isMaterial(MerchantOffer offer) {
+        return !isJoining(offer) && !offer.getResult().is(DRItems.RUNE_STONE.get());
     }
 
     /** Buys all materials that are on offer until they are sold out. */

@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Runic Attacks",
-      "text": "The spear carries two runes. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking. As soon as an attack has done its work you can move and hit again."
+      "text": "The spear carries $(l:relics/runes)runes$(), a light and a heavy one at a time. Hold the $(l)rune key$() (R, it can be changed) and click: left for the light attack, right for the heavy one. With the key held, the mouse wheel changes the light attack, and the heavy one while sneaking, if it knows more than one. As soon as an attack has done its work you can move and hit again."
     },
     {
       "type": "patchouli:text",

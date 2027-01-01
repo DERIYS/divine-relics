@@ -107,6 +107,15 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
     /** What this dwarf makes of the parts somebody brings. It never sells out. */
     protected abstract List<MerchantOffer> getJoinings();
 
+    /** What he only has for this customer, or only for now. */
+    protected List<MerchantOffer> getSpecials(@Nullable Player customer) {
+        return List.of();
+    }
+
+    /** New goods have arrived. */
+    protected void whenRestocked() {
+    }
+
     private int getLastLevel() {
         return this.getTradesByLevel().size();
     }
@@ -215,6 +224,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
             player.awardStat(Stats.TALKED_TO_VILLAGER);
         }
         if (!this.level.isClientSide && !this.getOffers().isEmpty()) {
+            this.updateTrades(player);
             this.setTradingPlayer(player);
             this.openTradingScreen(player, this.getDisplayName(), this.tradeLevel);
         }
@@ -223,14 +233,20 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
 
     @Override
     protected void updateTrades() {
+        this.updateTrades(null);
+    }
+
+    private void updateTrades(@Nullable Player customer) {
         MerchantOffers before = this.offers == null ? new MerchantOffers() : this.offers;
         MerchantOffers now = new MerchantOffers();
         for (int level = 1; level <= this.tradeLevel; level++) {
             for (VillagerTrades.ItemListing listing : this.getTradesByLevel().get(level)) {
-                MerchantOffer offer = listing.getOffer(this, this.random);
-                before.stream().filter(old -> isSameTrade(old, offer)).findFirst().ifPresent(old -> sell(offer, old.getUses()));
-                now.add(offer);
+                now.add(listing.getOffer(this, this.random));
             }
+        }
+        now.addAll(this.getSpecials(customer));
+        for (MerchantOffer offer : now) {
+            before.stream().filter(old -> isSameTrade(old, offer)).findFirst().ifPresent(old -> sell(offer, old.getUses()));
         }
         now.addAll(this.getJoinings());
         this.offers = now;
@@ -292,7 +308,7 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
                 this.entityData.set(ATTACKING, false);
             }
             long currentTime = this.level.getGameTime();
-            if (this.isSoldOut(currentTime) && currentTime - this.lastRestockTime >= RESTOCK_INTERVAL) {
+            if (!this.isTrading() && this.isSoldOut(currentTime) && currentTime - this.lastRestockTime >= RESTOCK_INTERVAL) {
                 this.restockTrades();
                 this.lastRestockTime = currentTime;
             }
@@ -304,6 +320,8 @@ public abstract class DwarfMerchantEntity extends AbstractVillager implements IA
             for (MerchantOffer offer : this.offers) {
                 offer.resetUses();
             }
+            this.whenRestocked();
+            this.updateTrades();
         }
     }
 

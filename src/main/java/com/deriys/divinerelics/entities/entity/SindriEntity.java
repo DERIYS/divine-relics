@@ -7,9 +7,11 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -47,6 +49,11 @@ public class SindriEntity extends DwarfMerchantEntity {
     @Override
     protected Int2ObjectMap<VillagerTrades.ItemListing[]> getTradesByLevel() {
         return TRADES;
+    }
+
+    @Override
+    protected List<MerchantOffer> getSpecials(@Nullable Player customer) {
+        return customer == null ? List.of() : Joinings.exchanges(customer);
     }
 
     @Override

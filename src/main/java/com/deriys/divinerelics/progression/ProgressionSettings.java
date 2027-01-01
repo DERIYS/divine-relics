@@ -16,6 +16,9 @@ public final class ProgressionSettings {
     /** How much perfect steel Thor leaves everybody who has fought him. */
     public static ForgeConfigSpec.IntValue THOR_STEEL;
 
+    /** How often a chest in one of the mod's places has a rune. */
+    public static ForgeConfigSpec.DoubleValue RUNE_CHANCE;
+
     private ProgressionSettings() {
     }
 
@@ -34,5 +37,7 @@ public final class ProgressionSettings {
                 .defineInRange("Veteran Boss Streaks", 0.8D, 0.0D, 1.0D);
         THOR_STEEL = builder.comment("How many Perfect Asgardian Steel Ingots Thor leaves everybody who has fought him. Mjölnir needs four, the shaft of the Draupnir Spear one")
                 .defineInRange("Thor Perfect Steel", 5, 0, 64);
+        RUNE_CHANCE = builder.comment("How likely a chest in one of the places of this mod holds a light rune besides everything else, from 0 to 1. Chests elsewhere never do")
+                .defineInRange("Runes In Chests", 0.15D, 0.0D, 1.0D);
     }
 }

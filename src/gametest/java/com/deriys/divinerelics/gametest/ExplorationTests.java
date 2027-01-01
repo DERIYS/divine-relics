@@ -4,6 +4,9 @@ import com.deriys.divinerelics.gametest.support.Arena;
 import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DRBlocks;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.progression.Gathering;
+import com.deriys.divinerelics.progression.find.FindEntity;
+import com.deriys.divinerelics.structures.StructureLocator;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
@@ -43,7 +46,9 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -59,6 +64,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -97,9 +103,11 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -168,6 +176,7 @@ public class ExplorationTests {
                 new String[]{"frozen_flame_shard", "A Piece of the Heart"},
                 new String[]{"world_tree_splinter", "A Piece of the Heart"},
                 new String[]{"urd_clay", "Finders, Keepers"},
+                new String[]{"rune_stone", "Written in Stone"},
                 new String[]{"mjolnir", "The Hammer of Thor"},
                 new String[]{"leviathan_axe", "The Frostbound Fury"},
                 new String[]{"draupnir_spear", "Lethal Reproduction"},
@@ -312,6 +321,52 @@ public class ExplorationTests {
         });
     }
 
+    /**
+     * WHAT: The dwarves' maps find the places of the bosses, which share one set of rules, and a place the player knows is left out. The game keeps running smoothly meanwhile.
+     * WHY: WR-26, EX-5.
+     * HOW: In the explorer world each kind of boss place is searched twice, the second time without the first result. Where one was found the world itself has to say that it will build it there, and the two
+     *      results must be different ones. No tick may take longer than one second while the search is on.
+     */
+    @GameTest(template = Arena.SMALL, batch = "mapsInExplorerWorld", timeoutTicks = 6000)
+    public static void maps_findThePlacesOfTheBosses(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel world = ExplorerWorld.open(arena);
+        long[] longestTick = keepNormalSpeed(arena);
+        Map<String, List<BlockPos>> found = new HashMap<>();
+        arena.after(10, () -> { // opening the world has taken its time as well
+            longestTick[0] = 0;
+            for (String kind : List.of("frost_ancient_ring", "hateful_hole", "traveller_ruins", "dreki_den")) {
+                ResourceLocation id = new ResourceLocation("divinerelics", kind);
+                whenSearched(arena, StructureLocator.submit(world, id, BlockPos.ZERO, 30, List.of()), first ->
+                        whenSearched(arena, StructureLocator.submit(world, id, BlockPos.ZERO, 30, List.of(first)), second -> found.put(kind, List.of(first, second))));
+            }
+        });
+        arena.when(() -> found.size() == 4, () -> {
+            arena.expect(longestTick[0] < 1000, "The game stood still for " + longestTick[0] + " ms");
+            found.forEach((kind, places) -> {
+                arena.expect(!places.get(0).closerThan(places.get(1), 96.0D), "The place of " + kind + " that was to be left out was found again");
+                Structure structure = world.registryAccess().registryOrThrow(Registry.STRUCTURE_REGISTRY).get(new ResourceLocation("divinerelics", kind));
+                for (BlockPos place : places) { // from here on the test itself makes parts of the world, and that takes its time
+                    StructureStart start = world.getChunk(place.getX() >> 4, place.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
+                    arena.expect(start != null && start.isValid(), "At " + place + " there will be no " + kind);
+                }
+            });
+            arena.succeed();
+        });
+    }
+
+    private static void whenSearched(Arena arena, long ticket, Consumer<BlockPos> then) {
+        StructureLocator.Result[] result = {null};
+        arena.when(() -> {
+            StructureLocator.Result now = StructureLocator.poll(ticket);
+            result[0] = now.status() == StructureLocator.Status.PENDING ? null : now;
+            return result[0] != null;
+        }, () -> {
+            arena.expect(result[0].status() == StructureLocator.Status.FOUND, "The search ended with " + result[0].status());
+            then.accept(result[0].pos());
+        });
+    }
+
     /** The part of the world this many blocks around a position. */
     private static BoundingBox around(Vec3 middle, int blocks) {
         return new BoundingBox(new BlockPos(middle)).inflatedBy(blocks);
@@ -415,8 +470,56 @@ public class ExplorationTests {
     }
 
     /**
-     * WHAT: The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore.
-     * WHY: EX-6 (Guide: "the best place to seek it", "the primary source of the rarest Asgardian Steel").
+     * WHAT: Some chests in the mod's own places hold a light rune, also in a place that was saved by an older version. A chest that a player has put there holds nothing, and neither does one beside the place.
+     * WHY: WR-16.
+     * HOW: The shop nearest to the middle of the explorer world is saved and loaded as it stands in the file of a world. Then a chest in it is filled 400 times, as the game does when somebody opens it for the
+     *      first time: between 30 and 90 times there must be a rune. An empty chest in the shop is opened as well, and one is filled 200 blocks away.
+     */
+    @GameTest(template = Arena.SMALL, batch = "explorerWorld", timeoutTicks = 6000)
+    public static void runes_lieInChestsOfTheModsPlaces(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        ServerLevel world = ExplorerWorld.open(arena);
+        Site shop = ExplorerWorld.nearest(world, SHOP, Vec3.ZERO);
+        whenLoaded(arena, world, shop.box(), () -> {
+            Structure structure = world.registryAccess().registryOrThrow(Registry.STRUCTURE_REGISTRY).get(new ResourceLocation("divinerelics", "brok_and_sindri_shop"));
+            ChunkPos begins = shop.start().getChunkPos();
+            ChunkAccess chunk = world.getChunk(begins.x, begins.z, ChunkStatus.STRUCTURE_STARTS);
+            StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(world);
+            StructureStart loaded = StructureStart.loadStaticStart(context, chunk.getStartForStructure(structure).createTag(context, begins), world.getSeed());
+            chunk.setStartForStructure(structure, loaded);
+            BlockPos inside = new BlockPos(shop.centre());
+            arena.expect(world.structureManager().getStructureWithPieceAt(inside, structure).isValid(), "Set-up: the middle of the shop should belong to it");
+            int runes = runesIn(world, inside);
+            arena.expect(runes >= 30 && runes <= 90, "Of 400 chests in the shop " + runes + " have a rune, should be about 60");
+            arena.expect(runesIn(world, inside.offset(200, 0, 0)) == 0, "A chest 200 blocks beside the shop has a rune");
+            BlockState before = world.getBlockState(inside);
+            world.setBlockAndUpdate(inside, Blocks.CHEST.defaultBlockState());
+            ChestBlockEntity own = (ChestBlockEntity) world.getBlockEntity(inside);
+            own.unpackLootTable(arena.player("owner", 0, 0, 0));
+            arena.expect(own.isEmpty(), "There is something in a chest that a player has put into the shop");
+            world.setBlockAndUpdate(inside, before);
+            arena.succeed();
+        });
+    }
+
+    /** What lies in the finds of a place, with its parts. */
+    private static Set<String> finds(ServerLevel world, Site site) {
+        return BlockPos.betweenClosedStream(site.box()).map(world::getBlockEntity).filter(FindEntity.class::isInstance).map(one -> ((FindEntity) one).getThing())
+                .map(thing -> ForgeRegistries.ITEMS.getKey(thing.getItem()).getPath() + " " + Gathering.getParts(thing)).collect(Collectors.toSet());
+    }
+
+    private static int runesIn(ServerLevel world, BlockPos place) {
+        int runes = 0;
+        for (int i = 0; i < 400; i++) {
+            LootContext context = new LootContext.Builder(world).withRandom(world.random).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(place)).create(LootContextParamSets.CHEST);
+            runes += world.getServer().getLootTables().get(new ResourceLocation("minecraft", "chests/village/village_toolsmith")).getRandomItems(context).stream().anyMatch(stack -> stack.is(DRItems.RUNE_STONE.get())) ? 1 : 0;
+        }
+        return runes;
+    }
+
+    /**
+     * WHAT: The Dwarven Mines contain Svartalfheim Steel Ore, and Asgardian Craters contain Asgardian Steel Ore. What belongs to the way to the relics is there too: clay and a ring, a ring and a crystal.
+     * WHY: EX-6, WR-9, WR-21 (Guide: "the best place to seek it", "the primary source of the rarest Asgardian Steel").
      * HOW: Lets the explorer world generate the mines and the crater nearest to the middle and counts the ore blocks inside. The mines
      *      must have at least ten, more than a chance find in ordinary caves.
      */
@@ -431,6 +534,10 @@ public class ExplorationTests {
             arena.expect(svartalfheim >= 10, "The mines at " + mines.centre() + " should be rich in Svartalfheim Steel Ore but have " + svartalfheim);
             int asgardian = countBlocks(world, crater, Set.of("asgardian_steel_ore", "deepslate_asgardian_steel_ore", "obsidian_asgardian_steel_ore"));
             arena.expect(asgardian >= 1, "The crater at " + crater.centre() + " should contain Asgardian Steel Ore but has none");
+            // Parts that are built later may stand where an earlier one has put something down.
+            arena.expect(finds(world, mines).equals(Set.of("urd_clay 0", "draupnir_rings 16")), "In the mines there should be the white clay and their ring, but there are " + finds(world, mines));
+            arena.expect(finds(world, crater).equals(Set.of("draupnir_rings 32")), "In the crater there should be its ring, but there are " + finds(world, crater));
+            arena.expect(countBlocks(world, crater, Set.of("bifrost_crystal")) == 1, "In the crater there should be one crystal of the Bifröst");
             arena.succeed();
         }));
     }

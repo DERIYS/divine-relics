@@ -64,6 +64,7 @@ public class DivineRelics
         DRConfiguredFeatures.register(modEventBus);
         DRPlacedFeatures.register(modEventBus);
         DRStructures.register(modEventBus);
+        DRLootModifiers.register(modEventBus);
 
         GeckoLib.initialize();
     }

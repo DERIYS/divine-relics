@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
+import org.jetbrains.annotations.Nullable;
 
 /** Two small stones next to the hotbar with the runes in the weapon: the light attack and the heavy one. They are dark as long as the attack has to rest and fill up from below. */
 @OnlyIn(Dist.CLIENT)
@@ -27,6 +28,7 @@ public final class RunicHud {
     private static final int LETTERS = 26;
     private static final int APART = 3;
     private static final int STONE = 0xFF202228;
+    private static final int EMPTY = 0x60202228;
     private static final int RIM = 0xFF4A4D56;
     private static final int RIM_HEAVY = 0xFF8C8F99;
     private static final int RESTING = 0xFF5A5C62;
@@ -63,7 +65,11 @@ public final class RunicHud {
         return (char) ('a' + (number < LETTERS ? number : number - LETTERS + 1));
     }
 
-    private static void sign(PoseStack poseStack, Font font, int x, int y, RunicAttack attack, RunicControl control, float partialTick) {
+    private static void sign(PoseStack poseStack, Font font, int x, int y, @Nullable RunicAttack attack, RunicControl control, float partialTick) {
+        if (attack == null) { // a place for a rune that has still to be found
+            GuiComponent.fill(poseStack, x + 1, y + 1, x + SIGN - 1, y + SIGN - 1, EMPTY);
+            return;
+        }
         RunicFight fight = control.fight();
         int wait = fight.wait(attack);
         boolean refused = control.wasJustRefused() && wait > 0;

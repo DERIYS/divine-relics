@@ -4,6 +4,8 @@ import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
+import com.deriys.divinerelics.runic.RuneStone;
+import com.deriys.divinerelics.runic.RunicAttack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -60,7 +62,8 @@ public final class Victories {
                 if (kind != null) {
                     reward(player, kind.type(), spoils(player, kind));
                 } else if (boss.equals(THOR)) {
-                    reward(player, DREntityTypes.THOR.get(), List.of(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), ProgressionSettings.THOR_STEEL.get()), new ItemStack(DRItems.BIFROST_SPARK.get())));
+                    reward(player, DREntityTypes.THOR.get(), List.of(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), ProgressionSettings.THOR_STEEL.get()), new ItemStack(DRItems.BIFROST_SPARK.get()),
+                            rune(player, RunicAttack.Weapon.MJOLNIR.attacks(true))));
                 }
             }
         }
@@ -69,7 +72,12 @@ public final class Victories {
     private static List<ItemStack> spoils(ServerPlayer player, BossKind kind) {
         int shards = Deeds.isVeteran(player, kind) ? ProgressionSettings.LATER_SHARDS.get() : ProgressionSettings.FIRST_SHARDS.get();
         Deeds.hasBeaten(player, kind.id());
-        return List.of(new ItemStack(kind.shard(), shards), new ItemStack(kind.trophy()));
+        return List.of(new ItemStack(kind.shard(), shards), new ItemStack(kind.trophy()), rune(player, kind.runes()));
+    }
+
+    /** One of these runes that the player lacks. Nothing if they have all of them. */
+    private static ItemStack rune(ServerPlayer player, List<RunicAttack> runes) {
+        return runes.stream().filter(attack -> RuneStone.lacks(player, attack)).findFirst().map(RuneStone::of).orElse(ItemStack.EMPTY);
     }
 
     private static void reward(ServerPlayer player, EntityType<?> boss, List<ItemStack> spoils) {

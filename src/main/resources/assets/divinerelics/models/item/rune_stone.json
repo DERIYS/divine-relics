@@ -1,0 +1,56 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "divinerelics:item/rune_stone_leviathan_axe_light"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "divinerelics:rune": 0.0
+      },
+      "model": "divinerelics:item/rune_stone_leviathan_axe_light"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.125
+      },
+      "model": "divinerelics:item/rune_stone_leviathan_axe_heavy"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.25
+      },
+      "model": "divinerelics:item/rune_stone_draupnir_spear_light"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.375
+      },
+      "model": "divinerelics:item/rune_stone_draupnir_spear_heavy"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.5
+      },
+      "model": "divinerelics:item/rune_stone_blades_of_chaos_light"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.625
+      },
+      "model": "divinerelics:item/rune_stone_blades_of_chaos_heavy"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.75
+      },
+      "model": "divinerelics:item/rune_stone_mjolnir_light"
+    },
+    {
+      "predicate": {
+        "divinerelics:rune": 0.875
+      },
+      "model": "divinerelics:item/rune_stone_mjolnir_heavy"
+    }
+  ]
+}
