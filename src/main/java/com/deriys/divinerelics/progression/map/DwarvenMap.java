@@ -60,6 +60,10 @@ public class DwarvenMap extends Item {
                 tag.putLong(SEARCH, StructureLocator.submit(land, place.structure(), from, StructureLocator.DEFAULT_SEARCH_RADIUS, place.avoidedBy(player)));
             }
             case FOUND -> {
+                if (place.avoidedBy(player).stream().anyMatch(known -> StructureLocator.isSamePlace(known, result.pos()))) {
+                    tag.remove(SEARCH); // another map of theirs was faster, and this one looks for the next place
+                    return;
+                }
                 place.hasLed(player, result.pos());
                 this.becomes(player, stack, draw(land, place, result.pos()), true);
             }

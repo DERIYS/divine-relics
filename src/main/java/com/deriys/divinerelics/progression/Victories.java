@@ -7,6 +7,7 @@ import com.deriys.divinerelics.entities.entity.ThorEntity;
 import com.deriys.divinerelics.init.DREntityTypes;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.progression.map.VisitedPlaces;
+import com.deriys.divinerelics.runic.RuneMemory;
 import com.deriys.divinerelics.runic.RuneStone;
 import com.deriys.divinerelics.runic.RunicAttack;
 import net.minecraft.ChatFormatting;
@@ -100,9 +101,9 @@ public final class Victories {
                 player.sendSystemMessage(Component.translatable("block.divinerelics.bifrost_crystal.won").withStyle(ChatFormatting.LIGHT_PURPLE));
             }
             case Deeds.THOR -> reward(player, DREntityTypes.THOR.get(), List.of(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), ProgressionSettings.THOR_STEEL.get()), new ItemStack(DRItems.BIFROST_SPARK.get()),
-                    RuneStone.give(player, RunicAttack.Weapon.MJOLNIR.attacks(true))));
-            case Deeds.SIGRUN -> reward(player, DREntityTypes.SIGRUN.get(), List.of(once(player, DRItems.VALKYRIE_WINGS.get()), RuneStone.give(player, heavy(player))));
-            case Deeds.HROLF -> reward(player, DREntityTypes.HROLF.get(), List.of(once(player, DRItems.BERSERKERS_WRATH.get()), RuneStone.give(player, heavy(player))));
+                    RuneMemory.give(player, RunicAttack.Weapon.MJOLNIR.attacks(true))));
+            case Deeds.SIGRUN -> reward(player, DREntityTypes.SIGRUN.get(), List.of(once(player, DRItems.VALKYRIE_WINGS.get()), RuneMemory.give(player, heavy(player))));
+            case Deeds.HROLF -> reward(player, DREntityTypes.HROLF.get(), List.of(once(player, DRItems.BERSERKERS_WRATH.get()), RuneMemory.give(player, heavy(player))));
             default -> {
                 return; // from a version that knows more
             }
@@ -115,7 +116,7 @@ public final class Victories {
     private static List<ItemStack> spoils(ServerPlayer player, BossKind kind) {
         int shards = Deeds.isVeteran(player, kind) ? ProgressionSettings.LATER_SHARDS.get() : ProgressionSettings.FIRST_SHARDS.get();
         Deeds.hasBeaten(player, kind.id());
-        return List.of(new ItemStack(kind.shard(), shards), new ItemStack(kind.trophy()), ring(player, kind), RuneStone.give(player, kind.runes()));
+        return List.of(new ItemStack(kind.shard(), shards), new ItemStack(kind.trophy()), ring(player, kind), RuneMemory.give(player, kind.runes()));
     }
 
     /** Nothing if they have one. */

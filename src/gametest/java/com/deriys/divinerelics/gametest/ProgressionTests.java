@@ -22,11 +22,13 @@ import com.deriys.divinerelics.runic.Runes;
 import com.deriys.divinerelics.runic.RunicAction;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.runic.RunicServer;
+import com.deriys.divinerelics.structures.StructureLocator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -40,6 +42,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -54,6 +57,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.MissingMappingsEvent;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -61,7 +65,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /** The way to the relics: what the mini bosses leave to whoever has fought them, and how they meet somebody who has beaten their kind before. */
@@ -681,6 +687,27 @@ public class ProgressionTests {
     }
 
     /**
+     * WHAT: A boss does not give what a weapon of the player knows already, also if that weapon is not in the bag at that moment.
+     * WHY: WR-17.
+     * HOW: A player carries a spear from before there were stones for a second, then it is gone as if it was thrown, and they beat a Dreki. Somebody who never had a spear gets its rune.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 100)
+    public static void runes_notWhatAWeaponKnewBefore(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer owner = arena.player("Owner", -3, 0, 4);
+        TestPlayer other = arena.player("Other", 3, 0, 4);
+        owner.hold(DRItems.DRAUPNIR_SPEAR.get());
+        arena.after(25, () -> {
+            owner.getInventory().clearContent();
+            beats(arena, owner, BossKind.DREKI);
+            beats(arena, other, BossKind.DREKI);
+            arena.expect(owner.getInventory().countItem(DRItems.RUNE_STONE.get()) == 0, "The Dreki gives a rune that the spear of the player has known for long");
+            arena.expect(other.getInventory().countItem(DRItems.RUNE_STONE.get()) == 1, "Somebody without a spear should get the rune");
+            arena.succeed();
+        });
+    }
+
+    /**
      * WHAT: What one gets from Thor and what is made of it is not lost on the ground either.
      * WHY: WR-6.
      * HOW: Asks each of these things how long it lies there, and whether fire or an explosion destroys it.
@@ -760,7 +787,71 @@ public class ProgressionTests {
         arena.succeed();
     }
 
+    /**
+     * WHAT: A Thor who was saved on his way out by an older version leaves steel and spark on the ground, because nobody knows who has fought him.
+     * WHY: TH-15.
+     * HOW: A player beats him. A second later he is saved, what he knows about his fight is taken out of the file, and he is loaded again.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void thor_ofAnOlderVersionLeavesSteelOnTheGround(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer victor = arena.player("Victor", 0, 0, 12);
+        ThorEntity thor = arena.calmThor(0, 0, 0);
+        strikes(victor, thor, 100000.0F);
+        arena.after(20, () -> {
+            CompoundTag saved = new CompoundTag();
+            thor.save(saved);
+            saved.remove("Fighters");
+            thor.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            arena.add(EntityType.loadEntityRecursive(saved, arena.level(), entity -> entity));
+            arena.after(20, () -> {
+                int steel = arena.itemsOnGround(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get()) + victor.getInventory().countItem(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get());
+                arena.expect(steel == 5 && arena.itemsOnGround(DRItems.BIFROST_SPARK.get()) + victor.getInventory().countItem(DRItems.BIFROST_SPARK.get()) == 1, "There should be 5 ingots and a spark, but there are " + steel + " ingots");
+                arena.succeed();
+            });
+        });
+    }
+
     // ---------------------------------------------------------------- maps
+
+    /**
+     * WHAT: Two maps that were bought at once do not lead to the same place.
+     * WHY: WR-26.
+     * HOW: A player carries two maps to a tavern whose searches have both just ended at the same place. One must become a map to it. The other has to search again, finds nothing in this flat world and gives the price
+     *      back.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 200)
+    public static void maps_twoAtOnceLeadToTwoPlaces(GameTestHelper helper) throws ReflectiveOperationException {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Traveller", 0, 0, 0);
+        for (int slot = 9; slot < 11; slot++) {
+            ItemStack map = MapPlace.TAVERN.map();
+            map.getTag().putLong("Search", searchThatFound(arena, new BlockPos(3000, 0, 3000)));
+            player.getInventory().setItem(slot, map);
+        }
+        arena.when(() -> mapsIn(player).isEmpty(), () -> {
+            arena.expect(player.getInventory().countItem(Items.FILLED_MAP) == 1, "There should be one map to this tavern, but there are " + player.getInventory().countItem(Items.FILLED_MAP));
+            arena.expect(player.getInventory().countItem(DRItems.HACKSILVER_INGOT.get()) == 12, "The second map should have looked for another tavern in vain");
+            arena.succeed();
+        });
+    }
+
+    private static List<ItemStack> mapsIn(Player player) {
+        return player.getInventory().items.stream().filter(stack -> stack.is(DRItems.DWARVEN_MAP.get())).toList();
+    }
+
+    /** What the search leaves behind when it has found something, without a world in which there is something. */
+    @SuppressWarnings("unchecked")
+    private static long searchThatFound(Arena arena, BlockPos place) throws ReflectiveOperationException {
+        Class<?> ticket = Class.forName(StructureLocator.class.getName() + "$Ticket");
+        Constructor<?> maker = ticket.getDeclaredConstructor(ResourceKey.class, CompletableFuture.class);
+        maker.setAccessible(true);
+        Field all = StructureLocator.class.getDeclaredField("TICKETS");
+        all.setAccessible(true);
+        long id = arena.level().random.nextLong();
+        ((Map<Long, Object>) all.get(null)).put(id, maker.newInstance(Level.OVERWORLD, CompletableFuture.completedFuture(Optional.of(place))));
+        return id;
+    }
 
     /**
      * WHAT: No map leads a second time to the same place. A temple where a player has only taken one of two things is still worth a way, until they have both.

@@ -17,6 +17,7 @@ import com.deriys.divinerelics.init.DRSounds;
 import com.deriys.divinerelics.miniboss.BossSounds;
 import com.deriys.divinerelics.progression.Fighters;
 import com.deriys.divinerelics.progression.Fought;
+import com.deriys.divinerelics.progression.ProgressionSettings;
 import com.deriys.divinerelics.progression.Victories;
 import com.deriys.divinerelics.sound.RelicSound;
 import com.deriys.divinerelics.thor.ThorBlows;
@@ -721,6 +722,10 @@ public class ThorEntity extends Monster implements IAnimatable, Fought {
         Vec3 feet = this.position();
         this.setPos(place);
         if (beatenByPlayer && this.level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+            if (this.fighters.lately(this.level.getGameTime()).isEmpty()) { // saved on his way out by a version that did not know who had fought him
+                this.spawnAtLocation(new ItemStack(DRItems.PERFECT_ASGARDIAN_STEEL_INGOT.get(), ProgressionSettings.THOR_STEEL.get()));
+                this.spawnAtLocation(new ItemStack(DRItems.BIFROST_SPARK.get()));
+            }
             Victories.over(this);
             if (RAND.nextFloat() < 0.1) {
                 this.spawnAtLocation(new ItemStack(DRItems.ASGARDIAN_STEEL_NUGGET.get(), RAND.nextInt(3, 7)));

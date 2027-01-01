@@ -1,6 +1,6 @@
 # All arena tests
 
-836 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+839 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -41,7 +41,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 21 |  |
 | [What the great bosses leave](java/com/deriys/divinerelics/gametest/GreatRewardsTests.java) | 3 |  |
 | [The crystals of the Bifröst](java/com/deriys/divinerelics/gametest/BifrostCrystalTests.java) | 6 |  |
-| [The way to the relics](java/com/deriys/divinerelics/gametest/ProgressionTests.java) | 28 |  |
+| [The way to the relics](java/com/deriys/divinerelics/gametest/ProgressionTests.java) | 31 |  |
 | [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 21 |  |
@@ -1010,10 +1010,13 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `fork_takesFourTonesAndWakes` | The mute fork takes a tone from every kind of mini boss its bearer beats from then on, and wakes with the fourth. What was beaten before does not count. It also hears a victory during which its bearer was dead. | WR-19 |
 | ✔ | `rings_oneFromEachKind` | Every kind of mini boss has one of the eight rings, for everybody once, and the rings join in one place of the bag. | WR-20 |
 | ✔ | `runes_noneComesTwice` | A boss gives each of its runes once, also if the weapon that has it is not in the bag. Whoever carries a new weapon without it gets it again. | WR-17 |
+| ✔ | `runes_notWhatAWeaponKnewBefore` | A boss does not give what a weapon of the player knows already, also if that weapon is not in the bag at that moment. | WR-17 |
 | ✔ | `treasures_areNotLostOnTheGround` | What one gets from Thor and what is made of it is not lost on the ground either. | WR-6 |
 | ✔ | `thor_leavesHisThingsAlsoMuchLater` | Thor also leaves his things if nobody was near him for a long time after his defeat. | TH-15, WR-5 |
 | ✔ | `runes_everyBrokHasHisOwn` | Every new Brok has a rune of his own, also those that come with a shop, whose file knows nothing of runes. | WR-16 |
 | ✔ | `handle_ofOldWorldsBecomesSteel` | A Leviathan Handle from an older world becomes the one perfect steel it has cost. | WR-10 |
+| ✔ | `thor_ofAnOlderVersionLeavesSteelOnTheGround` | A Thor who was saved on his way out by an older version leaves steel and spark on the ground, because nobody knows who has fought him. | TH-15 |
+| ✔ | `maps_twoAtOnceLeadToTwoPlaces` | Two maps that were bought at once do not lead to the same place. | WR-26 |
 | ✔ | `maps_rememberWhatWasTaken` | No map leads a second time to the same place. A temple where a player has only taken one of two things is still worth a way, until they have both. | WR-26 |
 | ✔ | `maps_leadWhereSomethingIsLeft` | Brok has maps to the places where a customer still has something to get, and to no others. If there is no such place in the world, the price comes back. | WR-26 |
 

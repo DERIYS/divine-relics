@@ -7,7 +7,8 @@ import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Deeds;
 import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.progression.RingPlace;
-import com.deriys.divinerelics.runic.RuneStone;
+import com.deriys.divinerelics.runic.RuneMemory;
+import com.deriys.divinerelics.runic.RunicAttack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -82,11 +83,16 @@ public enum MapPlace {
     private static Want boss(BossKind kind, Supplier<Item> relic, Supplier<Item> heart) {
         return new Want(VisitedPlaces.BOSS, player -> !Deeds.isVeteran(player, kind) || !hasAny(player, relic, heart)
                 || lacksRing(player, RingPlace.values()[kind.ordinal()])
-                || !hasAny(player, kind::trophy, DRItems.DIVINE_MEAD, DRItems.BIFROST_SPARK, DRItems.MJOLNIR, DRItems.MJOLNIR_HEAD, DRItems.PERFECT_ASGARDIAN_STEEL_INGOT)
+                || !hasAny(player, kind::trophy, DRItems.DIVINE_MEAD) && needsThor(player)
                 || !hasAny(player, DRItems.YGGDRASIL_SEED) && lacksPart(player, DRItems.YGGDRASIL_SEED_PIECE.get(), kind.ordinal())
                 || kind == BossKind.TRAVELLER && !hasAny(player, DRItems.SKOFNUNG_HILT, DRItems.BERSERKERS_WRATH)
                 || hasAny(player, DRItems.MUTE_FORK) && lacksPart(player, DRItems.MUTE_FORK.get(), kind.ordinal())
-                || kind.runes().stream().anyMatch(attack -> RuneStone.lacks(player, attack) && !RuneStone.wasGiven(player, attack)));
+                || kind.runes().stream().anyMatch(attack -> RuneMemory.isOpen(player, attack)));
+    }
+
+    /** He has more heavy runes than he gives at once. */
+    private static boolean needsThor(Player player) {
+        return Deeds.beaten(player, Deeds.THOR) == 0 || RunicAttack.Weapon.MJOLNIR.attacks(true).stream().anyMatch(attack -> RuneMemory.isOpen(player, attack));
     }
 
     /** Where this player still has something to get. */

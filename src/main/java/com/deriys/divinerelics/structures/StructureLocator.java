@@ -322,7 +322,8 @@ public final class StructureLocator {
         return bound;
     }
 
-    private static boolean isSamePlace(BlockPos one, BlockPos other) {
+    /** Whether these two places belong to the same structure, and no second one of its kind. */
+    public static boolean isSamePlace(BlockPos one, BlockPos other) {
         return Math.abs(one.getX() - other.getX()) <= SAME_PLACE && Math.abs(one.getZ() - other.getZ()) <= SAME_PLACE;
     }
 
