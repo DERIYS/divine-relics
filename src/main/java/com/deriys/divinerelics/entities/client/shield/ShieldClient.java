@@ -2,12 +2,15 @@ package com.deriys.divinerelics.entities.client.shield;
 
 import com.deriys.divinerelics.DivineRelics;
 import com.deriys.divinerelics.entities.client.render.HeadFirst;
+import com.deriys.divinerelics.entities.client.render.UnshadedRenderType;
 import com.deriys.divinerelics.items.BrokenGuard;
 import com.deriys.divinerelics.items.GuardianShield;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +19,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -37,6 +41,12 @@ public final class ShieldClient {
     static final HumanoidModel.ArmPose SHIELD = HumanoidModel.ArmPose.create("DIVINERELICS_GUARDIAN_SHIELD", false, ShieldView::poseShieldArm);
     static final HumanoidModel.ArmPose BESIDE_SHIELD = HumanoidModel.ArmPose.create("DIVINERELICS_BESIDE_GUARDIAN_SHIELD", false, ShieldView::poseOtherArm);
     private static final Map<Player, ShieldView> VIEWS = new WeakHashMap<>();
+    /** A buffer of our own: the game's would be sent to the graphics card whenever something else follows. */
+    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediateWithBuffers(Map.of(UnshadedRenderType.LIGHTNING, new BufferBuilder(UnshadedRenderType.LIGHTNING.bufferSize())),
+            new BufferBuilder(256));
+
+    /** Whether the world is drawn right now, and not a player in a menu. */
+    private static boolean drawsWorld;
 
     private ShieldClient() {
     }
@@ -112,7 +122,18 @@ public final class ShieldClient {
     public static void afterPlayer(RenderPlayerEvent.Post event) {
         ShieldView view = VIEWS.get(event.getEntity());
         if (view != null) {
-            view.end(event.getPoseStack(), event.getMultiBufferSource(), event.getEntity(), event.getPartialTick());
+            view.end(event.getPoseStack(), event.getEntity(), event.getPartialTick(), drawsWorld);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+            drawsWorld = true; // now the players follow
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            drawsWorld = false;
+            VIEWS.values().forEach(view -> view.drawWind(event.getPoseStack(), BUFFERS, event.getCamera().getPosition(), event.getPartialTick()));
+            BUFFERS.endBatch(UnshadedRenderType.LIGHTNING);
         }
     }
 

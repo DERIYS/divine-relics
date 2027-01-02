@@ -9,25 +9,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** What one sees of the air while somebody falls behind the Guardian Shield (GS-15). */
 class ShieldWindTest {
-    /** How fast somebody falls in Minecraft after so many blocks, in blocks per tick. */
-    private static double speedAfter(double blocks) {
+    /** After how many blocks of a free fall, as Minecraft does it, one sees the first of it, and after how many all of it. */
+    private static double blocksUntil(ShieldWind.Growth growth, float amount) {
+        ShieldWind wind = new ShieldWind();
         double speed = 0.0D;
-        for (double fallen = 0.0D; fallen < blocks; fallen += speed) {
+        double fallen = 0.0D;
+        while (growth.at(wind.speed()) < amount) {
             speed = (speed + 0.08D) * 0.98D;
+            fallen += speed;
+            wind.tick(speed);
         }
-        return speed;
+        return fallen;
     }
 
     @Test
     void comesOneAfterTheOther() {
-        double small = speedAfter(4.0D);
-        assertEquals(0.0F, ShieldWind.AIR.at(small), "nothing after a small drop");
-        double roof = speedAfter(9.0D);
-        assertTrue(ShieldWind.AIR.at(roof) > 0.0F && ShieldWind.SPARKS.at(roof) == 0.0F, "only air from the height of a roof");
-        double tower = speedAfter(24.0D);
-        assertTrue(ShieldWind.SPARKS.at(tower) > 0.0F && ShieldWind.HEAT.at(tower) == 0.0F, "sparks from a tower, but no heat yet");
-        double mountain = speedAfter(110.0D);
-        assertTrue(ShieldWind.AIR.at(mountain) == 1.0F && ShieldWind.SPARKS.at(mountain) == 1.0F && ShieldWind.HEAT.at(mountain) == 1.0F, "all of it from a mountain");
+        assertEquals(5.5D, blocksUntil(ShieldWind.AIR, 1.0E-6F), 1.0D, "streaks of air");
+        assertEquals(12.5D, blocksUntil(ShieldWind.SPARKS, 1.0E-6F), 1.5D, "sparks");
+        assertEquals(27.0D, blocksUntil(ShieldWind.HEAT, 1.0E-6F), 2.0D, "heat");
+        assertEquals(108.0D, blocksUntil(ShieldWind.HEAT, 1.0F), 8.0D, "all of it");
+        assertTrue(blocksUntil(ShieldWind.AIR, 1.0F) < 32.0D && blocksUntil(ShieldWind.SPARKS, 1.0F) < 66.0D);
     }
 
     @Test
@@ -54,10 +55,28 @@ class ShieldWindTest {
             wind.tick(3.0D);
         }
         assertTrue(wind.isVisible());
-        for (int tick = 0; tick < 3; tick++) {
+        for (int tick = 0; tick < 4; tick++) {
             wind.tick(0.0D);
         }
-        assertFalse(wind.isVisible(), "three ticks after the landing");
+        assertFalse(wind.isVisible(), "a moment after the landing");
+    }
+
+    @Test
+    void fadesInsteadOfVanishing() {
+        ShieldWind wind = new ShieldWind();
+        for (int tick = 0; tick < 20; tick++) {
+            wind.tick(1.5D);
+        }
+        wind.tick(0.0D);
+        assertEquals(0.0F, ShieldWind.AIR.at(wind.speed()), "this tick ends without it");
+        assertTrue(wind.isVisible(), "but it still fades away until then");
+    }
+
+    @Test
+    void somebodyWhoIsPutSomewhereElseIsNotFast() {
+        ShieldWind wind = new ShieldWind();
+        wind.tick(300.0D);
+        assertTrue(wind.speed() < 4.0D);
     }
 
     @Test

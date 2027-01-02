@@ -75,6 +75,9 @@ final class ShieldView {
     /** How the body lies in the picture that is being drawn. */
     @Nullable
     private FlightTilt tilt;
+    /** Where the shield is in the world in this picture, if the player can be seen from outside. */
+    @Nullable
+    private Vec3 shield;
     /** Which way the last hard hit pushed the shield. */
     private BrokenGuard broken = BrokenGuard.BACK;
     /** Ticks since then. */
@@ -286,25 +289,29 @@ final class ShieldView {
         return pose == ArmPose.ITEM || pose == ArmPose.EMPTY || pose == ArmPose.THROW_SPEAR;
     }
 
-    void end(PoseStack poseStack, MultiBufferSource buffers, Player player, float partialTick) {
+    /** @param inWorld whether the player stands in the world, and not in a menu */
+    void end(PoseStack poseStack, Player player, float partialTick, boolean inWorld) {
         if (this.pushed) {
             poseStack.popPose();
             this.pushed = false;
-            if (this.wind.isVisible() && this.tilt != null && !player.isInvisible()) {
-                this.drawWind(poseStack, buffers, player, this.tilt, partialTick);
+            if (inWorld && this.tilt != null && this.wind.isVisible() && !player.isInvisible()) {
+                this.shield = player.getPosition(partialTick).add(0.0D, player.isCrouching() ? PlayerPose.SNEAKING_OFFSET : 0.0D, 0.0D)
+                        .add(this.tilt.inHand(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), this.right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, TO_SHIELD));
             }
         }
         drawn = null;
     }
 
-    /** The air that the shield tears along, for everybody who sees the player from outside. */
-    private void drawWind(PoseStack poseStack, MultiBufferSource buffers, Player player, FlightTilt tilt, float partialTick) {
-        poseStack.pushPose();
-        poseStack.translate(0.0D, player.isCrouching() ? PlayerPose.SNEAKING_OFFSET : 0.0D, 0.0D);
-        Vec3 shield = tilt.inHand(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), this.right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, TO_SHIELD);
-        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(player.getPosition(partialTick));
-        this.wind.draw(poseStack, buffers, eye, new ShieldWind.Disc(shield, this.fall.heading(partialTick), RADIUS, WIND_BEHIND, 1.0D), partialTick);
-        poseStack.popPose();
+    /**
+     * The air that the shield tears along, for everybody who sees the player from outside. It comes after the whole world: water, clouds and the shield itself would cover it otherwise.
+     *
+     * @param poseStack where the camera is the origin
+     */
+    void drawWind(PoseStack poseStack, MultiBufferSource buffers, Vec3 camera, float partialTick) {
+        if (this.shield != null) {
+            this.wind.draw(poseStack, buffers, new ShieldWind.Disc(this.shield.subtract(camera), this.fall.heading(partialTick), RADIUS, WIND_BEHIND, 1.0D), partialTick);
+            this.shield = null;
+        }
     }
 
     /** While a player uses an item, the game only asks for the arm that does it. The other one still belongs to the movement. */
@@ -417,7 +424,7 @@ final class ShieldView {
         ShieldPose pose = this.moves.pose(partialTick);
         Hold hold = ShieldInFront.hold(Hold.usual(ShieldModel.inFront(this.right), side), pose, side, share, player.tickCount + partialTick);
         if (this.wind.isVisible()) { // before the shield, which covers what is ahead of it
-            this.wind.draw(poseStack, buffers, Vec3.ZERO, new ShieldWind.Disc(hold.place(), new Vec3(0.0D, 0.0D, -1.0D), RADIUS_IN_VIEW, WIND_BEHIND_IN_VIEW, 0.45D), partialTick);
+            this.wind.draw(poseStack, buffers, new ShieldWind.Disc(hold.place(), new Vec3(0.0D, 0.0D, -1.0D), RADIUS_IN_VIEW, WIND_BEHIND_IN_VIEW, 0.45D), partialTick);
         }
         if (!player.isInvisible()) {
             ShieldInFront.Arm.in(hold, side, share).draw(poseStack, buffers, player, this.right, light);
