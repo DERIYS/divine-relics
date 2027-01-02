@@ -17,6 +17,7 @@ import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.progression.RuneFinds;
 import com.deriys.divinerelics.progression.find.Find;
 import com.deriys.divinerelics.progression.find.FindPlace;
+import com.deriys.divinerelics.progression.map.DwarvenMap;
 import com.deriys.divinerelics.progression.map.MapPlace;
 import com.deriys.divinerelics.runic.RuneStone;
 import com.deriys.divinerelics.runic.Runes;
@@ -31,6 +32,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -49,6 +53,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.saveddata.maps.MapDecoration;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -70,6 +76,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /** The way to the relics: what the mini bosses leave to whoever has fought them, and how they meet somebody who has beaten their kind before. */
 @GameTestHolder("divinerelics")
@@ -852,6 +859,31 @@ public class ProgressionTests {
     }
 
     // ---------------------------------------------------------------- maps
+
+    /**
+     * WHAT: A map always shows its cross, wherever the place lies.
+     * WHY: WR-26.
+     * HOW: Draws maps to places at the corners and edges of the grid in which Minecraft's own maps lie, and to one in the middle, and a player looks at each of them.
+     */
+    @GameTest(template = Arena.SMALL, batch = BATCH, timeoutTicks = 60)
+    public static void maps_alwaysShowTheirCross(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer player = arena.player("Traveller", 0, 0, 0);
+        ServerLevel land = arena.level().getServer().overworld();
+        for (int x : new int[]{-64, -60, 192, 444, 447}) {
+            for (int z : new int[]{-64, 192, 447}) {
+                BlockPos place = new BlockPos(x, 0, z);
+                ItemStack map = DwarvenMap.draw(land, MapPlace.ASGARDIAN_CRATER, place);
+                MapItemSavedData paper = MapItem.getSavedData(map, land);
+                arena.expect(paper != null, "There is no map for " + place);
+                player.setItemInHand(InteractionHand.MAIN_HAND, map);
+                paper.tickCarriedBy(player, map);
+                long crosses = StreamSupport.stream(paper.getDecorations().spliterator(), false).filter(sign -> sign.getType() == MapDecoration.Type.RED_X).count();
+                arena.expect(crosses == 1, "The map to " + place + " shows " + crosses + " crosses");
+            }
+        }
+        arena.succeed();
+    }
 
     /**
      * WHAT: Two maps that were bought at once do not lead to the same place.

@@ -71,8 +71,21 @@ public class DwarvenMap extends Item {
         }
     }
 
-    private static ItemStack draw(ServerLevel land, MapPlace place, BlockPos pos) {
-        ItemStack map = MapItem.create(land, pos.getX(), pos.getZ(), SCALE, true, true);
+    /**
+     * The map that somebody gets in the end. Minecraft's own maps lie in a grid, and a cross in the outermost row of one is not drawn at all. So this one has its place in the middle.
+     */
+    public static ItemStack draw(ServerLevel land, MapPlace place, BlockPos pos) {
+        CompoundTag paper = new CompoundTag();
+        paper.putString("dimension", land.dimension().location().toString());
+        paper.putInt("xCenter", pos.getX());
+        paper.putInt("zCenter", pos.getZ());
+        paper.putByte("scale", SCALE);
+        paper.putBoolean("trackingPosition", true);
+        paper.putBoolean("unlimitedTracking", true);
+        int id = land.getFreeMapId();
+        land.setMapData(MapItem.makeKey(id), MapItemSavedData.load(paper));
+        ItemStack map = new ItemStack(Items.FILLED_MAP);
+        map.getOrCreateTag().putInt("map", id);
         MapItemSavedData.addTargetDecoration(map, pos, "+", MapDecoration.Type.RED_X);
         map.setHoverName(Component.translatable("item.divinerelics.dwarven_map.to", place.title()).withStyle(style -> style.withItalic(false)));
         return map;

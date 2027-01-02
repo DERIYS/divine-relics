@@ -1,6 +1,6 @@
 # All arena tests
 
-849 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+850 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -1025,6 +1025,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `runes_everyBrokHasHisOwn` | Every new Brok has a rune of his own, also those that come with a shop, whose file knows nothing of runes. | WR-16 |
 | ✔ | `handle_ofOldWorldsBecomesSteel` | A Leviathan Handle from an older world becomes the one perfect steel it has cost. | WR-10 |
 | ✔ | `thor_ofAnOlderVersionLeavesSteelOnTheGround` | A Thor who was saved on his way out by an older version leaves steel and spark on the ground, because nobody knows who has fought him. | TH-15 |
+| ✔ | `maps_alwaysShowTheirCross` | A map always shows its cross, wherever the place lies. | WR-26 |
 | ✔ | `maps_twoAtOnceLeadToTwoPlaces` | Two maps that were bought at once do not lead to the same place. | WR-26 |
 | ✔ | `maps_rememberWhatWasTaken` | No map leads a second time to the same place. A temple where a player has only taken one of two things is still worth a way, until they have both. | WR-26 |
 | ✔ | `maps_leadWhereSomethingIsLeft` | Brok has maps to the places where a customer still has something to get, and to no others. If there is no such place in the world, the price comes back. | WR-26 |
