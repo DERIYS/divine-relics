@@ -8,8 +8,8 @@
   "placement": {
     "type": "divinerelics:random_spread_apart",
     "salt": 913570284,
-    "spacing": 16,
-    "separation": 10,
+    "spacing": 19,
+    "separation": 12,
     "apart_by": 6,
     "apart_from": [
       "divinerelics:boss_places",
@@ -21,6 +21,10 @@
       "divinerelics:tavern",
       "minecraft:villages",
       "minecraft:pillager_outposts"
-    ]
+    ],
+    "exclusion_zone": {
+      "other_set": "divinerelics:boss_places_cold",
+      "chunk_count": 4
+    }
   }
 }

@@ -5,6 +5,7 @@
   "max_distance_from_center": 80,
   "foundation_layers": 6,
   "max_unevenness": 6,
+  "turn_to_fit": true,
   "biomes": "#divinerelics:has_structure/hrolf_grave",
   "step": "surface_structures",
   "start_height": {

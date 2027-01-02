@@ -1,6 +1,6 @@
 # All arena tests
 
-845 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+846 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -38,7 +38,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [The Valkyrie Peaks](java/com/deriys/divinerelics/gametest/ValkyriePeaksTests.java) | 5 |  |
 | [Brok and Sindri](java/com/deriys/divinerelics/gametest/HuldraBrothersTests.java) | 17 |  |
 | [Materials, tools and recipes](java/com/deriys/divinerelics/gametest/MaterialsTests.java) | 15 |  |
-| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 24 |  |
+| [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 25 |  |
 | [What the great bosses leave](java/com/deriys/divinerelics/gametest/GreatRewardsTests.java) | 3 |  |
 | [The crystals of the Bifröst](java/com/deriys/divinerelics/gametest/BifrostCrystalTests.java) | 6 |  |
 | [The way to the relics](java/com/deriys/divinerelics/gametest/ProgressionTests.java) | 31 |  |
@@ -981,8 +981,9 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `structures_standOnEvenLand` | Shops, taverns, temples, ice statues, craters and the entrances of the mines are not cut into the side of a mountain: the land under them is even enough. | EX-12 |
 | ✔ | `shop_isNearWherePlayersStart` | Nobody has to walk for ever to the first shop of Brok and Sindri: everything in the mod begins there. | EX-13 |
 | ✔ | `structures_withAFoundationFitTheirLand` | A structure with a foundation stands with its floor on the ground and its foundation in it, and only where the land is even enough and dry and all four corners lie in a biome it belongs to. Structures without one stand where they always did. | EX-10 |
-| ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. King Hrolf's grave has rules of its own and keeps away from the other bosses, too. | EX-11 |
+| ✔ | `bossPlaces_keepAwayFromOtherStructures` | The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. There are three sets: the Traveller and the Dreki; Hateful and the Frost Ancient, who keep as far away from the first; King Hrolf's grave, which keeps as far away from the first and four chunks from the second. | EX-11 |
 | ✔ | `hrolfGrave_isNotTooFarFromTheSpawn` | King Hrolf's grave is at most 5000 blocks from the spawn, in at least 95 of 100 worlds. | KH-27 |
+| ✔ | `miniBosses_areNotTooFarFromTheSpawn` | Each of the four mini bosses has a place at most 5000 blocks from the spawn, in most worlds. | EX-14 |
 | ✔ | `wildPlaces_haveTheirBossAndTheirLoot` | Every place in the wild has its own boss, exactly one chest with loot, and room around the sleeper. Its plants do not fall off. | WP-1 WP-2 |
 | ✔ | `drekiDen_liesOnAShore` | The bay of the Dreki lies on a shore: its ground at the height of the water, open water before it, land behind it. | WP-6 |
 | ✔ | `frozenTravellers_keepWhatTheyWear` | The frozen travellers in the place of the Frost Ancient stay as they are: nobody gets their armor, puts anything on them or breaks them. | WP-5 |
