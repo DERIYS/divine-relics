@@ -2,7 +2,9 @@ package com.deriys.divinerelics.entities.client.shield;
 
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.Gradual;
+import com.deriys.divinerelics.entities.client.PlayerPose;
 import com.deriys.divinerelics.entities.client.particle.ParrySparksParticle;
+import com.deriys.divinerelics.entities.client.render.FlightTilt;
 import com.deriys.divinerelics.entities.client.render.HeadFirst;
 import com.deriys.divinerelics.entities.client.render.Hold;
 import com.deriys.divinerelics.entities.client.sound.Recordings;
@@ -52,6 +54,11 @@ final class ShieldView {
     /** For so many ticks after a hard hit the feet scrape over the ground, if the player moves at least so far with each of them. */
     private static final int SLIDES = 6;
     private static final double SCRAPES = 0.06D;
+    /** How large the open disc is on somebody's arm, and in front of one's own eyes, and how far back the air behind it can be seen, in blocks. */
+    private static final double RADIUS = 0.80D;
+    private static final double RADIUS_IN_VIEW = 0.55D;
+    private static final double WIND_BEHIND = 3.6D;
+    private static final double WIND_BEHIND_IN_VIEW = 2.0D;
     /** How long the legs are, in blocks. A body whose legs are apart is lower. */
     private static final double LEGS = 0.70D;
 
@@ -64,6 +71,10 @@ final class ShieldView {
     private ShieldMoves moves = new ShieldMoves();
     private final HeadFirst fall = new HeadFirst(TO_SHIELD);
     private final ShieldFall falling = new ShieldFall();
+    private final ShieldWind wind = new ShieldWind();
+    /** How the body lies in the picture that is being drawn. */
+    @Nullable
+    private FlightTilt tilt;
     /** Which way the last hard hit pushed the shield. */
     private BrokenGuard broken = BrokenGuard.BACK;
     /** Ticks since then. */
@@ -136,7 +147,7 @@ final class ShieldView {
         this.turnsBody &= !player.swinging;
         this.loose.approach(up ? 1.0F : 0.0F, 0.4F);
         this.fall(player);
-        return player.isAlive() && (up || !this.moves.isOver() || !this.fall.isOver());
+        return player.isAlive() && (up || !this.moves.isOver() || !this.fall.isOver() || this.wind.isVisible());
     }
 
     private void fall(Player player) {
@@ -148,6 +159,7 @@ final class ShieldView {
         }
         this.fall.head(heading);
         this.fall.tick(falls, falls, 0.0F);
+        this.wind.tick(falls ? player.position().distanceTo(new Vec3(player.xo, player.yo, player.zo)) : 0.0D);
         if (falls) {
             this.fall.turnBody(player);
         }
@@ -230,7 +242,7 @@ final class ShieldView {
         this.pushed = true;
         drawn = this;
         drawnTick = partialTick;
-        this.fall.lay(poseStack, model, player, partialTick);
+        this.tilt = this.fall.lay(poseStack, model, player, partialTick);
         ArmPose mine = this.right ? model.rightArmPose : model.leftArmPose;
         ArmPose other = this.right ? model.leftArmPose : model.rightArmPose;
         boolean holdsShield = player.getItemInHand(this.hand).getItem() instanceof GuardianShield;
@@ -274,12 +286,25 @@ final class ShieldView {
         return pose == ArmPose.ITEM || pose == ArmPose.EMPTY || pose == ArmPose.THROW_SPEAR;
     }
 
-    void end(PoseStack poseStack) {
+    void end(PoseStack poseStack, MultiBufferSource buffers, Player player, float partialTick) {
         if (this.pushed) {
             poseStack.popPose();
             this.pushed = false;
+            if (this.wind.isVisible() && this.tilt != null && !player.isInvisible()) {
+                this.drawWind(poseStack, buffers, player, this.tilt, partialTick);
+            }
         }
         drawn = null;
+    }
+
+    /** The air that the shield tears along, for everybody who sees the player from outside. */
+    private void drawWind(PoseStack poseStack, MultiBufferSource buffers, Player player, FlightTilt tilt, float partialTick) {
+        poseStack.pushPose();
+        poseStack.translate(0.0D, player.isCrouching() ? PlayerPose.SNEAKING_OFFSET : 0.0D, 0.0D);
+        Vec3 shield = tilt.inHand(Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), this.right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, TO_SHIELD);
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(player.getPosition(partialTick));
+        this.wind.draw(poseStack, buffers, eye, new ShieldWind.Disc(shield, this.fall.heading(partialTick), RADIUS, WIND_BEHIND, 1.0D), partialTick);
+        poseStack.popPose();
     }
 
     /** While a player uses an item, the game only asks for the arm that does it. The other one still belongs to the movement. */
@@ -391,6 +416,9 @@ final class ShieldView {
         float share = this.fall.diving(partialTick);
         ShieldPose pose = this.moves.pose(partialTick);
         Hold hold = ShieldInFront.hold(Hold.usual(ShieldModel.inFront(this.right), side), pose, side, share, player.tickCount + partialTick);
+        if (this.wind.isVisible()) { // before the shield, which covers what is ahead of it
+            this.wind.draw(poseStack, buffers, Vec3.ZERO, new ShieldWind.Disc(hold.place(), new Vec3(0.0D, 0.0D, -1.0D), RADIUS_IN_VIEW, WIND_BEHIND_IN_VIEW, 0.45D), partialTick);
+        }
         if (!player.isInvisible()) {
             ShieldInFront.Arm.in(hold, side, share).draw(poseStack, buffers, player, this.right, light);
         }

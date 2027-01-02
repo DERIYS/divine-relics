@@ -7,8 +7,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** Soft light in the blues of Mjölnir, drawn with {@link UnshadedRenderType#LIGHTNING}: bands behind something fast, and round glows. */
-final class LightBand {
+/** Soft light, in the blues of Mjölnir or any other colour, drawn with {@link UnshadedRenderType#LIGHTNING}: bands behind something fast, and round glows. */
+public final class LightBand {
     static final int GLOW = 0x2B8FE0;
     static final int LIGHT = 0xBFE9FF;
     private static final int CORNERS = 20;
@@ -23,11 +23,11 @@ final class LightBand {
      * @param width half its width there
      * @param alpha how bright its middle is there, 0 to 1
      */
-    record Point(Vec3 place, Vec3 along, double width, float alpha) {
+    public record Point(Vec3 place, Vec3 along, double width, float alpha) {
     }
 
     /** A band that always turns to the eye, bright in its middle and soft at its edges. */
-    static void draw(VertexConsumer buffer, Matrix4f matrix, Vec3 eye, List<Point> points, int color) {
+    public static void draw(VertexConsumer buffer, Matrix4f matrix, Vec3 eye, List<Point> points, int color) {
         Point last = null;
         Vec3 lastSide = null;
         for (Point now : points) {

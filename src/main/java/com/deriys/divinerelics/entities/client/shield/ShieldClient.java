@@ -112,7 +112,7 @@ public final class ShieldClient {
     public static void afterPlayer(RenderPlayerEvent.Post event) {
         ShieldView view = VIEWS.get(event.getEntity());
         if (view != null) {
-            view.end(event.getPoseStack());
+            view.end(event.getPoseStack(), event.getMultiBufferSource(), event.getEntity(), event.getPartialTick());
         }
     }
 

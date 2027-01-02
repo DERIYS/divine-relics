@@ -61,9 +61,18 @@ public record FlightTilt(Vector3f axis, float degrees, double waist) {
 
     /** Where the head of the hammer in the outstretched hand is. */
     Vec3 hammer(float bodyYaw, HumanoidArm hand) {
+        return this.inHand(bodyYaw, hand, TO_HAMMER);
+    }
+
+    /**
+     * Where the thing in the outstretched hand is, seen from the feet.
+     *
+     * @param ahead how far it is from the waist
+     */
+    public Vec3 inHand(float bodyYaw, HumanoidArm hand, double ahead) {
         double side = hand == HumanoidArm.RIGHT ? -HAND_ASIDE : HAND_ASIDE;
         float yaw = bodyYaw * Mth.DEG_TO_RAD;
-        return this.place(new Vec3(Mth.cos(yaw) * side, STANDING + TO_HAMMER, Mth.sin(yaw) * side));
+        return this.place(new Vec3(Mth.cos(yaw) * side, STANDING + ahead, Mth.sin(yaw) * side));
     }
 
     void apply(PoseStack poseStack) {
