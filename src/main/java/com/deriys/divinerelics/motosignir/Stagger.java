@@ -8,6 +8,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.UUID;
 
@@ -20,6 +21,8 @@ public final class Stagger {
     private static final double SPRINTS_AGAIN = 0.5D;
     /** Everybody nearby is told about every change of the speed, so it is not changed in every tick. */
     private static final int STEP = 4;
+    /** The server lets them sprint so many ticks before their own game does. If it is behind, the two would otherwise contradict each other. */
+    private static final int LETS_GO_EARLIER = 8;
     private static final UUID SLOWER = UUID.fromString("b0a4c1f2-7c1e-4a53-9a0e-5d2f6c8e3b17");
 
     private final ServerPlayer who;
@@ -41,8 +44,34 @@ public final class Stagger {
         return rest * Math.sqrt(rest);
     }
 
-    public static boolean isTooMuchToSprint(double left) {
-        return left > SPRINTS_AGAIN;
+    /** Whether the player's own game keeps them from sprinting after so many ticks. */
+    public static boolean isTooMuchToSprint(double age, double lasts) {
+        return left(age, lasts) > SPRINTS_AGAIN;
+    }
+
+    static boolean isSprintTakenBack(double age, double lasts) {
+        return isTooMuchToSprint(age + LETS_GO_EARLIER, lasts);
+    }
+
+    /** Which share of their speed somebody has after so many ticks. @param slowness how much they lose at first */
+    static double share(double age, double lasts, double slowness) {
+        return 1.0D - slowness * left(age, lasts);
+    }
+
+    /**
+     * In the air the game does not look at the speed: whoever hops would get round the slowness.
+     *
+     * @param usual how far they steer themselves there in a tick, without what throws or carries them
+     */
+    public static float inTheAir(float usual, double share) {
+        return (float) (usual * share);
+    }
+
+    /** Which share of their speed this one has right now; 1 if they don't stagger. Their own game knows it as well, because the server tells it everything that changes a speed. */
+    public static float share(Player player) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        AttributeModifier slower = speed == null ? null : speed.getModifier(SLOWER);
+        return slower == null ? 1.0F : 1.0F + (float) slower.getAmount();
     }
 
     /** One that still goes on ends, and this one begins at its strongest. @return for how many ticks; 0 if the settings say that nobody staggers */
@@ -67,7 +96,7 @@ public final class Stagger {
             this.end();
             return false;
         }
-        if (this.who.isSprinting() && isTooMuchToSprint(left(this.age, this.lasts))) {
+        if (this.who.isSprinting() && isSprintTakenBack(this.age, this.lasts)) {
             this.who.setSprinting(false);
         }
         if (this.age % STEP == 0) {
@@ -81,7 +110,7 @@ public final class Stagger {
     }
 
     private void slowDown() {
-        this.slower = new AttributeModifier(SLOWER, "Staggers from Motosignir", -DivineRelicsCommonConfig.MOTOSIGNIR_STAGGER_SLOWNESS.get() * left(this.age, this.lasts), AttributeModifier.Operation.MULTIPLY_TOTAL);
+        this.slower = new AttributeModifier(SLOWER, "Staggers from Motosignir", share(this.age, this.lasts, DivineRelicsCommonConfig.MOTOSIGNIR_STAGGER_SLOWNESS.get()) - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL);
         this.speed.removeModifier(SLOWER);
         this.speed.addTransientModifier(this.slower);
     }

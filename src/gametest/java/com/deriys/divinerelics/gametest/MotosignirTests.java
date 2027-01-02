@@ -8,6 +8,7 @@ import com.deriys.divinerelics.gametest.support.TestPlayer;
 import com.deriys.divinerelics.init.DREffects;
 import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.motosignir.Stagger;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -119,6 +120,7 @@ public class MotosignirTests {
             user.rightClick();
             arena.when(() -> speed(victim) < WALKS, () -> {
                 arena.expectNear(speed(victim) / WALKS, AT_FIRST, 0.01, "The share of their speed right after the wave");
+                arena.expectNear(Stagger.share(victim), AT_FIRST, 0.01, "The share by which their own game slows them down in the air");
                 arena.expect(victim.hasEffect(MobEffects.WEAKNESS) && stunEffects(victim) == 1, "They should be weak, but without slowness and nausea, and have " + victim.getActiveEffects());
                 arena.expect(victim.messages(MotosignirStunS2CPacket.class).contains(new MotosignirStunS2CPacket(victim.getId(), STAGGERS)), "Their own game should hear that they stagger for 100 ticks");
                 arena.expect(stunEffects(dummy) == 3 && dummy.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration() <= 20, "The dummy should be stunned for 20 ticks, but has " + dummy.getActiveEffects());
@@ -155,6 +157,7 @@ public class MotosignirTests {
                 arena.after(STAGGERS - 10, () -> arena.expect(speed(victim) < WALKS, "Shortly before the end a little of it should be left"));
                 arena.after(STAGGERS + 2, () -> {
                     arena.expectNear(speed(victim), WALKS, 0.0001, "Their speed after 5 seconds");
+                    arena.expect(Stagger.share(victim) == 1.0F, "In the air nothing should slow them down any more");
                     arena.succeed();
                 });
             });
