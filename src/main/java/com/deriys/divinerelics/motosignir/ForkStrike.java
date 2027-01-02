@@ -5,6 +5,7 @@ import com.deriys.divinerelics.core.networking.DRMessages;
 import com.deriys.divinerelics.core.networking.packets.MotosignirStrikeS2CPacket;
 import com.deriys.divinerelics.core.networking.packets.MotosignirStunS2CPacket;
 import com.deriys.divinerelics.init.DRSounds;
+import com.deriys.divinerelics.items.GuardianShield;
 import com.deriys.divinerelics.items.Motosignir;
 import com.deriys.divinerelics.runic.Lasting;
 import com.deriys.divinerelics.runic.Wielder;
@@ -12,6 +13,8 @@ import com.deriys.divinerelics.util.AreaDamage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +30,7 @@ import java.util.Set;
 public final class ForkStrike {
     /** The recording needs so many ticks until the blow can be heard. */
     private static final int SOUND_LEADS = 1;
+    private static final MobEffect[] NO_EFFECTS = {};
 
     private final ServerPlayer user;
     /** What was in the main hand with the click. Its enchantments count. */
@@ -70,12 +74,33 @@ public final class ForkStrike {
     private void reach(double far) {
         for (LivingEntity target : AreaDamage.getEntitiesInArea(this.user.level, this.middle.x, this.middle.y, this.middle.z, far)) {
             if (target.isAlive() && this.reached.add(target)) {
-                boolean isStunned = AreaDamage.hurtAndKnockback(target, this.user, this.middle, this.weapon, Motosignir.STUN_EFFECTS, DivineRelicsCommonConfig.MOTOSIGNIR_DAMAGE.get(),
-                        DivineRelicsCommonConfig.MOTOSIGNIR_FORCE.get(), Motosignir.AMPLIFIER, Motosignir.EFFECTS_DURATION);
-                if (isStunned && !(target instanceof ArmorStand)) {
-                    DRMessages.sendToTrackingEntityAndSelf(new MotosignirStunS2CPacket(target.getId(), Motosignir.EFFECTS_DURATION), target);
+                if (target instanceof ServerPlayer player) {
+                    this.reachPlayer(player);
+                } else if (this.strike(target, Motosignir.STUN_EFFECTS) && !(target instanceof ArmorStand)) {
+                    tell(target, Motosignir.EFFECTS_DURATION);
                 }
             }
         }
+    }
+
+    /** Players stagger instead of being stunned, unless they hold the Guardian Shield against the wave. */
+    private void reachPlayer(ServerPlayer player) {
+        boolean isShielded = GuardianShield.isBetween(player, DamageSource.playerAttack(this.user)); // before the blow, which may break their guard
+        if (this.strike(player, isShielded ? NO_EFFECTS : Motosignir.STAGGER_EFFECTS) && !isShielded) {
+            int ticks = Stagger.begin(player);
+            if (ticks > 0) {
+                tell(player, ticks);
+            }
+        }
+    }
+
+    /** @return whether the effects have got hold of them */
+    private boolean strike(LivingEntity target, MobEffect[] effects) {
+        return AreaDamage.hurtAndKnockback(target, this.user, this.middle, this.weapon, effects, DivineRelicsCommonConfig.MOTOSIGNIR_DAMAGE.get(), DivineRelicsCommonConfig.MOTOSIGNIR_FORCE.get(),
+                Motosignir.AMPLIFIER, Motosignir.EFFECTS_DURATION);
+    }
+
+    private static void tell(LivingEntity target, int ticks) {
+        DRMessages.sendToTrackingEntityAndSelf(new MotosignirStunS2CPacket(target.getId(), ticks), target);
     }
 }

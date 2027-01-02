@@ -37,7 +37,8 @@ public final class Lasting {
         });
     }
 
-    static void start(Wielder wielder, BooleanSupplier tick, Runnable ends) {
+    /** @param ends is called when the player is gone before it is over */
+    public static void start(Wielder wielder, BooleanSupplier tick, Runnable ends) {
         NEW.add(new One(wielder, tick, ends));
     }
 

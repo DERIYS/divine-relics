@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** The wave of Motosignir has reached somebody and stuns them for so many ticks. */
+/** The wave of Motosignir has reached somebody and stuns them for so many ticks. A player staggers for so long, less and less. */
 public record MotosignirStunS2CPacket(int entityId, int ticks) {
     public MotosignirStunS2CPacket(FriendlyByteBuf buf) {
         this(buf.readVarInt(), buf.readVarInt());

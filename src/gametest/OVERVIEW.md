@@ -1,6 +1,6 @@
 # All arena tests
 
-850 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+854 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -15,7 +15,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Runic attacks](java/com/deriys/divinerelics/gametest/RunicAttacksTests.java) | 51 |  |
 | [Guardian Shield](java/com/deriys/divinerelics/gametest/GuardianShieldTests.java) | 25 |  |
 | [Heimdall's Gauntlet](java/com/deriys/divinerelics/gametest/HeimdallGauntletTests.java) | 29 |  |
-| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 13 |  |
+| [Motosignir](java/com/deriys/divinerelics/gametest/MotosignirTests.java) | 17 |  |
 | [Yggdrasil Branch](java/com/deriys/divinerelics/gametest/YggdrasilBranchTests.java) | 16 |  |
 | [Thor: arrival, music and end](java/com/deriys/divinerelics/gametest/ThorSummoningTests.java) | 17 |  |
 | [Thor: the fight](java/com/deriys/divinerelics/gametest/ThorFightTests.java) | 41 |  |
@@ -382,7 +382,11 @@ This list was made from the comments of the tests. If the two ever differ, the c
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `motosignir_hurtsAndStunsEverythingWithin10Blocks` | The wave hurts and stuns (slowness, weakness, nausea) everything alive within 10 blocks: monsters, animals and other players, in every direction, also in the air and behind the user. Nobody further away notices anything. | MO-1 |
+| ✔ | `motosignir_hurtsAndStunsEverythingWithin10Blocks` | The wave hurts and stuns (slowness, weakness, nausea) every creature within 10 blocks, in every direction, also in the air and behind the user, and lets players stagger. Nobody further away notices anything. | MO-1 |
+| ✔ | `motosignir_playersStaggerLessAndLess` | A player whom the wave reaches staggers for 5 seconds: slowest at once, and faster again bit by bit, without nausea or the slowness of a potion. At first they cannot sprint. Creatures are stunned for one second as before. | MO-13 |
+| ✔ | `motosignir_anotherStrikeStaggersAnew` | Another strike lets a player stagger anew, from the beginning. Two do not add up, and the end of the first one does not end the second. | MO-13 |
+| ✔ | `motosignir_staggerNeverStays` | Whoever dies or goes to another world while they stagger is as fast as ever at once. | MO-13 |
+| ✔ | `motosignir_guardianShieldKeepsFromStaggering` | Whoever holds the Guardian Shield against the wave, just in time for a parry or long before, does not stagger. With their back to it they do. | MO-14 |
 | ✔ | `motosignir_reaches10BlocksDiagonallyToo` | "Within a 10 block radius" also counts diagonally: whoever stands further away than 10 blocks is safe there too. | MO-1 |
 | ✔ | `motosignir_hurtsCloserEnemiesMore` | The closer the enemy, the greater the damage. | MO-2 |
 | ✔ | `motosignir_takes2To4HeartsThroughTheBestArmour` | From close by, the wave takes 2 to 4 of the 10 hearts from a player in full netherite armour with Protection IV. | MO-12 |

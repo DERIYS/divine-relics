@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -46,13 +47,18 @@ public class MotosignirTests {
     /** So many ticks after the click the fork is struck, and a moment later the wave has been everywhere. */
     private static final int STRIKES = 5;
     private static final int OVER = 16;
+    /** How fast a player walks, and how much of that is left right after the wave. */
+    private static final double WALKS = 0.1;
+    private static final double AT_FIRST = 0.35;
+    /** So many ticks a player staggers. */
+    private static final int STAGGERS = 100;
 
     /**
-     * WHAT: The wave hurts and stuns (slowness, weakness, nausea) everything alive within 10 blocks: monsters, animals and
-     * other players, in every direction, also in the air and behind the user. Nobody further away notices anything.
+     * WHAT: The wave hurts and stuns (slowness, weakness, nausea) every creature within 10 blocks, in every direction, also in the air and behind the user, and lets
+     * players stagger. Nobody further away notices anything.
      * WHY: MO-1 (Guide, Setting).
-     * HOW: Creatures at 2 to 9 blocks around the user, and three more 11 blocks to the east, north and above. The first group
-     * must lose health and have all three effects, the second group neither.
+     * HOW: Creatures and a player at 2 to 9 blocks around the user, and three more creatures 11 blocks to the east, north and above. The first group must lose health, its creatures
+     * must have all three effects and the player be slow, the second group neither.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH)
     public static void motosignir_hurtsAndStunsEverythingWithin10Blocks(GameTestHelper helper) {
@@ -66,7 +72,8 @@ public class MotosignirTests {
         near.add(floating(arena.dummy(3, 6, -3, 100)));
         Cow cow = arena.passive(EntityType.COW, 0, 0, -8);
         near.add(cow);
-        near.add(arena.player("other", 4, 0, 4));
+        TestPlayer other = arena.player("other", 4, 0, 4);
+        near.add(other);
         near.forEach(entity -> { // the dead are not stunned
             entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
             entity.setHealth(100);
@@ -84,9 +91,170 @@ public class MotosignirTests {
                 LivingEntity entity = near.get(i);
                 String what = entity.getName().getString() + " at " + places.get(i) + " (" + String.format(java.util.Locale.ROOT, "%.1f", places.get(i).length()) + " blocks away) ";
                 arena.expect(entity.getHealth() < entity.getMaxHealth(), what + "should be hurt");
-                arena.expect(stunEffects(entity) == 3, what + "should have slowness, weakness and nausea, but has " + entity.getActiveEffects());
+                arena.expect(entity == other || stunEffects(entity) == 3, what + "should have slowness, weakness and nausea, but has " + entity.getActiveEffects());
             }
+            arena.expect(speed(other) < 0.9 * WALKS, "The other player should be slow, but their speed is " + speed(other));
             far.forEach(entity -> expectUntouched(arena, entity));
+            arena.succeed();
+        });
+    }
+
+    /**
+     * WHAT: A player whom the wave reaches staggers for 5 seconds: slowest at once, and faster again bit by bit, without nausea or the slowness of a potion. At first they cannot sprint. Creatures
+     * are stunned for one second as before.
+     * WHY: MO-13 (Decision, Setting).
+     * HOW: A player and a dummy stand 4 blocks away. The speed of the player must be 35 percent at once, about 77 after 2.5 seconds, 100 after 5, and must never fall or leap meanwhile. They try to sprint
+     * after half a second, in vain, and after 2.5. Everybody must be told that they stagger for 100 ticks. The dummy must have its three effects for 20 ticks and keep its own speed otherwise.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 200)
+    public static void motosignir_playersStaggerLessAndLess(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer user = arena.player("user", 0, 0, 0);
+        TestPlayer victim = survivor(arena, "victim", 4, 0, 0);
+        Husk dummy = arena.dummy(-4, 0, 0, 100);
+        double dummyWalks = speed(dummy);
+        user.hold(DRItems.MOTOSIGNIR.get());
+        arena.after(5, () -> {
+            arena.expectNear(speed(victim), WALKS, 0.0001, "Set-up: the speed of a player");
+            user.rightClick();
+            arena.when(() -> speed(victim) < WALKS, () -> {
+                arena.expectNear(speed(victim) / WALKS, AT_FIRST, 0.01, "The share of their speed right after the wave");
+                arena.expect(victim.hasEffect(MobEffects.WEAKNESS) && stunEffects(victim) == 1, "They should be weak, but without slowness and nausea, and have " + victim.getActiveEffects());
+                arena.expect(victim.messages(MotosignirStunS2CPacket.class).contains(new MotosignirStunS2CPacket(victim.getId(), STAGGERS)), "Their own game should hear that they stagger for 100 ticks");
+                arena.expect(stunEffects(dummy) == 3 && dummy.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getDuration() <= 20, "The dummy should be stunned for 20 ticks, but has " + dummy.getActiveEffects());
+                double[] last = {speed(victim)};
+                boolean[] sprints = {false};
+                arena.everyTick(() -> {
+                    if (!sprints[0]) {
+                        arena.expect(speed(victim) >= last[0] && speed(victim) <= last[0] + 0.1 * WALKS, "Their speed should grow bit by bit, but went from " + last[0] + " to " + speed(victim));
+                        last[0] = speed(victim);
+                    }
+                });
+                arena.after(10, () -> {
+                    sprints[0] = true;
+                    victim.setSprinting(true);
+                    arena.after(2, () -> {
+                        arena.expect(!victim.isSprinting(), "So soon they should not be able to sprint");
+                        sprints[0] = false;
+                    });
+                });
+                arena.after(30, () -> {
+                    arena.expect(stunEffects(dummy) == 0, "The dummy should be free again, but has " + dummy.getActiveEffects());
+                    arena.expectNear(speed(dummy), dummyWalks, 0.0001, "The speed of the dummy");
+                });
+                arena.after(50, () -> {
+                    arena.expectNear(speed(victim) / WALKS, 0.77, 0.04, "The share of their speed after half of the time");
+                    sprints[0] = true;
+                    victim.setSprinting(true);
+                    arena.after(2, () -> {
+                        arena.expect(victim.isSprinting(), "By now they should be able to sprint again");
+                        victim.setSprinting(false);
+                        sprints[0] = false;
+                    });
+                });
+                arena.after(STAGGERS - 10, () -> arena.expect(speed(victim) < WALKS, "Shortly before the end a little of it should be left"));
+                arena.after(STAGGERS + 2, () -> {
+                    arena.expectNear(speed(victim), WALKS, 0.0001, "Their speed after 5 seconds");
+                    arena.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: Another strike lets a player stagger anew, from the beginning. Two do not add up, and the end of the first one does not end the second.
+     * WHY: MO-13 (Decision).
+     * HOW: Two users strike one after the other, 50 ticks apart, too far away from each other to reach each other. With the second wave the player must be exactly as slow as with the first, still be slow when the first one would have been over, and be
+     * as fast as before 100 ticks after the second.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 260)
+    public static void motosignir_anotherStrikeStaggersAnew(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer first = arena.player("first", 0, 0, 0);
+        TestPlayer second = arena.player("second", 13, 0, 0);
+        TestPlayer victim = survivor(arena, "victim", 2, 0, 0);
+        first.hold(DRItems.MOTOSIGNIR.get());
+        second.hold(DRItems.MOTOSIGNIR.get());
+        arena.after(5, () -> {
+            first.rightClick();
+            arena.when(() -> speed(victim) < WALKS, () -> arena.after(50, () -> {
+                double before = speed(victim);
+                arena.expect(before > 0.7 * WALKS, "Set-up: after 50 ticks they should be faster again, and not " + before);
+                second.rightClick();
+                arena.when(() -> speed(victim) < 0.5 * WALKS, () -> {
+                    arena.expectNear(speed(victim) / WALKS, AT_FIRST, 0.01, "The share of their speed right after the second wave");
+                    arena.after(60, () -> arena.expectNear(speed(victim) / WALKS, 0.835, 0.04, "The share of their speed 60 ticks after the second wave, when the first would have been over"));
+                    arena.after(STAGGERS + 2, () -> {
+                        arena.expectNear(speed(victim), WALKS, 0.0001, "Their speed 5 seconds after the second wave");
+                        arena.succeed();
+                    });
+                });
+            }));
+        });
+    }
+
+    /**
+     * WHAT: Whoever dies or goes to another world while they stagger is as fast as ever at once.
+     * WHY: MO-13 (Decision).
+     * HOW: Two players stagger. One of them dies and comes back, the other one is taken to the Nether. Both must walk as fast as before, and the second one still when they come back.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH)
+    public static void motosignir_staggerNeverStays(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer user = arena.player("user", 0, 0, 0);
+        TestPlayer dies = survivor(arena, "dies", 4, 0, 0);
+        TestPlayer travels = survivor(arena, "travels", -4, 0, 0);
+        user.hold(DRItems.MOTOSIGNIR.get());
+        arena.after(5, () -> {
+            user.rightClick();
+            arena.when(() -> speed(dies) < WALKS && speed(travels) < WALKS, () -> {
+                dies.hurt(DamageSource.OUT_OF_WORLD, 1000);
+                travels.travelTo(arena.level().getServer().getLevel(Level.NETHER), new Vec3(0, 200, 0));
+                arena.after(3, () -> {
+                    arena.expectNear(speed(travels), WALKS, 0.0001, "The speed of a player in another world");
+                    arena.expectNear(speed(dies.respawn(arena.at(4, 0, 0))), WALKS, 0.0001, "The speed of a player who has come back");
+                    travels.travelTo(arena.level(), arena.at(-4, 0, 0));
+                    arena.after(3, () -> {
+                        arena.expectNear(speed(travels), WALKS, 0.0001, "The speed of a player who has travelled back");
+                        arena.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * WHAT: Whoever holds the Guardian Shield against the wave, just in time for a parry or long before, does not stagger. With their back to it they do.
+     * WHY: MO-14 (Decision).
+     * HOW: Three players with the shield stand 4 blocks away. One has held it up for long, one raises it just before the wave, and both look at the user; the third one looks away. Only that one may be
+     * slow and weak, and be told so.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH)
+    public static void motosignir_guardianShieldKeepsFromStaggering(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer user = survivor(arena, "user", 0, 0, 0); // the parry hurts them
+        TestPlayer blocks = survivor(arena, "blocks", 4, 0, 0);
+        TestPlayer parries = survivor(arena, "parries", -4, 0, 0);
+        TestPlayer turned = survivor(arena, "turned", 0, 0, 4);
+        for (TestPlayer player : List.of(blocks, parries, turned)) {
+            player.hold(DRItems.GUARDIAN_SHIELD.get());
+            player.face(user.getEyePosition());
+        }
+        turned.face(arena.at(0, 1.6, 12));
+        blocks.rightClick();
+        turned.rightClick();
+        user.hold(DRItems.MOTOSIGNIR.get());
+        arena.after(15, () -> {
+            user.rightClick();
+            arena.after(STRIKES - 1, parries::rightClick);
+        });
+        arena.after(15 + OVER, () -> {
+            arena.expect(speed(turned) < WALKS && turned.hasEffect(MobEffects.WEAKNESS), "Set-up: the player with their back to the wave should stagger");
+            for (TestPlayer player : List.of(blocks, parries)) {
+                arena.expectNear(speed(player), WALKS, 0.0001, "The speed of the player who " + player.getName().getString());
+                arena.expect(stunEffects(player) == 0, "The player who " + player.getName().getString() + " should not be stunned, but has " + player.getActiveEffects());
+                arena.expect(player.messages(MotosignirStunS2CPacket.class).stream().noneMatch(stun -> stun.entityId() == player.getId()), "Nobody should see the player stagger who " + player.getName().getString());
+            }
             arena.succeed();
         });
     }
@@ -449,6 +617,18 @@ public class MotosignirTests {
         String what = String.format(java.util.Locale.ROOT, "%s at %s is %.1f blocks away from the user and ", entity.getName().getString(), place, place.length());
         arena.expect(entity.getHealth() == entity.getMaxHealth(), what + "should not be hurt, but lost " + (entity.getMaxHealth() - entity.getHealth()) + " health");
         arena.expect(entity.getActiveEffects().isEmpty(), what + "should not be stunned, but has " + entity.getActiveEffects());
+    }
+
+    /** A player who outlives the wave without any armour: the dead do not stagger. */
+    private static TestPlayer survivor(Arena arena, String name, double x, double y, double z) {
+        TestPlayer player = arena.player(name, x, y, z);
+        player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        player.setHealth(200);
+        return player;
+    }
+
+    private static double speed(LivingEntity entity) {
+        return entity.getAttributeValue(Attributes.MOVEMENT_SPEED);
     }
 
     /** Holds a dummy in the air. */
