@@ -31,6 +31,10 @@ public class Motosignir extends Item {
             MobEffects.MOVEMENT_SLOWDOWN,
             MobEffects.WEAKNESS
     };
+    /** Players stagger on top of this, see {@link com.deriys.divinerelics.motosignir.Stagger}. Nausea would wobble against that, and slowness would end all at once. */
+    public static final MobEffect[] STAGGER_EFFECTS = {
+            MobEffects.WEAKNESS
+    };
 
     public static final int EFFECTS_DURATION = DivineRelicsCommonConfig.MOTOSIGNIR_EFFECTS_DURATION.get();
     public static final int AMPLIFIER = 2;

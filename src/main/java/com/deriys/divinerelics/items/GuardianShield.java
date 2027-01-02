@@ -83,6 +83,11 @@ public class GuardianShield extends ShieldItem {
         return isParrying(player) && comesFromFront(player, attack);
     }
 
+    /** Whether the player holds the Guardian Shield against this attack, just in time for a parry or not. */
+    public static boolean isBetween(Player player, DamageSource attack) {
+        return isRaised(player) && comesFromFront(player, attack);
+    }
+
     /**
      * Whether the attacker feels the parry. Whoever strikes the shield does, but arrows, potions and spells are often sent from far
      * away: those are simply stopped, unless the attacker stands close to the player.
@@ -97,7 +102,7 @@ public class GuardianShield extends ShieldItem {
      * Magic goes through armor and through every ordinary shield; Minecraft would let it through here as well.
      */
     public static boolean stopsMagic(Player player, DamageSource attack) {
-        return attack.isBypassArmor() && isRaised(player) && comesFromFront(player, attack);
+        return attack.isBypassArmor() && isBetween(player, attack);
     }
 
     /** The same for the bad effects of a splash potion that breaks in front of the shield or was thrown from there. */

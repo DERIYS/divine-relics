@@ -109,6 +109,9 @@ public final class MotosignirClient {
 
     public static void hearStun(LivingEntity stunned, int ticks) {
         Stunned.start(stunned, ticks);
+        if (stunned == Minecraft.getInstance().player) {
+            OwnStagger.start(Minecraft.getInstance().player, ticks);
+        }
     }
 
     @SubscribeEvent
@@ -298,11 +301,13 @@ public final class MotosignirClient {
     public static void beforeCreature(RenderLivingEvent.Pre<?, ?> event) {
         Vec3 aside = trembles(event.getEntity(), event.getPartialTick());
         event.getPoseStack().translate(aside.x, aside.y, aside.z);
+        Stunned.lean(event.getEntity(), event.getPartialTick(), event.getPoseStack(), false);
     }
 
     @SubscribeEvent
     public static void afterCreature(RenderLivingEvent.Post<?, ?> event) {
         Vec3 aside = trembles(event.getEntity(), event.getPartialTick());
+        Stunned.lean(event.getEntity(), event.getPartialTick(), event.getPoseStack(), true);
         event.getPoseStack().translate(-aside.x, -aside.y, -aside.z);
     }
 }

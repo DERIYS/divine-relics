@@ -187,7 +187,7 @@ All numbers are for the default settings.
 
 ## Motosignir (MO)
 
-- **MO-1** Its wave hurts and stuns (slowness, weakness, nausea) all living creatures within a 10 block radius. *(Guide, Setting)*
+- **MO-1** Its wave hurts all living creatures within a 10 block radius. It stuns them (slowness, weakness, nausea) for a second; players stagger instead (MO-13). *(Guide, Setting)*
 - **MO-2** The closer the enemy, the greater the damage. *(Guide)*
 - **MO-3** The enemies are knocked back, away from the user. *(Setting)*
 - **MO-4** The user is not affected. *(Minecraft)*
@@ -195,10 +195,13 @@ All numbers are for the default settings.
 - **MO-6** Hidden: used from the off hand, the cooldown is twice as long, against overusing it. Not to be mentioned in the guidebook. *(Decision)*
 - **MO-7** It does nothing while its user is sneaking. *(Decision)*
 - **MO-8** The fork is struck a quarter of a second after the click. Its wave starts there and then, and races out to the edge of the radius in less than half a second. Everybody is hurt and stunned at the moment it reaches them, the closest first. Damage and push are measured from there too, whatever the user does meanwhile. If the user dies before the strike, there is none. *(Decision)*
-- **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. From outside the wave is a clear shell with a bright rim. Whoever is inside of it, above all the user, sees it through their own eyes as a dome: a wall of light that races away, with bands that run up on it over their head. Whoever is stunned also trembles for a moment, the Huldra Brothers as well. *(Decision)*
+- **MO-9** Everybody nearby sees the strike, the wave, which ends exactly at the radius from the settings, and two trembling rings around the head of whoever is stunned, for as long as the stun lasts. Around a staggering player they fade bit by bit, and the player sways meanwhile. From outside the wave is a clear shell with a bright rim. Whoever is inside of it, above all the user, sees it through their own eyes as a dome: a wall of light that races away, with bands that run up on it over their head. Whoever is stunned also trembles for a moment, the Huldra Brothers as well. *(Decision)*
 - **MO-10** After the strike the fork goes straight back to where it is held, without a pose in between. Its runes burn while it is ready, go out while it rings, and fill up again until it can be used once more. *(Decision)*
 - **MO-11** Through one's own eyes the strike is a hard blow: both arms swing towards each other and only get faster until the fork lands on the other forearm. There the fork stops dead for a moment, the other arm is knocked away, and the view jolts a little (as much as the game's setting for distortion effects allows). Then the fork bounces off, and about 0.6 seconds after the click it is back where it is held. *(Decision)*
 - **MO-12** From close by (up to 2.5 blocks) it takes 2 to 4 of the 10 hearts from a player in full netherite armour with Protection IV. *(Decision, Setting)*
+- **MO-13** A player whom the wave reaches staggers for 5 seconds. It is strongest at once and wears off bit by bit, without an end that one notices. They are slow (65 percent at first, about a third of that after half of the time) and cannot sprint while more than half of it is left; they are weak for the first second, but have no nausea. Another strike lets it begin anew, two do not add up. It ends at once when they die or leave the world. Creatures and bosses are stunned as before. *(Decision, Setting)*
+- **MO-14** Whoever holds the Guardian Shield against the wave, in time for a parry or long before, does not stagger. *(Decision)*
+- **MO-15** Whoever staggers sees it, in first and third person alike: the world is double and a little pale, the view sways slowly, and dull golden rings pulse in from the edges. Only the picture sways, not where they aim. Everything is quieter under a tone that rings on. All of it fades together with the slowness. With Minecraft's setting for distortion effects at 0 nothing is double or sways, only the rings are left. *(Decision)*
 
 ## Yggdrasil Branch (YB)
 

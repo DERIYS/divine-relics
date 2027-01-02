@@ -3,8 +3,12 @@ package com.deriys.divinerelics.entities.client.motosignir;
 import com.deriys.divinerelics.blades.Curves;
 import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.entities.client.runic.RunicEffects;
+import com.deriys.divinerelics.motosignir.Stagger;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Vector3f;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -13,12 +17,14 @@ import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Everybody whose head still rings: two trembling rings of sound around it, and their whole body trembles for a moment. */
+/** Everybody whose head still rings: two trembling rings of sound around it, and their whole body trembles for a moment. Players stagger: the rings fade bit by bit, and they sway meanwhile. */
 @OnlyIn(Dist.CLIENT)
 final class Stunned {
     private static final int CORNERS = 64;
     /** The effects were made for somebody as wide as a player. */
     private static final double PLAYERS_WIDTH = 0.6D;
+    /** How far a staggering player leans over, in degrees. */
+    private static final double LEANS = 4.5D;
     private static final Map<Integer, Stunned> ALL = new HashMap<>();
 
     private final WeakReference<LivingEntity> who;
@@ -57,8 +63,27 @@ final class Stunned {
         return new Vec3(strong * Math.sin(now * 9.1D + entity.getId()), 0.0D, strong * Math.sin(now * 7.7D + 2.0D * entity.getId()));
     }
 
+    /** Lets a staggering player sway on their feet in this picture. @param back takes that away again */
+    static void lean(LivingEntity entity, float partialTick, PoseStack poseStack, boolean back) {
+        Stunned stunned = entity instanceof Player && !ALL.isEmpty() ? ALL.get(entity.getId()) : null;
+        if (stunned == null || stunned.who.get() != entity) {
+            return;
+        }
+        double now = BladesFire.now(partialTick);
+        double strong = LEANS * Curves.smooth((now - stunned.since) / 4.0D) * Stagger.left(now - stunned.since, stunned.lasts);
+        float south = (float) (strong * Math.sin(now * 0.19D + entity.getId()));
+        float east = (float) (strong * Math.sin(now * 0.145D + 2.0D * entity.getId()));
+        if (back) {
+            poseStack.mulPose(Vector3f.ZP.rotationDegrees(-east));
+            poseStack.mulPose(Vector3f.XP.rotationDegrees(-south));
+        } else {
+            poseStack.mulPose(Vector3f.XP.rotationDegrees(south));
+            poseStack.mulPose(Vector3f.ZP.rotationDegrees(east));
+        }
+    }
+
     private void draw(GoldBrush brush, Vec3 feet, LivingEntity entity, double age) {
-        double strong = Curves.smooth(age / 2.0D) * Curves.smooth((this.lasts - age) / 5.0D);
+        double strong = Curves.smooth(age / 2.0D) * (entity instanceof Player ? Stagger.left(age, this.lasts) : Curves.smooth((this.lasts - age) / 5.0D));
         if (strong < GoldBrush.LEAST) {
             return;
         }

@@ -16,6 +16,8 @@ public class DivineRelicsCommonConfig {
     public static final ForgeConfigSpec.DoubleValue MOTOSIGNIR_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue MOTOSIGNIR_FORCE;
     public static final ForgeConfigSpec.ConfigValue<Integer> MOTOSIGNIR_EFFECTS_DURATION;
+    public static final ForgeConfigSpec.IntValue MOTOSIGNIR_STAGGER_TIME;
+    public static final ForgeConfigSpec.DoubleValue MOTOSIGNIR_STAGGER_SLOWNESS;
     public static final ForgeConfigSpec.ConfigValue<Integer> MOTOSIGNIR_COOLDOWN;
 
     public static final ForgeConfigSpec.ConfigValue<Integer> HEIMDALL_GAUNTLET_DURATION;
@@ -157,8 +159,12 @@ public class DivineRelicsCommonConfig {
                 .defineInRange("Motosignir Damage", 30.0f, 0f, 100f);
         MOTOSIGNIR_FORCE = BUILDER.comment("The knockback force applied to targets hit by the Motosignir's sound wave.")
                 .defineInRange("Motosignir Force", 1.1f, 0f, 100f);
-        MOTOSIGNIR_EFFECTS_DURATION = BUILDER.comment("Duration of the stun effects caused by the Motosignir (in ticks)")
+        MOTOSIGNIR_EFFECTS_DURATION = BUILDER.comment("Duration of the stun effects caused by the Motosignir (in ticks). Creatures are slow, weak and sick for so long. Players are only weak for so long, and stagger instead of the rest.")
                 .define("Motosignir Duration", 20);
+        MOTOSIGNIR_STAGGER_TIME = BUILDER.comment("For how many ticks a player staggers whom the Motosignir's sound wave has reached: they are slow, and see and hear badly. It is strongest at once and wears off bit by bit. 20 ticks are one second. With 0 nobody staggers.")
+                .defineInRange("Motosignir Stagger Time", 100, 0, 1200);
+        MOTOSIGNIR_STAGGER_SLOWNESS = BUILDER.comment("How much of their walking speed a staggering player loses at first. 0.65 means 65 percent. After half of the time about a third of this is left. As long as more than half of it is left they cannot sprint.")
+                .defineInRange("Motosignir Stagger Slowness", 0.65, 0.0, 0.95);
         MOTOSIGNIR_COOLDOWN = BUILDER.comment("Cooldown period for the Motosignir in ticks.")
                 .define("Motosignir Cooldown", 200);
 
