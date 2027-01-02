@@ -47,6 +47,19 @@ class StaggerLookTest {
         }
     }
 
+    /** As Minecraft reckons it: (speed / walking speed + 1) / 2. */
+    @Test
+    void thePictureIsAsWideAsWithoutTheSlowness() {
+        for (double speed : new double[]{0.1D, 0.13D, 0.06D}) { // walking, sprinting, slowed down by a potion
+            for (double share : new double[]{0.35D, 0.8D, 1.0D}) {
+                double closer = (speed * share / 0.1D + 1.0D) / 2.0D;
+                assertEquals((speed / 0.1D + 1.0D) / 2.0D, closer * StaggerLook.wider(speed * share, 0.1D, share), 1.0E-9D);
+            }
+        }
+        assertEquals(1.0D, StaggerLook.wider(0.0D, 0.1D, 0.35D), "Legs in the ice do not move at all");
+        assertEquals(1.0D, StaggerLook.wider(0.1D, 0.0D, 0.35D));
+    }
+
     @Test
     void ringsComeInFromTheEdgesOneAfterTheOther() {
         assertEquals(0.0D, StaggerLook.way(0.0D, 0));

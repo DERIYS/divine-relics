@@ -5,8 +5,12 @@ import com.deriys.divinerelics.entities.client.blades.BladesFire;
 import com.deriys.divinerelics.motosignir.Stagger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -24,9 +28,6 @@ import javax.annotation.Nullable;
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = DivineRelics.MODID, value = Dist.CLIENT)
 public final class OwnStagger {
-    /** Whoever walks only just slower than this forwards cannot begin to sprint. */
-    private static final float WALKS = 0.79F;
-
     @Nullable
     private static OwnStagger now;
 
@@ -52,7 +53,6 @@ public final class OwnStagger {
             now.picture.close();
         }
         now = stagger;
-        who.setSprinting(false);
         RingingEars.ring(() -> now == stagger, () -> stagger.strength(1.0F));
     }
 
@@ -75,7 +75,11 @@ public final class OwnStagger {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (now == null || event.phase != TickEvent.Phase.END) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        NoSprint.letGo();
+        if (now == null) {
             return;
         }
         if (!now.isTrue() || BladesFire.now() >= now.since + now.lasts) {
@@ -89,22 +93,14 @@ public final class OwnStagger {
 
     // ---------------------------------------------------------------- what they cannot do
 
-    private static boolean isTooDazedToSprint(Object player) {
-        return now != null && now.who == player && Stagger.isTooMuchToSprint(Stagger.left(BladesFire.now() - now.since, now.lasts));
-    }
-
+    /** The keys have been read, and the game is about to move the player by them. */
     @SubscribeEvent
     public static void onMovementInput(MovementInputUpdateEvent event) {
-        if (isTooDazedToSprint(event.getEntity())) {
-            event.getInput().forwardImpulse = Math.min(event.getInput().forwardImpulse, WALKS);
-        }
-    }
-
-    /** Under water one sprints however slowly one goes forwards. */
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && isTooDazedToSprint(event.player)) {
-            event.player.setSprinting(false);
+        Player player = event.getEntity();
+        player.flyingSpeed = Stagger.inTheAir(player.flyingSpeed, Stagger.share(player)); // the game sets it anew in every tick
+        OwnStagger stagger = now;
+        if (stagger != null && stagger.who == player && Stagger.isTooMuchToSprint(BladesFire.now() - stagger.since, stagger.lasts)) {
+            NoSprint.hold(stagger.who);
         }
     }
 
@@ -122,6 +118,19 @@ public final class OwnStagger {
             event.setRoll(event.getRoll() + (float) (strong * StaggerLook.roll(time)));
             event.setPitch(event.getPitch() + (float) (strong * StaggerLook.pitch(time)));
             event.setYaw(event.getYaw() + (float) (strong * StaggerLook.yaw(time)));
+        }
+    }
+
+    /** The game looks closer at things when one is slow. Here the picture has enough to do already, so only this part of it is taken back. */
+    @SubscribeEvent
+    public static void onFov(ComputeFovModifierEvent event) {
+        Player player = event.getPlayer();
+        float share = Stagger.share(player);
+        if (share < 1.0F) {
+            double wider = StaggerLook.wider(player.getAttributeValue(Attributes.MOVEMENT_SPEED), player.getAbilities().getWalkingSpeed(), share);
+            double allowed = Minecraft.getInstance().options.fovEffectScale().get();
+            double closer = event.getFovModifier();
+            event.setNewFovModifier((float) (event.getNewFovModifier() * Mth.lerp(allowed, 1.0D, closer * wider) / Mth.lerp(allowed, 1.0D, closer)));
         }
     }
 

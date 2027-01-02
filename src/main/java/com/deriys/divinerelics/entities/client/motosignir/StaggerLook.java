@@ -35,6 +35,11 @@ final class StaggerLook {
         return Mth.lerp(Curves.smooth(age / COMES), before, 1.0D) * Stagger.left(age, lasts);
     }
 
+    /** How many times as wide the game would show the picture if they did not stagger. It goes by how fast somebody is, compared with somebody who walks. @param share see {@link Stagger#share} */
+    static double wider(double speed, double walks, double share) {
+        return walks <= 0.0D ? 1.0D : (speed / share + walks) / (speed + walks);
+    }
+
     static double roll(double time) {
         return ROLL * (0.75D * Math.sin(time * 0.115D) + 0.25D * Math.sin(time * 0.271D));
     }
