@@ -1,12 +1,14 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:is_taiga",
+    "minecraft:snowy_taiga",
     "minecraft:snowy_plains",
     "minecraft:ice_spikes",
     "minecraft:grove",
     "minecraft:snowy_slopes",
     "minecraft:snowy_beach",
-    "minecraft:frozen_river"
+    "minecraft:frozen_river",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:old_growth_pine_taiga"
   ]
 }

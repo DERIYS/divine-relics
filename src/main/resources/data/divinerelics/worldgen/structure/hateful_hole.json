@@ -12,5 +12,6 @@
   "project_start_to_heightmap": "WORLD_SURFACE_WG",
   "foundation_layers": 6,
   "max_unevenness": 7,
+  "turn_to_fit": true,
   "spawn_overrides": {}
 }

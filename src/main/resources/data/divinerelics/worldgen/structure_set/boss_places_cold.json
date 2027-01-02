@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "divinerelics:hateful_hole",
+      "weight": 10
+    },
+    {
+      "structure": "divinerelics:frost_ancient_ring",
+      "weight": 10
+    }
+  ],
+  "placement": {
+    "type": "divinerelics:random_spread_apart",
+    "salt": 318840927,
+    "spacing": 20,
+    "separation": 13,
+    "apart_by": 6,
+    "apart_from": [
+      "divinerelics:boss_places",
+      "divinerelics:asgardian_crater",
+      "divinerelics:brok_and_sindri_shop",
+      "divinerelics:dwarven_mines",
+      "divinerelics:ice_statues",
+      "divinerelics:kratos_temple",
+      "divinerelics:tavern",
+      "minecraft:villages",
+      "minecraft:pillager_outposts"
+    ]
+  }
+}

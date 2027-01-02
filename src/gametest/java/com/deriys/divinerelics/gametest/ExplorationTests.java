@@ -620,10 +620,10 @@ public class ExplorationTests {
     }
 
     /**
-     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. King Hrolf's grave has rules of its own and keeps away from
-     *      the other bosses, too.
+     * WHAT: The places of the bosses keep at least six chunks away from every other structure of the mod, from villages and from pillager outposts. There are
+     *      three sets: the Traveller and the Dreki; Hateful and the Frost Ancient, who keep as far away from the first; King Hrolf's grave, which keeps as far away from the first and four chunks from the second.
      * WHY: EX-11 (Decision).
-     * HOW: Reads their rules, which have to name all these kinds of structures. In three worlds it goes through the places the rules allow
+     * HOW: Reads their rules, which have to name all these kinds of structures. In two worlds it goes through the places the rules allow
      *      and looks around each of them for another structure. Some places have to be refused because of that.
      */
     @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
@@ -632,13 +632,16 @@ public class ExplorationTests {
         int kept = 0;
         int refused = 0;
         for (int run = 0; run < 6; run++) {
-            long seed = run / 2;
-            boolean isGrave = run % 2 == 1;
+            long seed = run / 3;
+            String own = List.of("boss_places", "boss_places_cold", "hrolf_grave").get(run % 3);
             Plan plan = Plan.forSeed(arena.level().getServer(), seed);
             Map<String, StructureSet> others = structureSets(plan.registries());
-            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) others.remove(isGrave ? "hrolf_grave" : "boss_places").placement();
-            if (!isGrave) {
-                others.remove("hrolf_grave"); // it keeps away from them, they do not have to
+            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) others.remove(own).placement();
+            if (!own.equals("hrolf_grave")) { // the later ones keep away from those before them, not the other way round
+                others.remove("hrolf_grave");
+            }
+            if (own.equals("boss_places")) {
+                others.remove("boss_places_cold");
             }
             for (String name : List.of("villages", "pillager_outposts")) {
                 others.put(name, plan.registries().registryOrThrow(Registry.STRUCTURE_SET_REGISTRY).getOptional(new ResourceLocation(name)).orElseThrow());
@@ -651,7 +654,8 @@ public class ExplorationTests {
                     for (int x = chunk.x - 6; x <= chunk.x + 6; x++) {
                         for (int z = chunk.z - 6; z <= chunk.z + 6; z++) {
                             for (Map.Entry<String, StructureSet> other : others.entrySet()) {
-                                near = other.getValue().placement().isStructureChunk(plan.generator(), plan.random(), seed, x, z) ? other.getKey() : near;
+                                boolean isNear = !other.getKey().equals("boss_places_cold") || Math.max(Math.abs(x - chunk.x), Math.abs(z - chunk.z)) <= 4;
+                                near = isNear && other.getValue().placement().isStructureChunk(plan.generator(), plan.random(), seed, x, z) ? other.getKey() : near;
                             }
                         }
                     }
@@ -675,30 +679,65 @@ public class ExplorationTests {
     public static void hrolfGrave_isNotTooFarFromTheSpawn(GameTestHelper helper) {
         Arena arena = Arena.of(helper);
         int worlds = 40;
-        double farthest = 5000.0D;
         List<Double> found = new ArrayList<>();
         for (long seed = 1; seed <= worlds; seed++) {
-            Plan plan = Plan.forSeed(arena.level().getServer(), seed);
-            Structure grave = structure(plan.registries(), "hrolf_grave");
-            RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) setWith(plan.registries(), "hrolf_grave").placement();
-            BlockPos spawn = plan.random().sampler().findSpawnPosition();
-            int cells = (int) Math.ceil(farthest / 16.0D / places.spacing()) + 2;
-            long world = seed;
-            List<ChunkPos> near = new ArrayList<>();
-            for (int x = -cells; x <= cells; x++) {
-                for (int z = -cells; z <= cells; z++) {
-                    near.add(places.getPotentialStructureChunk(world, (spawn.getX() >> 4) + x * places.spacing(), (spawn.getZ() >> 4) + z * places.spacing()));
-                }
-            }
-            near.removeIf(chunk -> far(chunk, spawn) > farthest);
-            near.sort(Comparator.comparingDouble(chunk -> far(chunk, spawn)));
-            near.stream().filter(chunk -> places.isStructureChunk(plan.generator(), plan.random(), world, chunk.x, chunk.z) && plan.start(arena.level(), grave, chunk).isValid())
-                    .findFirst().ifPresent(chunk -> found.add(far(chunk, spawn)));
+            found.addAll(nearest(arena.level(), seed, "hrolf_grave").values());
         }
         Collections.sort(found);
-        arena.expect(found.size() >= worlds - 2, "Only " + found.size() + " of " + worlds + " worlds have his grave within " + farthest + " blocks of the spawn");
-        arena.expect(found.get(worlds / 2) < farthest / 2.0D, "In half of the worlds his grave is farther than " + found.get(worlds / 2) + " blocks from the spawn");
+        arena.expect(found.size() >= worlds - 2, "Only " + found.size() + " of " + worlds + " worlds have his grave within " + NOT_TOO_FAR + " blocks of the spawn");
+        arena.expect(found.get(worlds / 2) < NOT_TOO_FAR / 2.0D, "In half of the worlds his grave is farther than " + found.get(worlds / 2) + " blocks from the spawn");
         arena.succeed();
+    }
+
+    /**
+     * WHAT: Each of the four mini bosses has a place at most 5000 blocks from the spawn, in most worlds.
+     * WHY: EX-14 (Decision).
+     * HOW: In twelve worlds the world generator plans the places around the spawn, the nearest first. At least nine of them have to have each of the four within 5000 blocks; on average it is more than
+     *      eleven, and less than eleven only for the Frost Ancient.
+     */
+    @GameTest(template = Arena.SMALL, batch = "worldCreation", timeoutTicks = 400)
+    public static void miniBosses_areNotTooFarFromTheSpawn(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        Map<String, Integer> found = new TreeMap<>();
+        for (long seed = 1; seed <= 12; seed++) {
+            nearest(arena.level(), seed, "traveller_ruins", "dreki_den").keySet().forEach(name -> found.merge(name, 1, Integer::sum));
+            nearest(arena.level(), seed, "hateful_hole", "frost_ancient_ring").keySet().forEach(name -> found.merge(name, 1, Integer::sum));
+        }
+        arena.expect(found.size() == 4 && Collections.min(found.values()) >= 9, "In so many of 12 worlds there is one within " + NOT_TOO_FAR + " blocks of the spawn: " + found);
+        arena.succeed();
+    }
+
+    private static final double NOT_TOO_FAR = 5000.0D;
+
+    /** How far the nearest place of each of these structures of one set is from the spawn, of those that are not too far. */
+    private static Map<String, Double> nearest(ServerLevel level, long seed, String... names) {
+        Plan plan = Plan.forSeed(level.getServer(), seed);
+        StructureSet set = setWith(plan.registries(), names[0]);
+        RandomSpreadStructurePlacement places = (RandomSpreadStructurePlacement) set.placement();
+        BlockPos spawn = plan.random().sampler().findSpawnPosition();
+        int cells = (int) Math.ceil(NOT_TOO_FAR / 16.0D / places.spacing()) + 2;
+        List<ChunkPos> near = new ArrayList<>();
+        for (int x = -cells; x <= cells; x++) {
+            for (int z = -cells; z <= cells; z++) {
+                near.add(places.getPotentialStructureChunk(seed, (spawn.getX() >> 4) + x * places.spacing(), (spawn.getZ() >> 4) + z * places.spacing()));
+            }
+        }
+        near.removeIf(chunk -> far(chunk, spawn) > NOT_TOO_FAR);
+        near.sort(Comparator.comparingDouble(chunk -> far(chunk, spawn)));
+        Map<Structure, String> wanted = new HashMap<>();
+        for (String name : names) {
+            wanted.put(structure(plan.registries(), name), name);
+        }
+        Map<String, Double> found = new HashMap<>();
+        for (ChunkPos chunk : near) {
+            if (found.size() < names.length && places.isStructureChunk(plan.generator(), plan.random(), seed, chunk.x, chunk.z)) {
+                StructureStart start = plan.built(level, set, chunk);
+                if (start.isValid() && wanted.containsKey(start.getStructure())) {
+                    found.putIfAbsent(wanted.get(start.getStructure()), far(chunk, spawn));
+                }
+            }
+        }
+        return found;
     }
 
     private static double far(ChunkPos chunk, BlockPos from) {
