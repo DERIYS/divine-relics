@@ -504,7 +504,7 @@ public class ThorDefeatTests {
     }
 
     /** A Thor who does nothing by himself. */
-    private static ThorEntity puppet(Arena arena, double x, double z) {
+    static ThorEntity puppet(Arena arena, double x, double z) {
         EntityType<ThorEntity> type = DREntityTypes.THOR.get();
         ThorEntity thor = arena.passive(type, x, 0, z);
         thor.setSummoningComplete(true);

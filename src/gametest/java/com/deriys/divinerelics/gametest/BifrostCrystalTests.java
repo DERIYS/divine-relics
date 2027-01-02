@@ -72,7 +72,7 @@ public class BifrostCrystalTests {
     }
 
     /**
-     * WHAT: Whoever touches the crystal calls three waves, for two players 6, 7 and 8. Everybody who is still there in the end gets a crystal and a rune, but only once from this crater.
+     * WHAT: Whoever touches the crystal calls three waves, for two players 9, 10 and 11, twice as many as for one. Everybody who is still there in the end gets a crystal and a rune, but only once from this crater.
      * WHY: WR-21.
      * HOW: One of two players touches it, and every wave is counted and struck down. Then the first one touches it once more: nothing may happen.
      */
@@ -88,7 +88,7 @@ public class BifrostCrystalTests {
             arena.expect(state(arena, pos) == CrystalState.CALLS, "The crystal does not call anybody");
         });
         arena.when(() -> arena.time() > 10 && state(arena, pos) != CrystalState.CALLS, () -> {
-            arena.expect(waves.equals(List.of(6, 7, 8)), "The waves should have 6, 7 and 8, but had " + waves);
+            arena.expect(waves.equals(List.of(9, 10, 11)), "The waves should have 9, 10 and 11, but had " + waves);
             for (TestPlayer player : new TestPlayer[]{first, second}) {
                 arena.expect(crystals(player) == 1 && player.getInventory().countItem(DRItems.RUNE_STONE.get()) == 1, player.getName().getString() + " has " + crystals(player) + " crystals and " + player.getInventory().countItem(DRItems.RUNE_STONE.get()) + " runes");
             }
@@ -253,7 +253,7 @@ public class BifrostCrystalTests {
             List<Mob> wave = dead(arena);
             if (!wave.isEmpty() && state(arena, pos) == CrystalState.CALLS && ++rests[0] >= 5) {
                 rests[0] = 0;
-                if (wave.size() == 8 && unloaded[0] == null) {
+                if (wave.size() == 11 && unloaded[0] == null) { // the last one for two players
                     lost.leave();
                     unloaded[0] = new CompoundTag();
                     wave.get(0).save(unloaded[0]);
@@ -263,7 +263,7 @@ public class BifrostCrystalTests {
             }
         });
         arena.when(() -> arena.time() > 10 && state(arena, pos) != CrystalState.CALLS, () -> {
-            arena.expect(crystals(stays) == 1, "Set-up: the first player should have won");
+            arena.expect(crystals(stays) == 1 && unloaded[0] != null, "Set-up: the first player should have won, and one of the dead should have been unloaded");
             TestPlayer back = lost.rejoin();
             arena.expect(crystals(back) == 1 && back.getInventory().countItem(DRItems.RUNE_STONE.get()) == 1, "Who had lost the connection has " + crystals(back) + " crystals");
             TestPlayer again = back.reconnect();

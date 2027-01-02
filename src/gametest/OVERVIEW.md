@@ -1,6 +1,6 @@
 # All arena tests
 
-848 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
+849 tests, all as intended. (A known mismatch would be marked ⚠.) The numbers in the last column are the promises in [INTENDED_BEHAVIOUR.md](INTENDED_BEHAVIOUR.md).
 
 This list was made from the comments of the tests. If the two ever differ, the comments are right.
 
@@ -41,7 +41,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | [Exploring and progress](java/com/deriys/divinerelics/gametest/ExplorationTests.java) | 25 |  |
 | [What the great bosses leave](java/com/deriys/divinerelics/gametest/GreatRewardsTests.java) | 3 |  |
 | [The crystals of the Bifröst](java/com/deriys/divinerelics/gametest/BifrostCrystalTests.java) | 6 |  |
-| [The way to the relics](java/com/deriys/divinerelics/gametest/ProgressionTests.java) | 31 |  |
+| [The way to the relics](java/com/deriys/divinerelics/gametest/ProgressionTests.java) | 33 |  |
 | [King Hrolf's ship](java/com/deriys/divinerelics/gametest/HrolfShipTests.java) | 17 |  |
 | [Settings](java/com/deriys/divinerelics/gametest/SettingsTests.java) | 2 |  |
 | [Sounds](java/com/deriys/divinerelics/gametest/SoundTests.java) | 22 |  |
@@ -999,6 +999,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 | ✔ | `shards_everybodyWhoFoughtGetsTheirOwn` | Everybody who has fought a mini boss gets a shard of their own, right into the bag: who has struck it, and who was only struck by it. Who has only watched gets nothing, and nothing of it lies on the ground. | WR-1 |
 | ✔ | `shards_laterVictoriesGiveTwo` | The first victory over a kind gives one shard, every later one two, also when the player has died in between. Other kinds count for themselves. | WR-1, WR-2, WR-4 |
 | ✔ | `veterans_meetAStrongerBoss` | For somebody who has beaten its kind before, a mini boss is stronger: their blows take a third less of its health, and its blows hurt them a quarter more. For somebody new beside them nothing changes, and neither does another kind. | WR-3 |
+| ✔ | `severalPlayers_makeABossHarder` | The more players fight a boss, the harder it is for all of them, because each of them gets their own: two need twice as many blows, and it strikes them 15 of 100 harder. Whoever has left the fight so long ago that they get nothing does not count any more. | WR-27 |
 | ✔ | `shards_waitForWhoeverIsNotThere` | Whoever is dead or has lost their connection when the boss falls gets what they have earned as soon as they are back, and only once. Who has left the fight long before gets nothing. | WR-1, WR-5 |
 | ✔ | `shards_theBossRemembersWhoFoughtIt` | A boss still knows who has fought it after its part of the world was loaded again. | WR-5 |
 | ✔ | `shards_areNotLostOnTheGround` | With a full bag the shard lies at the player's feet, and nobody else can pick it up. Neither lava nor an explosion destroys it, and it never vanishes. | WR-1, WR-6 |
@@ -1032,7 +1033,7 @@ This list was made from the comments of the tests. If the two ever differ, the c
 
 | | Test | What should happen | Promise |
 |---|---|---|---|
-| ✔ | `crystal_threeWavesAndOneForEverybody` | Whoever touches the crystal calls three waves, for two players 6, 7 and 8. Everybody who is still there in the end gets a crystal and a rune, but only once from this crater. | WR-21 |
+| ✔ | `crystal_threeWavesAndOneForEverybody` | Whoever touches the crystal calls three waves, for two players 9, 10 and 11, twice as many as for one. Everybody who is still there in the end gets a crystal and a rune, but only once from this crater. | WR-21 |
 | ✔ | `crystal_isLostByWhoeverRunsAway` | Whoever dies or runs away loses the crystal; the other one still gets theirs. | WR-22 |
 | ✔ | `crystal_sleepsWhenEverybodyIsGone` | If nobody is left, the wave vanishes and the crystal sleeps. After 20 minutes it is there again. | WR-22 |
 | ✔ | `crystal_goesOnAfterLoading` | A fight for a crystal goes on after the world was closed in the middle, and nobody wins it that way. | WR-21, WR-22 |

@@ -12,6 +12,7 @@ import com.deriys.divinerelics.init.DRItems;
 import com.deriys.divinerelics.miniboss.MiniBoss;
 import com.deriys.divinerelics.progression.BossKind;
 import com.deriys.divinerelics.progression.Deeds;
+import com.deriys.divinerelics.progression.Fought;
 import com.deriys.divinerelics.progression.Gathering;
 import com.deriys.divinerelics.progression.RuneFinds;
 import com.deriys.divinerelics.progression.find.Find;
@@ -156,7 +157,7 @@ public class ProgressionTests {
      * WHAT: For somebody who has beaten its kind before, a mini boss is stronger: their blows take a third less of its health, and its blows hurt them a quarter more. For somebody new beside them nothing
      * changes, and neither does another kind.
      * WHY: WR-3.
-     * HOW: A veteran and a newcomer strike the same Traveller equally hard, and it strikes both, who wear no armor. Then the veteran strikes a Frost Ancient, and so does the newcomer.
+     * HOW: A veteran and a newcomer, who are both in the fight already, strike the same Traveller equally hard, and it strikes both, who wear no armor. Then the veteran strikes a Frost Ancient, and so does the newcomer.
      */
     @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
     public static void veterans_meetAStrongerBoss(GameTestHelper helper) {
@@ -169,10 +170,48 @@ public class ProgressionTests {
         }
         beats(arena, veteran, BossKind.TRAVELLER);
         MiniBoss boss = still(arena, BossKind.TRAVELLER, 0, -4);
+        MiniBoss other = still(arena, BossKind.FROST_ANCIENT, 8, -4);
+        for (TestPlayer player : new TestPlayer[]{veteran, newcomer}) { // or the second one would make it harder for themselves
+            strikes(player, boss, 1.0F);
+            strikes(player, other, 1.0F);
+        }
         arena.expectNear(strikes(newcomer, boss, 20.0F) / strikes(veteran, boss, 20.0F), 1.5D, 0.01D, "So many times as much as the veteran takes the newcomer with the same blow");
         arena.expectNear(strikes(boss, veteran, 8.0F) / strikes(boss, newcomer, 8.0F), 1.25D, 0.01D, "So many times as much as the newcomer loses the veteran by the same blow");
-        MiniBoss other = still(arena, BossKind.FROST_ANCIENT, 8, -4);
         arena.expectNear(strikes(newcomer, other, 20.0F) / strikes(veteran, other, 20.0F), 1.0D, 0.01D, "Against a kind that neither has beaten both should do the same");
+        arena.succeed();
+    }
+
+    /**
+     * WHAT: The more players fight a boss, the harder it is for all of them, because each of them gets their own: two need twice as many blows, and it strikes them 15 of 100 harder. Whoever has left the fight
+     * so long ago that they get nothing does not count any more.
+     * WHY: WR-27.
+     * HOW: One player strikes a boss of every kind and is struck. Then a second one joins with a single weak blow, and both happens once more. In the end the second one has not been in the fight for more than two minutes.
+     */
+    @GameTest(template = Arena.LARGE, batch = BATCH, timeoutTicks = 60)
+    public static void severalPlayers_makeABossHarder(GameTestHelper helper) {
+        Arena arena = Arena.of(helper);
+        TestPlayer first = arena.player("First", -3, 0, 4);
+        TestPlayer second = arena.player("Second", 3, 0, 4);
+        first.getAttribute(Attributes.MAX_HEALTH).setBaseValue(900.0D);
+        first.setHealth(900.0F);
+        List<LivingEntity> bosses = new ArrayList<>();
+        for (EntityType<? extends MiniBoss> kind : List.of(DREntityTypes.HATEFUL.get(), DREntityTypes.TRAVELLER.get(), DREntityTypes.FROST_ANCIENT.get(), DREntityTypes.DREKI.get(), DREntityTypes.SIGRUN.get(), DREntityTypes.HROLF.get())) {
+            bosses.add(MiniBossTests.still(arena, kind, 0, -6));
+        }
+        bosses.add(ThorDefeatTests.puppet(arena, 0, -6));
+        for (LivingEntity boss : bosses) {
+            String name = boss.getName().getString();
+            float alone = strikes(first, boss, 20.0F);
+            float struckAlone = strikes(boss, first, 10.0F);
+            strikes(second, boss, 1.0F);
+            float together = strikes(first, boss, 20.0F);
+            arena.expect(alone > 0.0F && struckAlone > 0.0F, "Set-up: nothing happened between the player and " + name);
+            arena.expectNear(alone / together, 2.0D, 0.02D, "So many times as much as together a player takes alone from " + name);
+            arena.expectNear(strikes(boss, first, 10.0F) / struckAlone, 1.15D, 0.01D, "So many times as much as alone a player loses together by a blow of " + name);
+            ((Fought) boss).getFighters().fights(second.getUUID(), arena.level().getGameTime() - 2401);
+            arena.expectNear(strikes(first, boss, 20.0F) / alone, 1.0D, 0.02D, "After the second player has left the fight, a blow against " + name + " compared with before");
+            boss.discard();
+        }
         arena.succeed();
     }
 

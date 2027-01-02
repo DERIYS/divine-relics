@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "No relic lies ready for the taking. Four of them have a $(l)heart$(), and the hearts are in pieces. $(br2)Four creatures carry them. Everybody who fights one gets their own share: $(l)one$() piece the first time, $(l)two$() every later time. $(br2)But the next one of its kind knows you. It takes more and strikes harder."
+      "text": "No relic lies ready for the taking. Four of them have a $(l)heart$(), and the hearts are in pieces. $(br2)Four creatures carry them. Everybody who fights one gets their own share: $(l)one$() piece the first time, $(l)two$() every later time. $(br2)But the next one of its kind knows you. It takes more and strikes harder, and so does every boss that $(l)several$() of you fight at once."
     },
     {
       "type": "patchouli:spotlight",

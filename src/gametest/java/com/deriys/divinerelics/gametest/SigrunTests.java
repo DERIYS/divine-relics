@@ -17,6 +17,7 @@ import com.deriys.divinerelics.miniboss.BossStreak;
 import com.deriys.divinerelics.miniboss.BossWarning;
 import com.deriys.divinerelics.runic.RunicAttack;
 import com.deriys.divinerelics.gametest.support.RunicPlayer;
+import com.deriys.divinerelics.progression.ProgressionSettings;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -732,12 +733,16 @@ public class SigrunTests {
         shielded.hold(Items.SHIELD);
         shielded.rightClick();
         away.look(0.0F, 0.0F);
+        for (TestPlayer player : List.of(looks, shielded, lower)) { // all three are in the fight already
+            sigrun.getFighters().fights(player.getUUID(), arena.level().getGameTime());
+        }
+        double harder = 1.0D + 2.0D * ProgressionSettings.TOGETHER_DAMAGE.get(); // for two more than one (WR-27)
         sigrun.begin(SigrunMoves.FLASH, looks);
         arena.after(SigrunMoves.FLASH.getHit(0) - 3, () -> looks.hurt(DamageSource.GENERIC, 5.0F));
         arena.after(SigrunMoves.FLASH.getHit(0) + 3, () -> {
             for (TestPlayer player : List.of(looks, shielded, lower)) {
                 arena.expect(player.hasEffect(MobEffects.BLINDNESS) && player.getEffect(MobEffects.BLINDNESS).getDuration() > 70, player.getScoreboardName() + " still sees");
-                arena.expectNear(lost(player), SigrunSettings.FLASH_DAMAGE.get() + (player == looks ? 5.0D : 0.0D), 0.1D, "health lost by " + player.getScoreboardName());
+                arena.expectNear(lost(player), harder * SigrunSettings.FLASH_DAMAGE.get() + (player == looks ? 5.0D : 0.0D), 0.1D, "health lost by " + player.getScoreboardName());
             }
             for (TestPlayer player : List.of(away, walled, far)) {
                 arena.expect(!player.hasEffect(MobEffects.BLINDNESS) && lost(player) < 0.01D, "the light blinds " + player.getScoreboardName());
@@ -795,7 +800,7 @@ public class SigrunTests {
             arena.expect(sigrun.getHealth() < health, "her closed wings also protect her back");
         });
         arena.when(() -> lost(front) > 0.0D, () -> {
-            arena.expectNear(lost(front), SigrunSettings.GUARD_DAMAGE.get(), 0.1D, "damage when the wings burst open");
+            arena.expectNear(lost(front), (1.0D + ProgressionSettings.TOGETHER_DAMAGE.get()) * SigrunSettings.GUARD_DAMAGE.get(), 0.1D, "damage when the wings burst open, with two players in the fight (WR-27)");
             arena.expect(sigrun.getMove() == SigrunMoves.GUARD, "she did " + sigrun.getMove());
             arena.after(12, () -> {
                 arena.expect(arena.relative(front.position()).z > 4.8D, "the burst threw them only to " + arena.relative(front.position()).z);

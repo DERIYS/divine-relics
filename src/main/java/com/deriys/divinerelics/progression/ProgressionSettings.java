@@ -12,6 +12,9 @@ public final class ProgressionSettings {
     public static ForgeConfigSpec.DoubleValue VETERAN_HEALTH;
     public static ForgeConfigSpec.DoubleValue VETERAN_DAMAGE;
     public static ForgeConfigSpec.DoubleValue VETERAN_STREAKS;
+    /** How much stronger a boss is for every further player who fights it. */
+    public static ForgeConfigSpec.DoubleValue TOGETHER_HEALTH;
+    public static ForgeConfigSpec.DoubleValue TOGETHER_DAMAGE;
 
     /** How much perfect steel Thor leaves everybody who has fought him. */
     public static ForgeConfigSpec.IntValue THOR_STEEL;
@@ -57,6 +60,10 @@ public final class ProgressionSettings {
                 .defineInRange("Veteran Boss Damage", 1.25D, 0.0D, 100.0D);
         VETERAN_STREAKS = builder.comment("How often it lets several attacks follow one another when it goes for such a player, from 0 to 1, instead of \"Mini Boss Streaks\"")
                 .defineInRange("Veteran Boss Streaks", 0.8D, 0.0D, 1.0D);
+        TOGETHER_HEALTH = builder.comment("How much more health every boss seems to have for each further player who fights it, because each of them gets their own things from it: with 1.0 it takes two players twice as many blows as one, and three players three times as many. Goes for the mini bosses, Thor, Sigrun and King Hrolf")
+                .defineInRange("Boss Health Per Further Player", 1.0D, 0.0D, 100.0D);
+        TOGETHER_DAMAGE = builder.comment("How much harder it strikes for each of them: with 0.15 it strikes two players 15 of 100 harder than one")
+                .defineInRange("Boss Damage Per Further Player", 0.15D, 0.0D, 100.0D);
         THOR_STEEL = builder.comment("How many Perfect Asgardian Steel Ingots Thor leaves everybody who has fought him. Mjölnir needs four, the shaft of the Draupnir Spear one")
                 .defineInRange("Thor Perfect Steel", 5, 0, 64);
         RUNE_CHANCE = builder.comment("How likely a chest in one of the places of this mod holds a light rune besides everything else, from 0 to 1. Chests elsewhere never do")
@@ -64,7 +71,7 @@ public final class ProgressionSettings {
         CRYSTAL_WAVE = builder.comment("How many Draugr and Hel Walkers the light of a Bifröst crystal calls in the first of its three waves. Every further wave has one more")
                 .defineInRange("Bifröst Crystal First Wave", 4, 1, 50);
         CRYSTAL_MORE = builder.comment("How many more there are in each wave for every further player who holds out with the first one")
-                .defineInRange("Bifröst Crystal Wave Per Player", 2, 0, 50);
+                .defineInRange("Bifröst Crystal Wave Per Player", 5, 0, 50);
         CRYSTAL_RANGE = builder.comment("Whoever goes farther away from the crystal than so many blocks loses it")
                 .defineInRange("Bifröst Crystal Range", 24.0D, 16.0D, 100.0D);
         CRYSTAL_SLEEP = builder.comment("For how many minutes the crystal sinks back into the stone when everybody has died or run away")

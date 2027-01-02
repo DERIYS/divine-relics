@@ -86,7 +86,7 @@ public class FrostAncientTests {
         });
         arena.after(20, () -> {
             arena.expectNear(struck(ancient, front), 20.0D, 0.1D, "damage of a blow into his open core");
-            arena.expectNear(struck(ancient, behind), ON_STONE, 0.2D, "damage of a blow on his back");
+            arena.expectNear(struck(ancient, behind), ON_STONE / 2.0D, 0.1D, "damage of a blow on his back, now that two fight him (WR-27)");
             arena.succeed();
         });
     }
@@ -117,7 +117,7 @@ public class FrostAncientTests {
         });
         arena.after(110, () -> {
             arena.expectNear(struck(ancient, now), 20.0D, 0.1D, "damage of a blow into his open core from where he has turned to");
-            arena.expectNear(struck(ancient, before), ON_STONE, 0.2D, "damage of a blow on his back, where he looked before");
+            arena.expectNear(struck(ancient, before), ON_STONE / 2.0D, 0.1D, "damage of a blow on his back, where he looked before, now that two fight him (WR-27)");
             arena.succeed();
         });
     }
